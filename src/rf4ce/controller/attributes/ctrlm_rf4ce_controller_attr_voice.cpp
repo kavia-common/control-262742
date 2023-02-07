@@ -63,7 +63,7 @@ bool ctrlm_rf4ce_controller_audio_profiles_t::read_db(ctrlm_db_ctx_t ctx) {
 
     if(blob.read_db(ctx)) {
         size_t len = blob.to_buffer(buf, sizeof(buf));
-        if(buf >= 0) {
+        if(len >= 0) {
             if(len == AUDIO_PROFILES_LEN) {
                 this->supported_profiles = (buf[1] << 8) | buf[0];
                 ret = true;
@@ -196,7 +196,7 @@ bool ctrlm_rf4ce_voice_statistics_t::read_db(ctrlm_db_ctx_t ctx) {
 
     if(blob.read_db(ctx)) {
         size_t len = blob.to_buffer(buf, sizeof(buf));
-        if(buf >= 0) {
+        if(len >= 0) {
             if(len == VOICE_STATISTICS_LEN) {
                 this->voice_sessions = (buf[3] << 24) | (buf[2] << 16) | (buf[1] << 8) | buf[0];
                 this->tx_time        = (buf[7] << 24) | (buf[6] << 16) | (buf[5] << 8) | buf[4];
