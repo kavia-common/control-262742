@@ -78,12 +78,10 @@ public:
    virtual bool device_cert_get(ctrlm_voice_cert_t &device_cert, bool &ocsp_verify);
 
 private:
-   virtual bool device_cert_passphrase_get(void);
-   virtual bool device_cert_p12_set(const char *certificate);
+   virtual bool device_cert_p12_set(const char *certificate, const char *passphrase);
 
    ctrlm_voice_cert_t device_cert;
    bool               ocsp_verify;
-   char               cert_p12_passphrase[PASSPHRASE_LEN_MAX + 1];
 
 };
 
