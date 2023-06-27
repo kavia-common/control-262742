@@ -211,11 +211,11 @@
 #define CTRLM_CHIME_VOLUME_LEN                    (1)
 #define CTRLM_IR_COMMAND_REPEATS_LEN              (1)
 
-#define CTRLM_MAX_NUM_REMOTES             (4)
-#define CTRLM_IEEE_ADDR_LEN               (18)
-#define CTRLM_MAX_PARAM_STR_LEN           (64)
-#define CTRLM_MAX_IRDB_RESPONSE_STR_LEN   (10240)
-#define CTRLM_MAX_TIME_STR_LEN            (20)
+#define CTRLM_MAX_NUM_REMOTES               (4)
+#define CTRLM_IEEE_ADDR_LEN                 (18)
+#define CTRLM_MAX_PARAM_STR_LEN             (64)
+#define CTRLM_MAIN_IARM_CALL_RESULT_LEN_MAX (10240)
+#define CTRLM_MAX_TIME_STR_LEN              (20)
 
 #define CTRLM_WAKEUP_CONFIG_LIST_MAX_SIZE (256)
 
@@ -397,14 +397,14 @@ typedef enum {
 } ctrlm_ir_device_type_t;
 
 typedef enum {
-   CTRLM_BLE_STATE_INITIALIZING = 0,        // starting up, no paired remotes
-   CTRLM_BLE_STATE_IDLE,                    // no activity
-   CTRLM_BLE_STATE_SEARCHING,               // device is searching for RCUs
-   CTRLM_BLE_STATE_PAIRING,                 // device is pairing to an RCU
-   CTRLM_BLE_STATE_COMPLETE,                // device successfully paired to an RCU
-   CTRLM_BLE_STATE_FAILED,                  // device failed to find or pair to an RCU
-   CTRLM_BLE_STATE_UNKNOWN                  // unknown status
-} ctrlm_ble_state_t;
+   CTRLM_RF_PAIR_STATE_INITIALIZING = 0,        // starting up, no paired remotes
+   CTRLM_RF_PAIR_STATE_IDLE,                    // no activity
+   CTRLM_RF_PAIR_STATE_SEARCHING,               // device is searching for RCUs
+   CTRLM_RF_PAIR_STATE_PAIRING,                 // device is pairing to an RCU
+   CTRLM_RF_PAIR_STATE_COMPLETE,                // device successfully paired to an RCU
+   CTRLM_RF_PAIR_STATE_FAILED,                  // device failed to find or pair to an RCU
+   CTRLM_RF_PAIR_STATE_UNKNOWN                  // unknown status
+} ctrlm_rf_pair_state_t;
 
 typedef enum {
    CTRLM_IR_STATE_IDLE = 0,                // no activity
@@ -730,13 +730,13 @@ typedef struct {
 
 // This struct is used for the event (CTRLM_RCU_IARM_EVENT_RCU_STATUS) and get (CTRLM_MAIN_IARM_CALL_GET_RCU_STATUS)
 typedef struct {
-   unsigned char              api_revision;                    ///< Revision of this API
-   ctrlm_network_id_t         network_id;                      ///< IN - Identifier of network
-   ctrlm_ble_state_t          status;
-   ctrlm_ir_state_t           ir_state;
-   int                        num_remotes;
-   ctrlm_rcu_data_t           remotes[CTRLM_MAX_NUM_REMOTES];
-   ctrlm_iarm_call_result_t   result;
+   unsigned char            api_revision;                    ///< Revision of this API
+   ctrlm_network_id_t       network_id;                      ///< IN - Identifier of network
+   ctrlm_rf_pair_state_t    status;
+   ctrlm_ir_state_t         ir_state;
+   int                      num_remotes;
+   ctrlm_rcu_data_t         remotes[CTRLM_MAX_NUM_REMOTES];
+   ctrlm_iarm_call_result_t result;
 } ctrlm_iarm_RcuStatus_params_t;
 
 typedef struct {
@@ -760,67 +760,6 @@ typedef struct {
    unsigned int             duration;                          ///< IN - duration
    ctrlm_iarm_call_result_t result;                            ///< OUT - return code of the operation
 } ctrlm_iarm_call_FindMyRemote_params_t;
-
-typedef struct {
-   unsigned char            api_revision;                               ///< Revision of this API
-   ctrlm_network_id_t       network_id;                                 ///< IN - Identifier of network
-   ctrlm_ir_device_type_t   type;                                       ///< IN - device type, e.g. TV or AVR
-   char                     manufacturer[CTRLM_MAX_PARAM_STR_LEN];      ///< IN - complete manufacturer name
-   char                     model[CTRLM_MAX_PARAM_STR_LEN];             ///< IN - optional model
-   char                     response[CTRLM_MAX_IRDB_RESPONSE_STR_LEN];  ///< OUT - list of IR 5 digit codes matching input manufacturer and model. Formatted in JSON
-   ctrlm_iarm_call_result_t result;                                     ///< OUT - return code of the operation
-} ctrlm_iarm_call_IRCodes_params_t;
-
-typedef struct {
-   unsigned char            api_revision;                               ///< Revision of this API
-   ctrlm_network_id_t       network_id;                                 ///< IN - Identifier of network
-   ctrlm_ir_device_type_t   type;                                       ///< IN - device type, e.g. TV or AVR
-   char                     manufacturer[CTRLM_MAX_PARAM_STR_LEN];      ///< IN - partial manufacturer search string, search matches from start of word only, case insensitive
-   char                     response[CTRLM_MAX_IRDB_RESPONSE_STR_LEN];  ///< OUT - list manufacturers present in IR database matching input search string. Formatted in JSON
-   ctrlm_iarm_call_result_t result;                                     ///< OUT - return code of the operation
-} ctrlm_iarm_call_IRManufacturers_params_t;
-
-typedef struct {
-   unsigned char            api_revision;                               ///< Revision of this API
-   ctrlm_network_id_t       network_id;                                 ///< IN - Identifier of network
-   ctrlm_ir_device_type_t   type;                                       ///< IN - device type, e.g. TV or AVR
-   char                     manufacturer[CTRLM_MAX_PARAM_STR_LEN];      ///< IN - complete manufacturer name
-   char                     model[CTRLM_MAX_PARAM_STR_LEN];             ///< IN - partial model search string, search matches from start of word only, case insensitive
-   char                     response[CTRLM_MAX_IRDB_RESPONSE_STR_LEN];  ///< OUT - list models present in IR database matching input manufacturer name and search string. Formatted in JSON
-   ctrlm_iarm_call_result_t result;                                     ///< OUT - return code of the operation
-} ctrlm_iarm_call_IRModels_params_t;
-
-typedef struct {
-   unsigned char            api_revision;                               ///< Revision of this API
-   ctrlm_network_id_t       network_id;                                 ///< IN - Identifier of network
-   char                     response[CTRLM_MAX_IRDB_RESPONSE_STR_LEN];  ///< OUT - list of IR codes matching connected devices. Formatted in JSON
-   ctrlm_iarm_call_result_t result;                                     ///< OUT - return code of the operation
-} ctrlm_iarm_call_IRAutoLookup_params_t;
-
-typedef struct {
-   unsigned char            api_revision;                               ///< Revision of this API
-   ctrlm_network_id_t       network_id;                                 ///< IN - Identifier of network
-   ctrlm_controller_id_t    controller_id;                              ///< IN - Identifier of the controller
-   ctrlm_ir_device_type_t   type;                                       ///< IN - device type, e.g. TV or AVR
-   char                     code[CTRLM_MAX_PARAM_STR_LEN];              ///< IN - code set to use
-   char                     response[CTRLM_MAX_IRDB_RESPONSE_STR_LEN];  ///< OUT - result of the operation. Formatted in JSON
-   ctrlm_iarm_call_result_t result;                                     ///< OUT - return code of the operation
-} ctrlm_iarm_call_IRSetCode_params_t;
-
-typedef struct {
-   unsigned char            api_revision;                               ///< Revision of this API
-   ctrlm_network_id_t       network_id;                                 ///< IN - Identifier of network
-   ctrlm_controller_id_t    controller_id;                              ///< IN - Identifier of the controller
-   char                     response[CTRLM_MAX_IRDB_RESPONSE_STR_LEN];  ///< OUT - result of the operation. Formatted in JSON
-   ctrlm_iarm_call_result_t result;                                     ///< OUT - return code of the operation
-} ctrlm_iarm_call_IRClear_params_t;
-
-typedef struct {
-   unsigned char            api_revision;                               ///< Revision of this API
-   ctrlm_network_id_t       network_id;                                 ///< IN - Identifier of network
-   char                     response[CTRLM_MAX_IRDB_RESPONSE_STR_LEN];  ///< OUT - result of the operation. Formatted in JSON
-   ctrlm_iarm_call_result_t result;                                     ///< OUT - return code of the operation
-} ctrlm_iarm_call_initialize_irdb_params_t;
 
 typedef struct {
    unsigned char                 api_revision;
@@ -856,6 +795,17 @@ typedef struct {
    ctrlm_iarm_call_result_t result;
    ctrlm_power_state_t new_state;
 } ctrlm_main_iarm_call_power_state_change_t;
+
+typedef struct {
+   unsigned char api_revision;
+   char          result[CTRLM_MAIN_IARM_CALL_RESULT_LEN_MAX];
+   char          payload[];
+} ctrlm_main_iarm_call_json_t;
+
+typedef struct {
+   unsigned char api_revision;
+   char          payload[];
+} ctrlm_main_iarm_event_json_t;
 
 /// @}
 

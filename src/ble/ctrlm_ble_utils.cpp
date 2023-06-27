@@ -60,20 +60,6 @@ unsigned long long ctrlm_ble_utils_GetIEEEAddressFromObjPath(std::string obj_pat
     }
 }
 
-const char *ctrlm_ble_utils_RcuStateToString(ctrlm_ble_state_t state)
-{
-    switch(state) {
-        case CTRLM_BLE_STATE_INITIALIZING:    return("INITIALIZING");
-        case CTRLM_BLE_STATE_IDLE:            return("IDLE");
-        case CTRLM_BLE_STATE_SEARCHING:       return("SEARCHING");
-        case CTRLM_BLE_STATE_PAIRING:         return("PAIRING");
-        case CTRLM_BLE_STATE_COMPLETE:        return("COMPLETE");
-        case CTRLM_BLE_STATE_FAILED:          return("FAILED");
-        case CTRLM_BLE_STATE_UNKNOWN:         return("UNKNOWN");
-        default:                              return("INVALID__TYPE");
-    }
-}
-
 const char *ctrlm_ble_unpair_reason_str(ctrlm_ble_RcuUnpairReason_t reason) {
     switch(reason) {
         case CTRLM_BLE_RCU_UNPAIR_REASON_NONE:          return("NONE");

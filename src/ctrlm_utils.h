@@ -32,6 +32,7 @@
 #include "ctrlm_hal.h"
 #include "ctrlm_hal_rf4ce.h"
 #include "ctrlm_irdb.h"
+#include "ctrlm_log.h"
 #include "libIBus.h"
 #include "libIBusDaemon.h"
 #include <jansson.h>
@@ -76,6 +77,40 @@ typedef struct {
    pthread_t      id;
    bool           running;
 } ctrlm_thread_t;
+
+template<typename T>
+bool ctrlm_json_to_iarm_call_data_result(json_t *obj, T iarm)
+{
+    if (!obj || !iarm) {
+        XLOGD_ERROR("Null parameter");
+        return false;
+    }
+
+    char *ret_str = json_dumps(obj, JSON_COMPACT);
+    if (!ret_str) {
+        XLOGD_ERROR("JSON dump failed");
+        return false;
+    }
+
+    if(strlen(ret_str) >= sizeof(iarm->result)) {
+        XLOGD_ERROR("JSON payload larger than iarm response");
+        return false;
+    }
+    errno_t safec_rc = sprintf_s(iarm->result, sizeof(iarm->result), "%s", ret_str);
+    if (safec_rc < EOK) {
+        ERR_CHK(safec_rc);
+    }
+
+    if(ret_str) {
+        free(ret_str);
+        ret_str = NULL;
+    }
+
+    if (obj) {
+        json_decref(obj);
+    }
+    return true;
+}
 
 #ifdef __cplusplus
 extern "C"
@@ -156,6 +191,7 @@ const char *ctrlm_wakeup_reason_str(DeepSleep_WakeupReason_t wakeup_reason);
 const char *ctrlm_rcu_wakeup_config_str(ctrlm_rcu_wakeup_config_t config);
 
 const char *ctrlm_irdb_vendor_str(ctrlm_irdb_vendor_t vendor);
+const char *ctrlm_rf_pair_state_str(ctrlm_rf_pair_state_t state);
 
 bool        ctrlm_file_copy(const char* src, const char* dst, bool overwrite, bool follow_symbolic_link);
 bool        ctrlm_file_delete(const char* path, bool follow_symbolic_link);
@@ -205,6 +241,10 @@ bool ctrlm_utils_message_queue_open(int *msgq, uint8_t max_msg, size_t msgsize);
 void ctrlm_utils_message_queue_close(int *msgq);
 bool ctrlm_utils_queue_msg_push(int msgq, const char *msg, size_t msg_len);
 std::string ctrlm_utils_time_as_string(time_t time);
+
+ctrlm_fmr_alarm_level_t ctrlm_utils_str_to_fmr_level(std::string level);
+ctrlm_rcu_wakeup_config_t ctrlm_utils_str_to_wakeup_config(std::string wakeup_config);
+int ctrlm_utils_custom_key_str_to_array(std::string custom_keys, int *custom_list);
 
 #ifdef __cplusplus
 }

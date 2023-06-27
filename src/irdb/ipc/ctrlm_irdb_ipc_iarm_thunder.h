@@ -20,20 +20,19 @@
 #ifndef __CTRLM_IRDB_IPC_IARM_THUNDER_H__
 #define __CTRLM_IRDB_IPC_IARM_THUNDER_H__
 #include "ctrlm_ipc.h"
-#include "ctrlm_irdb_ipc.h"
+#include "ctrlm_ipc_iarm.h"
 #include "ctrlm_irdb.h"
 #include "libIBus.h"
 
-class ctrlm_irdb_ipc_iarm_thunder_t : public ctrlm_irdb_ipc_t {
+class ctrlm_irdb_ipc_iarm_thunder_t : public ctrlm_ipc_iarm_t {
 public:
     ctrlm_irdb_ipc_iarm_thunder_t();
     virtual ~ctrlm_irdb_ipc_iarm_thunder_t();
 
-    bool register_ipc() const;
-    void deregister_ipc() const;
+    bool register_ipc() const override;
+    void deregister_ipc() const override;
 
 protected:
-    bool register_iarm_call(const char *call, IARM_BusCall_t handler) const;
     static ctrlm_irdb_dev_type_t ctrlm_irdb_dev_type_from_iarm(ctrlm_ir_device_type_t dev_type);
     static const char *ctrlm_irdb_dev_type_str(ctrlm_irdb_dev_type_t dev_type);
 

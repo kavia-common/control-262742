@@ -406,6 +406,7 @@ void                               ctrlm_network_list_get(std::vector<ctrlm_netw
 gboolean                           ctrlm_network_id_is_valid(ctrlm_network_id_t network_id);
 gboolean                           ctrlm_controller_id_is_valid(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id);
 ctrlm_network_type_t               ctrlm_network_type_get(ctrlm_network_id_t network_id);
+std::vector<ctrlm_network_type_t>  ctrlm_network_types_get(void);
 ctrlm_network_id_t                 ctrlm_network_id_get(ctrlm_network_type_t network_type);
 gboolean                           ctrlm_precomission_lookup(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id);
 void                               ctrlm_main_queue_msg_push(gpointer msg);

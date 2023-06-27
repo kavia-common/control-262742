@@ -32,6 +32,7 @@
 #include "ctrlm_ipc_device_update.h"
 #include "ctrlm_voice_types.h"
 #include "ctrlm_voice_obj.h"
+#include "ctrlm_rcp_ipc_iarm_thunder.h"
 
 #define THREAD_ID_VALIDATE() thread_id_validate(__FUNCTION__)
 
@@ -76,6 +77,12 @@ typedef struct {
    ctrlm_iarm_call_FindMyRemote_params_t    *params;
    sem_t *                                   semaphore;
 } ctrlm_main_queue_msg_find_my_remote_t;
+
+typedef struct {
+   ctrlm_main_queue_msg_header_t                  header;
+   ctrlm_iarm_call_WriteRcuWakeupConfig_params_t *params;
+   sem_t *                                        semaphore;
+} ctrlm_main_queue_msg_write_advertising_config_t;
 
 typedef struct {
    ctrlm_main_queue_msg_header_t header;
@@ -183,6 +190,7 @@ public:
    virtual void         req_process_pair_with_code(void *data, int size);
    virtual void         req_process_get_rcu_status(void *data, int size);
    virtual void         req_process_get_last_keypress(void *data, int size);
+   virtual void         req_process_write_rcu_wakeup_config(void *data, int size);
 
    virtual void         req_process_ir_set_code(void *data, int size);
    virtual void         req_process_ir_clear_codes(void *data, int size);
@@ -214,9 +222,10 @@ protected:
    GThread *            ctrlm_main_thread_;
    sem_t                semaphore_;
 
-   ctrlm_network_type_t type_;
-   ctrlm_network_id_t   id_;
-   std::string          name_;
+   ctrlm_network_type_t           type_;
+   ctrlm_network_id_t             id_;
+   std::string                    name_;
+   ctrlm_rcp_ipc_iarm_thunder_t  *rcp_ipc_;
 
    const char *         get_thread_name(const GThread *thread_id) const;
    void                 thread_id_validate(const char *pCallingFunction) const;

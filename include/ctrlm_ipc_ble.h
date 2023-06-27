@@ -21,7 +21,6 @@
 #define _CTRLM_IPC_BTREMOTE_H_
 
 #include "ctrlm_ipc.h"
-#include "ctrlm_irdb.h"
 
 // Something similar to this is needed to check and ensure all code using the API gets compiled together - both calls and events
 // It is this value that gets passed in the "api_revision" member (by the caller for bus calls, or by ControlMgr for events sent)
@@ -115,7 +114,7 @@ typedef struct {
    unsigned char                 api_revision;
    ctrlm_network_id_t            network_id;
    ctrlm_controller_id_t         controller_id;
-   ctrlm_irdb_vendor_t           irdbs_supported[CTRLM_BLE_MAX_IRDBS_SUPPORTED];
+   uint8_t                       irdbs_supported[CTRLM_BLE_MAX_IRDBS_SUPPORTED];
    int                           num_irdbs_supported;
    ctrlm_iarm_call_result_t      result;
 } ctrlm_iarm_call_IrProtocol_params_t;

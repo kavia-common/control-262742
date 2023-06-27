@@ -2287,6 +2287,15 @@ ctrlm_network_type_t ctrlm_network_type_get(ctrlm_network_id_t network_id) {
    return(g_ctrlm.network_type[network_id]);
 }
 
+std::vector<ctrlm_network_type_t> ctrlm_network_types_get(void) {
+    std::vector<ctrlm_network_type_t> network_types;
+
+    for (auto const &it : g_ctrlm.network_type) {
+        network_types.push_back(it.second);
+    }
+    return network_types;
+}
+
 ctrlm_network_id_t ctrlm_network_id_get(ctrlm_network_type_t network_type) {
    auto pred = [network_type](const std::pair<ctrlm_network_id_t, ctrlm_network_type_t>& entry) {return network_type == entry.second;};
    auto networks_type_end = g_ctrlm.network_type.cend();

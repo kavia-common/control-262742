@@ -154,7 +154,7 @@ ctrlm_obj_network_ble_t::ctrlm_obj_network_ble_t(ctrlm_network_type_t type, ctrl
    version_                     = "unknown";
    init_result_                 = CTRLM_HAL_RESULT_ERROR;
    ready_                       = false;
-   state_                       = CTRLM_BLE_STATE_INITIALIZING;
+   state_                       = CTRLM_RF_PAIR_STATE_INITIALIZING;
    ir_state_                    = CTRLM_IR_STATE_IDLE;
    upgrade_in_progress_         = false;
    unpair_on_remote_request_    = true;
@@ -294,7 +294,7 @@ void ctrlm_obj_network_ble_t::hal_init_confirm(ctrlm_hal_ble_cfm_init_params_t p
 
    init_result_           = params.result;
    version_               = params.version;
-   state_                 = CTRLM_BLE_STATE_IDLE;
+   state_                 = CTRLM_RF_PAIR_STATE_IDLE;
 
    hal_api_start_threads_              = params.start_threads;
    hal_api_get_devices_                = params.get_devices;
@@ -778,7 +778,7 @@ void ctrlm_obj_network_ble_t::req_process_set_ir_protocol_control(void *data, in
          params.ieee_address = controllers_[controller_id]->ieee_address_get().get_value();
          params.num_irdbs_supported = dqm->params->num_irdbs_supported;
          for (int i = 0; i < params.num_irdbs_supported; i++) {
-            params.irdbs_supported[i] = dqm->params->irdbs_supported[i];
+            params.irdbs_supported[i] = (ctrlm_irdb_vendor_t) dqm->params->irdbs_supported[i];
          }
 
          if (hal_api_set_ir_protocol_control_) {
@@ -1697,6 +1697,7 @@ void ctrlm_obj_network_ble_t::populate_rcu_status_message(ctrlm_iarm_RcuStatus_p
    XLOGD_DEBUG("Enter...");
 
    msg->api_revision  = CTRLM_BLE_IARM_BUS_API_REVISION;
+   msg->network_id = network_id_get();
    msg->status = state_;
    msg->ir_state = ir_state_;
 
@@ -1740,10 +1741,9 @@ void ctrlm_obj_network_ble_t::iarm_event_rcu_status() {
    populate_rcu_status_message(&msg);
    msg.api_revision = CTRLM_BLE_IARM_BUS_API_REVISION;
 
-   XLOGD_INFO("broadcasting IARM message BLE RCU Status....");
-   IARM_Result_t result = IARM_Bus_BroadcastEvent(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_RCU_IARM_EVENT_RCU_STATUS, &msg, sizeof(msg));
-   if(IARM_RESULT_SUCCESS != result) {
-      XLOGD_ERROR("IARM Bus Error!");
+   XLOGD_INFO("Broadcasting IARM message BLE RCU Status....");
+   if (!rcp_ipc_->on_status(msg)) {
+       XLOGD_ERROR("Error broadcasting IARM message");
    }
 }
 
@@ -2234,7 +2234,7 @@ void ctrlm_obj_network_ble_t::printStatus() {
    for(auto it = controllers_.begin(); it != controllers_.end(); it++) {
       it->second->print_status();
    }
-   XLOGD_INFO("BLE Network Status:    <%s>", ctrlm_ble_utils_RcuStateToString(state_));
+   XLOGD_INFO("BLE Network Status:    <%s>", ctrlm_rf_pair_state_str(state_));
    XLOGD_TELEMETRY("IR Programming Status: <%s>", ctrlm_ir_state_str(ir_state_));
    XLOGD_WARN("<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<");
 }

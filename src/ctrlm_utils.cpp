@@ -23,8 +23,9 @@
 #include <sys/time.h>
 #include <sstream>
 #include <archive.h>
+#include <algorithm>
+#include <cctype>
 #include "ctrlm.h"
-#include "ctrlm_log.h"
 #include "ctrlm_utils.h"
 #include <xr_mq.h>
 // dsMgr includes
@@ -2279,3 +2280,56 @@ std::string ctrlm_utils_time_as_string(time_t time) {
    }
    return string(time_str);
 }
+
+ctrlm_fmr_alarm_level_t ctrlm_utils_str_to_fmr_level(std::string level) {
+    std::transform(level.begin(), level.end(), level.begin(), static_cast<int(*)(int)>(std::tolower));
+
+    if (level == "off")
+        return CTRLM_FMR_DISABLE;
+    else if (level == "mid")
+        return CTRLM_FMR_LEVEL_MID;
+    else if (level == "high")
+        return CTRLM_FMR_LEVEL_HIGH;
+    else
+        return CTRLM_FMR_LEVEL_INVALID;
+}
+
+ctrlm_rcu_wakeup_config_t ctrlm_utils_str_to_wakeup_config(std::string wakeup_config) {
+    std::transform(wakeup_config.begin(), wakeup_config.end(), wakeup_config.begin(), static_cast<int(*)(int)>(std::tolower));
+
+    if (wakeup_config == "all")
+        return CTRLM_RCU_WAKEUP_CONFIG_ALL;
+    else if (wakeup_config == "none")
+        return CTRLM_RCU_WAKEUP_CONFIG_NONE;
+    else if (wakeup_config == "custom")
+        return CTRLM_RCU_WAKEUP_CONFIG_CUSTOM;
+    else
+        return CTRLM_RCU_WAKEUP_CONFIG_INVALID;
+}
+
+int ctrlm_utils_custom_key_str_to_array(std::string custom_keys, int *custom_list) {
+    int size_of_custom_list = 0;
+    std::stringstream ss(custom_keys);
+    std::string token;
+
+    while (std::getline(ss, token, ',')) {
+        custom_list[size_of_custom_list] = std::stoi(token);
+        size_of_custom_list++;
+    }
+    return size_of_custom_list;
+}
+
+const char *ctrlm_rf_pair_state_str(ctrlm_rf_pair_state_t state)
+{
+    switch(state) {
+        case CTRLM_RF_PAIR_STATE_INITIALIZING: return("INITIALIZING");
+        case CTRLM_RF_PAIR_STATE_IDLE:         return("IDLE");
+        case CTRLM_RF_PAIR_STATE_SEARCHING:    return("SEARCHING");
+        case CTRLM_RF_PAIR_STATE_PAIRING:      return("PAIRING");
+        case CTRLM_RF_PAIR_STATE_COMPLETE:     return("COMPLETE");
+        case CTRLM_RF_PAIR_STATE_FAILED:       return("FAILED");
+        case CTRLM_RF_PAIR_STATE_UNKNOWN:      return("UNKNOWN");
+        default:                               return("INVALID__TYPE");
+    }
+}
+

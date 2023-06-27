@@ -2,7 +2,7 @@
  * If not stated otherwise in this file or this component's license file the
  * following copyright and licenses apply:
  *
- * Copyright 2014 RDK Management
+ * Copyright 2015 RDK Management
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,16 +17,29 @@
  * limitations under the License.
 */
 
-#ifndef __CTRLM_IRDB_IPC_H__
-#define __CTRLM_IRDB_IPC_H__
+#ifndef __CTRLM_IPC_IARM_H__
+#define __CTRLM_IPC_IARM_H__
 
-class ctrlm_irdb_ipc_t {
+#include "jansson.h"
+#include "libIBus.h"
+#include <cstring>
+#include <atomic>
+
+class ctrlm_ipc_iarm_t {
 public:
-    ctrlm_irdb_ipc_t() {};
-    virtual ~ctrlm_irdb_ipc_t() {};
+    ctrlm_ipc_iarm_t() {};
+    virtual ~ctrlm_ipc_iarm_t() {};
 
     virtual bool register_ipc() const = 0;
     virtual void deregister_ipc() const = 0;
+
+protected:
+    static bool is_running(std::atomic_bool &abool) { return (abool.load() == true) ? true : false; }
+    static void turn_on(std::atomic_bool &abool) { abool.store(true); }
+    static void turn_off(std::atomic_bool &abool) { abool.store(false); }
+
+    bool register_iarm_call(const char *call, IARM_BusCall_t handler) const;
+    bool broadcast_iarm_event(const char *bus_name, int event, json_t* event_data) const;
 };
 
 #endif

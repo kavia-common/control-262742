@@ -29,6 +29,7 @@
 class json_config {
    public:
       json_config();
+      json_config(json_t* json_obj);
       virtual ~json_config();
 
       bool open_for_read(const char* json_file_name, const char* json_section_name);

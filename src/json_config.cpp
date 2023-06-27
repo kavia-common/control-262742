@@ -24,8 +24,16 @@ json_config::json_config() : json_root_obj(0),
                              json_section_obj(0) {
 }
 
+json_config::json_config(json_t *json_obj) : json_root_obj(0) {
+   if(json_obj == 0 || !json_is_object(json_obj)) {
+       json_section_obj = 0;
+   }
+   json_section_obj = json_obj;
+}
+
 json_config::~json_config() {
    json_decref(json_root_obj);
+   json_decref(json_section_obj);
 }
 
 bool json_config::open_for_read(const char* json_file_name, const char* json_section_name){

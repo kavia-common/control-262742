@@ -45,11 +45,9 @@ static IARM_Result_t ctrlm_main_iarm_call_property_get(void *arg);
 static IARM_Result_t ctrlm_main_iarm_call_discovery_config_set(void *arg);
 static IARM_Result_t ctrlm_main_iarm_call_autobind_config_set(void *arg);
 static IARM_Result_t ctrlm_main_iarm_call_precommission_config_set(void *arg);
-static IARM_Result_t ctrlm_main_iarm_call_factory_reset(void *arg);
 static IARM_Result_t ctrlm_main_iarm_call_controller_unbind(void *arg);
 static IARM_Result_t ctrlm_main_iarm_call_ir_remote_usage_get(void *arg);
 static IARM_Result_t ctrlm_main_iarm_call_last_key_info_get(void *arg);
-static IARM_Result_t ctrlm_main_iarm_call_last_keypress_get(void *arg);
 static IARM_Result_t ctrlm_main_iarm_call_control_service_set_values(void *arg);
 static IARM_Result_t ctrlm_main_iarm_call_control_service_get_values(void *arg);
 static IARM_Result_t ctrlm_main_iarm_call_control_service_can_find_my_remote(void *arg);
@@ -58,10 +56,7 @@ static IARM_Result_t ctrlm_main_iarm_call_control_service_end_pairing_mode(void 
 static IARM_Result_t ctrlm_main_iarm_call_pairing_metrics_get(void *arg);
 static IARM_Result_t ctrlm_main_iarm_call_voice_session_begin(void *arg);
 static IARM_Result_t ctrlm_main_iarm_call_voice_session_end(void *arg);
-static IARM_Result_t ctrlm_main_iarm_call_start_pairing(void *arg);
 static IARM_Result_t ctrlm_main_iarm_call_start_pair_with_code(void *arg);
-static IARM_Result_t ctrlm_main_iarm_call_find_my_remote(void *arg);
-static IARM_Result_t ctrlm_main_iarm_call_get_rcu_status(void *arg);
 static IARM_Result_t ctrlm_main_iarm_call_chip_status_get(void *arg);
 static IARM_Result_t ctrlm_main_iarm_call_audio_capture_start(void *arg);
 static IARM_Result_t ctrlm_main_iarm_call_audio_capture_stop(void *arg);
@@ -87,11 +82,9 @@ ctrlm_iarm_call_t ctrlm_iarm_calls[] = {
    {CTRLM_MAIN_IARM_CALL_DISCOVERY_CONFIG_SET,               ctrlm_main_iarm_call_discovery_config_set               },
    {CTRLM_MAIN_IARM_CALL_AUTOBIND_CONFIG_SET,                ctrlm_main_iarm_call_autobind_config_set                },
    {CTRLM_MAIN_IARM_CALL_PRECOMMISSION_CONFIG_SET,           ctrlm_main_iarm_call_precommission_config_set           },
-   {CTRLM_MAIN_IARM_CALL_FACTORY_RESET,                      ctrlm_main_iarm_call_factory_reset                      },
    {CTRLM_MAIN_IARM_CALL_CONTROLLER_UNBIND,                  ctrlm_main_iarm_call_controller_unbind                  },
    {CTRLM_MAIN_IARM_CALL_IR_REMOTE_USAGE_GET,                ctrlm_main_iarm_call_ir_remote_usage_get                },
    {CTRLM_MAIN_IARM_CALL_LAST_KEY_INFO_GET,                  ctrlm_main_iarm_call_last_key_info_get                  },
-   {CTRLM_MAIN_IARM_CALL_LAST_KEYPRESS_GET,                  ctrlm_main_iarm_call_last_keypress_get                  },
    {CTRLM_MAIN_IARM_CALL_CONTROL_SERVICE_SET_VALUES,         ctrlm_main_iarm_call_control_service_set_values         },
    {CTRLM_MAIN_IARM_CALL_CONTROL_SERVICE_GET_VALUES,         ctrlm_main_iarm_call_control_service_get_values         },
    {CTRLM_MAIN_IARM_CALL_CONTROL_SERVICE_CAN_FIND_MY_REMOTE, ctrlm_main_iarm_call_control_service_can_find_my_remote },
@@ -100,10 +93,7 @@ ctrlm_iarm_call_t ctrlm_iarm_calls[] = {
    {CTRLM_MAIN_IARM_CALL_PAIRING_METRICS_GET,                ctrlm_main_iarm_call_pairing_metrics_get                },
    {CTRLM_VOICE_IARM_CALL_SESSION_BEGIN,                     ctrlm_main_iarm_call_voice_session_begin                },
    {CTRLM_VOICE_IARM_CALL_SESSION_END,                       ctrlm_main_iarm_call_voice_session_end                  },
-   {CTRLM_MAIN_IARM_CALL_GET_RCU_STATUS,                     ctrlm_main_iarm_call_get_rcu_status                     },
-   {CTRLM_MAIN_IARM_CALL_START_PAIRING,                      ctrlm_main_iarm_call_start_pairing                      },
    {CTRLM_MAIN_IARM_CALL_START_PAIR_WITH_CODE,               ctrlm_main_iarm_call_start_pair_with_code               },
-   {CTRLM_MAIN_IARM_CALL_FIND_MY_REMOTE,                     ctrlm_main_iarm_call_find_my_remote                     },
    {CTRLM_MAIN_IARM_CALL_CHIP_STATUS_GET,                    ctrlm_main_iarm_call_chip_status_get                    },
    {CTRLM_MAIN_IARM_CALL_AUDIO_CAPTURE_START,                ctrlm_main_iarm_call_audio_capture_start                },
    {CTRLM_MAIN_IARM_CALL_AUDIO_CAPTURE_STOP,                 ctrlm_main_iarm_call_audio_capture_stop                 },
@@ -358,29 +348,6 @@ IARM_Result_t ctrlm_main_iarm_call_precommission_config_set(void *arg) {
    }
    if(!ctrlm_main_iarm_call_precommission_config_set(config)) {
       config->result = CTRLM_IARM_CALL_RESULT_ERROR;
-   }
-   return(IARM_RESULT_SUCCESS);
-}
-
-IARM_Result_t ctrlm_main_iarm_call_factory_reset(void *arg) {
-   ctrlm_main_iarm_call_factory_reset_t *reset = (ctrlm_main_iarm_call_factory_reset_t *)arg;
-
-   if(0 == g_atomic_int_get(&running)) {
-      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
-      return(IARM_RESULT_INVALID_STATE);
-   }
-   if(NULL == reset) {
-      XLOGD_ERROR("NULL Property Argument");
-      g_assert(0);
-      return(IARM_RESULT_INVALID_PARAM);
-   }
-   if(reset->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-      XLOGD_INFO("Unsupported API Revision (%u, %u)", reset->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
-      reset->result = CTRLM_IARM_CALL_RESULT_ERROR_API_REVISION;
-      return(IARM_RESULT_SUCCESS);
-   }
-   if(!ctrlm_main_iarm_call_factory_reset(reset)) {
-      reset->result = CTRLM_IARM_CALL_RESULT_ERROR;
    }
    return(IARM_RESULT_SUCCESS);
 }
@@ -816,44 +783,6 @@ IARM_Result_t ctrlm_main_iarm_call_voice_session_end(void *arg) {
    return(IARM_RESULT_SUCCESS);
 }
 
-
-IARM_Result_t ctrlm_main_iarm_call_start_pairing(void *arg) {
-   ctrlm_iarm_call_StartPairing_params_t *params = (ctrlm_iarm_call_StartPairing_params_t *)arg;
-
-   if(0 == g_atomic_int_get(&running)) {
-      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
-      return(IARM_RESULT_INVALID_STATE);
-   }
-   if(params == NULL) {
-      XLOGD_ERROR("NULL parameter");
-      return(IARM_RESULT_INVALID_PARAM);
-   }
-
-   XLOGD_INFO("params->network_id = <%d>", params->network_id);
-
-   // Signal completion of the operation
-   sem_t semaphore;
-
-   // Allocate a message and send it to Control Manager's queue
-   ctrlm_main_queue_msg_start_pairing_t msg;
-   errno_t safec_rc = memset_s(&msg, sizeof(msg), 0, sizeof(msg));
-   ERR_CHK(safec_rc);
-
-   sem_init(&semaphore, 0, 0);
-
-   msg.params            = params;
-   msg.params->result    = CTRLM_IARM_CALL_RESULT_ERROR;
-   msg.semaphore         = &semaphore;
-
-   ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::req_process_start_pairing, &msg, sizeof(msg), NULL, params->network_id);
-
-   // Wait for the result semaphore to be signaled
-   sem_wait(&semaphore);
-   sem_destroy(&semaphore);
-
-   return(IARM_RESULT_SUCCESS);
-}
-
 IARM_Result_t ctrlm_main_iarm_call_start_pair_with_code(void *arg) {
    ctrlm_iarm_call_StartPairWithCode_params_t *params = (ctrlm_iarm_call_StartPairWithCode_params_t *)arg;
 
@@ -883,80 +812,6 @@ IARM_Result_t ctrlm_main_iarm_call_start_pair_with_code(void *arg) {
    msg.semaphore         = &semaphore;
 
    ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::req_process_pair_with_code, &msg, sizeof(msg), NULL, params->network_id);
-
-   // Wait for the result semaphore to be signaled
-   sem_wait(&semaphore);
-   sem_destroy(&semaphore);
-
-   return(IARM_RESULT_SUCCESS);
-}
-
-IARM_Result_t ctrlm_main_iarm_call_find_my_remote(void *arg) {
-   ctrlm_iarm_call_FindMyRemote_params_t *params = (ctrlm_iarm_call_FindMyRemote_params_t *)arg;
-
-   if(0 == g_atomic_int_get(&running)) {
-      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
-      return(IARM_RESULT_INVALID_STATE);
-   }
-   if(params == NULL) {
-      XLOGD_ERROR("NULL parameter");
-      return(IARM_RESULT_INVALID_PARAM);
-   }
-
-   XLOGD_INFO("params->network_id = <%d>", params->network_id);
-
-   // Signal completion of the operation
-   sem_t semaphore;
-
-   // Allocate a message and send it to Control Manager's queue
-   ctrlm_main_queue_msg_find_my_remote_t msg;
-   errno_t safec_rc = memset_s(&msg, sizeof(msg), 0, sizeof(msg));
-   ERR_CHK(safec_rc);
-
-   sem_init(&semaphore, 0, 0);
-
-   msg.params            = params;
-   msg.params->result    = CTRLM_IARM_CALL_RESULT_ERROR;
-   msg.semaphore         = &semaphore;
-
-   ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::req_process_find_my_remote, &msg, sizeof(msg), NULL, params->network_id);
-
-   // Wait for the result semaphore to be signaled
-   sem_wait(&semaphore);
-   sem_destroy(&semaphore);
-
-   return(IARM_RESULT_SUCCESS);
-}
-
-IARM_Result_t ctrlm_main_iarm_call_get_rcu_status(void *arg) {
-   ctrlm_iarm_RcuStatus_params_t *params = (ctrlm_iarm_RcuStatus_params_t *)arg;
-
-   if(0 == g_atomic_int_get(&running)) {
-      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
-      return(IARM_RESULT_INVALID_STATE);
-   }
-   if(params == NULL) {
-      XLOGD_ERROR("NULL parameter");
-      return(IARM_RESULT_INVALID_PARAM);
-   }
-
-   XLOGD_INFO("params->network_id = <%d>", params->network_id);
-
-   // Signal completion of the operation
-   sem_t semaphore;
-
-   // Allocate a message and send it to Control Manager's queue
-   ctrlm_main_queue_msg_get_rcu_status_t msg;
-   errno_t safec_rc = memset_s(&msg, sizeof(msg), 0, sizeof(msg));
-   ERR_CHK(safec_rc);
-
-   sem_init(&semaphore, 0, 0);
-
-   msg.params            = params;
-   msg.params->result    = CTRLM_IARM_CALL_RESULT_ERROR;
-   msg.semaphore         = &semaphore;
-
-   ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::req_process_get_rcu_status, &msg, sizeof(msg), NULL, params->network_id);
 
    // Wait for the result semaphore to be signaled
    sem_wait(&semaphore);
@@ -1028,45 +883,3 @@ gboolean ctrlm_main_iarm_wakeup_reason_voice(void) {
    return true;
 }
 #endif
-
-IARM_Result_t ctrlm_main_iarm_call_last_keypress_get(void *arg) {
-   ctrlm_main_iarm_call_last_key_info_t *params = (ctrlm_main_iarm_call_last_key_info_t *)arg;
-
-   if(0 == g_atomic_int_get(&running)) {
-      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
-      return(IARM_RESULT_INVALID_STATE);
-   }
-   if(params == NULL) {
-      XLOGD_ERROR("NULL parameter");
-      return(IARM_RESULT_INVALID_PARAM);
-   }
-   if(params->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-      XLOGD_INFO("Unsupported API Revision (%u, %u)", params->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
-      params->result = CTRLM_IARM_CALL_RESULT_ERROR_API_REVISION;
-      return(IARM_RESULT_SUCCESS);
-   }
-
-   XLOGD_INFO("params->network_id = <%d>", params->network_id);
-
-   // Signal completion of the operation
-   sem_t semaphore;
-
-   // Allocate a message and send it to Control Manager's queue
-   ctrlm_main_queue_msg_get_last_keypress_t msg;
-   errno_t safec_rc = memset_s(&msg, sizeof(msg), 0, sizeof(msg));
-   ERR_CHK(safec_rc);
-
-   sem_init(&semaphore, 0, 0);
-
-   msg.params            = params;
-   msg.params->result    = CTRLM_IARM_CALL_RESULT_ERROR;
-   msg.semaphore         = &semaphore;
-
-   ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::req_process_get_last_keypress, &msg, sizeof(msg), NULL, params->network_id);
-
-   // Wait for the result semaphore to be signaled
-   sem_wait(&semaphore);
-   sem_destroy(&semaphore);
-
-   return(IARM_RESULT_SUCCESS);
-}

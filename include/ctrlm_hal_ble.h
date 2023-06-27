@@ -138,7 +138,7 @@ typedef struct {
 } ctrlm_hal_ble_rcu_data_t;
 
 typedef struct {
-   ctrlm_ble_state_t             state;
+   ctrlm_rf_pair_state_t         state;
    ctrlm_ir_state_t              ir_state;
    bool                          is_pairing;
    int                           pairing_code;

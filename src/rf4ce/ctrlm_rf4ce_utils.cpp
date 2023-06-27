@@ -23,16 +23,13 @@
 #include "ctrlm.h"
 #include "ctrlm_log.h"
 #include "ctrlm_rcu.h"
+#include "ctrlm_utils.h"
 #include "ctrlm_rf4ce_network.h"
 #include "ctrlm_rf4ce_controller.h"
 #include "ctrlm_rf4ce_utils.h"
 
 #define CTRLM_INVALID_STR_LEN (24)
 #define NUM_OF_USER_STRINGS (sizeof(ctrlm_rf4ce_user_strings)/sizeof(ctrlm_rf4ce_user_strings[0]))
-
-static char ctrlm_invalid_str[CTRLM_INVALID_STR_LEN];
-
-static const char *ctrlm_invalid_return(int value);
 
 //user strings
 const char *ctrlm_rf4ce_user_strings[] = {
@@ -65,15 +62,6 @@ bool ctrlm_rf4ce_is_voice_remote_from_user_string(const char *name) {
        }
    }
    return false;
-}
-
-const char *ctrlm_invalid_return(int value) {
-   errno_t safec_rc = sprintf_s(ctrlm_invalid_str, CTRLM_INVALID_STR_LEN, "INVALID(%d)", value);
-   if(safec_rc < EOK) {
-      ERR_CHK(safec_rc);
-   }
-   ctrlm_invalid_str[CTRLM_INVALID_STR_LEN - 1] = '\0';
-   return(ctrlm_invalid_str);
 }
 
 const char *ctrlm_rf4ce_result_validation_str(ctrlm_rf4ce_result_validation_t result) {

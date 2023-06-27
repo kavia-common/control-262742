@@ -37,7 +37,8 @@ AM_CPPFLAGS = -I$(top_srcdir)/                     \
               -I$(top_srcdir)/src/thunder/         \
               -I$(top_srcdir)/src/thunder/helpers  \
               -I$(top_srcdir)/src/thunder/plugins  \
-              -I$(top_srcdir)/src/telemetry
+              -I$(top_srcdir)/src/telemetry        \
+              -I$(top_srcdir)/src/ipc
 
 AM_LDFLAGS = -larchive
 
@@ -78,7 +79,9 @@ controlMgr_SOURCES = ctrlm_main.cpp                           \
                      json_config.cpp                          \
                      irdb/ctrlm_irdb.cpp                      \
                      irdb/ctrlm_irdb_stub.cpp                 \
-                     irdb/ipc/ctrlm_irdb_ipc_iarm_thunder.cpp
+                     irdb/ipc/ctrlm_irdb_ipc_iarm_thunder.cpp \
+                     ipc/ctrlm_rcp_ipc_iarm_thunder.cpp      \
+                     ipc/ctrlm_ipc_iarm.cpp
 
 if PLATFORM_STB
 AM_CPPFLAGS += -DPLATFORM_STB

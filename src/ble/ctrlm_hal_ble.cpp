@@ -1663,8 +1663,8 @@ static void ctrlm_hal_ble_ParseVariantToRcuProperty(std::string prop, GVariant *
         rcu_status.property_updated = CTRLM_HAL_BLE_PROPERTY_PAIRING_CODE;
     } else if (0 == prop.compare("State")) {
         g_variant_get (value, "u", &uint_variant);
-        rcu_status.state = (uint_variant >= CTRLM_BLE_STATE_UNKNOWN) ? CTRLM_BLE_STATE_UNKNOWN : (ctrlm_ble_state_t)uint_variant;
-        XLOGD_DEBUG("Item '%s' = <%s>", prop.c_str(), ctrlm_ble_utils_RcuStateToString(rcu_status.state));
+        rcu_status.state = (uint_variant >= CTRLM_RF_PAIR_STATE_UNKNOWN) ? CTRLM_RF_PAIR_STATE_UNKNOWN : (ctrlm_rf_pair_state_t)uint_variant;
+        XLOGD_DEBUG("%s: Item '%s' = <%s>", __FUNCTION__, prop.c_str(), ctrlm_rf_pair_state_str(rcu_status.state));
         rcu_status.property_updated = CTRLM_HAL_BLE_PROPERTY_STATE;
     } else if (0 == prop.compare("Upgrading")) {
         g_variant_get (value, "b", &bool_variant);

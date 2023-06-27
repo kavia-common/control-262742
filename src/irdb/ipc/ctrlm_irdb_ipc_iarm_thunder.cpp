@@ -23,12 +23,25 @@
 #include "ctrlm_ipc.h"
 #include "ctrlm.h"
 #include "ctrlm_log.h"
-#include "jansson.h"
+#include "json_config.h"
+#include "ctrlm_utils.h"
 
-template<typename T>
-static void json_to_iarm_response(const char *function, json_t **obj, T iarm);
+namespace {
+    constexpr char const* NET_TYPE      = "netType";
+    constexpr char const* AV_DEV_TYPE   = "avDevType";
+    constexpr char const* MANUFACTURER  = "manufacturer";
+    constexpr char const* MANUFACTURERS = "manufacturers";
+    constexpr char const* MODEL         = "model";
+    constexpr char const* MODELS        = "models";
+    constexpr char const* CODE          = "code";
+    constexpr char const* CODES         = "codes";
+    constexpr char const* REMOTE_ID     = "remoteId";
+    constexpr char const* SUCCESS       = "success";
+    constexpr char const* TV            = "TV";
+    constexpr char const* AMP           = "AMP";
+}
 
-ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_ipc_iarm_thunder_t() : ctrlm_irdb_ipc_t() {
+ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_ipc_iarm_thunder_t() : ctrlm_ipc_iarm_t() {
     XLOGD_INFO("");
 }
 
@@ -54,19 +67,6 @@ void ctrlm_irdb_ipc_iarm_thunder_t::deregister_ipc() const {
 
 }
 
-bool ctrlm_irdb_ipc_iarm_thunder_t::register_iarm_call(const char *call, IARM_BusCall_t handler) const {
-    bool ret = true;
-    IARM_Result_t rc;
-
-    XLOGD_INFO("Registering for %s", call);
-    rc = IARM_Bus_RegisterCall(call, handler);
-    if(rc != IARM_RESULT_SUCCESS) {
-        XLOGD_ERROR("Failed to register for %s", call);
-        ret = false;
-    }
-    return(ret);
-}
-
 ctrlm_irdb_dev_type_t ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_from_iarm(ctrlm_ir_device_type_t dev_type) {
     switch(dev_type) {
         case CTRLM_IR_DEVICE_TV:  return(CTRLM_IRDB_DEV_TYPE_TV);
@@ -78,8 +78,8 @@ ctrlm_irdb_dev_type_t ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_from_ia
 
 const char *ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_str(ctrlm_irdb_dev_type_t dev_type) {
     switch(dev_type) {
-        case CTRLM_IRDB_DEV_TYPE_TV:  return("TV");
-        case CTRLM_IRDB_DEV_TYPE_AVR: return("AMP");
+        case CTRLM_IRDB_DEV_TYPE_TV:  return(TV);
+        case CTRLM_IRDB_DEV_TYPE_AVR: return(AMP);
         default: break;
     }
     return("INVALID");
@@ -87,20 +87,47 @@ const char *ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_str(ctrlm_irdb_de
 
 IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_manufacturers(void *arg) {
     XLOGD_INFO("");
-    ctrlm_iarm_call_IRManufacturers_params_t *params = (ctrlm_iarm_call_IRManufacturers_params_t *)arg;
-    json_t *ret = json_object();
-    ctrlm_irdb_t *irdb = ctrlm_main_irdb_get();
+    ctrlm_main_iarm_call_json_t *call_data = static_cast<ctrlm_main_iarm_call_json_t *>(arg);
+    json_t *ret                            = json_object();
+    json_t *payload, *manufacturers        = NULL;
+    ctrlm_irdb_t *irdb                     = ctrlm_main_irdb_get();
+    bool success                           = false;
+    ctrlm_ir_device_type_t ir_dev_type     = CTRLM_IR_DEVICE_UNKNOWN;
+    ctrlm_irdb_dev_type_t dev_type         = CTRLM_IRDB_DEV_TYPE_INVALID;
+    int network_type_val                   = 0;
+    std::string av_dev_str;
+    std::string manufacturer;
+    json_config conf;
 
-    bool success                   = false;
-    ctrlm_irdb_dev_type_t dev_type = CTRLM_IRDB_DEV_TYPE_INVALID;
-    json_t *manufacturers          = NULL;
-
-    if(params == NULL || params->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
+    if(call_data == NULL || call_data->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
         XLOGD_ERROR("Invalid parameters");
         return(IARM_RESULT_INVALID_PARAM);
     }
+    payload = json_loads(call_data->payload, JSON_DECODE_ANY, NULL);
 
-    dev_type = ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_from_iarm(params->type);
+    if(payload == NULL || !conf.config_object_set(payload)) {
+        XLOGD_ERROR("Invalid payload from parameters");
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+
+    if(!conf.config_value_get(NET_TYPE, network_type_val)) {
+        XLOGD_ERROR("Missing %s parameter", NET_TYPE);
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+
+    if(!conf.config_value_get(AV_DEV_TYPE, av_dev_str)) {
+        XLOGD_ERROR("Missing %s parameter", AV_DEV_TYPE);
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+
+    if(!conf.config_value_get(MANUFACTURER, manufacturer)){
+        XLOGD_ERROR("Missing %s parameter", MANUFACTURER);
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+
+    ir_dev_type = (av_dev_str == AMP) ? CTRLM_IR_DEVICE_AMP : CTRLM_IR_DEVICE_TV;
+
+    dev_type = ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_from_iarm(ir_dev_type);
     if(dev_type != CTRLM_IRDB_DEV_TYPE_INVALID) {
         success = true;
     }
@@ -112,7 +139,7 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_manufacturers(void *arg) {
         } else {
             manufacturers = json_array();
             ctrlm_irdb_manufacturer_list_t mans;
-            if(irdb->get_manufacturers(mans, dev_type, params->manufacturer) == false ) {
+            if(irdb->get_manufacturers(mans, dev_type, manufacturer) == false ) {
                XLOGD_ERROR("Failed getting manufacturers");
                success = false;
             } else {
@@ -124,31 +151,65 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_manufacturers(void *arg) {
     }
 
     // Assemble the return
-    json_object_set_new(ret, "success", json_boolean(success));
+    json_object_set_new(ret, SUCCESS, json_boolean(success));
     if(success) {
-        json_object_set_new(ret, "avDevType", json_string(ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_str(dev_type)));
-        json_object_set_new(ret, "manufacturers", (manufacturers != NULL ? manufacturers : json_null()));
+        json_object_set_new(ret, AV_DEV_TYPE,  json_string(ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_str(dev_type)));
+        json_object_set_new(ret, MANUFACTURERS, (manufacturers != NULL ? manufacturers : json_null()));
     }
-    json_to_iarm_response(__FUNCTION__, &ret, params);
+    if (!ctrlm_json_to_iarm_call_data_result(ret, call_data)) {
+        json_decref(ret);
+        return(IARM_RESULT_INVALID_STATE);
+    }
     return(IARM_RESULT_SUCCESS);
 }
 
 IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_models(void *arg) {
     XLOGD_INFO("");
-    ctrlm_iarm_call_IRModels_params_t *params = (ctrlm_iarm_call_IRModels_params_t *)arg;
-    json_t *ret = json_object();
-    ctrlm_irdb_t *irdb = ctrlm_main_irdb_get();
+    ctrlm_main_iarm_call_json_t *call_data = static_cast<ctrlm_main_iarm_call_json_t *>(arg);
+    json_t *ret                            = json_object();
+    json_t *payload, *models               = NULL;
+    ctrlm_irdb_t *irdb                     = ctrlm_main_irdb_get();
+    bool success                           = false;
+    ctrlm_ir_device_type_t ir_dev_type     = CTRLM_IR_DEVICE_UNKNOWN;
+    ctrlm_irdb_dev_type_t dev_type         = CTRLM_IRDB_DEV_TYPE_INVALID;
+    int network_type_val                   = 0;
+    std::string av_dev_str, manufacturer, model;
+    json_config conf;
 
-    bool success                   = false;
-    ctrlm_irdb_dev_type_t dev_type = CTRLM_IRDB_DEV_TYPE_INVALID;
-    json_t *models                 = NULL;
-
-    if(params == NULL || params->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
+    if(call_data == NULL || call_data->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
         XLOGD_ERROR("Invalid parameters");
         return(IARM_RESULT_INVALID_PARAM);
     }
+    payload = json_loads(call_data->payload, JSON_DECODE_ANY, NULL);
 
-    dev_type = ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_from_iarm(params->type);
+    if(payload == NULL || !conf.config_object_set(payload)) {
+        XLOGD_ERROR("Invalid payload from parameters");
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+
+    if(!conf.config_value_get(NET_TYPE, network_type_val)) {
+        XLOGD_ERROR("Missing %s parameter", NET_TYPE);
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+
+    if(!conf.config_value_get(AV_DEV_TYPE, av_dev_str)) {
+        XLOGD_ERROR("Missing %s parameter", AV_DEV_TYPE);
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+
+    if(!conf.config_value_get(MANUFACTURER, manufacturer)){
+        XLOGD_ERROR("Missing %s parameter", MANUFACTURER);
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+
+    if(!conf.config_value_get(MODEL, model)){
+        XLOGD_ERROR("Missing %s parameter", MODEL);
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+
+    ir_dev_type = (av_dev_str == AMP) ? CTRLM_IR_DEVICE_AMP : CTRLM_IR_DEVICE_TV;
+
+    dev_type = ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_from_iarm(ir_dev_type);
     if(dev_type != CTRLM_IRDB_DEV_TYPE_INVALID) {
         success = true;
     }
@@ -160,7 +221,7 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_models(void *arg) {
         } else {
             models = json_array();
             ctrlm_irdb_model_list_t mods;
-            if(irdb->get_models(mods, dev_type, params->manufacturer, params->model) == false ) {
+            if(irdb->get_models(mods, dev_type, manufacturer, model) == false ) {
                XLOGD_ERROR("Failed getting models");
                success = false;
             } else {
@@ -172,29 +233,44 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_models(void *arg) {
     }
 
     // Assemble the return
-    json_object_set_new(ret, "success", json_boolean(success));
+    json_object_set_new(ret, SUCCESS, json_boolean(success));
     if(success) {
-        json_object_set_new(ret, "avDevType", json_string(ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_str(dev_type)));
-        json_object_set_new(ret, "manufacturer", json_string(params->manufacturer));
-        json_object_set_new(ret, "models", (models != NULL ? models : json_null()));
-
+        json_object_set_new(ret, AV_DEV_TYPE,  json_string(ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_str(dev_type)));
+        json_object_set_new(ret, MANUFACTURER, json_string(manufacturer.c_str()));
+        json_object_set_new(ret, MODELS,       (models != NULL ? models : json_null()));
     }
-    json_to_iarm_response(__FUNCTION__, &ret, params);
+    if (!ctrlm_json_to_iarm_call_data_result(ret, call_data)) {
+        json_decref(ret);
+        return(IARM_RESULT_INVALID_STATE);
+    }
     return(IARM_RESULT_SUCCESS);
 }
 
 IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_ir_codes_by_auto_lookup(void *arg) {
     XLOGD_INFO("");
-    ctrlm_iarm_call_IRAutoLookup_params_t *params = (ctrlm_iarm_call_IRAutoLookup_params_t *)arg;
-    json_t *ret = json_object();
-    ctrlm_irdb_t *irdb = ctrlm_main_irdb_get();
-
-    bool success = false;
-    json_t *tv_man, *tv_model, *tv_codes = NULL;
+    ctrlm_main_iarm_call_json_t *call_data  = static_cast<ctrlm_main_iarm_call_json_t *>(arg);
+    json_t *ret                             = json_object();
+    json_t *payload                         = NULL;
+    json_t *tv_man, *tv_model, *tv_codes    = NULL;
     json_t *avr_man, *avr_model, *avr_codes = NULL;
+    ctrlm_irdb_t *irdb                      = ctrlm_main_irdb_get();
+    bool success                            = false;
+    int network_type_val                    = 0;
+    json_config conf;
 
-    if(params == NULL || params->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
+    if(call_data == NULL || call_data->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
         XLOGD_ERROR("Invalid parameters");
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+    payload = json_loads(call_data->payload, JSON_DECODE_ANY, NULL);
+
+    if(payload == NULL || !conf.config_object_set(payload)) {
+        XLOGD_ERROR("Invalid payload from parameters");
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+
+    if(!conf.config_value_get(NET_TYPE, network_type_val)) {
+        XLOGD_ERROR("Missing %s parameter", NET_TYPE);
         return(IARM_RESULT_INVALID_PARAM);
     }
 
@@ -242,27 +318,61 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_ir_codes_by_auto_lookup(void *a
     }
 
     // Assemble the return
-    json_object_set_new(ret, "success", json_boolean(success));
-    json_to_iarm_response(__FUNCTION__, &ret, params);
+    json_object_set_new(ret, SUCCESS, json_boolean(success));
+    if (!ctrlm_json_to_iarm_call_data_result(ret, call_data)) {
+        json_decref(ret);
+        return(IARM_RESULT_INVALID_STATE);
+    }
     return(IARM_RESULT_SUCCESS);
 }
 
 IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_ir_codes_by_names(void *arg) {
     XLOGD_INFO("");
-    ctrlm_iarm_call_IRCodes_params_t *params = (ctrlm_iarm_call_IRCodes_params_t *)arg;
-    json_t *ret = json_object();
-    ctrlm_irdb_t *irdb = ctrlm_main_irdb_get();
+    ctrlm_main_iarm_call_json_t *call_data  = static_cast<ctrlm_main_iarm_call_json_t *>(arg);
+    json_t *ret                             = json_object();
+    json_t *payload, *codes                 = NULL;
+    ctrlm_irdb_t *irdb                      = ctrlm_main_irdb_get();
+    bool success                            = false;
+    ctrlm_ir_device_type_t ir_dev_type      = CTRLM_IR_DEVICE_UNKNOWN;
+    ctrlm_irdb_dev_type_t dev_type          = CTRLM_IRDB_DEV_TYPE_INVALID;
+    int network_type_val                    = 0;
+    std::string av_dev_str, manufacturer, model;
+    json_config conf;
 
-    bool success                   = false;
-    ctrlm_irdb_dev_type_t dev_type = CTRLM_IRDB_DEV_TYPE_INVALID;
-    json_t *codes                  = NULL;
-
-    if(params == NULL || params->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
+    if(call_data == NULL || call_data->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
         XLOGD_ERROR("Invalid parameters");
         return(IARM_RESULT_INVALID_PARAM);
     }
+    payload = json_loads(call_data->payload, JSON_DECODE_ANY, NULL);
 
-    dev_type = ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_from_iarm(params->type);
+    if(payload == NULL || !conf.config_object_set(payload)) {
+        XLOGD_ERROR("Invalid payload from parameters");
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+
+    if(!conf.config_value_get(NET_TYPE, network_type_val)) {
+        XLOGD_ERROR("Missing %s parameter", NET_TYPE);
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+
+    if(!conf.config_value_get(AV_DEV_TYPE, av_dev_str)) {
+        XLOGD_ERROR("Missing %s parameter", AV_DEV_TYPE);
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+
+    if(!conf.config_value_get(MANUFACTURER, manufacturer)){
+        XLOGD_ERROR("Missing %s parameter", MANUFACTURER);
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+
+    if(!conf.config_value_get(MODEL, model)){
+        XLOGD_WARN("Missing %s parameter - will default to empty string", MODEL);
+        model = "";
+    }
+
+    ir_dev_type = (av_dev_str == "AMP") ? CTRLM_IR_DEVICE_AMP : CTRLM_IR_DEVICE_TV;
+
+    dev_type = ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_from_iarm(ir_dev_type);
     if(dev_type != CTRLM_IRDB_DEV_TYPE_INVALID) {
         success = true;
     }
@@ -274,7 +384,7 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_ir_codes_by_names(void *arg) {
         } else {
             codes = json_array();
             ctrlm_irdb_ir_entry_id_list_t cds;
-            if(irdb->get_ir_codes_by_names(cds, dev_type, params->manufacturer, params->model) == false) {
+            if(irdb->get_ir_codes_by_names(cds, dev_type, manufacturer, model) == false) {
                XLOGD_ERROR("Failed getting codes");
                success = false;
             } else {
@@ -286,32 +396,69 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_ir_codes_by_names(void *arg) {
     }
 
     // Assemble the return
-    json_object_set_new(ret, "success", json_boolean(success));
+    json_object_set_new(ret, SUCCESS, json_boolean(success));
     if(success) {
-        json_object_set_new(ret, "avDevType", json_string(ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_str(dev_type)));
-        json_object_set_new(ret, "manufacturer", json_string(params->manufacturer));
-        json_object_set_new(ret, "model", json_string(params->model));
-        json_object_set_new(ret, "codes", (codes != NULL ? codes : json_null()));
+        json_object_set_new(ret, AV_DEV_TYPE,  json_string(ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_str(dev_type)));
+        json_object_set_new(ret, MANUFACTURER, json_string(manufacturer.c_str()));
+        json_object_set_new(ret, MODEL,        json_string(model.c_str()));
+        json_object_set_new(ret, CODES,        (codes != NULL ? codes : json_null()));
     }
-    json_to_iarm_response(__FUNCTION__, &ret, params);
+    if (!ctrlm_json_to_iarm_call_data_result(ret, call_data)) {
+        json_decref(ret);
+        return(IARM_RESULT_INVALID_STATE);
+    }
     return(IARM_RESULT_SUCCESS);
 }
 
 IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::set_ir_codes_by_name(void *arg) {
     XLOGD_INFO("");
-    ctrlm_iarm_call_IRSetCode_params_t *params = (ctrlm_iarm_call_IRSetCode_params_t *)arg;
-    json_t *ret = json_object();
-    ctrlm_irdb_t *irdb = ctrlm_main_irdb_get();
+    ctrlm_main_iarm_call_json_t *call_data  = static_cast<ctrlm_main_iarm_call_json_t *>(arg);
+    json_t *ret                             = json_object();
+    json_t *payload                         = NULL;
+    ctrlm_irdb_t *irdb                      = ctrlm_main_irdb_get();
+    bool success                            = false;
+    ctrlm_irdb_dev_type_t dev_type          = CTRLM_IRDB_DEV_TYPE_INVALID;
+    ctrlm_ir_device_type_t ir_dev_type      = CTRLM_IR_DEVICE_UNKNOWN;
+    int network_type_val, remote_id         = 0;
+    std::string av_dev_str, code;
+    json_config conf;
 
-    bool success                   = false;
-    ctrlm_irdb_dev_type_t dev_type = CTRLM_IRDB_DEV_TYPE_INVALID;
-
-    if(params == NULL || params->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
+    if(call_data == NULL || call_data->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
         XLOGD_ERROR("Invalid parameters");
         return(IARM_RESULT_INVALID_PARAM);
     }
+    payload = json_loads(call_data->payload, JSON_DECODE_ANY, NULL);
 
-    dev_type = ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_from_iarm(params->type);
+    if(payload == NULL || !conf.config_object_set(payload)) {
+        XLOGD_ERROR("Invalid payload from parameters");
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+
+    if(!conf.config_value_get(NET_TYPE, network_type_val)) {
+        XLOGD_ERROR("Missing %s parameter", NET_TYPE);
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+
+    if(!conf.config_value_get(AV_DEV_TYPE, av_dev_str)) {
+        XLOGD_ERROR("Missing %s parameter", AV_DEV_TYPE);
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+
+    if(!conf.config_value_get(REMOTE_ID, remote_id)){
+        XLOGD_ERROR("Missing %s parameter", REMOTE_ID);
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+
+    if(!conf.config_value_get(CODE, code)){
+        XLOGD_ERROR("Missing %s parameter", CODE);
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+
+    ctrlm_network_id_t network_id       = ctrlm_network_id_get(static_cast<ctrlm_network_type_t>(network_type_val));
+    ctrlm_controller_id_t controller_id = static_cast<ctrlm_controller_id_t>(remote_id);
+    ir_dev_type                         = (av_dev_str == "AMP") ? CTRLM_IR_DEVICE_AMP : CTRLM_IR_DEVICE_TV;
+
+    dev_type = ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_from_iarm(ir_dev_type);
     if(dev_type != CTRLM_IRDB_DEV_TYPE_INVALID) {
         success = true;
     }
@@ -321,53 +468,94 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::set_ir_codes_by_name(void *arg) {
             XLOGD_WARN("IRDB is not initialized");
             success = false;
         } else {
-            success = irdb->set_ir_codes_by_name(params->network_id, params->controller_id, dev_type, params->code);
+            success = irdb->set_ir_codes_by_name(network_id, controller_id, dev_type, code);
         }
     }
 
     // Assemble the return
-    json_object_set_new(ret, "success", json_boolean(success));
-    json_to_iarm_response(__FUNCTION__, &ret, params);
+    json_object_set_new(ret, SUCCESS, json_boolean(success));
+    if (!ctrlm_json_to_iarm_call_data_result(ret, call_data)) {
+        json_decref(ret);
+        return(IARM_RESULT_INVALID_STATE);
+    }
     return(IARM_RESULT_SUCCESS);
 }
 
 IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::clear_ir_codes(void *arg) {
     XLOGD_INFO("");
-    ctrlm_iarm_call_IRClear_params_t *params = (ctrlm_iarm_call_IRClear_params_t *)arg;
-    json_t *ret = json_object();
-    ctrlm_irdb_t *irdb = ctrlm_main_irdb_get();
+    ctrlm_main_iarm_call_json_t *call_data  = static_cast<ctrlm_main_iarm_call_json_t *>(arg);
+    json_t *ret                             = json_object();
+    json_t *payload                         = NULL;
+    ctrlm_irdb_t *irdb                      = ctrlm_main_irdb_get();
+    bool success                            = false;
+    int network_type_val, remote_id         = 0;
+    json_config conf;
 
-    bool success                   = false;
-
-    if(params == NULL || params->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
+    if(call_data == NULL || call_data->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
         XLOGD_ERROR("Invalid parameters");
         return(IARM_RESULT_INVALID_PARAM);
     }
+    payload = json_loads(call_data->payload, JSON_DECODE_ANY, NULL);
+
+    if(payload == NULL || !conf.config_object_set(payload)) {
+        XLOGD_ERROR("Invalid payload from parameters");
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+
+    if(!conf.config_value_get(NET_TYPE, network_type_val)) {
+        XLOGD_ERROR("Missing %s parameter", NET_TYPE);
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+
+    if(!conf.config_value_get(REMOTE_ID, remote_id)){
+        XLOGD_ERROR("Missing %s parameter", REMOTE_ID);
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+
+    ctrlm_network_id_t network_id       = ctrlm_network_id_get(static_cast<ctrlm_network_type_t>(network_type_val));
+    ctrlm_controller_id_t controller_id = static_cast<ctrlm_controller_id_t>(remote_id);
 
     if(irdb) {
         if(!irdb->get_initialized()) {
             XLOGD_WARN("IRDB is not initialized");
             success = false;
         } else {
-            success = irdb->clear_ir_codes(params->network_id, params->controller_id);
+            success = irdb->clear_ir_codes(network_id, controller_id);
         }
     }
 
     // Assemble the return
-    json_object_set_new(ret, "success", json_boolean(success));
-    json_to_iarm_response(__FUNCTION__, &ret, params);
+    json_object_set_new(ret, SUCCESS, json_boolean(success));
+    if (!ctrlm_json_to_iarm_call_data_result(ret, call_data)) {
+        json_decref(ret);
+        return(IARM_RESULT_INVALID_STATE);
+    }
     return(IARM_RESULT_SUCCESS);
 }
 
 IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::initialize_irdb(void *arg) {
     XLOGD_INFO("");
-    ctrlm_iarm_call_initialize_irdb_params_t *params = (ctrlm_iarm_call_initialize_irdb_params_t *)arg;
-    json_t *ret        = json_object();
-    ctrlm_irdb_t *irdb = ctrlm_main_irdb_get();
-    bool success       = false;
+    ctrlm_main_iarm_call_json_t *call_data  = static_cast<ctrlm_main_iarm_call_json_t *>(arg);
+    json_t *ret                             = json_object();
+    json_t *payload                         = NULL;
+    ctrlm_irdb_t *irdb                      = ctrlm_main_irdb_get();
+    bool success                            = false;
+    int network_type_val                    = 0;
+    json_config conf;
 
-    if(params == NULL || params->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
+    if(call_data == NULL || call_data->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
         XLOGD_ERROR("Invalid parameters");
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+    payload = json_loads(call_data->payload, JSON_DECODE_ANY, NULL);
+
+    if(payload == NULL || !conf.config_object_set(payload)) {
+        XLOGD_ERROR("Invalid payload from parameters");
+        return(IARM_RESULT_INVALID_PARAM);
+    }
+
+    if(!conf.config_value_get(NET_TYPE, network_type_val)) {
+        XLOGD_ERROR("Missing %s parameter", NET_TYPE);
         return(IARM_RESULT_INVALID_PARAM);
     }
 
@@ -376,35 +564,10 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::initialize_irdb(void *arg) {
     }
 
     // Assemble the return
-    json_object_set_new(ret, "success", json_boolean(success));
-    json_to_iarm_response(__FUNCTION__, &ret, params);
-    return(IARM_RESULT_SUCCESS);
-}
-
-template<typename T>
-void json_to_iarm_response(const char *function, json_t **obj, T iarm) {
-    if(function != NULL && obj != NULL && *obj != NULL && iarm != NULL) {
-        char *ret_str = json_dumps(*obj, JSON_COMPACT);
-        if(ret_str) {
-            if(strlen(ret_str) >= sizeof(iarm->response)) {
-                XLOGD_WARN("%s JSON String is longer than the result!", function);
-            }
-
-            snprintf(iarm->response, sizeof(iarm->response), "%s", ret_str);
-            iarm->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-            
-            if(ret_str) {
-                free(ret_str);
-                ret_str = NULL;
-            }
-            if(*obj) {
-                json_decref(*obj);
-                *obj = NULL;
-            }
-        } else {
-            XLOGD_ERROR("%s failed to dump JSON to string", function);
-        }
-    } else {
-        XLOGD_ERROR("%s passed NULL parameters", function);
+    json_object_set_new(ret, SUCCESS, json_boolean(success));
+    if (!ctrlm_json_to_iarm_call_data_result(ret, call_data)) {
+        json_decref(ret);
+        return(IARM_RESULT_INVALID_STATE);
     }
+    return(IARM_RESULT_SUCCESS);
 }

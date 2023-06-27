@@ -52,6 +52,7 @@ ctrlm_obj_network_t::ctrlm_obj_network_t(ctrlm_network_type_t type, ctrlm_networ
    type_(type),
    id_(id),
    name_(name),
+   rcp_ipc_(ctrlm_rcp_ipc_iarm_thunder_t::get_instance()),
    mask_key_codes_(mask_key_codes),
    receiver_id_(""),
    device_id_(""),
@@ -132,6 +133,12 @@ ctrlm_obj_network_t::~ctrlm_obj_network_t() {
          XLOGD_INFO("thread exited.");
       }
    }
+
+   if (rcp_ipc_) {
+       rcp_ipc_->deregister_ipc();
+   }
+   // No need to also destroy rcp_ipc_ instance here because its a singleton and will get 
+   // automatically destroyed at ctrlm-main shutdown.
 }
 
 ctrlm_network_id_t ctrlm_obj_network_t::network_id_get() const {
@@ -503,6 +510,10 @@ ctrlm_hal_result_t ctrlm_obj_network_t::network_init(GThread *ctrlm_main_thread)
       XLOGD_INFO("Initialized %s network version %s", name_get(), version_get());
       // Post HAL initialization
       hal_init_complete();
+      // Remote Control Plugin IARM register
+      if (rcp_ipc_) {
+          rcp_ipc_->register_ipc();
+      }
       // Xconf
       xconf_configuration();
    }
@@ -724,6 +735,18 @@ void ctrlm_obj_network_t::req_process_get_last_keypress(void *data, int size){
    ctrlm_main_queue_msg_get_last_keypress_t *dqm = (ctrlm_main_queue_msg_get_last_keypress_t *)data;
    g_assert(dqm);
    g_assert(size == sizeof(ctrlm_main_queue_msg_get_last_keypress_t));
+
+   // post the semaphore just to ensure nothing blocks
+   if(dqm->semaphore) {
+      sem_post(dqm->semaphore);
+   }
+}
+
+void ctrlm_obj_network_t::req_process_write_rcu_wakeup_config(void *data, int size){
+   XLOGD_WARN("request is not valid for %s network", name_get());
+   ctrlm_main_queue_msg_write_advertising_config_t *dqm = (ctrlm_main_queue_msg_write_advertising_config_t *)data;
+   g_assert(dqm);
+   g_assert(size == sizeof(ctrlm_main_queue_msg_write_advertising_config_t));
 
    // post the semaphore just to ensure nothing blocks
    if(dqm->semaphore) {

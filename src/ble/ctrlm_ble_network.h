@@ -72,12 +72,6 @@ typedef struct {
 
 typedef struct {
    ctrlm_main_queue_msg_header_t                  header;
-   ctrlm_iarm_call_WriteRcuWakeupConfig_params_t *params;
-   sem_t *                                        semaphore;
-} ctrlm_main_queue_msg_write_advertising_config_t;
-
-typedef struct {
-   ctrlm_main_queue_msg_header_t                  header;
    bool                                           retry_all;
 } ctrlm_main_queue_msg_continue_upgrade_t;
 
@@ -243,7 +237,7 @@ private:
 
    gboolean                                  load_config(json_t *json_obj_net);
 
-   ctrlm_ble_state_t                         state_;
+   ctrlm_rf_pair_state_t                     state_;
    ctrlm_ir_state_t                          ir_state_;
    bool                                      upgrade_in_progress_;
    bool                                      unpair_on_remote_request_;
