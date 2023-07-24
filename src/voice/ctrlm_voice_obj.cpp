@@ -1278,6 +1278,7 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
                                                                        ctrlm_timestamp_t *timestamp, ctrlm_voice_session_rsp_confirm_t *cb_confirm, void **cb_confirm_param, bool use_external_data_pipe, const char *l_transcription_in, const char *audio_file_in, bool low_latency, bool low_cpu_util) {
 
     ctrlm_voice_session_t *session = &this->voice_session[voice_device_to_session_group(device_type)];
+    ctrlm_power_state_t    power_state = ctrlm_main_get_power_state();
 
     if(CTRLM_VOICE_STATE_SRC_INVALID == session->state_src) {
         LOG_ERROR("%s: Voice is not ready\n", __FUNCTION__);
@@ -1291,7 +1292,10 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
         return(VOICE_SESSION_RESPONSE_SERVER_NOT_READY);
     }
 #endif
-    else if(!this->voice_session_can_request(device_type)) { // This is an unsafe check but we don't want to block on a semaphore here
+    else if(power_state != CTRLM_POWER_STATE_ON && !(power_state == CTRLM_POWER_STATE_STANDBY_VOICE_SESSION && network_id == CTRLM_MAIN_NETWORK_ID_DSP)) {
+        LOG_ERROR("%s: Session denied due to power state <%s>\n", __FUNCTION__, ctrlm_power_state_str(power_state));
+        return(VOICE_SESSION_RESPONSE_SERVER_NOT_READY);
+    } else if(!this->voice_session_can_request(device_type)) { // This is an unsafe check but we don't want to block on a semaphore here
         LOG_ERROR("%s: Voice Device <%s> is <%s>\n", __FUNCTION__, ctrlm_voice_device_str(device_type), ctrlm_voice_device_status_str(this->device_status[device_type]).c_str());
         this->voice_session_notify_abort(network_id, controller_id, 0, CTRLM_VOICE_SESSION_ABORT_REASON_VOICE_DISABLED);  // TODO Add other abort reasons
         return(VOICE_SESSION_RESPONSE_FAILURE);
