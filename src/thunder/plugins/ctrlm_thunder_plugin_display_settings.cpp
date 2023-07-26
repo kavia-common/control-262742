@@ -87,7 +87,7 @@ bool ctrlm_thunder_plugin_display_settings_t::_get_edid() {
     // Lock sempahore as we are touching EDID cache
     sem_wait(&this->semaphore);
 
-    if(this->call_plugin("readEDID", (void *)&params, (void *)&response)) {
+    if(this->call_plugin("readEDID", (void *)&params, (void *)&response, 2)) {
         if(response.HasLabel("EDID")) {
             std::string edid_str = response["EDID"].String();
             if(!edid_str.empty()) {
