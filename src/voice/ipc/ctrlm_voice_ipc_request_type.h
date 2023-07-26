@@ -27,6 +27,7 @@
 typedef struct {
    bool                 requires_transcription;
    bool                 requires_audio_file;
+   bool                 supports_named_pipe;
    ctrlm_voice_device_t device;
    ctrlm_voice_format_t format;
    bool                 low_latency;

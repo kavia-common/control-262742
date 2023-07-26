@@ -1380,7 +1380,7 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
     hal_input_params.input_format.container   = XRAUDIO_CONTAINER_NONE;
     hal_input_params.input_format.encoding    = voice_format_to_xraudio(format);
     hal_input_params.input_format.sample_rate = 16000;
-    hal_input_params.input_format.sample_size = is_nsm ? 4 : 1;
+    hal_input_params.input_format.sample_size = voice_format_to_sample_size(format);
     hal_input_params.input_format.channel_qty = 1;
     hal_input_params.require_stream_params    = is_nsm ? true : false;
     hal_input_params.begin_session            = ((device_type == CTRLM_VOICE_DEVICE_PTT && !use_external_data_pipe) || is_nsm) ? true : false;
@@ -2777,6 +2777,12 @@ void ctrlm_voice_t::voice_stream_end_callback(ctrlm_voice_stream_end_cb_t *strea
        return;
     }
 
+    // Stop packet timeout
+    if(this->timeout_packet_tag > 0) {
+        g_source_remove(this->timeout_packet_tag);
+        this->timeout_packet_tag = 0;
+    }
+
     xrsr_stream_stats_t *stats = &stream_end->stats;
     if(!stats->audio_stats.valid) {
         LOG_INFO("%s: src <%s> end of stream <%s> audio stats not present\n", __FUNCTION__, ctrlm_voice_device_str(session->voice_device), (stats->result) ? "SUCCESS" : "FAILURE");
@@ -3234,6 +3240,26 @@ xraudio_encoding_t voice_format_to_xraudio(ctrlm_voice_format_t format) {
         }
     }
     return(ret);
+}
+
+uint8_t voice_format_to_sample_size(ctrlm_voice_format_t format) {
+    uint8_t sample_size = 1;
+    switch(format) {
+        case CTRLM_VOICE_FORMAT_PCM: {
+            sample_size = 2;
+            break;
+        }
+        case CTRLM_VOICE_FORMAT_PCM_32_BIT:
+        case CTRLM_VOICE_FORMAT_PCM_32_BIT_MULTI:
+        case CTRLM_VOICE_FORMAT_PCM_RAW: {
+            sample_size = 4;
+            break;
+        }
+        default: {
+            break;
+        }
+    }
+    return(sample_size);
 }
 
 bool ctrlm_voice_t::is_voice_assistant(ctrlm_voice_device_t device) {
@@ -3763,7 +3789,7 @@ void ctrlm_voice_t::voice_standby_session_request(void) {
     ctrlm_network_id_t network_id = CTRLM_MAIN_NETWORK_ID_DSP;
     ctrlm_controller_id_t controller_id = CTRLM_MAIN_CONTROLLER_ID_DSP;
     ctrlm_voice_device_t device = CTRLM_VOICE_DEVICE_MICROPHONE;
-    ctrlm_voice_format_t format = CTRLM_VOICE_FORMAT_PCM;
+    ctrlm_voice_format_t format = CTRLM_VOICE_FORMAT_PCM_32_BIT;
 
     #ifdef CTRLM_LOCAL_MIC_DISABLE_VIA_PRIVACY
     //If the user un-muted the microphones in standby, we must un-mute our components

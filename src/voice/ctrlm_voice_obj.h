@@ -729,6 +729,7 @@ const char *ctrlm_voice_session_group_str(ctrlm_voice_session_group_t group);
 const char *ctrlm_voice_cert_type_str(ctrlm_voice_cert_type_t cert_type);
 ctrlm_hal_input_device_t voice_device_to_hal(ctrlm_voice_device_t device);
 xraudio_encoding_t voice_format_to_xraudio(ctrlm_voice_format_t format);
+uint8_t voice_format_to_sample_size(ctrlm_voice_format_t format);
 ctrlm_voice_device_t xrsr_to_voice_device(xrsr_src_t device);
 xrsr_src_t voice_device_to_xrsr(ctrlm_voice_device_t device);
 
