@@ -64,14 +64,14 @@ public:
      * @param type The RFC attribute type
      * @param listener The callback
      */
-    void add_changed_listener(ctrlm_rfc_t::attrs type, ctrlm_rfc_attr_changed_t listener);
+    void add_changed_listener(ctrlm_rfc_t::attrs type, const ctrlm_rfc_attr_changed_t &listener);
     /**
      * Removes the callback that is called when an RFC attribute value has changed
      * @param type The RFC attribute type
      * @param listener The callback
      * @param user_data Application data that the developer wants to pass to the callback
      */
-    void remove_changed_listener(ctrlm_rfc_t::attrs type, ctrlm_rfc_attr_changed_t listener);
+    void remove_changed_listener(ctrlm_rfc_t::attrs type, const ctrlm_rfc_attr_changed_t &listener);
 
 protected:
     /**

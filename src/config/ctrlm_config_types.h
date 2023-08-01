@@ -32,7 +32,7 @@ public:
      * ControlMgr Config Object Constructor
      * @param path The period seperated string which describes the objects path in the JSON config file
      */
-    ctrlm_config_obj_t(std::string path);
+    ctrlm_config_obj_t(const std::string &path);
     /**
      * ControlMgr Config Object Destructor
      */
@@ -53,7 +53,7 @@ public:
      * ControlMgr Config Integer Constructor
      * @param path The period seperated string which describes the objects path in the JSON config file
      */
-    ctrlm_config_int_t(std::string path);
+    ctrlm_config_int_t(const std::string &path);
     /**
      * ControlMgr Config Integer Destructor
      */
@@ -92,7 +92,7 @@ public:
      * ControlMgr Config String Constructor
      * @param path The period seperated string which describes the objects path in the JSON config file
      */
-    ctrlm_config_string_t(std::string path);
+    ctrlm_config_string_t(const std::string &path);
     /**
      * ControlMgr Config String Destructor
      */
@@ -113,7 +113,7 @@ public:
      * ControlMgr Config Boolean Constructor
      * @param path The period seperated string which describes the objects path in the JSON config file
      */
-    ctrlm_config_bool_t(std::string path);
+    ctrlm_config_bool_t(const std::string &path);
     /**
      * ControlMgr Config Boolean Destructor
      */

@@ -31,7 +31,7 @@ template <typename T>
 class ctrlm_telemetry_event_t {
     static_assert(std::is_same<T, int>::value || std::is_same<T, double>::value || std::is_same<T, std::string>::value, "Invalid telemetry event type");
 public:
-    ctrlm_telemetry_event_t(std::string marker, T value) {
+    ctrlm_telemetry_event_t(const std::string &marker, const T &value) {
         this->marker = marker;
         this->value  = value;
     }

@@ -23,7 +23,7 @@
 #include <sstream>
 
 // ctrlm_ble_sw_version_t
-ctrlm_ble_sw_version_t::ctrlm_ble_sw_version_t(ctrlm_obj_network_t *net, ctrlm_controller_id_t id, std::string db_key) : 
+ctrlm_ble_sw_version_t::ctrlm_ble_sw_version_t(ctrlm_obj_network_t *net, ctrlm_controller_id_t id, const std::string &db_key) :
 ctrlm_sw_version_t(), 
 ctrlm_db_attr_t(net, id, db_key) {
     this->num_components_ = 3;
@@ -73,7 +73,7 @@ bool ctrlm_ble_sw_version_t::write_db(ctrlm_db_ctx_t ctx) {
 ///////////////////////////////////////////////////////////////////////////////////////////
 
 // ctrlm_ble_hw_version_t
-ctrlm_ble_hw_version_t::ctrlm_ble_hw_version_t(ctrlm_obj_network_t *net, ctrlm_controller_id_t id, std::string db_key) : 
+ctrlm_ble_hw_version_t::ctrlm_ble_hw_version_t(ctrlm_obj_network_t *net, ctrlm_controller_id_t id, const std::string &db_key) :
 ctrlm_hw_version_t(), 
 ctrlm_db_attr_t(net, id, db_key) {
 

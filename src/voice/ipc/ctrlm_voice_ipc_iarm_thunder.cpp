@@ -929,7 +929,8 @@ const char *voice_device_status_str(uint8_t status) {
 
 bool broadcast_event(const char *bus_name, int event, const char *str) {
     bool ret = false;
-    size_t size = sizeof(ctrlm_voice_iarm_event_json_t) + strlen(str) + 1;
+    size_t str_size = strlen(str) + 1;
+    size_t size = sizeof(ctrlm_voice_iarm_event_json_t) + str_size;
     ctrlm_voice_iarm_event_json_t *data = (ctrlm_voice_iarm_event_json_t *)malloc(size);
     if(data) {
         IARM_Result_t result;
@@ -939,7 +940,7 @@ bool broadcast_event(const char *bus_name, int event, const char *str) {
 
         data->api_revision = CTRLM_VOICE_IARM_BUS_API_REVISION;
         //Can't be replaced with safeC version of this, as safeC string functions doesn't allow string size more than 4K
-        sprintf(data->payload, "%s", str);
+        snprintf(data->payload, str_size, "%s", str);
         result = IARM_Bus_BroadcastEvent(bus_name, event, data, size);
         if(IARM_RESULT_SUCCESS != result) {
             XLOGD_ERROR("IARM Bus Error!");

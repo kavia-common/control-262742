@@ -98,7 +98,7 @@ void ctrlm_obj_network_rf4ce_t::bind_validation_end(ctrlm_main_queue_msg_bind_va
    } else {
       if(controller_id_to_remove_ != CTRLM_HAL_CONTROLLER_ID_INVALID) {
          // no space in the pairing table
-         XLOGD_WARN("Out of space in the pairing table.  Will kick out Controller Id <%d>", controller_id_to_remove_);
+         XLOGD_WARN("Out of space in the pairing table.  Will kick out Controller Id <%u>", controller_id_to_remove_);
 
          // Unbind the last recently used controller
          controller_unbind(controller_id_to_remove_, CTRLM_UNBIND_REASON_TARGET_NO_SPACE);

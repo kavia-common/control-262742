@@ -81,7 +81,7 @@ static bool                 ctrlm_hal_ble_dbus_init(void);
 
 static bool ctrlm_hal_ble_HandleAddedDevice(unsigned long long ieee_address);
 static void ctrlm_hal_ble_HandleRemovedDevice(unsigned long long ieee_address);
-static void ctrlm_hal_ble_ParseVariantToRcuProperty(std::string prop, GVariant *value, ctrlm_hal_ble_RcuStatusData_t &rcu_status);
+static void ctrlm_hal_ble_ParseVariantToRcuProperty(const std::string &prop, GVariant *value, ctrlm_hal_ble_RcuStatusData_t &rcu_status);
 static void ctrlm_hal_ble_ReadDbusDictRcuProperties(GVariant *iter, ctrlm_hal_ble_RcuStatusData_t &rcu_data);
 
 static int      ctrlm_hal_ble_OpenKeyInputDevice(unsigned long long ieee_address);
@@ -130,7 +130,7 @@ static ctrlm_hal_result_t ctrlm_hal_ble_req_GetDaemonLogLevel(daemon_logging_t *
 static ctrlm_hal_result_t ctrlm_hal_ble_req_SetDaemonLogLevel(daemon_logging_t logging);
 
 static void ctrlm_hal_ble_FwUpgrade_ResultCB(GDBusProxy *proxy, GAsyncResult *res, gpointer user_data);
-static ctrlm_hal_result_t ctrlm_hal_ble_req_FwUpgrade(ctrlm_hal_ble_FwUpgrade_params_t params);
+static ctrlm_hal_result_t ctrlm_hal_ble_req_FwUpgrade(const ctrlm_hal_ble_FwUpgrade_params_t *params);
 static ctrlm_hal_result_t ctrlm_hal_ble_req_FwUpgradeCancel(ctrlm_hal_ble_FwUpgradeCancel_params_t params);
 
 static ctrlm_hal_result_t ctrlm_hal_ble_req_SetBLEConnParams(ctrlm_hal_ble_SetBLEConnParams_params_t params);
@@ -301,12 +301,12 @@ class ctrlm_hal_ble_global_t{
             }
         }
 
-        ctrlm_hal_ble_main_init_t main_init;
+        ctrlm_hal_ble_main_init_t main_init = { 0 };
 
         GDBusProxy *    gdbus_proxy_controller_ifce;
         GDBusProxy *    gdbus_proxy_controller_props;
 
-        ctrlm_thread_t  key_thread;
+        ctrlm_thread_t  key_thread = { 0 };
         xr_mq_t         key_thread_msgq;
         sem_t           key_thread_sem;
 
@@ -360,14 +360,14 @@ bool ctrlm_hal_ble_dbus_init(void)
     } else {
         g_ctrlm_hal_ble->gdbus_proxy_controller_ifce = gdbus_proxy;
 
-        if ( 0 > g_signal_connect ( g_ctrlm_hal_ble->gdbus_proxy_controller_ifce, "g-signal",
+        if ( 0 == g_signal_connect ( g_ctrlm_hal_ble->gdbus_proxy_controller_ifce, "g-signal",
                                     G_CALLBACK (ctrlm_hal_ble_DBusOnSignalReceivedCB), NULL ) ) {
             XLOGD_ERROR("Failed connecting to signals (%s) on interface %s!!!", "g-signal", CTRLM_HAL_BLE_SKY_RCU_DBUS_INTERFACE_CONTROLLER);
             result = false;
         } else {
             XLOGD_INFO ("Successfully connected to signals (%s) on interface %s", "g-signal", CTRLM_HAL_BLE_SKY_RCU_DBUS_INTERFACE_CONTROLLER);
         }
-        if ( 0 > g_signal_connect ( g_ctrlm_hal_ble->gdbus_proxy_controller_ifce, "g-properties-changed",
+        if ( 0 == g_signal_connect ( g_ctrlm_hal_ble->gdbus_proxy_controller_ifce, "g-properties-changed",
                                     G_CALLBACK (ctrlm_hal_ble_DBusOnPropertyChangedCB), NULL ) ) {
             XLOGD_ERROR("Failed connecting to signals (%s) on interface %s!!!", "g-properties-changed", CTRLM_HAL_BLE_SKY_RCU_DBUS_INTERFACE_CONTROLLER);
             result = false;
@@ -835,21 +835,22 @@ static ctrlm_hal_result_t ctrlm_hal_ble_req_GetAudioStats(ctrlm_hal_ble_GetAudio
 {
     XLOGD_INFO("Enter...");
 
-    ctrlm_hal_result_t ret = CTRLM_HAL_RESULT_SUCCESS;
     GVariant  *reply = NULL;
 
-    ret = ctrlm_hal_ble_dbusSendMethodCall (g_ctrlm_hal_ble->getDbusDeviceIfceProxy(params->ieee_address),
+    ctrlm_hal_result_t ret = ctrlm_hal_ble_dbusSendMethodCall (g_ctrlm_hal_ble->getDbusDeviceIfceProxy(params->ieee_address),
                                             "GetAudioStatus",
                                             NULL,
                                             &reply);
 
-    guint32 error_status, packets_received, packets_expected;
-    g_variant_get (reply, "(uuu)", &error_status, &packets_received, &packets_expected);
-    params->error_status = error_status;
-    params->packets_received = packets_received;
-    params->packets_expected = packets_expected;
+    if(NULL != reply) {
+        guint32 error_status, packets_received, packets_expected;
+        g_variant_get (reply, "(uuu)", &error_status, &packets_received, &packets_expected);
+        params->error_status = error_status;
+        params->packets_received = packets_received;
+        params->packets_expected = packets_expected;
 
-    if (NULL != reply) { g_variant_unref(reply); }
+        g_variant_unref(reply);
+    }
     return ret;
 }
 
@@ -1059,7 +1060,6 @@ static ctrlm_hal_result_t ctrlm_hal_ble_req_SetIrProtocolControl(ctrlm_hal_ble_I
     XLOGD_INFO("Enter...");
     ctrlm_hal_result_t ret = CTRLM_HAL_RESULT_SUCCESS;
 
-    GVariant  *reply = NULL;
     GError *error = NULL;
     GDBusProxy *gdbus_proxy = NULL;
 
@@ -1078,7 +1078,7 @@ static ctrlm_hal_result_t ctrlm_hal_ble_req_SetIrProtocolControl(ctrlm_hal_ble_I
         return CTRLM_HAL_RESULT_ERROR;
     } else {
         // Convert from vendor type to IR control bitmask value
-        if ( (0 == params.num_irdbs_supported) || (NULL == params.irdbs_supported) ) {
+        if ( 0 == params.num_irdbs_supported ) {
             XLOGD_ERROR("Invalid IR control value..");
             g_clear_error (&error);
             return CTRLM_HAL_RESULT_ERROR;
@@ -1090,7 +1090,6 @@ static ctrlm_hal_result_t ctrlm_hal_ble_req_SetIrProtocolControl(ctrlm_hal_ble_I
                                             g_variant_new("y", (guint8)ctrlm_hal_ble_VendorToIrControlBitmask(params.irdbs_supported[0])) );
     }
 
-    if (NULL != reply) { g_variant_unref(reply); }
     g_object_unref(gdbus_proxy);
 
     return ret;
@@ -1179,7 +1178,6 @@ static ctrlm_hal_result_t ctrlm_hal_ble_req_SetDaemonLogLevel(daemon_logging_t l
 {
     XLOGD_INFO("Enter...");
     ctrlm_hal_result_t ret = CTRLM_HAL_RESULT_SUCCESS;
-    GVariant  *reply = NULL;
 
     GError *error = NULL;
     GDBusProxy *gdbus_proxy = NULL;
@@ -1200,7 +1198,6 @@ static ctrlm_hal_result_t ctrlm_hal_ble_req_SetDaemonLogLevel(daemon_logging_t l
         ret = ctrlm_hal_ble_SetDbusProperty(gdbus_proxy, CTRLM_HAL_BLE_SKY_RCU_DBUS_INTERFACE_DEBUG, "LogLevels", g_variant_new("u", logging.log_levels));
     }
 
-    if (NULL != reply) { g_variant_unref(reply); }
     g_object_unref(gdbus_proxy);
 
     return ret;
@@ -1246,18 +1243,22 @@ static void ctrlm_hal_ble_FwUpgrade_ResultCB(GDBusProxy   *proxy,
     g_clear_error (&error);
 }
 
-static ctrlm_hal_result_t ctrlm_hal_ble_req_FwUpgrade(ctrlm_hal_ble_FwUpgrade_params_t params)
+static ctrlm_hal_result_t ctrlm_hal_ble_req_FwUpgrade(const ctrlm_hal_ble_FwUpgrade_params_t *params)
 {
+    if(params == NULL) {
+        XLOGD_ERROR("invalid params");
+        return(CTRLM_HAL_RESULT_ERROR_INVALID_PARAMS);
+    }
     ctrlm_hal_result_t ret = CTRLM_HAL_RESULT_SUCCESS;
 
     int fd = -1;
 
-    fd = open(params.file_path.c_str(), O_CLOEXEC|O_RDONLY);
+    fd = open(params->file_path.c_str(), O_CLOEXEC|O_RDONLY);
     if (fd < 0) {
-        XLOGD_ERROR("Error opening %s", params.file_path.c_str());
+        XLOGD_ERROR("Error opening %s", params->file_path.c_str());
         ret = CTRLM_HAL_RESULT_ERROR_INVALID_PARAMS;
     } else {
-        XLOGD_INFO("Successfully opened firmware file:  %s, fd = %d", params.file_path.c_str(), fd);
+        XLOGD_INFO("Successfully opened firmware file:  %s, fd = %d", params->file_path.c_str(), fd);
         GUnixFDList *fd_list = NULL;
         fd_list = g_unix_fd_list_new();
 
@@ -1271,7 +1272,7 @@ static ctrlm_hal_result_t ctrlm_hal_ble_req_FwUpgrade(ctrlm_hal_ble_FwUpgrade_pa
             // g_dbus quirk: when sending a GUniuxFDList as a param to a method call, need to use g_dbus_proxy_call_with_unix_fd_list_sync
             // and put the fd_list in the in_fds param and for the variant parameter, it needs to be this: g_variant_new ("(h)", 0)
             // Anything other than 0 in the variant will not send the fd properly
-            ret = ctrlm_hal_ble_dbusSendMethodCall (g_ctrlm_hal_ble->getDbusUpgradeIfceProxy(params.ieee_address),
+            ret = ctrlm_hal_ble_dbusSendMethodCall (g_ctrlm_hal_ble->getDbusUpgradeIfceProxy(params->ieee_address),
                                                     "StartUpgrade",
                                                     g_variant_new ("(h)", 0),
                                                     &reply,
@@ -1550,7 +1551,7 @@ static ctrlm_hal_result_t ctrlm_hal_ble_req_WriteAdvertisingConfig(ctrlm_hal_ble
 // BEGIN - Utility Function Definitions
 // -------------------------------------------------------------------------------------------------------------
 
-static void ctrlm_hal_ble_ParseVariantToRcuProperty(std::string prop, GVariant *value, ctrlm_hal_ble_RcuStatusData_t &rcu_status)
+static void ctrlm_hal_ble_ParseVariantToRcuProperty(const std::string &prop, GVariant *value, ctrlm_hal_ble_RcuStatusData_t &rcu_status)
 {
     gchar *str_variant = NULL;
     guchar char_variant;
@@ -1987,7 +1988,7 @@ static bool ctrlm_hal_ble_SetupDeviceDbusProxy(unsigned long long ieee_address, 
         g_clear_error (&error);
         result = false;
     } else {
-        if ( 0 > g_signal_connect ( gdbus_proxy, "g-properties-changed",
+        if ( 0 == g_signal_connect ( gdbus_proxy, "g-properties-changed",
                                     G_CALLBACK (ctrlm_hal_ble_DBusOnPropertyChangedCB), NULL ) ) {
             XLOGD_ERROR("Failed connecting to signals (%s) on interface %s!!!", "g-properties-changed", CTRLM_HAL_BLE_SKY_RCU_DBUS_INTERFACE_DEVICE);
             result = false;
@@ -2018,11 +2019,11 @@ static bool ctrlm_hal_ble_SetupUpgradeDbusProxy(unsigned long long ieee_address,
         g_clear_error (&error);
         result = false;
     } else {
-        if ( 0 > g_signal_connect ( gdbus_proxy, "g-properties-changed",
+        if ( 0 == g_signal_connect ( gdbus_proxy, "g-properties-changed",
                                     G_CALLBACK (ctrlm_hal_ble_DBusOnPropertyChangedCB), NULL ) ) {
             XLOGD_ERROR("Failed connecting to signals (%s) on interface %s!!!", "g-properties-changed", CTRLM_HAL_BLE_SKY_RCU_DBUS_INTERFACE_UPGRADE);
             result = false;
-        } else if ( 0 > g_signal_connect ( gdbus_proxy, "g-signal",
+        } else if ( 0 == g_signal_connect ( gdbus_proxy, "g-signal",
                                     G_CALLBACK (ctrlm_hal_ble_DBusOnSignalReceivedCB), NULL ) ) {
             XLOGD_ERROR("Failed connecting to signals (%s) on interface %s!!!", "g-signal", CTRLM_HAL_BLE_SKY_RCU_DBUS_INTERFACE_UPGRADE);
             result = false;
@@ -2054,6 +2055,8 @@ static int ctrlm_hal_ble_OpenKeyInputDevice(unsigned long long ieee_address)
                     int rc = libevdev_new_from_fd(input_fd, &evdev);
                     if (rc < 0) {
                         XLOGD_ERROR("Failed to init libevdev (%s)", strerror(-rc));   //on failure, rc is negative errno
+                    } else if(NULL == evdev) {
+                        XLOGD_ERROR("evdev is NULL");
                     } else {
                         XLOGD_DEBUG("Input device <%s> name: <%s> ID: bus %#x vendor %#x product %#x, phys = <%s>, unique = <%s>",keyInputFilename.c_str(),
                             libevdev_get_name(evdev),libevdev_get_id_bustype(evdev),libevdev_get_id_vendor(evdev),libevdev_get_id_product(evdev),libevdev_get_phys(evdev),libevdev_get_uniq(evdev));
@@ -2061,10 +2064,8 @@ static int ctrlm_hal_ble_OpenKeyInputDevice(unsigned long long ieee_address)
                         if (evdev_macaddr == ieee_address) {
                             XLOGD_INFO("Input Dev Node (%s) for device (0x%llX) FOUND, returning file descriptor: <%d>", keyInputFilename.c_str(), ieee_address, input_fd);
 
-                            if (NULL != evdev) {
-                                libevdev_free(evdev);
-                                evdev = NULL;
-                            }
+                            libevdev_free(evdev);
+                            evdev = NULL;
                             closedir(dir_p);
                             return input_fd;
                         }

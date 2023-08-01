@@ -18,7 +18,7 @@
 */
 #include "ctrlm_config_attr.h"
 
-ctrlm_config_attr_t::ctrlm_config_attr_t(std::string path) {
+ctrlm_config_attr_t::ctrlm_config_attr_t(const std::string &path) {
     this->path = path;
 }
 

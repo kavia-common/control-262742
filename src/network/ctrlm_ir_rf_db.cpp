@@ -141,7 +141,7 @@ bool ctrlm_ir_rf_db_t::add_irdb_codes(ctrlm_irdb_ir_code_set_t *ir_codes) {
                 break;
             }
         }
-        for(auto itr : *ir_codes->get_key_map()) {
+        for(auto &itr : *ir_codes->get_key_map()) {
             ctrlm_ir_rf_db_entry_t *entry = ctrlm_ir_rf_db_entry_t::from_raw_ir_code(type, itr.first, (uint8_t *)itr.second.data(), (uint16_t)itr.second.size());
             if(entry) {
                this->add_ir_code_entry(entry);

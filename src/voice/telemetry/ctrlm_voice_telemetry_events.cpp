@@ -3,7 +3,7 @@
 #include "ctrlm_log.h"
 
 
-ctrlm_voice_telemetry_vsr_error_t::ctrlm_voice_telemetry_vsr_error_t(std::string id) : ctrlm_telemetry_event_t<std::string>(std::string(MARKER_VOICE_VSR_FAIL_PREFIX)+id, "") {
+ctrlm_voice_telemetry_vsr_error_t::ctrlm_voice_telemetry_vsr_error_t(const std::string &id) : ctrlm_telemetry_event_t<std::string>(std::string(MARKER_VOICE_VSR_FAIL_PREFIX)+id, "") {
     this->reset();
 }
 
@@ -125,7 +125,7 @@ ctrlm_voice_telemetry_vsr_error_map_t::~ctrlm_voice_telemetry_vsr_error_map_t() 
     
 }
 
-ctrlm_voice_telemetry_vsr_error_t *ctrlm_voice_telemetry_vsr_error_map_t::get(std::string id) {
+ctrlm_voice_telemetry_vsr_error_t *ctrlm_voice_telemetry_vsr_error_map_t::get(const std::string &id) {
     ctrlm_voice_telemetry_vsr_error_t *ret = NULL;
     if(id != "") {
         if(this->data.count(id) == 0) {

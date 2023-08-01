@@ -27,7 +27,7 @@
 
 static ctrlm_config_t *_instance = NULL;
 
-static std::string file_to_string(std::string file_path);
+static std::string file_to_string(const std::string &file_path);
 
 ctrlm_config_t *ctrlm_config_t::get_instance() {
     if(_instance == NULL) {
@@ -54,7 +54,7 @@ ctrlm_config_t::~ctrlm_config_t() {
     }
 }
 
-bool ctrlm_config_t::load_config(std::string file_path) {
+bool ctrlm_config_t::load_config(const std::string &file_path) {
     bool ret = false;
     std::string contents = file_to_string(file_path);
     if(this->root) {
@@ -77,19 +77,19 @@ bool ctrlm_config_t::load_config(std::string file_path) {
     return(ret);
 }
 
-bool ctrlm_config_t::path_exists(std::string path) {
+bool ctrlm_config_t::path_exists(const std::string &path) {
     return(ctrlm_utils_json_from_path(this->root, path, false) != NULL ? true : false);
 }
 
-json_t *ctrlm_config_t::json_from_path(std::string path, bool add_ref) {
+json_t *ctrlm_config_t::json_from_path(const std::string &path, bool add_ref) {
     return(ctrlm_utils_json_from_path(this->root, path, add_ref));
 }
 
-std::string ctrlm_config_t::string_from_path(std::string path) {
+std::string ctrlm_config_t::string_from_path(const std::string &path) {
     return(ctrlm_utils_json_string_from_path(this->root, path));
 }
 
-std::string file_to_string(std::string file_path) {
+std::string file_to_string(const std::string &file_path) {
     std::string ret;
     std::ifstream ifs(file_path.c_str());
     if(ifs) {

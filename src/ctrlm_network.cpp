@@ -53,39 +53,15 @@ ctrlm_obj_network_t::ctrlm_obj_network_t(ctrlm_network_type_t type, ctrlm_networ
    id_(id),
    name_(name),
    rcp_ipc_(ctrlm_rcp_ipc_iarm_thunder_t::get_instance()),
-   mask_key_codes_(mask_key_codes),
-   receiver_id_(""),
-   device_id_(""),
-   service_account_id_(""),
-   partner_id_(""),
-   experience_(""),
-   stb_name_(""),
-   hal_api_main_(NULL),
-   hal_api_property_get_(NULL),
-   hal_api_property_set_(NULL),
-   hal_api_term_(NULL)
+   mask_key_codes_(mask_key_codes)
 {
    XLOGD_INFO("constructor - Type (%u) Id (%u) Name (%s)", type_, id_, name_.c_str());
    version_         = "unknown";
-   init_result_     = CTRLM_HAL_RESULT_ERROR;
-   ready_           = false;
-   hal_thread_      = NULL;
-   failed_state_    = false;
    original_thread_ = original_thread;
-   ctrlm_main_thread_ = NULL;
 }
 
 ctrlm_obj_network_t::ctrlm_obj_network_t() {
    XLOGD_INFO("constructor - default");
-   init_result_     = CTRLM_HAL_RESULT_ERROR;
-   ready_           = false;
-   hal_thread_      = NULL;
-   failed_state_    = false;
-   ctrlm_main_thread_ = NULL;
-   hal_api_main_ = NULL;
-   hal_api_property_get_ = NULL;
-   hal_api_property_set_ = NULL;
-   hal_api_term_ = NULL;
 }
 
 ctrlm_obj_network_t::~ctrlm_obj_network_t() {
@@ -130,7 +106,9 @@ ctrlm_obj_network_t::~ctrlm_obj_network_t() {
          // Wait for thread to exit
          XLOGD_INFO("Waiting for thread to exit");
          g_thread_join(thread_id);
+         g_thread_unref(thread_id);
          XLOGD_INFO("thread exited.");
+         g_free(term_data);
       }
    }
 

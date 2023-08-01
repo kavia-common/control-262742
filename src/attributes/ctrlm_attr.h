@@ -36,7 +36,7 @@ public:
     /**
      * ControlMgr Attribute Default Constructor
      */
-    ctrlm_attr_t(std::string name = "Unknown Attribute");
+    ctrlm_attr_t(const std::string &name = "Unknown Attribute");
     /**
      * ControlMgr Attribute Destructor
      */
@@ -52,11 +52,11 @@ public:
      * Function to set name of the attribute
      * @param name The string containing the name of the attibute
      */
-    void set_name(std::string name);
+    void set_name(const std::string &name);
     /**
      * Function to set a prefix for the attribute name
      */
-    void set_name_prefix(std::string prefix);
+    void set_name_prefix(const std::string &prefix);
 
 public:
     /**

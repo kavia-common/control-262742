@@ -388,7 +388,7 @@ typedef struct {
    ctrlm_voice_status_capabilities_t capabilities;
 } ctrlm_voice_status_t;
 
-typedef void (*ctrlm_voice_session_rsp_confirm_t)(bool result, signed long long rsp_time, unsigned int rsp_window, std::string err_str, ctrlm_timestamp_t *timestamp, void *user_data);
+typedef void (*ctrlm_voice_session_rsp_confirm_t)(bool result, signed long long rsp_time, unsigned int rsp_window, const std::string &err_str, ctrlm_timestamp_t *timestamp, void *user_data);
 
 typedef struct {
    ctrlm_network_id_t               network_id;
@@ -468,7 +468,7 @@ class ctrlm_voice_t {
     virtual ~ctrlm_voice_t();
 
     ctrlm_voice_session_response_status_t voice_session_req(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, ctrlm_voice_device_t device_type, ctrlm_voice_format_t format, voice_session_req_stream_params *stream_params, const char *controller_name, const char *sw_version, const char *hw_version, double voltage, bool command_status=false, ctrlm_timestamp_t *timestamp=NULL, ctrlm_voice_session_rsp_confirm_t *cb_confirm=NULL, void **cb_confirm_param=NULL, bool use_external_data_pipe=false, const char *transcription_in=NULL, const char *audio_file_in=NULL, bool low_latency=false, bool low_cpu_util=false);
-    void                                  voice_session_rsp_confirm(bool result, signed long long rsp_time, unsigned int rsp_window, std::string err_str, ctrlm_timestamp_t *timestamp);
+    void                                  voice_session_rsp_confirm(bool result, signed long long rsp_time, unsigned int rsp_window, const std::string &err_str, ctrlm_timestamp_t *timestamp);
     bool                                  voice_session_data(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, const char *buffer, long unsigned int length, ctrlm_timestamp_t *timestamp=NULL, uint8_t *lqi=NULL);
     bool                                  voice_session_data(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, int fd);
     void                                  voice_session_data_post_processing(int bytes_sent, const char *action, ctrlm_timestamp_t *timestamp);
@@ -540,7 +540,7 @@ class ctrlm_voice_t {
     void                                  voice_rfc_retrieved_handler(const ctrlm_rfc_attr_t& attr);
     void                                  vsdk_rfc_retrieved_handler(const ctrlm_rfc_attr_t& attr);
     void                                  telemetry_report_handler();
-    void                                  url_hostname_patterns(std::vector<std::string> obj_server_hosts);
+    void                                  url_hostname_patterns(const std::vector<std::string> &obj_server_hosts);
     void                                  url_hostname_pattern_add(const char *pattern);
     void                                  ctrlm_voice_xrsr_session_capture_start(ctrlm_main_queue_msg_audio_capture_start_t *capture_start);
     void                                  ctrlm_voice_xrsr_session_capture_stop(void);

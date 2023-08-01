@@ -83,7 +83,7 @@ public:
 
    void                             setTypeFromProductName();
    bool                             getOTAProductName(std::string &name);
-   void                             setName(std::string controller_name, bool write_to_db = false);
+   void                             setName(const std::string &controller_name, bool write_to_db = false);
    std::string                      getName( void );
    void                             setBatteryPercent(uint8_t percent, bool write_to_db = false);
    uint8_t                          getBatteryPercent();
@@ -91,17 +91,17 @@ public:
    bool                             getConnected( void );
    void                             setDeviceMinorID(int device_minor_id);
    int                              getDeviceMinorID(void);
-   void                             setSerialNumber(std::string sn, bool write_to_db = false);
+   void                             setSerialNumber(const std::string &sn, bool write_to_db = false);
    std::string                      getSerialNumber();
-   void                             setManufacturer(std::string controller_manufacturer, bool write_to_db = false);
+   void                             setManufacturer(const std::string &controller_manufacturer, bool write_to_db = false);
    std::string                      getManufacturer();
-   void                             setModel(std::string controller_model, bool write_to_db = false);
+   void                             setModel(const std::string &controller_model, bool write_to_db = false);
    std::string                      getModel();
-   void                             setFwRevision(std::string rev, bool write_to_db = false);
+   void                             setFwRevision(const std::string &rev, bool write_to_db = false);
    std::string                      getFwRevision();
-   void                             setHwRevision(std::string rev, bool write_to_db = false);
+   void                             setHwRevision(const std::string &rev, bool write_to_db = false);
    ctrlm_ble_hw_version_t           getHwRevision();
-   void                             setSwRevision(std::string rev, bool write_to_db = false);
+   void                             setSwRevision(const std::string &rev, bool write_to_db = false);
    ctrlm_ble_sw_version_t           getSwRevision();
 
    bool                             swUpgradeRequired(ctrlm_sw_version_t newVersion, bool force);
@@ -151,10 +151,10 @@ public:
    virtual bool                     is_stale(time_t stale_time_threshold) const;
 
 private:
-   ctrlm_obj_network_ble_t                *obj_network_ble_;
-   ctrlm_ble_controller_type_t             controller_type_;
+   ctrlm_obj_network_ble_t                *obj_network_ble_ = NULL;
+   ctrlm_ble_controller_type_t             controller_type_ = BLE_CONTROLLER_TYPE_UNKNOWN;
 
-   bool                                    connected_;
+   bool                                    connected_       = false;
    
    std::shared_ptr<ctrlm_string_db_attr_t> product_name_;
    std::shared_ptr<ctrlm_string_db_attr_t> serial_number_;
@@ -164,28 +164,28 @@ private:
    std::shared_ptr<ctrlm_ble_sw_version_t> sw_revision_;
    std::shared_ptr<ctrlm_ble_hw_version_t> hw_revision_;
    std::shared_ptr<ctrlm_uint64_db_attr_t> battery_percent_;
-   int                                     device_minor_id_;
+   int                                     device_minor_id_      = 0;
 
-   bool                                    upgrade_in_progress_;
-   bool                                    upgrade_attempted_;
-   bool                                    upgrade_paused_;
-   bool                                    upgrade_stuck_;
+   bool                                    upgrade_in_progress_  = false;
+   bool                                    upgrade_attempted_    = false;
+   bool                                    upgrade_paused_       = false;
+   bool                                    upgrade_stuck_        = false;
 
-   int                                     ir_code_;
+   int                                     ir_code_              = 0;
 
-   uint8_t                                 audio_gain_level_;
-   uint32_t                                audio_codecs_;
-   bool                                    audio_streaming_;
+   uint8_t                                 audio_gain_level_     = 0;
+   uint32_t                                audio_codecs_         = 0;
+   bool                                    audio_streaming_      = false;
 
-   unsigned int                            touch_mode_;
-   bool                                    touch_mode_settable_;
+   unsigned int                            touch_mode_           = 0;
+   bool                                    touch_mode_settable_  = false;
 
-   bool                                    stored_in_db_;
-   ctrlm_ble_result_validation_t           validation_result_;
+   bool                                    stored_in_db_         = false;
+   ctrlm_ble_result_validation_t           validation_result_    = CTRLM_BLE_RESULT_VALIDATION_PENDING;
 
-   uint16_t                                last_wakeup_key_code_;
+   uint16_t                                last_wakeup_key_code_ = CTRLM_KEY_CODE_INVALID;
 
-   ctrlm_rcu_wakeup_config_t               wakeup_config_;
+   ctrlm_rcu_wakeup_config_t               wakeup_config_        = CTRLM_RCU_WAKEUP_CONFIG_INVALID;
    std::vector<uint16_t>                   wakeup_custom_list_;
 
    std::vector<ctrlm_irdb_vendor_t>        irdbs_supported_;

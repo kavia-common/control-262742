@@ -43,7 +43,7 @@ public:
      * @param tr181_string The TR181 string associated with the attribute
      * @param enabled An optional parameter to enable/disable RFC for this attribute (mostly for Development)
      */
-    ctrlm_rfc_attr_t(std::string tr181_string, std::string config_key, bool enabled = true);
+    ctrlm_rfc_attr_t(const std::string &tr181_string, const std::string &config_key, bool enabled = true);
     /**
      * ControlMgr RFC Attribute Destructor
      */
@@ -69,20 +69,20 @@ public:
      * Adds the callback that is called when the attributes value has changed
      * @param listener The callback
      */
-    void        add_changed_listener(ctrlm_rfc_attr_changed_t listener);
+    void        add_changed_listener(const ctrlm_rfc_attr_changed_t &listener);
     /**
      * Removes the callback that is called when the attributes value has changed
      * @param listener The callback
      * @param user_data Application data that the developer wants to pass to the callback
      */
-    void        remove_changed_listener(ctrlm_rfc_attr_changed_t listener);
+    void        remove_changed_listener(const ctrlm_rfc_attr_changed_t &listener);
 
 public:
     /**
      * Function that sets the value recieved from XCONF
      * @param value The string received from RFC
      */
-    void set_rfc_value(std::string value);
+    void set_rfc_value(const std::string &value);
     /**
      * Function used to retrieve JSON object for the attribute
      * 
@@ -95,13 +95,13 @@ public:
      * @param path The path to the JSON object
      * @return JSON object or NULL if value doesn't exist.
      */
-    bool get_rfc_value(std::string path, bool &val, int index = -1) const;
-    bool get_rfc_value(std::string path, std::string &val) const;
-    bool get_rfc_value(std::string path, std::vector<std::string> &val) const;
-    bool get_rfc_value(std::string path, int &val, int min = INT_MIN, int max = INT_MAX, int index = -1) const;
-    bool get_rfc_value(std::string path, double &val, double min = -DBL_MAX, double max = DBL_MAX) const;
+    bool get_rfc_value(const std::string &path, bool &val, int index = -1) const;
+    bool get_rfc_value(const std::string &path, std::string &val) const;
+    bool get_rfc_value(const std::string &path, std::vector<std::string> &val) const;
+    bool get_rfc_value(const std::string &path, int &val, int min = INT_MIN, int max = INT_MAX, int index = -1) const;
+    bool get_rfc_value(const std::string &path, double &val, double min = -DBL_MAX, double max = DBL_MAX) const;
     template <typename T>
-    bool get_rfc_value(std::string path, T &val, int min = INT_MIN, int max = INT_MAX, int index = -1) const {
+    bool get_rfc_value(const std::string &path, T &val, int min = INT_MIN, int max = INT_MAX, int index = -1) const {
          int value = 0;
          if(get_rfc_value(path,value,min,max,index)) {
             val = (T)value;
@@ -121,7 +121,7 @@ protected:
      * @param path The path of the config object
      * @return True if the object is defined in the config file, else False.
      */
-    bool check_config_file(std::string path) const;
+    bool check_config_file(const std::string &path) const;
 
 private:
     std::string tr181_string;

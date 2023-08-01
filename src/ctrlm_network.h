@@ -212,37 +212,37 @@ public:
    // Internal methods
 
    std::string              version_;
-   ctrlm_hal_result_t       init_result_;
-   gboolean                 ready_;
-   GThread                  *hal_thread_;
-   bool                     failed_state_;
+   ctrlm_hal_result_t       init_result_  = CTRLM_HAL_RESULT_ERROR;
+   gboolean                 ready_        = false;
+   GThread                  *hal_thread_  = NULL;
+   bool                     failed_state_ = false;
 
 protected:
-   GThread *            original_thread_;
-   GThread *            ctrlm_main_thread_;
+   GThread *            original_thread_   = NULL;
+   GThread *            ctrlm_main_thread_ = NULL;
    sem_t                semaphore_;
 
-   ctrlm_network_type_t           type_;
-   ctrlm_network_id_t             id_;
+   ctrlm_network_type_t           type_ = CTRLM_NETWORK_TYPE_INVALID;
+   ctrlm_network_id_t             id_   = 0;
    std::string                    name_;
-   ctrlm_rcp_ipc_iarm_thunder_t  *rcp_ipc_;
+   ctrlm_rcp_ipc_iarm_thunder_t  *rcp_ipc_ = NULL;
 
    const char *         get_thread_name(const GThread *thread_id) const;
    void                 thread_id_validate(const char *pCallingFunction) const;
    virtual gboolean     key_event_hook(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, ctrlm_key_status_t key_status, ctrlm_key_code_t key_code);
 
 private:
-   gboolean                     mask_key_codes_;
+   gboolean                     mask_key_codes_ = true;
    std::string                  receiver_id_;
    std::string                  device_id_;
    std::string                  service_account_id_;
    std::string                  partner_id_;
    std::string                  experience_;
    std::string                  stb_name_;
-   ctrlm_hal_network_main_t     hal_api_main_;
-   ctrlm_hal_req_property_get_t hal_api_property_get_;
-   ctrlm_hal_req_property_set_t hal_api_property_set_;
-   ctrlm_hal_req_term_t         hal_api_term_;
+   ctrlm_hal_network_main_t     hal_api_main_         = NULL;
+   ctrlm_hal_req_property_get_t hal_api_property_get_ = NULL;
+   ctrlm_hal_req_property_set_t hal_api_property_set_ = NULL;
+   ctrlm_hal_req_term_t         hal_api_term_         = NULL;
 
    static gpointer      terminate_hal(gpointer data);
 };

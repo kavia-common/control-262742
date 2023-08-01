@@ -1670,15 +1670,12 @@ std::string ctrlm_convert_mac_long_to_string ( const unsigned long long ieee_add
    return string(ascii_mac);
 }
 
-static bool ctrlm_rm_rf(std::string path, unsigned int recursive_depth = MAX_RECURSE_DEPTH) {
+static bool ctrlm_rm_rf(const std::string &path, unsigned int recursive_depth = MAX_RECURSE_DEPTH) {
    /* This is the implementation for (rm -rf) command */
    XLOGD_INFO("Removing the directory <%s> ", path.c_str());
    bool status = false;
 
-   if(0 > recursive_depth){
-     XLOGD_ERROR("Invalid recursion depth");
-     return false;
-   } else if(0 == recursive_depth) {
+   if(0 == recursive_depth) {
      XLOGD_ERROR("Maximum recursion depth reached");
      return false;
    }
@@ -1767,7 +1764,7 @@ static bool ctrlm_rm_rf(std::string path, unsigned int recursive_depth = MAX_REC
    return status;
 }
 
-bool ctrlm_utils_rm_rf(std::string path){
+bool ctrlm_utils_rm_rf(const std::string &path){
    bool status;
    ctrlm_utils_sem_wait();
    status = ctrlm_rm_rf(path);
@@ -1775,7 +1772,7 @@ bool ctrlm_utils_rm_rf(std::string path){
    return status;
 }
 
-bool ctrlm_tar_archive_extract(std::string archive_path, std::string dest_path) {
+bool ctrlm_tar_archive_extract(const std::string &archive_path, const std::string &dest_path) {
    XLOGD_INFO("extracting <%s> to <%s>", archive_path.c_str(), dest_path.c_str());
    bool status = false;
    struct archive *arch = NULL;
@@ -1872,7 +1869,7 @@ bool ctrlm_tar_archive_extract(std::string archive_path, std::string dest_path) 
    return status;
 }
 
-void ctrlm_archive_extract_tmp_dir_make(std::string tmp_dir_path) {
+void ctrlm_archive_extract_tmp_dir_make(const std::string &tmp_dir_path) {
    XLOGD_INFO("<%s>", tmp_dir_path.c_str());
    errno = 0;
    if(0 != mkdir(tmp_dir_path.c_str(), S_IRWXU | S_IRWXG)){
@@ -1882,7 +1879,7 @@ void ctrlm_archive_extract_tmp_dir_make(std::string tmp_dir_path) {
    }
 }
 
-void ctrlm_archive_extract_ble_tmp_dir_make(std::string tmp_dir_path) {
+void ctrlm_archive_extract_ble_tmp_dir_make(const std::string &tmp_dir_path) {
    string dir = tmp_dir_path + "ctrlm/";
    XLOGD_DEBUG("<%s>", dir.c_str());
    errno = 0;
@@ -1893,7 +1890,7 @@ void ctrlm_archive_extract_ble_tmp_dir_make(std::string tmp_dir_path) {
    }
 }
 
-bool ctrlm_archive_extract_ble_check_dir_exists(string path){
+bool ctrlm_archive_extract_ble_check_dir_exists(const std::string &path){
    struct stat st;
    XLOGD_DEBUG("test for dir <%s>", path.c_str());
 
@@ -1906,7 +1903,7 @@ bool ctrlm_archive_extract_ble_check_dir_exists(string path){
    return false;
 }
 
-bool ctrlm_archive_extract(std::string file_path_archive, std::string tmp_dir_path, std::string archive_file_name) {
+bool ctrlm_archive_extract(const std::string &file_path_archive, const std::string &tmp_dir_path, const std::string &archive_file_name) {
    string dest_path = tmp_dir_path + "ctrlm/" + archive_file_name + "/";
 
    if(ctrlm_archive_extract_ble_check_dir_exists(tmp_dir_path + "ctrlm/")==false){
@@ -1928,14 +1925,14 @@ bool ctrlm_archive_extract(std::string file_path_archive, std::string tmp_dir_pa
    return true;
 }
 
-void ctrlm_archive_remove(std::string dir) {
+void ctrlm_archive_remove(const std::string &dir) {
    XLOGD_INFO("deleting directory <%s>", dir.c_str());
    if( true != ctrlm_utils_rm_rf(dir)) {
       XLOGD_WARN("Failed to remove directory, ctrlm_rm_rf call error");
    }
 }
 
-std::string ctrlm_xml_tag_text_get(std::string xml, std::string tag) {
+std::string ctrlm_xml_tag_text_get(const std::string &xml, const std::string &tag) {
    // TODO currently this assume no spaces or tabs in the tag brackets. and no leading trailing spaces in text content
    size_t idx = xml.find("<" + tag);
    if(idx == std::string::npos) {
@@ -2128,19 +2125,20 @@ bool ctrlm_utils_move_file_to_secure_nvm(const char *path) {
    return true;
 }
 
-json_t *ctrlm_utils_json_from_path(json_t *root, std::string path, bool add_ref) {
+json_t *ctrlm_utils_json_from_path(json_t *root, const std::string &path, bool add_ref) {
     json_t *ret  = root;
     
     if(ret != NULL) {
         if(!path.empty()) {
+            std::string path_copy = path;
             do {
-                size_t delim_pos = path.find(JSON_PATH_SEPERATOR);
+                size_t delim_pos = path_copy.find(JSON_PATH_SEPERATOR);
                 if(delim_pos != std::string::npos) {
-                    std::string key = path.substr(0, delim_pos);
-                    path = path.substr(delim_pos+1);
+                    std::string key = path_copy.substr(0, delim_pos);
+                    path_copy = path_copy.substr(delim_pos+1);
                     ret  = json_object_get(ret, key.c_str());
                 } else {
-                    ret = json_object_get(ret, path.c_str());
+                    ret = json_object_get(ret, path_copy.c_str());
                     break;
                 }
             } while(ret != NULL);
@@ -2153,20 +2151,21 @@ json_t *ctrlm_utils_json_from_path(json_t *root, std::string path, bool add_ref)
     return(ret);
 }
 
-std::string ctrlm_utils_json_string_from_path(json_t *root, std::string path) {
+std::string ctrlm_utils_json_string_from_path(json_t *root, const std::string &path) {
     std::string ret = "";
     json_t *obj     = root;
     
     if(obj != NULL) {
         if(!path.empty()) {
+            std::string path_copy = path;
             do {
-                size_t delim_pos = path.find(JSON_PATH_SEPERATOR);
+                size_t delim_pos = path_copy.find(JSON_PATH_SEPERATOR);
                 if(delim_pos != std::string::npos) {
-                    std::string key = path.substr(0, delim_pos);
-                    path = path.substr(delim_pos+1);
+                    std::string key = path_copy.substr(0, delim_pos);
+                    path_copy = path_copy.substr(delim_pos+1);
                     obj  = json_object_get(obj, key.c_str());
                 } else {
-                    obj = json_object_get(obj, path.c_str());
+                    obj = json_object_get(obj, path_copy.c_str());
                     break;
                 }
             } while(obj != NULL);
@@ -2281,33 +2280,35 @@ std::string ctrlm_utils_time_as_string(time_t time) {
    return string(time_str);
 }
 
-ctrlm_fmr_alarm_level_t ctrlm_utils_str_to_fmr_level(std::string level) {
-    std::transform(level.begin(), level.end(), level.begin(), static_cast<int(*)(int)>(std::tolower));
+ctrlm_fmr_alarm_level_t ctrlm_utils_str_to_fmr_level(const std::string &level) {
+    std::string level_copy = level;
+    std::transform(level_copy.begin(), level_copy.end(), level_copy.begin(), static_cast<int(*)(int)>(std::tolower));
 
-    if (level == "off")
+    if (level_copy == "off")
         return CTRLM_FMR_DISABLE;
-    else if (level == "mid")
+    else if (level_copy == "mid")
         return CTRLM_FMR_LEVEL_MID;
-    else if (level == "high")
+    else if (level_copy == "high")
         return CTRLM_FMR_LEVEL_HIGH;
     else
         return CTRLM_FMR_LEVEL_INVALID;
 }
 
-ctrlm_rcu_wakeup_config_t ctrlm_utils_str_to_wakeup_config(std::string wakeup_config) {
-    std::transform(wakeup_config.begin(), wakeup_config.end(), wakeup_config.begin(), static_cast<int(*)(int)>(std::tolower));
+ctrlm_rcu_wakeup_config_t ctrlm_utils_str_to_wakeup_config(const std::string &wakeup_config) {
+    std::string wakeup_config_copy = wakeup_config;
+    std::transform(wakeup_config_copy.begin(), wakeup_config_copy.end(), wakeup_config_copy.begin(), static_cast<int(*)(int)>(std::tolower));
 
-    if (wakeup_config == "all")
+    if (wakeup_config_copy == "all")
         return CTRLM_RCU_WAKEUP_CONFIG_ALL;
-    else if (wakeup_config == "none")
+    else if (wakeup_config_copy == "none")
         return CTRLM_RCU_WAKEUP_CONFIG_NONE;
-    else if (wakeup_config == "custom")
+    else if (wakeup_config_copy == "custom")
         return CTRLM_RCU_WAKEUP_CONFIG_CUSTOM;
     else
         return CTRLM_RCU_WAKEUP_CONFIG_INVALID;
 }
 
-int ctrlm_utils_custom_key_str_to_array(std::string custom_keys, int *custom_list) {
+int ctrlm_utils_custom_key_str_to_array(const std::string &custom_keys, int *custom_list) {
     int size_of_custom_list = 0;
     std::stringstream ss(custom_keys);
     std::string token;

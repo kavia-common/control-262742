@@ -33,7 +33,7 @@ public:
      * @param net The controller's network in which this attribute belongs
      * @param id The controller's id in which this attribute belongs
      */
-    ctrlm_ble_sw_version_t(ctrlm_obj_network_t *net = NULL, ctrlm_controller_id_t id = 0xFF, std::string db_key = "sw_revision");
+    ctrlm_ble_sw_version_t(ctrlm_obj_network_t *net = NULL, ctrlm_controller_id_t id = 0xFF, const std::string &db_key = "sw_revision");
     /**
      * ControlMgr BLE Software Version Destructor
      */
@@ -65,7 +65,7 @@ public:
      * @param net The controller's network in which this attribute belongs
      * @param id The controller's id in which this attribute belongs
      */
-    ctrlm_ble_hw_version_t(ctrlm_obj_network_t *net = NULL, ctrlm_controller_id_t id = 0xFF, std::string db_key = "hw_revision");
+    ctrlm_ble_hw_version_t(ctrlm_obj_network_t *net = NULL, ctrlm_controller_id_t id = 0xFF, const std::string &db_key = "hw_revision");
     /**
      * ControlMgr BLE Hardware Version Destructor
      */

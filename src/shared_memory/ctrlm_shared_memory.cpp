@@ -360,7 +360,7 @@ void ctrlm_sm_voice_query_string_ptt_read(unsigned int index, std::string &key, 
    value = pair->value;
 }
 
-void ctrlm_sm_voice_query_string_ptt_write(unsigned int index, std::string key, std::string value) {
+void ctrlm_sm_voice_query_string_ptt_write(unsigned int index, const std::string &key, const std::string &value) {
    if(g_ctrlm_sm.mmap == NULL) {
       XLOGD_ERROR("mmap is invalid");
       return;
@@ -405,7 +405,7 @@ bool ctrlm_sm_voice_init_blob_read(std::string &init, bool *valid) {
    return(true);
 }
 
-void ctrlm_sm_voice_init_blob_write(std::string init) {
+void ctrlm_sm_voice_init_blob_write(const std::string &init) {
    if(g_ctrlm_sm.mmap == NULL) {
       XLOGD_ERROR("mmap is invalid");
       return;

@@ -49,25 +49,25 @@ public:
      * @param file_path The path to the configuration file
      * @return True on success, otherwise False
      */
-    bool load_config(std::string file_path);
+    bool load_config(const std::string &file_path);
     /**
      * Function to check if object exists from a path
      * @param path A period seperated string used to navigate a JSON object i.e. "network_rf4ce.polling.enabled"
      * @return True if the object exists, else False
      */
-    bool path_exists(std::string path);
+    bool path_exists(const std::string &path);
     /**
      * Function which is used to get a Jansson JSON object from a path.
      * @param path A period seperated string used to navigate a JSON object i.e. "network_rf4ce.polling.enabled"
      * @return The json_t* object acquired via the path, or NULL if not found
      */
-    json_t *json_from_path(std::string path, bool add_ref = false);
+    json_t *json_from_path(const std::string &path, bool add_ref = false);
     /**
      * Function which is used to get a string from a path.
      * @param path A period seperated string used to navigate a JSON object i.e. "network_rf4ce.polling.enabled"
      * @return The decoded string of the object acquired via the path, or NULL if not found
      */
-    std::string string_from_path(std::string path);
+    std::string string_from_path(const std::string &path);
 
 private:
     /**

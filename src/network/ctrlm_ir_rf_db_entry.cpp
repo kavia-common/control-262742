@@ -15,6 +15,8 @@
 #define IR_RF_DB_DATABASE_ENTRY_MAX_SIZE (92)
 
 ctrlm_ir_rf_db_entry_t::ctrlm_ir_rf_db_entry_t() {
+    this->type             = CTRLM_IR_RF_DB_DEV_TV;
+    this->key              = CTRLM_KEY_CODE_INVALID;
     this->rf_descriptor[0] = 0x00;
     this->rf_descriptor[1] = 0x00;
     this->ir_flags         = 0x00; 
@@ -87,13 +89,14 @@ ctrlm_ir_rf_db_entry_t* ctrlm_ir_rf_db_entry_t::from_rib_binary(uint8_t *data, u
 }
 
 ctrlm_ir_rf_db_entry_t* ctrlm_ir_rf_db_entry_t::from_raw_ir_code(ctrlm_ir_rf_db_dev_type_t type, ctrlm_key_code_t key, uint8_t *data, uint16_t length) {
-    ctrlm_ir_rf_db_entry_t *ret = new ctrlm_ir_rf_db_entry_t();
-    ret->type = type;
-    ret->key  = key;
+    ctrlm_ir_rf_db_entry_t *ret = NULL;
     try {
         if(NULL == data) {
             throw std::string("data buffer NULL");
         }
+        ret = new ctrlm_ir_rf_db_entry_t();
+        ret->type = type;
+        ret->key  = key;
         for(uint16_t i = 0; i < length; i++) {
             ret->ir_code.push_back(data[i]);
         }

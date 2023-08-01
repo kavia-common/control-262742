@@ -36,7 +36,7 @@ public:
      * @param key The key in which this attribute is associated with in the DB
      * @param table The table in which this attribute belongs to in the DB
      */
-    ctrlm_db_obj_t(std::string key, std::string table);
+    ctrlm_db_obj_t(const std::string &key, const std::string &table);
     /**
      * ControlMgr DB Object Destructor
      */
@@ -87,14 +87,14 @@ public:
      * @param key The key in which this attribute is associated with in the DB
      * @param table The table in which this attribute belongs to in the DB
      */
-    ctrlm_db_blob_t(std::string key, std::string table);
+    ctrlm_db_blob_t(const std::string &key, const std::string &table);
     /**
      * ControlMgr DB Blob Constructor
      * @param key The key in which this attribute is associated with in the DB
      * @param table The table in which this attribute belongs to in the DB
      * @param data Set the blob data to a string's value
      */
-    ctrlm_db_blob_t(std::string key, std::string table, std::string data);
+    ctrlm_db_blob_t(const std::string &key, const std::string &table, const std::string &data);
     /**
      * ControlMgr DB Blob Constructor
      * @param key The key in which this attribute is associated with in the DB
@@ -102,7 +102,7 @@ public:
      * @param data A parameter to set the blob data to a buffer's value
      * @param length The length of the data
      */
-    ctrlm_db_blob_t(std::string key, std::string table, char *data, size_t length);
+    ctrlm_db_blob_t(const std::string &key, const std::string &table, char *data, size_t length);
     /**
      * ControlMgr DB Blob Destructor
      */
@@ -120,13 +120,13 @@ public:
      * @param length The length of the input buffer
      * @return The number of bytes inserted into the buffer, or -1 on error (either buffer is NULL or not big enough)
      */
-    size_t      to_buffer(char *buffer, size_t length);
+    int      to_buffer(char *buffer, size_t length);
     /**
      * Setter function for the blob's data from std::string
      * @param str The string that needs to be stored in the blob
      * @return True on successful copy, otherwise False
      */
-    bool        from_string(std::string &str);
+    bool        from_string(const std::string &str);
     /**
      * Setter function for the blob's data from char buffer
      * @param buffer The buffer that needs to be stored in the blob
@@ -164,14 +164,14 @@ public:
      * @param key The key in which this attribute is associated with in the DB
      * @param table The table in which this attribute belongs to in the DB
      */
-    ctrlm_db_uint64_t(std::string key, std::string table);
+    ctrlm_db_uint64_t(const std::string &key, const std::string &table);
     /**
      * ControlMgr DB UInt64 Constructor
      * @param key The key in which this attribute is associated with in the DB
      * @param table The table in which this attribute belongs to in the DB
      * @param data The uint64_t data
      */
-    ctrlm_db_uint64_t(std::string key, std::string table, uint64_t data);
+    ctrlm_db_uint64_t(const std::string &key, const std::string &table, uint64_t data);
     /**
      * ControlMgr DB UInt64 Destructor
      */

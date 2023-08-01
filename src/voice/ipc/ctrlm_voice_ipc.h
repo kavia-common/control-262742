@@ -112,7 +112,7 @@ typedef struct {
 class ctrlm_voice_ipc_event_keyword_verification_t {
 public:
     ctrlm_voice_ipc_event_common_t common;
-    bool verified;
+    bool verified = false;
 
     ctrlm_voice_ipc_event_keyword_verification_t() {
     }
@@ -163,8 +163,8 @@ public:
 class ctrlm_voice_ipc_event_session_statistics_t {
 public:
     ctrlm_voice_ipc_event_common_t common;
-    ctrlm_voice_stats_session_t    session; ///< Statistics for the session
-    ctrlm_voice_stats_reboot_t     reboot;  ///< Data associated with a reboot
+    ctrlm_voice_stats_session_t    session = { 0 }; ///< Statistics for the session
+    ctrlm_voice_stats_reboot_t     reboot  = { 0 };  ///< Data associated with a reboot
 
     ctrlm_voice_ipc_event_session_statistics_t() {
     }

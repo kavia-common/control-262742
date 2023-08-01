@@ -85,7 +85,7 @@ public:
     bool register_ipc() const override;
     void deregister_ipc() const override;
 
-    bool on_status(ctrlm_iarm_RcuStatus_params_t net_status) const;
+    bool on_status(const ctrlm_iarm_RcuStatus_params_t &net_status) const;
 
 protected:
     static IARM_Result_t start_pairing(void *arg);
@@ -95,7 +95,7 @@ protected:
     static IARM_Result_t factory_reset(void *arg);
     static IARM_Result_t write_rcu_wakeup_config(void *arg);
 
-    static json_t* rcu_status_to_json(const ctrlm_iarm_RcuStatus_params_t rcu_status);
+    static json_t* rcu_status_to_json(const ctrlm_iarm_RcuStatus_params_t &rcu_status);
 
     template <typename T1, typename T2>
     static void sync_send_netw_handler_to_main_queue(T1 params, ctrlm_msg_handler_network_t handler)

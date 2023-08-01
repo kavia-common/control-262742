@@ -2374,28 +2374,26 @@ void ctrlm_main_update_export_controller_list() {
       }
    }
    // CUSTOM FORMATTING CODE
-   if(json_array_size(controller_list) >= 0) {
-      if(json_array_size(controller_list) == 0) {
-         XLOGD_INFO("No controller information for XCONF, writing empty file");
-      }
-      std::string output = "";
+   if(json_array_size(controller_list) == 0) {
+      XLOGD_INFO("No controller information for XCONF, writing empty file");
+   }
+   std::string output = "";
 
-      // Work with string now
-      output += "[\n";
-      for(unsigned int i = 0; i < json_array_size(controller_list); i++) {
-         char *buf = json_dumps(json_array_get(controller_list, i), JSON_PRESERVE_ORDER | JSON_INDENT(0) | JSON_COMPACT);
-         if(buf) {
-            output += buf;
-            if(i != json_array_size(controller_list)-1) {
-               output += ",";
-            }
-            output += "\n";
+   // Work with string now
+   output += "[\n";
+   for(unsigned int i = 0; i < json_array_size(controller_list); i++) {
+      char *buf = json_dumps(json_array_get(controller_list, i), JSON_PRESERVE_ORDER | JSON_INDENT(0) | JSON_COMPACT);
+      if(buf) {
+         output += buf;
+         if(i != json_array_size(controller_list)-1) {
+            output += ",";
          }
+         output += "\n";
       }
-      output += "]";
-      if(false == g_file_set_contents(xconf_path.c_str(), output.c_str(), output.length(), NULL)) {
-         XLOGD_ERROR("Failed to dump xconf controller list");
-      }
+   }
+   output += "]";
+   if(false == g_file_set_contents(xconf_path.c_str(), output.c_str(), output.length(), NULL)) {
+      XLOGD_ERROR("Failed to dump xconf controller list");
    }
 
    // END CUSTOM FORMATTING CODE
@@ -2885,7 +2883,7 @@ gpointer ctrlm_main_thread(gpointer param) {
                XLOGD_INFO("Privacy Chime Enabled <%s>", settings->privacy_chime_enabled ? "true" : "false");
             }
             if(settings->available & CTRLM_MAIN_CONTROL_SERVICE_SETTINGS_CONVERSATIONAL_MODE) {
-               if((settings->conversational_mode < CTRLM_MIN_CONVERSATIONAL_MODE) || (settings->conversational_mode > CTRLM_MAX_CONVERSATIONAL_MODE)) {
+               if(settings->conversational_mode > CTRLM_MAX_CONVERSATIONAL_MODE) {
                   XLOGD_WARN("Conversational Mode Invalid <%d>.  Ignoring.", settings->conversational_mode);
                } else {
                   // Write new conversational mode to NVM
@@ -4242,7 +4240,7 @@ void ctrlm_event_handler_ir(const char *owner, IARM_EventId_t event_id, void *da
       char source_name[CTRLM_RCU_RIB_ATTR_LEN_PRODUCT_NAME];
       ctrlm_remote_keypad_config remote_keypad_config;
       string type;
-      string data;
+      string str_data;
       errno_t safec_rc = -1;
       int ind = -1;
 
@@ -4272,7 +4270,7 @@ void ctrlm_event_handler_ir(const char *owner, IARM_EventId_t event_id, void *da
             g_ctrlm.last_key_info.source_type          = IARM_BUS_IRMGR_KEYSRC_IR;
             g_ctrlm.last_key_info.is_screen_bind_mode  = false;
             type                                       = "irRemote";
-            data                                       = std::to_string(g_ctrlm.last_key_info.remote_keypad_config);
+            str_data                                   = std::to_string(g_ctrlm.last_key_info.remote_keypad_config);
             send_on_control_event                      = true;
             need_to_update_last_key_info               = true;
             safec_rc = strncpy_s(source_name, sizeof(source_name), ctrlm_rcu_ir_remote_types_str(g_ctrlm.last_key_info.last_ir_remote_type), CTRLM_RCU_RIB_ATTR_LEN_PRODUCT_NAME - 1);
@@ -4386,8 +4384,8 @@ void ctrlm_event_handler_ir(const char *owner, IARM_EventId_t event_id, void *da
       }
 
       if(send_on_control_event) {
-         data = std::to_string(remote_keypad_config);
-         ctrlm_rcu_iarm_event_control(controller_id, key_source_names[key_src], type.c_str(), data.c_str(), key_code, 0);
+         str_data = std::to_string(remote_keypad_config);
+         ctrlm_rcu_iarm_event_control(controller_id, key_source_names[key_src], type.c_str(), str_data.c_str(), key_code, 0);
       }
 
       if(need_to_update_last_key_info) {
@@ -5046,10 +5044,10 @@ void ctrlm_property_read_last_key_info(void) {
 
    if(ctrlm_is_key_code_mask_enabled()) {
       XLOGD_TELEMETRY("controller_id <%d>, key_code <*>, key_src <%d>, timestamp <%lldms>, is_screen_bind_mode <%d>, remote_keypad_config <%d>, sourceName <%s>",
-       __FUNCTION__, g_ctrlm.last_key_info.controller_id, g_ctrlm.last_key_info.source_type, g_ctrlm.last_key_info.timestamp, g_ctrlm.last_key_info.is_screen_bind_mode, g_ctrlm.last_key_info.remote_keypad_config, g_ctrlm.last_key_info.source_name);
+       g_ctrlm.last_key_info.controller_id, g_ctrlm.last_key_info.source_type, g_ctrlm.last_key_info.timestamp, g_ctrlm.last_key_info.is_screen_bind_mode, g_ctrlm.last_key_info.remote_keypad_config, g_ctrlm.last_key_info.source_name);
    } else {
       XLOGD_TELEMETRY("controller_id <%d>, key_code <%d>, key_src <%d>, timestamp <%lldms>, is_screen_bind_mode <%d>, remote_keypad_config <%d>, sourceName <%s>",
-       __FUNCTION__, g_ctrlm.last_key_info.controller_id, g_ctrlm.last_key_info.source_key_code, g_ctrlm.last_key_info.source_type, g_ctrlm.last_key_info.timestamp, g_ctrlm.last_key_info.is_screen_bind_mode, g_ctrlm.last_key_info.remote_keypad_config, g_ctrlm.last_key_info.source_name);
+       g_ctrlm.last_key_info.controller_id, g_ctrlm.last_key_info.source_key_code, g_ctrlm.last_key_info.source_type, g_ctrlm.last_key_info.timestamp, g_ctrlm.last_key_info.is_screen_bind_mode, g_ctrlm.last_key_info.remote_keypad_config, g_ctrlm.last_key_info.source_name);
    }
 }
 
@@ -5913,7 +5911,7 @@ void control_service_values_read_from_db() {
       conversational_mode = data[0];
       ctrlm_db_free(data);
       data = NULL;
-      if((conversational_mode < CTRLM_MIN_CONVERSATIONAL_MODE) || (conversational_mode > CTRLM_MAX_CONVERSATIONAL_MODE)) {
+      if(conversational_mode > CTRLM_MAX_CONVERSATIONAL_MODE) {
          conversational_mode = CTRLM_MAX_CONVERSATIONAL_MODE;
          XLOGD_WARN("Conversational Mode from DB was out of range, falling back to default <%u>", conversational_mode);
       } else {

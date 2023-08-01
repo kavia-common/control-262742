@@ -23,12 +23,12 @@
 #include <sstream>
 
 // ctrlm_db_attr_t
-ctrlm_db_attr_t::ctrlm_db_attr_t(std::string table, std::string key) {
+ctrlm_db_attr_t::ctrlm_db_attr_t(const std::string &table, const std::string &key) {
     this->table = table;
     this->key = key;
 }
 
-ctrlm_db_attr_t::ctrlm_db_attr_t(ctrlm_obj_network_t *net, std::string key) {
+ctrlm_db_attr_t::ctrlm_db_attr_t(ctrlm_obj_network_t *net, const std::string &key) {
     if(net) {
         std::stringstream db_table;
         db_table << net->db_name_get() << "_" << COUT_HEX_MODIFIER << (int)net->network_id_get() << "_global";
@@ -39,7 +39,7 @@ ctrlm_db_attr_t::ctrlm_db_attr_t(ctrlm_obj_network_t *net, std::string key) {
     }
 }
 
-ctrlm_db_attr_t::ctrlm_db_attr_t(ctrlm_obj_network_t *net, ctrlm_controller_id_t id, std::string key) {
+ctrlm_db_attr_t::ctrlm_db_attr_t(ctrlm_obj_network_t *net, ctrlm_controller_id_t id, const std::string &key) {
     if(net) {
         std::stringstream db_table;
         db_table << net->db_name_get() << "_" << COUT_HEX_MODIFIER << (int)net->network_id_get() << "_controller_" << COUT_HEX_MODIFIER << (int)id;
@@ -58,7 +58,7 @@ std::string ctrlm_db_attr_t::get_table() const {
     return(this->table);
 }
 
-void ctrlm_db_attr_t::set_table(std::string table) {
+void ctrlm_db_attr_t::set_table(const std::string &table) {
     this->table = table;
 }
 
@@ -66,7 +66,7 @@ std::string ctrlm_db_attr_t::get_key() const {
     return(this->key);
 }
 
-void ctrlm_db_attr_t::set_key(std::string key) {
+void ctrlm_db_attr_t::set_key(const std::string &key) {
     this->key = key;
 }
 // end ctrlm_db_attr_t

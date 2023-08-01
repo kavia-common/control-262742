@@ -30,7 +30,7 @@
 
 ctrlm_voice_metrics_t::ctrlm_voice_metrics_t(ctrlm_obj_network_t *net, ctrlm_controller_id_t id, std::string db_key) :
 ctrlm_attr_t("Voice Metrics"),
-ctrlm_db_attr_t(net, id, db_key),
+ctrlm_db_attr_t(net, id, std::move(db_key)),
 ctrlm_config_attr_t("voice")
 {
     this->voice_cmd_count_today                                = 0;
@@ -241,7 +241,7 @@ bool ctrlm_voice_metrics_t::read_db(ctrlm_db_ctx_t ctx) {
 
     memset(buf, 0, sizeof(buf));
     if(blob.read_db(ctx)) {
-        size_t len = blob.to_buffer(buf, sizeof(buf));
+        int len = blob.to_buffer(buf, sizeof(buf));
         if(len >= 0) {
             if(len >= VOICE_METRICS_LEN) {
                 this->voice_cmd_count_today                                 = ((buf[3]  << 24) | (buf[2]  << 16) | (buf[1]  << 8) | buf[0]);

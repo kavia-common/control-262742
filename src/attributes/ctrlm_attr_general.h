@@ -36,7 +36,7 @@ public:
      * Constructor
      * @param value The value stored as a string for this attribute
      */
-    ctrlm_string_attr_t(std::string _name = "", std::string _value = "");
+    ctrlm_string_attr_t(const std::string &_name, const std::string &_value);
     /**
      * Destructor
      */
@@ -47,7 +47,7 @@ public:
      * Function for setting the value of the attribute
      * @param _value The value of the attribute
      */
-    void set_value(std::string _value);
+    void set_value(const std::string &_value);
 
 public:
     /**
@@ -73,17 +73,17 @@ public:
      * Constructor for a global attribute
      * @param value The value stored as a string for this attribute
      */
-    ctrlm_string_db_attr_t(std::string _name, std::string _value, std::string db_table, std::string db_key);
+    ctrlm_string_db_attr_t(const std::string &_name, const std::string &_value, const std::string &db_table, const std::string &db_key);
     /**
      * Constructor for a global attribute associated with a network
      * @param value The value stored as a string for this attribute
      */
-    ctrlm_string_db_attr_t(std::string _name, std::string _value, ctrlm_obj_network_t *net, std::string db_key);
+    ctrlm_string_db_attr_t(const std::string &_name, const std::string &_value, ctrlm_obj_network_t *net, const std::string &db_key);
     /**
      * Constructor for controller attribute
      * @param value The value stored as a string for this attribute
      */
-    ctrlm_string_db_attr_t(std::string _name = "", std::string _value = "", ctrlm_obj_network_t *net = NULL, ctrlm_controller_id_t id = 0xFF, std::string db_key = "");
+    ctrlm_string_db_attr_t(const std::string &_name, const std::string &_value, ctrlm_obj_network_t *net, ctrlm_controller_id_t id, const std::string &db_key = "");
     /**
      * Destructor
      */
@@ -179,18 +179,18 @@ public:
      * Constructor for a global attribute
      * @param value The value stored as a uint64_t for this attribute
      */
-    ctrlm_uint64_db_attr_t(std::string _name, uint64_t _value, std::string db_table, std::string db_key);
+    ctrlm_uint64_db_attr_t(const std::string &_name, uint64_t _value, const std::string &db_table, const std::string &db_key);
     /**
      * Constructor for a global attribute associated with a network
      * @param value The value stored as a uint64_t for this attribute
      */
-    ctrlm_uint64_db_attr_t(std::string _name, uint64_t _value, ctrlm_obj_network_t *net, std::string db_key);
+    ctrlm_uint64_db_attr_t(const std::string &_name, uint64_t _value, ctrlm_obj_network_t *net, const std::string &db_key);
 
     /**
      * Constructor for a controller attribute
      * @param value The value stored as a uint64_t for this attribute
      */
-    ctrlm_uint64_db_attr_t(std::string _name = "", uint64_t _value = 0, ctrlm_obj_network_t *net = NULL, ctrlm_controller_id_t id = 0xFF, std::string db_key = "");
+    ctrlm_uint64_db_attr_t(const std::string &_name, uint64_t _value = 0, ctrlm_obj_network_t *net = NULL, ctrlm_controller_id_t id = 0xFF, const std::string &db_key = "");
     /**
      * Destructor
      */
@@ -268,12 +268,12 @@ public:
      * Constructor for a global ieee attribute associated with a network
      * @param ieee A uint64_t containing an IEEE address
      */
-    ctrlm_ieee_db_addr_t(uint64_t ieee, ctrlm_obj_network_t *net, std::string db_key);
+    ctrlm_ieee_db_addr_t(uint64_t ieee, ctrlm_obj_network_t *net, const std::string &db_key);
     /**
      * Constructor for a controller ieee attribute
      * @param ieee A uint64_t containing an IEEE address
      */
-    ctrlm_ieee_db_addr_t(uint64_t ieee = 0, ctrlm_obj_network_t *net = NULL, ctrlm_controller_id_t id = 0xFF, std::string db_key = "ieee_address");
+    ctrlm_ieee_db_addr_t(uint64_t ieee = 0, ctrlm_obj_network_t *net = NULL, ctrlm_controller_id_t id = 0xFF, const std::string &db_key = "ieee_address");
     /**
      * Destructor
      */

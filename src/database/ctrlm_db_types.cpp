@@ -23,7 +23,7 @@
 #include "ctrlm_log.h"
 
 // ctrlm_db_obj_t
-ctrlm_db_obj_t::ctrlm_db_obj_t(std::string key, std::string table) {
+ctrlm_db_obj_t::ctrlm_db_obj_t(const std::string &key, const std::string &table) {
     this->key   = key;
     this->table = table;
 }
@@ -98,15 +98,15 @@ bool ctrlm_db_obj_t::write_db(ctrlm_db_ctx_t ctx) {
 // end ctrlm_db_obj_t
 
 // ctrlm_db_blob_t
-ctrlm_db_blob_t::ctrlm_db_blob_t(std::string key, std::string table) : ctrlm_db_obj_t(key, table) {
+ctrlm_db_blob_t::ctrlm_db_blob_t(const std::string &key, const std::string &table) : ctrlm_db_obj_t(key, table) {
     this->blob.clear();
 }
 
-ctrlm_db_blob_t::ctrlm_db_blob_t(std::string key, std::string table, std::string data) : ctrlm_db_obj_t(key, table) {
+ctrlm_db_blob_t::ctrlm_db_blob_t(const std::string &key, const std::string &table, const std::string &data) : ctrlm_db_obj_t(key, table) {
     this->from_string(data);
 }
 
-ctrlm_db_blob_t::ctrlm_db_blob_t(std::string key, std::string table, char *data, size_t length) : ctrlm_db_obj_t(key, table) {
+ctrlm_db_blob_t::ctrlm_db_blob_t(const std::string &key, const std::string &table, char *data, size_t length) : ctrlm_db_obj_t(key, table) {
     this->from_buffer(data, length);
 }
 
@@ -121,8 +121,8 @@ std::string ctrlm_db_blob_t::to_string() const {
     return(ret);
 }
 
-size_t ctrlm_db_blob_t::to_buffer(char *data, size_t length) {
-    size_t ret = -1;
+int ctrlm_db_blob_t::to_buffer(char *data, size_t length) {
+    int ret = -1;
     if(data) {
         if(this->blob.size() <= length) {
             memcpy(data, this->blob.data(), this->blob.size());
@@ -136,7 +136,7 @@ size_t ctrlm_db_blob_t::to_buffer(char *data, size_t length) {
     return(ret);
 }
 
-bool ctrlm_db_blob_t::from_string(std::string &str) {
+bool ctrlm_db_blob_t::from_string(const std::string &str) {
     bool ret = false;
     // Clear current contents
     this->blob.clear();
@@ -181,11 +181,11 @@ bool ctrlm_db_blob_t::extract_data(ctrlm_db_stmt_t stmt) {
 // end ctrlm_db_blob_t
 
 // ctrlm_db_uint64_t
-ctrlm_db_uint64_t::ctrlm_db_uint64_t(std::string key, std::string table) : ctrlm_db_obj_t(key, table) {
+ctrlm_db_uint64_t::ctrlm_db_uint64_t(const std::string &key, const std::string &table) : ctrlm_db_obj_t(key, table) {
     this->set_uint64(0);
 }
 
-ctrlm_db_uint64_t::ctrlm_db_uint64_t(std::string key, std::string table, uint64_t data) : ctrlm_db_obj_t(key, table) {
+ctrlm_db_uint64_t::ctrlm_db_uint64_t(const std::string &key, const std::string &table, uint64_t data) : ctrlm_db_obj_t(key, table) {
     this->set_uint64(data);
 }
 

@@ -177,7 +177,7 @@ public:
    virtual void                  req_process_network_managed_upgrade(void *data, int size);
    virtual void                  req_process_upgrade_controllers(void *data, int size);
    virtual json_t *              xconf_export_controllers();
-   void                          addUpgradeImage(ctrlm_ble_upgrade_image_info_t image_info);
+   void                          addUpgradeImage(const ctrlm_ble_upgrade_image_info_t &image_info);
    void                          clearUpgradeImages();
 
    virtual void                  voice_command_status_set(void *data, int size);
@@ -201,33 +201,33 @@ public:
 
 private:
    ctrlm_obj_network_ble_t();
-   ctrlm_hal_ble_network_main_t              hal_api_main_;
-   ctrlm_hal_req_term_t                      hal_api_term_;
-   ctrlm_hal_ble_req_StartThreads_t          hal_api_start_threads_;
-   ctrlm_hal_ble_req_GetDevices_t            hal_api_get_devices_;
-   ctrlm_hal_ble_req_GetAllRcuProps_t        hal_api_get_all_rcu_props_;
-   ctrlm_hal_ble_req_StartDiscovery_t        hal_api_discovery_start_;
-   ctrlm_hal_ble_req_PairWithCode_t          hal_api_pair_with_code_;
-   ctrlm_hal_ble_req_Unpair_t                hal_api_unpair_;
-   ctrlm_hal_ble_req_StartAudioStream_t      hal_api_start_audio_stream_;
-   ctrlm_hal_ble_req_StopAudioStream_t       hal_api_stop_audio_stream_;
-   ctrlm_hal_ble_req_GetAudioStats_t         hal_api_get_audio_stats_;
-   ctrlm_hal_ble_req_IRSetCode_t             hal_api_set_ir_codes_;
-   ctrlm_hal_ble_req_IRClear_t               hal_api_clear_ir_codes_;
-   ctrlm_hal_ble_req_GetIrProtocolSupport_t  hal_api_get_ir_protocol_support_;
-   ctrlm_hal_ble_req_SetIrProtocolControl_t  hal_api_set_ir_protocol_control_;
-   ctrlm_hal_ble_req_FindMe_t                hal_api_find_me_;
-   ctrlm_hal_ble_req_SetBLEConnParams_t      hal_api_set_ble_conn_params_;
-   ctrlm_hal_ble_req_GetDaemonLogLevels_t    hal_api_get_daemon_log_levels_;
-   ctrlm_hal_ble_req_SetDaemonLogLevels_t    hal_api_set_daemon_log_levels_;
-   ctrlm_hal_ble_req_FwUpgrade_t             hal_api_fw_upgrade_;
-   ctrlm_hal_ble_req_FwUpgradeCancel_t       hal_api_fw_upgrade_cancel_;
-   ctrlm_hal_ble_req_GetRcuUnpairReason_t    hal_api_get_rcu_unpair_reason_;
-   ctrlm_hal_ble_req_GetRcuRebootReason_t    hal_api_get_rcu_reboot_reason_;
-   ctrlm_hal_ble_req_GetRcuLastWakeupKey_t   hal_api_get_rcu_last_wakeup_key_;
-   ctrlm_hal_ble_req_SendRcuAction_t         hal_api_send_rcu_action_;
-   ctrlm_hal_ble_req_WriteRcuWakeupConfig_t  hal_api_write_rcu_wakeup_config_;
-   ctrlm_hal_ble_req_HandleDeepsleep_t       hal_api_handle_deepsleep_;
+   ctrlm_hal_ble_network_main_t              hal_api_main_                    = NULL;
+   ctrlm_hal_req_term_t                      hal_api_term_                    = NULL;
+   ctrlm_hal_ble_req_StartThreads_t          hal_api_start_threads_           = NULL;
+   ctrlm_hal_ble_req_GetDevices_t            hal_api_get_devices_             = NULL;
+   ctrlm_hal_ble_req_GetAllRcuProps_t        hal_api_get_all_rcu_props_       = NULL;
+   ctrlm_hal_ble_req_StartDiscovery_t        hal_api_discovery_start_         = NULL;
+   ctrlm_hal_ble_req_PairWithCode_t          hal_api_pair_with_code_          = NULL;
+   ctrlm_hal_ble_req_Unpair_t                hal_api_unpair_                  = NULL;
+   ctrlm_hal_ble_req_StartAudioStream_t      hal_api_start_audio_stream_      = NULL;
+   ctrlm_hal_ble_req_StopAudioStream_t       hal_api_stop_audio_stream_       = NULL;
+   ctrlm_hal_ble_req_GetAudioStats_t         hal_api_get_audio_stats_         = NULL;
+   ctrlm_hal_ble_req_IRSetCode_t             hal_api_set_ir_codes_            = NULL;
+   ctrlm_hal_ble_req_IRClear_t               hal_api_clear_ir_codes_          = NULL;
+   ctrlm_hal_ble_req_GetIrProtocolSupport_t  hal_api_get_ir_protocol_support_ = NULL;
+   ctrlm_hal_ble_req_SetIrProtocolControl_t  hal_api_set_ir_protocol_control_ = NULL;
+   ctrlm_hal_ble_req_FindMe_t                hal_api_find_me_                 = NULL;
+   ctrlm_hal_ble_req_SetBLEConnParams_t      hal_api_set_ble_conn_params_     = NULL;
+   ctrlm_hal_ble_req_GetDaemonLogLevels_t    hal_api_get_daemon_log_levels_   = NULL;
+   ctrlm_hal_ble_req_SetDaemonLogLevels_t    hal_api_set_daemon_log_levels_   = NULL;
+   ctrlm_hal_ble_req_FwUpgrade_t             hal_api_fw_upgrade_              = NULL;
+   ctrlm_hal_ble_req_FwUpgradeCancel_t       hal_api_fw_upgrade_cancel_       = NULL;
+   ctrlm_hal_ble_req_GetRcuUnpairReason_t    hal_api_get_rcu_unpair_reason_   = NULL;
+   ctrlm_hal_ble_req_GetRcuRebootReason_t    hal_api_get_rcu_reboot_reason_   = NULL;
+   ctrlm_hal_ble_req_GetRcuLastWakeupKey_t   hal_api_get_rcu_last_wakeup_key_ = NULL;
+   ctrlm_hal_ble_req_SendRcuAction_t         hal_api_send_rcu_action_         = NULL;
+   ctrlm_hal_ble_req_WriteRcuWakeupConfig_t  hal_api_write_rcu_wakeup_config_ = NULL;
+   ctrlm_hal_ble_req_HandleDeepsleep_t       hal_api_handle_deepsleep_        = NULL;
 
    bool                                      controller_is_bound(ctrlm_controller_id_t controller_id) const;
    void                                      controller_remove(ctrlm_controller_id_t controller_id);
@@ -237,10 +237,10 @@ private:
 
    gboolean                                  load_config(json_t *json_obj_net);
 
-   ctrlm_rf_pair_state_t                     state_;
-   ctrlm_ir_state_t                          ir_state_;
-   bool                                      upgrade_in_progress_;
-   bool                                      unpair_on_remote_request_;
+   ctrlm_rf_pair_state_t                     state_                     = CTRLM_RF_PAIR_STATE_INITIALIZING;
+   ctrlm_ir_state_t                          ir_state_                  = CTRLM_IR_STATE_IDLE;
+   bool                                      upgrade_in_progress_       = false;
+   bool                                      unpair_on_remote_request_  = true;
    ctrlm_ble_unpair_metrics_t                last_rcu_unpair_metrics_;
 
    std::map <ctrlm_controller_id_t, ctrlm_obj_controller_ble_t *> controllers_;

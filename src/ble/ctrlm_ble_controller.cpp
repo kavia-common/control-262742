@@ -64,8 +64,6 @@ using namespace std;
 ctrlm_obj_controller_ble_t::ctrlm_obj_controller_ble_t(ctrlm_controller_id_t controller_id, ctrlm_obj_network_ble_t &network, unsigned long long ieee_address, ctrlm_ble_result_validation_t validation_result) : 
    ctrlm_obj_controller_t(controller_id, network, ieee_address),
    obj_network_ble_(&network),
-   controller_type_(BLE_CONTROLLER_TYPE_UNKNOWN),
-   connected_(false),
    product_name_(std::make_shared<ctrlm_string_db_attr_t>("Product Name", "UNKNOWN", &network, controller_id, "controller_name")),
    serial_number_(std::make_shared<ctrlm_string_db_attr_t>("Serial Number", "UNKNOWN", &network, controller_id, "serial_number")),
    manufacturer_(std::make_shared<ctrlm_string_db_attr_t>("Manufacturer", "UNKNOWN", &network, controller_id, "controller_manufacturer")),
@@ -74,15 +72,7 @@ ctrlm_obj_controller_ble_t::ctrlm_obj_controller_ble_t(ctrlm_controller_id_t con
    sw_revision_(std::make_shared<ctrlm_ble_sw_version_t>(&network, controller_id)),
    hw_revision_(std::make_shared<ctrlm_ble_hw_version_t>(&network, controller_id)),
    battery_percent_(std::make_shared<ctrlm_uint64_db_attr_t>("Battery Percentage", 0xFF, &network, controller_id, "battery_percent")),
-   device_minor_id_(0),
-   upgrade_in_progress_(false),
-   upgrade_attempted_(false),
-   upgrade_paused_(false),
-   upgrade_stuck_(false),
-   stored_in_db_(false),
    validation_result_(validation_result),
-   last_wakeup_key_code_(CTRLM_KEY_CODE_INVALID),
-   wakeup_config_(CTRLM_RCU_WAKEUP_CONFIG_INVALID),
    wakeup_custom_list_(),
    irdbs_supported_()
 {
@@ -235,7 +225,7 @@ bool ctrlm_obj_controller_ble_t::getConnected() {
    return connected_;
 }
 
-void ctrlm_obj_controller_ble_t::setSerialNumber(string sn, bool write_to_db) {
+void ctrlm_obj_controller_ble_t::setSerialNumber(const std::string &sn, bool write_to_db) {
    XLOGD_DEBUG("Controller %u set serial number to %s", controller_id_get(), sn.c_str());
    serial_number_->set_value(sn);
    if (write_to_db) {
@@ -246,7 +236,7 @@ string ctrlm_obj_controller_ble_t::getSerialNumber() {
    return serial_number_->to_string();
 }
 
-void ctrlm_obj_controller_ble_t::setName(string controller_name, bool write_to_db) {
+void ctrlm_obj_controller_ble_t::setName(const std::string &controller_name, bool write_to_db) {
    XLOGD_DEBUG("Controller %u set name to %s", controller_id_get(), controller_name.c_str());
    product_name_->set_value(controller_name);
    setTypeFromProductName();
@@ -259,7 +249,7 @@ string ctrlm_obj_controller_ble_t::getName() {
    return product_name_->to_string();
 }
 
-void ctrlm_obj_controller_ble_t::setManufacturer(string controller_manufacturer, bool write_to_db) {
+void ctrlm_obj_controller_ble_t::setManufacturer(const std::string &controller_manufacturer, bool write_to_db) {
    XLOGD_DEBUG("Controller %u set manufacturer to %s", controller_id_get(), controller_manufacturer.c_str());
    manufacturer_->set_value(controller_manufacturer);
    if (write_to_db) {
@@ -270,7 +260,7 @@ string ctrlm_obj_controller_ble_t::getManufacturer() {
    return manufacturer_->to_string();
 }
 
-void ctrlm_obj_controller_ble_t::setModel(string controller_model, bool write_to_db) {
+void ctrlm_obj_controller_ble_t::setModel(const std::string &controller_model, bool write_to_db) {
    XLOGD_DEBUG("Controller %u set model to %s", controller_id_get(), controller_model.c_str());
    model_->set_value(controller_model);
    if (write_to_db) {
@@ -281,7 +271,7 @@ string ctrlm_obj_controller_ble_t::getModel() {
    return model_->to_string();
 }
 
-void ctrlm_obj_controller_ble_t::setFwRevision(string rev, bool write_to_db) {
+void ctrlm_obj_controller_ble_t::setFwRevision(const std::string &rev, bool write_to_db) {
    XLOGD_DEBUG("Controller %u set FW Revision to %s", controller_id_get(), rev.c_str());
    fw_revision_->set_value(rev);
    if (write_to_db) {
@@ -292,7 +282,7 @@ string ctrlm_obj_controller_ble_t::getFwRevision() {
    return fw_revision_->to_string();
 }
 
-void ctrlm_obj_controller_ble_t::setHwRevision(string rev, bool write_to_db) {
+void ctrlm_obj_controller_ble_t::setHwRevision(const std::string &rev, bool write_to_db) {
    XLOGD_DEBUG("Controller %u set HW Revision to %s", controller_id_get(), rev.c_str());
    hw_revision_->from_string(rev);
    if (write_to_db) {
@@ -303,7 +293,7 @@ ctrlm_ble_hw_version_t ctrlm_obj_controller_ble_t::getHwRevision() {
    return *hw_revision_;
 }
 
-void ctrlm_obj_controller_ble_t::setSwRevision(string rev, bool write_to_db) {
+void ctrlm_obj_controller_ble_t::setSwRevision(const std::string &rev, bool write_to_db) {
    XLOGD_DEBUG("Controller %u set SW Revision to %s", controller_id_get(), rev.c_str());
    sw_revision_->from_string(rev);
    if (write_to_db) {
@@ -315,7 +305,7 @@ ctrlm_ble_sw_version_t ctrlm_obj_controller_ble_t::getSwRevision() {
 }
 
 void ctrlm_obj_controller_ble_t::setBatteryPercent(uint8_t percent, bool write_to_db) {
-   XLOGD_DEBUG("Controller %u set battery level percentage to %u\%", controller_id_get(), percent);
+   XLOGD_DEBUG("Controller %u set battery level percentage to %u%%", controller_id_get(), percent);
    battery_percent_->set_value(percent);
    if (write_to_db) {
       ctrlm_db_attr_write(battery_percent_);
@@ -416,7 +406,7 @@ bool ctrlm_obj_controller_ble_t::getUpgradeStuck() {
 void ctrlm_obj_controller_ble_t::ota_failure_cnt_incr() {
    ctrlm_obj_controller_t::ota_failure_cnt_incr();
    ctrlm_db_attr_write(ota_failure_cnt_from_last_success_);
-   XLOGD_DEBUG("Controller %s <%s> OTA failure count since last successful upgrade = %d", controller_type_str_get().c_str(), ieee_address_->to_string().c_str(), ota_failure_cnt_from_last_success_->get_value());
+   XLOGD_DEBUG("Controller %s <%s> OTA failure count since last successful upgrade = %llu", controller_type_str_get().c_str(), ieee_address_->to_string().c_str(), ota_failure_cnt_from_last_success_->get_value());
 }
 
 void ctrlm_obj_controller_ble_t::ota_clear_all_failure_counters() {

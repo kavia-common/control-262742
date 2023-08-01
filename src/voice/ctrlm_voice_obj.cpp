@@ -57,7 +57,7 @@
 #define ADPCM_COMMAND_ID_MIN             (0x20)    ///< Minimum bound of command id as defined by XVP Spec.
 #define ADPCM_COMMAND_ID_MAX             (0x3F)    ///< Maximum bound of command id as defined by XVP Spec.
 
-static void ctrlm_voice_session_response_confirm(bool result, signed long long rsp_time, unsigned int rsp_window, std::string err_str, ctrlm_timestamp_t *timestamp, void *user_data);
+static void ctrlm_voice_session_response_confirm(bool result, signed long long rsp_time, unsigned int rsp_window, const std::string &err_str, ctrlm_timestamp_t *timestamp, void *user_data);
 static void ctrlm_voice_data_post_processing_cb (ctrlm_hal_data_cb_params_t *param);
 
 static ctrlm_voice_session_group_t voice_device_to_session_group(ctrlm_voice_device_t device_type);
@@ -758,24 +758,24 @@ bool ctrlm_voice_t::voice_configure(json_t *settings, bool db_write) {
             }
         }
         if(conf.config_value_get("urlAll", url)) {
-            this->prefs.server_url_src_ptt     = url;
-            this->prefs.server_url_src_ff      = url;
             #ifdef CTRLM_LOCAL_MIC_TAP
             this->prefs.server_url_src_mic_tap = url;
             #endif
+            this->prefs.server_url_src_ptt     = url;
+            this->prefs.server_url_src_ff      = std::move(url);
             update_routes = true;
         }
         if(conf.config_value_get("urlPtt", url)) {
-            this->prefs.server_url_src_ptt = url;
+            this->prefs.server_url_src_ptt = std::move(url);
             update_routes = true;
         }
         if(conf.config_value_get("urlHf", url)) {
-            this->prefs.server_url_src_ff  = url;
+            this->prefs.server_url_src_ff  = std::move(url);
             update_routes = true;
         }
         #ifdef CTRLM_LOCAL_MIC_TAP
         if(conf.config_value_get("urlMicTap", url)) {
-            this->prefs.server_url_src_mic_tap  = url;
+            this->prefs.server_url_src_mic_tap  = std::move(url);
             update_routes = true;
         }
         #endif
@@ -1593,7 +1593,7 @@ bool ctrlm_voice_t::voice_session_audio_stream_start(std::string &session_id) {
    return(false);
 }
 
-void ctrlm_voice_t::voice_session_rsp_confirm(bool result, signed long long rsp_time, unsigned int rsp_window, std::string err_str, ctrlm_timestamp_t *timestamp) {
+void ctrlm_voice_t::voice_session_rsp_confirm(bool result, signed long long rsp_time, unsigned int rsp_window, const std::string &err_str, ctrlm_timestamp_t *timestamp) {
    ctrlm_voice_session_t *session = &this->voice_session[VOICE_SESSION_GROUP_DEFAULT]; // this is for PTT only
    if(session->state_src != CTRLM_VOICE_STATE_SRC_STREAMING) {
        if(this->power_state == CTRLM_POWER_STATE_DEEP_SLEEP || this->power_state == CTRLM_POWER_STATE_STANDBY) {
@@ -3134,14 +3134,17 @@ const char *ctrlm_voice_device_str(ctrlm_voice_device_t device) {
 
 std::string ctrlm_voice_device_status_str(uint8_t status) {
     std::stringstream ss;
-    bool is_first = true;
 
-    if(status == CTRLM_VOICE_DEVICE_STATUS_NONE)          { ss << "NONE"; is_first = false; }
-    if(status & CTRLM_VOICE_DEVICE_STATUS_SESSION_ACTIVE) { if(!is_first) { ss << ", "; is_first = false; } ss << "ACTIVE";        }
-    if(status & CTRLM_VOICE_DEVICE_STATUS_NOT_SUPPORTED)  { if(!is_first) { ss << ", "; is_first = false; } ss << "NOT SUPPORTED"; }
-    if(status & CTRLM_VOICE_DEVICE_STATUS_DEVICE_UPDATE)  { if(!is_first) { ss << ", "; is_first = false; } ss << "DEVICE_UPDATE"; }
-    if(status & CTRLM_VOICE_DEVICE_STATUS_DISABLED)       { if(!is_first) { ss << ", "; is_first = false; } ss << "DISABLED";      }
-    if(status & CTRLM_VOICE_DEVICE_STATUS_PRIVACY)        { if(!is_first) { ss << ", ";                   } ss << "PRIVACY";       }
+    if(status == CTRLM_VOICE_DEVICE_STATUS_NONE) {
+      ss << "NONE";
+    } else {
+       bool is_first = true;
+       if(status & CTRLM_VOICE_DEVICE_STATUS_SESSION_ACTIVE) {                             is_first = false;   ss << "ACTIVE";        }
+       if(status & CTRLM_VOICE_DEVICE_STATUS_NOT_SUPPORTED)  { if(!is_first) { ss << ", "; is_first = false; } ss << "NOT SUPPORTED"; }
+       if(status & CTRLM_VOICE_DEVICE_STATUS_DEVICE_UPDATE)  { if(!is_first) { ss << ", "; is_first = false; } ss << "DEVICE_UPDATE"; }
+       if(status & CTRLM_VOICE_DEVICE_STATUS_DISABLED)       { if(!is_first) { ss << ", "; is_first = false; } ss << "DISABLED";      }
+       if(status & CTRLM_VOICE_DEVICE_STATUS_PRIVACY)        { if(!is_first) { ss << ", ";                   } ss << "PRIVACY";       }
+    }
 
     return(ss.str());
 }
@@ -3295,15 +3298,19 @@ xraudio_encoding_t voice_format_to_xraudio(ctrlm_voice_format_t format) {
         }
         case CTRLM_VOICE_FORMAT_PCM: {
             ret = XRAUDIO_ENCODING_PCM;
+            break;
         }
         case CTRLM_VOICE_FORMAT_PCM_32_BIT: {
             ret = XRAUDIO_ENCODING_PCM;
+            break;
         }
         case CTRLM_VOICE_FORMAT_PCM_32_BIT_MULTI: {
             ret = XRAUDIO_ENCODING_PCM;
+            break;
         }
         case CTRLM_VOICE_FORMAT_PCM_RAW: {
             ret = XRAUDIO_ENCODING_PCM;
+            break;
         }
         default: {
             break;
@@ -3442,7 +3449,7 @@ void ctrlm_voice_t::set_audio_mode(ctrlm_voice_audio_settings_t *settings) {
 
 // RF4CE HAL callbacks
 
-void ctrlm_voice_session_response_confirm(bool result, signed long long rsp_time, unsigned int rsp_window, std::string err_str, ctrlm_timestamp_t *timestamp, void *user_data) {
+void ctrlm_voice_session_response_confirm(bool result, signed long long rsp_time, unsigned int rsp_window, const std::string &err_str, ctrlm_timestamp_t *timestamp, void *user_data) {
    ctrlm_get_voice_obj()->voice_session_rsp_confirm(result, rsp_time, rsp_window, err_str, timestamp);
 }
 
@@ -4139,11 +4146,11 @@ void ctrlm_voice_t::url_hostname_pattern_add(const char *pattern) {
     this->prefs.server_hosts.push_back(regex);
 }
 
-void ctrlm_voice_t::url_hostname_patterns(std::vector<std::string> obj_server_hosts) {
+void ctrlm_voice_t::url_hostname_patterns(const std::vector<std::string> &obj_server_hosts) {
     this->prefs.server_hosts.clear();
 
-    for(std::vector<std::string>::iterator it = obj_server_hosts.begin(); it != obj_server_hosts.end(); it++) {
-        XLOGD_INFO("Adding server host pattern <%s>", it->c_str());
-        this->url_hostname_pattern_add(it->c_str());
+    for(auto &itr : obj_server_hosts) {
+        XLOGD_INFO("Adding server host pattern <%s>", itr.c_str());
+        this->url_hostname_pattern_add(itr.c_str());
     }
 }

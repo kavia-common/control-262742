@@ -37,31 +37,33 @@ bool ctrlm_ipc_iarm_t::register_iarm_call(const char *call, IARM_BusCall_t handl
 
 bool ctrlm_ipc_iarm_t::broadcast_iarm_event(const char *bus_name, int event, json_t* event_data) const
 {
-    if (strcmp(bus_name, CTRLM_MAIN_IARM_BUS_NAME) || !event_data)
-        return false;
+    bool ret = false;
+    if(strcmp(bus_name, CTRLM_MAIN_IARM_BUS_NAME) || !event_data) {
+        return(ret);
+    }
 
     char *payload_str = json_dumps(event_data, JSON_COMPACT);
 
-    if (!payload_str)
-        return false;
+    if(payload_str != NULL) {
+        size_t size = strlen(payload_str) + sizeof(ctrlm_main_iarm_event_json_t) + 1;
+        ctrlm_main_iarm_event_json_t *data = (ctrlm_main_iarm_event_json_t *)calloc(1, size);
 
-    size_t size = strlen(payload_str) + sizeof(ctrlm_main_iarm_event_json_t) + 1;
-    ctrlm_main_iarm_event_json_t *data = (ctrlm_main_iarm_event_json_t *)calloc(1, size);
+        data->api_revision = CTRLM_MAIN_IARM_BUS_API_REVISION;
+        sprintf(data->payload, "%s", payload_str);
 
-    data->api_revision = CTRLM_MAIN_IARM_BUS_API_REVISION;
-    sprintf(data->payload, "%s", payload_str);
+        IARM_Result_t res = IARM_Bus_BroadcastEvent(bus_name, event, data, size);
+        if(res != IARM_RESULT_SUCCESS) {
+            XLOGD_ERROR("IARM Bus Error %d", res);
+        } else {
+            ret = true;
+        }
 
-    IARM_Result_t res = IARM_Bus_BroadcastEvent(bus_name, event, data, size);
-    if (res) {
-        XLOGD_ERROR("IARM Bus Error %d", res);
-        return false;
+        free(payload_str);
     }
 
-    if (payload_str)
-        free(payload_str);
-
-    if (event_data)
+    if(event_data) {
         json_decref(event_data);
+    }
 
-    return true;
+    return(ret);
 }

@@ -155,7 +155,7 @@ public:
     /**
      * load version components based on a string of the form "X.X.X.X"
      */
-    bool from_string(std::string);
+    bool from_string(const std::string &version_str);
 
 protected:
     version_num major_;
@@ -294,7 +294,7 @@ public:
     /**
      * load version components based on a string of the form "X.X.X.X"
      */
-    bool from_string(std::string);
+    bool from_string(const std::string &version_str);
 
 protected:
     version_num manufacturer;
@@ -344,7 +344,7 @@ public:
      * ControlMgr Software Build ID Default Constructor
      * @param id The software build id
      */
-    ctrlm_sw_build_id_t(std::string id = "");
+    ctrlm_sw_build_id_t(const std::string &id = "");
     /**
      * ControlMgr Software Build ID Destructor
      */
@@ -360,7 +360,7 @@ public:
      * Setter function for the build id
      * @param id The build id
      */
-    void set_id(std::string id);
+    void set_id(const std::string &id);
 
 public:
     /**

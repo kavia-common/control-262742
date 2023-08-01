@@ -199,7 +199,7 @@ bool json_config::config_object_get(const char* key, json_config& config_object)
       return false;
    }
    XLOGD_INFO("%-25s - PRESENT", key);
-   config_object.config_object_set(json_obj);
+   (void)config_object.config_object_set(json_obj);
    return true;
 }
 

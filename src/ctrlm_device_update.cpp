@@ -216,9 +216,9 @@ static guint    ctrlm_device_update_timeout_session_create(guint timeout, gpoint
 static void     ctrlm_device_update_timeout_session_update(guint *timeout_source_id, gint timeout, gpointer param);
 static void     ctrlm_device_update_timeout_session_destroy(guint *timeout_source_id);
 static gboolean ctrlm_device_update_load_config(json_t *json_obj_device_update);
-static void     ctrlm_device_update_process_device_dir(string update_path, string device_name);
-static void     ctrlm_device_update_process_device_file(string file_path_archive, string device_name, guint16 *image_id);
-static gboolean ctrlm_device_update_image_info_get(string filename, ctrlm_device_update_rf4ce_image_info_t *image_info);
+static void     ctrlm_device_update_process_device_dir(const std::string &update_path, const std::string &device_name);
+static void     ctrlm_device_update_process_device_file(const std::string &file_path_archive, const std::string &device_name, guint16 *image_id);
+static gboolean ctrlm_device_update_image_info_get(const std::string &filename, ctrlm_device_update_rf4ce_image_info_t *image_info);
 static gboolean ctrlm_device_update_rf4ce_is_software_version_not_equal(version_software_t current, version_software_t proposed);
 static void     ctrlm_device_update_device_get_from_session(ctrlm_device_update_rf4ce_session_t *session, ctrlm_device_update_device_t *device);
 static void     ctrlm_device_update_rfc_values_retrieved(const ctrlm_rfc_attr_t& attr);
@@ -228,7 +228,7 @@ static void     ctrlm_device_update_tmp_dir_remove();
 static void     ctrlm_device_update_rf4ce_tmp_dir_make();
 static void     ctrlm_device_update_rf4ce_tmp_dir_remove();
 static void     ctrlm_device_update_rf4ce_archive_extract(string file_path_archive, string file_name_archive);
-static void     ctrlm_device_update_rf4ce_archive_remove(string file_name_archive);
+static void     ctrlm_device_update_rf4ce_archive_remove(const std::string &file_name_archive);
 static gboolean ctrlm_device_update_rf4ce_image_stage(ctrlm_controller_id_t controller_id, guint16 image_id, guint32 session_count, guint32 rf4ce_session_count, guint32 reader_count);
 static gboolean ctrlm_device_update_rf4ce_image_unstage(ctrlm_controller_id_t controller_id, guint16 image_id, guint32 session_count, guint32 rf4ce_session_count, guint32 reader_count);
 static gboolean ctrlm_device_update_rf4ce_image_read_next_chunk(ctrlm_controller_id_t controller_id, guint16 image_id, guint32 *offset);
@@ -706,7 +706,7 @@ void ctrlm_device_update_process_dirs(void) {
    }
 }
 
-void ctrlm_device_update_process_device_dir(string update_path, string device_name) {
+void ctrlm_device_update_process_device_dir(const std::string &update_path, const std::string &device_name) {
    GDir *  gdir  = NULL;
    GError *error = NULL;
    XLOGD_INFO("<%s> <%s>", device_name.c_str(), update_path.c_str());
@@ -715,6 +715,7 @@ void ctrlm_device_update_process_device_dir(string update_path, string device_na
    if(gdir == NULL) {
       if(error) {
          XLOGD_ERROR("Dir Open error code %d <%s>", error->code, error->message ? error->message : "");
+         g_error_free(error);
       } else {
          XLOGD_ERROR("Dir Open error");
       }
@@ -763,7 +764,7 @@ void ctrlm_device_update_process_device_dir(string update_path, string device_na
    ctrlm_device_update_rf4ce_tmp_dir_remove();
 }
 
-void ctrlm_device_update_process_device_file(string file_path_archive, string device_name, guint16 *image_id) {
+void ctrlm_device_update_process_device_file(const std::string &file_path_archive, const std::string &device_name, guint16 *image_id) {
    GDir *  gdir  = NULL;
    GError *error = NULL;
    XLOGD_INFO("<%s> <%s>", device_name.c_str(), file_path_archive.c_str());
@@ -785,6 +786,7 @@ void ctrlm_device_update_process_device_file(string file_path_archive, string de
    if(gdir == NULL) {
       if(error) {
          XLOGD_ERROR("Dir open error code %d <%s>", error->code, error->message ? error->message : "");
+         g_error_free(error);
       } else {
          XLOGD_ERROR("Dir open error");
       }
@@ -896,9 +898,10 @@ void ctrlm_device_update_process_device_file(string file_path_archive, string de
    }
 
    ctrlm_device_update_rf4ce_archive_remove(file_name_archive);
+   g_dir_close(gdir);
 }
 
-gboolean ctrlm_device_update_image_info_get(string filename, ctrlm_device_update_rf4ce_image_info_t *image_info) {
+gboolean ctrlm_device_update_image_info_get(const std::string &filename, ctrlm_device_update_rf4ce_image_info_t *image_info) {
    gchar *contents = NULL;
    string xml;
 
@@ -1132,8 +1135,8 @@ void ctrlm_device_update_rf4ce_archive_extract(string file_path_archive, string 
    }
 }
 
-void ctrlm_device_update_rf4ce_archive_remove(string file_name_archive) {
-   string dir = g_ctrlm_device_update.prefs.temp_file_path + "rf4ce/" + file_name_archive + "/";
+void ctrlm_device_update_rf4ce_archive_remove(const std::string &file_name_archive) {
+   std::string dir = g_ctrlm_device_update.prefs.temp_file_path + "rf4ce/" + file_name_archive + "/";
    XLOGD_INFO("<%s> <%s>", file_name_archive.c_str(), dir.c_str());
    if( true != ctrlm_utils_rm_rf(dir) ) {
       XLOGD_WARN("Failed to remove \"%s\" due to ctrlm_utils_rm_rf call error", dir.c_str());
@@ -1524,6 +1527,7 @@ gpointer ctrlm_device_update_thread(gpointer param) {
 
                if(size != DEVICE_UPDATE_IMAGE_CHUNK_SIZE * 2) {
                   XLOGD_INFO("Unable to read first two chunks %u", size);
+                  g_free(chunks);
                } else {
                   DEVICE_UPDATE_MUTEX_LOCK();
 

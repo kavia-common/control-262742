@@ -31,12 +31,12 @@ ctrlm_irdb_stub_t::~ctrlm_irdb_stub_t() {
     XLOGD_ERROR("not implemented");
 }
 
-bool ctrlm_irdb_stub_t::get_manufacturers(ctrlm_irdb_manufacturer_list_t &manufacturers, ctrlm_irdb_dev_type_t type, std::string prefix) {
+bool ctrlm_irdb_stub_t::get_manufacturers(ctrlm_irdb_manufacturer_list_t &manufacturers, ctrlm_irdb_dev_type_t type, const std::string &prefix) {
     XLOGD_ERROR("not implemented");
     return(false);
 }
 
-bool ctrlm_irdb_stub_t::get_models(ctrlm_irdb_model_list_t &models, ctrlm_irdb_dev_type_t type, ctrlm_irdb_manufacturer_t manufacturer, std::string prefix) {
+bool ctrlm_irdb_stub_t::get_models(ctrlm_irdb_model_list_t &models, ctrlm_irdb_dev_type_t type, ctrlm_irdb_manufacturer_t manufacturer, const std::string &prefix) {
     XLOGD_ERROR("not implemented");
     return(false);
 }
@@ -51,7 +51,7 @@ bool ctrlm_irdb_stub_t::get_ir_codes_by_edid(ctrlm_irdb_autolookup_ranked_list_t
     return(false);
 }
 
-bool ctrlm_irdb_stub_t::get_ir_codes_by_cec(ctrlm_irdb_autolookup_ranked_list_t &codes, ctrlm_irdb_dev_type_t &type, std::string osd, unsigned int vendor_id, unsigned int logical_address) {
+bool ctrlm_irdb_stub_t::get_ir_codes_by_cec(ctrlm_irdb_autolookup_ranked_list_t &codes, ctrlm_irdb_dev_type_t &type, const std::string &osd, unsigned int vendor_id, unsigned int logical_address) {
     XLOGD_ERROR("not implemented");
     return(false);
 }
@@ -61,12 +61,12 @@ bool ctrlm_irdb_stub_t::get_ir_codes_by_autolookup(ctrlm_irdb_autolookup_ranked_
     return(false);
 }
 
-bool ctrlm_irdb_stub_t::get_ir_codes_by_names(ctrlm_irdb_ir_entry_id_list_t &codes, ctrlm_irdb_dev_type_t type, ctrlm_irdb_manufacturer_t manufacturer, ctrlm_irdb_model_t model) {
+bool ctrlm_irdb_stub_t::get_ir_codes_by_names(ctrlm_irdb_ir_entry_id_list_t &codes, ctrlm_irdb_dev_type_t type, ctrlm_irdb_manufacturer_t manufacturer, const ctrlm_irdb_model_t &model) {
     XLOGD_ERROR("not implemented");
     return(false);
 }
 
-bool ctrlm_irdb_stub_t::set_ir_codes_by_name(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, ctrlm_irdb_dev_type_t type, ctrlm_irdb_ir_entry_id_t name) {
+bool ctrlm_irdb_stub_t::set_ir_codes_by_name(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, ctrlm_irdb_dev_type_t type, const ctrlm_irdb_ir_entry_id_t &name) {
     XLOGD_ERROR("not implemented");
     return(false);
 }

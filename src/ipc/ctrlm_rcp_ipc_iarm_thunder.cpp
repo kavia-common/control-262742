@@ -73,7 +73,7 @@ void ctrlm_rcp_ipc_iarm_thunder_t::deregister_ipc() const
     turn_off(atomic_running_);
 }
 
-bool ctrlm_rcp_ipc_iarm_thunder_t::on_status(ctrlm_iarm_RcuStatus_params_t net_status) const
+bool ctrlm_rcp_ipc_iarm_thunder_t::on_status(const ctrlm_iarm_RcuStatus_params_t &net_status) const
 {
     if (!is_running(atomic_running_)) {
         XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state");
@@ -483,7 +483,7 @@ IARM_Result_t ctrlm_rcp_ipc_iarm_thunder_t::write_rcu_wakeup_config(void *arg)
 }
 
 
-json_t* ctrlm_rcp_ipc_iarm_thunder_t::rcu_status_to_json(const ctrlm_iarm_RcuStatus_params_t rcu_status)
+json_t* ctrlm_rcp_ipc_iarm_thunder_t::rcu_status_to_json(const ctrlm_iarm_RcuStatus_params_t &rcu_status)
 {
     json_t *remote_data = json_array();
     int err = 0;

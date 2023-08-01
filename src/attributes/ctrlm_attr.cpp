@@ -18,7 +18,7 @@
 */
 #include "ctrlm_attr.h"
 
-ctrlm_attr_t::ctrlm_attr_t(std::string name) {
+ctrlm_attr_t::ctrlm_attr_t(const std::string &name) {
     this->name   = name;
     this->prefix = "";
 }
@@ -31,10 +31,10 @@ std::string ctrlm_attr_t::get_name() const {
     return(this->prefix + this->name);
 }
 
-void ctrlm_attr_t::set_name(std::string name) {
+void ctrlm_attr_t::set_name(const std::string &name) {
     this->name = name;
 }
 
-void ctrlm_attr_t::set_name_prefix(std::string prefix) {
+void ctrlm_attr_t::set_name_prefix(const std::string &prefix) {
     this->prefix = prefix;
 }

@@ -61,7 +61,7 @@ ctrlm_sw_version_t::ctrlm_sw_version_t(const std::string version) :
     ctrlm_version_t()
 {
     if (false == this->from_string(version)) {
-        XLOGD_ERROR("failed to load version from string <%s>", version);
+        XLOGD_ERROR("failed to load version from string <%s>", version.c_str());
     }
     this->set_name_prefix("SW ");
 }
@@ -132,7 +132,7 @@ std::string ctrlm_sw_version_t::to_string() const {
     return(ss.str());
 }
 
-bool ctrlm_sw_version_t::from_string(std::string version_str) {
+bool ctrlm_sw_version_t::from_string(const std::string &version_str) {
     std::istringstream iss(version_str);
     std::string token;
     int i = 0;
@@ -246,7 +246,7 @@ std::string ctrlm_hw_version_t::to_string() const {
     return(ss.str());
 }
 
-bool ctrlm_hw_version_t::from_string(std::string version_str) {
+bool ctrlm_hw_version_t::from_string(const std::string &version_str) {
     std::istringstream iss(version_str);
     std::string token;
     int i = 0;
@@ -279,7 +279,7 @@ bool ctrlm_hw_version_t::from_string(std::string version_str) {
 ///////////////////////////////////////////////////////////////////////////////////////////
 
 // ctrlm_sw_build_id_t
-ctrlm_sw_build_id_t::ctrlm_sw_build_id_t(std::string id) : ctrlm_version_t() {
+ctrlm_sw_build_id_t::ctrlm_sw_build_id_t(const std::string &id) : ctrlm_version_t() {
     this->set_name("Build ID");
     this->id = id;
 }
@@ -292,7 +292,7 @@ std::string ctrlm_sw_build_id_t::get_id() const {
     return(this->id);
 }
 
-void ctrlm_sw_build_id_t::set_id(std::string id) {
+void ctrlm_sw_build_id_t::set_id(const std::string &id) {
     this->id = id;
 }
 

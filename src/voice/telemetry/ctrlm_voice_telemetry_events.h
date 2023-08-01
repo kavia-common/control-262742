@@ -25,7 +25,7 @@
 
 class ctrlm_voice_telemetry_vsr_error_t : public ctrlm_telemetry_event_t<std::string> {
 public:
-    ctrlm_voice_telemetry_vsr_error_t(std::string id);
+    ctrlm_voice_telemetry_vsr_error_t(const std::string &id);
     ~ctrlm_voice_telemetry_vsr_error_t();
 
 public:
@@ -53,14 +53,14 @@ public:
     virtual ~ctrlm_voice_telemetry_vsr_error_map_t();
 
 public:
-    ctrlm_voice_telemetry_vsr_error_t *get(std::string id);
+    ctrlm_voice_telemetry_vsr_error_t *get(const std::string &id);
     void clear();
 
 protected:
     std::map<std::string, ctrlm_voice_telemetry_vsr_error_t> data;
 
 public:
-    ctrlm_voice_telemetry_vsr_error_t* operator[](std::string id) {return(this->get(id));}
+    ctrlm_voice_telemetry_vsr_error_t* operator[](const std::string &id) {return(this->get(id));}
 };
 
 #endif

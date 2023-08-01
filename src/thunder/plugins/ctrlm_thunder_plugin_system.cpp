@@ -71,7 +71,7 @@ void ctrlm_thunder_plugin_system_t::remove_event_handler(system_event_handler_t 
 
 void ctrlm_thunder_plugin_system_t::on_firmware_update_state_change(firmware_update_state_t state) {
     XLOGD_INFO("state: %s", system_firmware_update_state_str(state));
-    for(auto itr : this->event_callbacks) {
+    for(auto &itr : this->event_callbacks) {
         itr.first(EVENT_FIRMWARE_UPDATE_STATE_CHANGED, (void *)state, itr.second);
     }
 }

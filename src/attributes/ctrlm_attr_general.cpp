@@ -24,7 +24,7 @@
 ///////////////////////////////////////////////////////////////////////////////////////////
 
 // ctrlm_string_attr_t
-ctrlm_string_attr_t::ctrlm_string_attr_t(std::string _name, std::string _value) : 
+ctrlm_string_attr_t::ctrlm_string_attr_t(const std::string &_name, const std::string &_value) :
     ctrlm_attr_t(_name),
     value(_value)
 {
@@ -35,7 +35,7 @@ ctrlm_string_attr_t::~ctrlm_string_attr_t() {
 
 }
 
-void ctrlm_string_attr_t::set_value(std::string _value) {
+void ctrlm_string_attr_t::set_value(const std::string &_value) {
     this->value = _value;
 }
 
@@ -47,19 +47,19 @@ std::string ctrlm_string_attr_t::to_string() const {
 //-----------------------------------------------------
 
 // ctrlm_string_db_attr_t
-ctrlm_string_db_attr_t::ctrlm_string_db_attr_t(std::string _name, std::string _value, std::string table, std::string db_key) : 
+ctrlm_string_db_attr_t::ctrlm_string_db_attr_t(const std::string &_name, const std::string &_value, const std::string &table, const std::string &db_key) :
     ctrlm_string_attr_t(_name, _value),
     ctrlm_db_attr_t(table, db_key)
 {
 }
 
-ctrlm_string_db_attr_t::ctrlm_string_db_attr_t(std::string _name, std::string _value, ctrlm_obj_network_t *net, std::string db_key) : 
+ctrlm_string_db_attr_t::ctrlm_string_db_attr_t(const std::string &_name, const std::string &_value, ctrlm_obj_network_t *net, const std::string &db_key) :
     ctrlm_string_attr_t(_name, _value),
     ctrlm_db_attr_t(net, db_key)
 {
 }
 
-ctrlm_string_db_attr_t::ctrlm_string_db_attr_t(std::string _name, std::string _value, ctrlm_obj_network_t *net, ctrlm_controller_id_t id, std::string db_key) : 
+ctrlm_string_db_attr_t::ctrlm_string_db_attr_t(const std::string &_name, const std::string &_value, ctrlm_obj_network_t *net, ctrlm_controller_id_t id, const std::string &db_key) :
     ctrlm_string_attr_t(_name, _value),
     ctrlm_db_attr_t(net, id, db_key)
 {
@@ -131,17 +131,17 @@ std::string ctrlm_uint64_attr_t::to_string() const {
 //-----------------------------------------------------
 
 // ctrlm_uint64_db_attr_t
-ctrlm_uint64_db_attr_t::ctrlm_uint64_db_attr_t(std::string _name, uint64_t _value, std::string table, std::string db_key) : 
+ctrlm_uint64_db_attr_t::ctrlm_uint64_db_attr_t(const std::string &_name, uint64_t _value, const std::string &table, const std::string &db_key) :
     ctrlm_uint64_attr_t(_value, _name),
     ctrlm_db_attr_t(table, db_key)
 {
 }
-ctrlm_uint64_db_attr_t::ctrlm_uint64_db_attr_t(std::string _name, uint64_t _value, ctrlm_obj_network_t *net, std::string db_key) : 
+ctrlm_uint64_db_attr_t::ctrlm_uint64_db_attr_t(const std::string &_name, uint64_t _value, ctrlm_obj_network_t *net, const std::string &db_key) :
     ctrlm_uint64_attr_t(_value, _name),
     ctrlm_db_attr_t(net, db_key)
 {
 }
-ctrlm_uint64_db_attr_t::ctrlm_uint64_db_attr_t(std::string _name, uint64_t _value, ctrlm_obj_network_t *net, ctrlm_controller_id_t id, std::string db_key) : 
+ctrlm_uint64_db_attr_t::ctrlm_uint64_db_attr_t(const std::string &_name, uint64_t _value, ctrlm_obj_network_t *net, ctrlm_controller_id_t id, const std::string &db_key) :
     ctrlm_uint64_attr_t(_value, _name),
     ctrlm_db_attr_t(net, id, db_key)
 {
@@ -216,12 +216,12 @@ void ctrlm_ieee_addr_t::set_num_bytes(uint8_t _num_bytes) {
 //-----------------------------------------------------
 
 // ctrlm_ieee_db_addr_t
-ctrlm_ieee_db_addr_t::ctrlm_ieee_db_addr_t(uint64_t ieee, ctrlm_obj_network_t *net, std::string db_key) : 
+ctrlm_ieee_db_addr_t::ctrlm_ieee_db_addr_t(uint64_t ieee, ctrlm_obj_network_t *net, const std::string &db_key) :
     ctrlm_ieee_addr_t(ieee),
     ctrlm_db_attr_t(net, db_key)
 {
 }
-ctrlm_ieee_db_addr_t::ctrlm_ieee_db_addr_t(uint64_t ieee, ctrlm_obj_network_t *net, ctrlm_controller_id_t id, std::string db_key) : 
+ctrlm_ieee_db_addr_t::ctrlm_ieee_db_addr_t(uint64_t ieee, ctrlm_obj_network_t *net, ctrlm_controller_id_t id, const std::string &db_key) :
     ctrlm_ieee_addr_t(ieee),
     ctrlm_db_attr_t(net, id, db_key)
 {

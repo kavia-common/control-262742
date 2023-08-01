@@ -81,7 +81,7 @@ public:
    /**
     * This function is used to set the database table name where params will be stored. 
     */
-   void db_table_set(std::string table);
+   void db_table_set(const std::string &table);
    void db_load();
    void db_store();
 
@@ -100,7 +100,7 @@ private:
    bool                                    enable_key_thread_;
    std::string                             input_device_path_;
    std::string                             input_device_name_;
-   ctrlm_thread_t                          key_thread_;
+   ctrlm_thread_t                          key_thread_        = { 0 };
    xr_mq_t                                 key_thread_msgq_;
 };
 

@@ -372,7 +372,7 @@ typedef ctrlm_hal_result_t (*ctrlm_hal_ble_req_SetDaemonLogLevels_t)(daemon_logg
 /// @brief Upgrade RCU firmware
 /// @param[in] ieee_address - MAC address of the controller
 /// @param[in] file_path - path to the firmware binary
-typedef ctrlm_hal_result_t (*ctrlm_hal_ble_req_FwUpgrade_t)(ctrlm_hal_ble_FwUpgrade_params_t params);
+typedef ctrlm_hal_result_t (*ctrlm_hal_ble_req_FwUpgrade_t)(const ctrlm_hal_ble_FwUpgrade_params_t *params);
 
 /// @brief Pause/resume RCU firmware upgrade procedure
 /// @param[in] ieee_address - MAC address of the controller

@@ -21,7 +21,7 @@
 #include "ctrlm_log.h"
 
 // ctrlm_config_obj_t
-ctrlm_config_obj_t::ctrlm_config_obj_t(std::string path) {
+ctrlm_config_obj_t::ctrlm_config_obj_t(const std::string &path) {
     this->path = path;
 }
 
@@ -31,7 +31,7 @@ ctrlm_config_obj_t::~ctrlm_config_obj_t() {
 // end ctrlm_config_obj_t
 
 // ctrlm_config_int_t
-ctrlm_config_int_t::ctrlm_config_int_t(std::string path) : ctrlm_config_obj_t(path) {
+ctrlm_config_int_t::ctrlm_config_int_t(const std::string &path) : ctrlm_config_obj_t(path) {
 
 }
 
@@ -67,7 +67,7 @@ bool ctrlm_config_int_t::get_config_value(int &value, int min, int max) {
 // end ctrlm_config_int_t
 
 // ctrlm_config_string_t
-ctrlm_config_string_t::ctrlm_config_string_t(std::string path) : ctrlm_config_obj_t(path) {
+ctrlm_config_string_t::ctrlm_config_string_t(const std::string &path) : ctrlm_config_obj_t(path) {
 
 }
 
@@ -98,7 +98,7 @@ bool ctrlm_config_string_t::get_config_value(std::string &value) {
 // end ctrlm_config_string_t
 
 // ctrlm_config_bool_t
-ctrlm_config_bool_t::ctrlm_config_bool_t(std::string path) : ctrlm_config_obj_t(path) {
+ctrlm_config_bool_t::ctrlm_config_bool_t(const std::string &path) : ctrlm_config_obj_t(path) {
 
 }
 

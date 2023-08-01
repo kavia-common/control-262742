@@ -57,13 +57,13 @@ typedef struct {
 ctrlm_irdb_global_t g_irdb;
 
 
-ctrlm_irdb_ir_code_set_t::ctrlm_irdb_ir_code_set_t(ctrlm_irdb_dev_type_t type, ctrlm_irdb_ir_entry_id_t id) {
+ctrlm_irdb_ir_code_set_t::ctrlm_irdb_ir_code_set_t(ctrlm_irdb_dev_type_t type, const ctrlm_irdb_ir_entry_id_t &id) {
    type_ = type;
    id_   = id;
 }
 
 void ctrlm_irdb_ir_code_set_t::add_key(ctrlm_key_code_t key, ctrlm_irdb_ir_code_t ir_code) {
-   ir_codes_[key] = ir_code;
+   ir_codes_[key] = std::move(ir_code);
 }
 
 std::map<ctrlm_key_code_t, ctrlm_irdb_ir_code_t> *ctrlm_irdb_ir_code_set_t::get_key_map() {

@@ -208,7 +208,7 @@ void ctrlm_ir_controller_t::process_event_key(uint16_t key_code) {
    last_key_time_update();
 }
 
-void ctrlm_ir_controller_t::db_table_set(std::string table) {
+void ctrlm_ir_controller_t::db_table_set(const std::string &table) {
    last_key_time_->set_table(table);
    last_key_code_->set_table(table);
 }

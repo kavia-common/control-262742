@@ -73,7 +73,7 @@ static const vector<ctrlm_key_code_t> ctrlm_ble_ir_key_names {
 
 static gboolean ctrlm_ble_upgrade_controllers(gpointer user_data);
 static gboolean ctrlm_ble_upgrade_resume(gpointer user_data);
-static bool ctrlm_ble_parse_upgrade_image_info(string filename, ctrlm_ble_upgrade_image_info_t &image_info);
+static bool ctrlm_ble_parse_upgrade_image_info(const std::string &filename, ctrlm_ble_upgrade_image_info_t &image_info);
 
 ctrlm_ble_unpair_metrics_t::ctrlm_ble_unpair_metrics_t()
 {
@@ -154,14 +154,8 @@ ctrlm_obj_network_ble_t::ctrlm_obj_network_ble_t(ctrlm_network_type_t type, ctrl
    version_                     = "unknown";
    init_result_                 = CTRLM_HAL_RESULT_ERROR;
    ready_                       = false;
-   state_                       = CTRLM_RF_PAIR_STATE_INITIALIZING;
-   ir_state_                    = CTRLM_IR_STATE_IDLE;
-   upgrade_in_progress_         = false;
-   unpair_on_remote_request_    = true;
 
    hal_thread_                  = NULL;
-   hal_api_main_                = NULL;
-   hal_api_term_                = NULL;
 
    g_ctrlm_ble_network.upgrade_controllers_timer_tag = 0;
    g_ctrlm_ble_network.upgrade_pause_timer_tag = 0;
@@ -358,7 +352,7 @@ void ctrlm_obj_network_ble_t::hal_init_complete()
    XLOGD_INFO("====================================================================");
    XLOGD_INFO("                        %u Bound Controllers", controllers_.size());
    XLOGD_INFO("====================================================================");
-   for(auto controller : controllers_) {
+   for(auto &controller : controllers_) {
       if (controller.second->is_stale(this->stale_remote_time_threshold_get())) {
          XLOGD_TELEMETRY("Stale remote suspected: <%s>", controller.second->ieee_address_get().to_string().c_str());
       }
@@ -473,7 +467,7 @@ void ctrlm_obj_network_ble_t::req_process_voice_session_begin(void *data, int si
             ctrlm_hal_ble_StartAudioStream_params_t start_params;
             start_params.controller_id = controller_id;
             start_params.ieee_address = ieee_address;
-            start_params.encoding = (format == CTRLM_VOICE_FORMAT_PCM) ? CTRLM_HAL_BLE_ENCODING_PCM : CTRLM_HAL_BLE_ENCODING_ADPCM;
+            start_params.encoding = CTRLM_HAL_BLE_ENCODING_ADPCM;
             start_params.fd = -1;
 
             if (NULL == hal_api_start_audio_stream_) {
@@ -770,7 +764,7 @@ void ctrlm_obj_network_ble_t::req_process_set_ir_protocol_control(void *data, in
       if (!controller_exists(controller_id)) {
          XLOGD_ERROR("Controller doesn't exist!");
          dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
-      } else if ( (0 == dqm->params->num_irdbs_supported) || (NULL == dqm->params->irdbs_supported) ) {
+      } else if ( 0 == dqm->params->num_irdbs_supported ) {
          XLOGD_ERROR("IR protocol control value is NULL!");
          dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
       } else {
@@ -1063,8 +1057,7 @@ void ctrlm_obj_network_ble_t::req_process_write_rcu_wakeup_config(void *data, in
       XLOGD_FATAL("Network is not ready!");
    } 
    else if ((dqm->params->config >= CTRLM_RCU_WAKEUP_CONFIG_INVALID) ||
-            (dqm->params->config == CTRLM_RCU_WAKEUP_CONFIG_CUSTOM && dqm->params->customListSize == 0) ||
-            (dqm->params->config == CTRLM_RCU_WAKEUP_CONFIG_CUSTOM && dqm->params->customList == NULL)) {
+            (dqm->params->config == CTRLM_RCU_WAKEUP_CONFIG_CUSTOM && dqm->params->customListSize == 0)) {
       XLOGD_ERROR("Invalid parameters!");
       dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
    } 
@@ -1197,7 +1190,7 @@ void ctrlm_obj_network_ble_t::req_process_get_last_keypress(void *data, int size
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-static bool ctrlm_ble_parse_upgrade_image_info(string filename, ctrlm_ble_upgrade_image_info_t &image_info) {
+static bool ctrlm_ble_parse_upgrade_image_info(const std::string &filename, ctrlm_ble_upgrade_image_info_t &image_info) {
    gchar *contents = NULL;
    string xml;
 
@@ -1213,12 +1206,11 @@ static bool ctrlm_ble_parse_upgrade_image_info(string filename, ctrlm_ble_upgrad
    /////////////////////////////////////////////////////////////
    // Required parameters in firmware image metadata file
    /////////////////////////////////////////////////////////////
-   string product_name = ctrlm_xml_tag_text_get(xml, "image:productName");
-   if(product_name.length() == 0) {
+   image_info.product_name = ctrlm_xml_tag_text_get(xml, "image:productName");
+   if(image_info.product_name.length() == 0) {
       XLOGD_ERROR("Missing Product Name");
       return false;
    }
-   image_info.product_name = product_name;
 
    string version_string = ctrlm_xml_tag_text_get(xml, "image:softwareVersion");
    if(version_string.length() == 0) {
@@ -1266,7 +1258,7 @@ static bool ctrlm_ble_parse_upgrade_image_info(string filename, ctrlm_ble_upgrad
    return true;
 }
 
-void ctrlm_obj_network_ble_t::addUpgradeImage(ctrlm_ble_upgrade_image_info_t image_info) {
+void ctrlm_obj_network_ble_t::addUpgradeImage(const ctrlm_ble_upgrade_image_info_t &image_info) {
    if (upgrade_images_.end() != upgrade_images_.find(image_info.product_name)) {
       //compare version, and replace if newer
       if (upgrade_images_[image_info.product_name].version_software < image_info.version_software ||
@@ -1371,7 +1363,7 @@ void ctrlm_obj_network_ble_t::req_process_upgrade_controllers(void *data, int si
                      params.file_path = upgrade_image.second.path + "/" + upgrade_image.second.image_filename;
                      params.ieee_address = controller.second->ieee_address_get().get_value();
                      if (hal_api_fw_upgrade_) {
-                        hal_api_fw_upgrade_(params);
+                        hal_api_fw_upgrade_(&params);
                      } else {
                         XLOGD_FATAL("hal_api_fw_upgrade_ is NULL!");
                      }
@@ -2277,8 +2269,7 @@ json_t *ctrlm_obj_network_ble_t::xconf_export_controllers() {
          }
          else {
             // we dont have type in map so add it;
-            tuple <ctrlm_sw_version_t, ctrlm_hw_version_t> revs = make_tuple(revController, controller->getHwRevision());
-            minVersions[xconf_name] = revs;
+            minVersions[xconf_name] = make_tuple(revController, controller->getHwRevision());
          }
       } else {
          XLOGD_WARN("controller of type %s ignored", controller->controller_type_str_get().c_str());
@@ -2286,7 +2277,7 @@ json_t *ctrlm_obj_network_ble_t::xconf_export_controllers() {
    }
    json_t *ret = json_array();
 
-   for (auto const ctrlType : minVersions) {
+   for (auto const &ctrlType : minVersions) {
       ctrlm_sw_version_t revSw = get<0>(ctrlType.second);
       ctrlm_hw_version_t revHw = get<1>(ctrlType.second);
 

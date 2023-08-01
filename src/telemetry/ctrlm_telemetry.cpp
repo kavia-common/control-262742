@@ -82,7 +82,7 @@ void ctrlm_telemetry_t::report() {
             uuid_generate(uuid);
             uuid_unparse_lower(uuid, uuid_string);
             ctrlm_tr181_string_set(this->get_report_trigger(itr.first), uuid_string, sizeof(uuid_string));
-            for(auto itr : this->listeners[itr.first]) {
+            for(auto &itr : this->listeners[itr.first]) {
                 itr();
             }
         } else {

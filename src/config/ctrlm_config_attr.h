@@ -31,7 +31,7 @@ public:
      * ControlMgr Config Attribute Constructor
      * @param path The period seperated string which describes the objects path in the JSON config file
      */
-    ctrlm_config_attr_t(std::string path);
+    ctrlm_config_attr_t(const std::string &path);
     /**
      * ControlMgr Config Attribute Destructor
      */

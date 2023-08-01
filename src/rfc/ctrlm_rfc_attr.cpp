@@ -22,7 +22,7 @@
 #include "ctrlm_log.h"
 #include "ctrlm_config.h"
 
-ctrlm_rfc_attr_t::ctrlm_rfc_attr_t(std::string tr181_string, std::string config_key, bool enabled) {
+ctrlm_rfc_attr_t::ctrlm_rfc_attr_t(const std::string &tr181_string, const std::string &config_key, bool enabled) {
     this->tr181_string = tr181_string;
     this->config_key   = config_key;
     this->value        = "";
@@ -49,15 +49,15 @@ void ctrlm_rfc_attr_t::set_enabled(bool enabled) {
     this->enabled = enabled;
 }
 
-void ctrlm_rfc_attr_t::add_changed_listener(ctrlm_rfc_attr_changed_t listener) {
+void ctrlm_rfc_attr_t::add_changed_listener(const ctrlm_rfc_attr_changed_t &listener) {
     this->listeners.push_back(listener);
 }
 
-void ctrlm_rfc_attr_t::remove_changed_listener(ctrlm_rfc_attr_changed_t listener) {
+void ctrlm_rfc_attr_t::remove_changed_listener(const ctrlm_rfc_attr_changed_t &listener) {
     //TODO
 }
 
-void ctrlm_rfc_attr_t::set_rfc_value(std::string value) {
+void ctrlm_rfc_attr_t::set_rfc_value(const std::string &value) {
     if(value != this->value) {
         // Alright, value changed.. Process and alert the watchers
         this->value = value;
@@ -95,7 +95,7 @@ void ctrlm_rfc_attr_t::set_rfc_value(std::string value) {
     }
 }
 
-bool ctrlm_rfc_attr_t::check_config_file(std::string path) const {
+bool ctrlm_rfc_attr_t::check_config_file(const std::string &path) const {
     bool ret = false;
     ctrlm_config_t *config = ctrlm_config_t::get_instance();
     if(config) {
@@ -119,7 +119,7 @@ bool ctrlm_rfc_attr_t::get_rfc_json_value(json_t **val) const {
     return(ret);
 }
 
-bool ctrlm_rfc_attr_t::get_rfc_value(std::string path, bool &val, int index) const {
+bool ctrlm_rfc_attr_t::get_rfc_value(const std::string &path, bool &val, int index) const {
     bool ret = false;
     if(!this->check_config_file(path)) {
         if(this->value_json) {
@@ -155,7 +155,7 @@ bool ctrlm_rfc_attr_t::get_rfc_value(std::string path, bool &val, int index) con
     return(ret);
 }
 
-bool ctrlm_rfc_attr_t::get_rfc_value(std::string path, int &val, int min, int max, int index) const {
+bool ctrlm_rfc_attr_t::get_rfc_value(const std::string &path, int &val, int min, int max, int index) const {
     bool ret = false;
     if(!this->check_config_file(path)) {
         if(this->value_json) {
@@ -196,7 +196,7 @@ bool ctrlm_rfc_attr_t::get_rfc_value(std::string path, int &val, int min, int ma
     return(ret);
 }
 
-bool ctrlm_rfc_attr_t::get_rfc_value(std::string path, std::string &val) const {
+bool ctrlm_rfc_attr_t::get_rfc_value(const std::string &path, std::string &val) const {
     bool ret = false;
     if(!this->check_config_file(path)) {
         if(this->value_json) {
@@ -219,7 +219,7 @@ bool ctrlm_rfc_attr_t::get_rfc_value(std::string path, std::string &val) const {
     return(ret);
 }
 
-bool ctrlm_rfc_attr_t::get_rfc_value(std::string path, double &val, double min, double max) const {
+bool ctrlm_rfc_attr_t::get_rfc_value(const std::string &path, double &val, double min, double max) const {
     bool ret = false;
     if(!this->check_config_file(path)) {
         if(this->value_json) {
@@ -247,7 +247,7 @@ bool ctrlm_rfc_attr_t::get_rfc_value(std::string path, double &val, double min, 
     return(ret);
 }
 
-bool ctrlm_rfc_attr_t::get_rfc_value(std::string path, std::vector<std::string> &val) const {
+bool ctrlm_rfc_attr_t::get_rfc_value(const std::string &path, std::vector<std::string> &val) const {
     bool ret = false;
     if(!this->check_config_file(path)) {
         if(this->value_json) {
@@ -282,7 +282,7 @@ bool ctrlm_rfc_attr_t::get_rfc_value(std::string path, std::vector<std::string> 
 }
 
 void ctrlm_rfc_attr_t::notify_changed() {
-    for(auto itr : this->listeners) {
+    for(auto &itr : this->listeners) {
         itr(*this);
     }
 }

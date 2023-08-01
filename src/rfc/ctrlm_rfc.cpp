@@ -52,7 +52,7 @@ ctrlm_rfc_t::ctrlm_rfc_t() {
 }
 
 ctrlm_rfc_t::~ctrlm_rfc_t() {
-    for(auto itr : this->attributes) {
+    for(auto &itr : this->attributes) {
         if(itr.second) {
             delete(itr.second);
         }
@@ -73,7 +73,7 @@ void ctrlm_rfc_t::destroy_instance() {
     }
 }
 
-void ctrlm_rfc_t::add_changed_listener(ctrlm_rfc_t::attrs type, ctrlm_rfc_attr_changed_t listener) {
+void ctrlm_rfc_t::add_changed_listener(ctrlm_rfc_t::attrs type, const ctrlm_rfc_attr_changed_t &listener) {
     if(this->attributes.count(type) > 0) {
         this->attributes[type]->add_changed_listener(listener);
     } else {
@@ -81,7 +81,7 @@ void ctrlm_rfc_t::add_changed_listener(ctrlm_rfc_t::attrs type, ctrlm_rfc_attr_c
     }
 }
 
-void ctrlm_rfc_t::remove_changed_listener(ctrlm_rfc_t::attrs type, ctrlm_rfc_attr_changed_t listener) {
+void ctrlm_rfc_t::remove_changed_listener(ctrlm_rfc_t::attrs type, const ctrlm_rfc_attr_changed_t &listener) {
     if(this->attributes.count(type) > 0) {
         this->attributes[type]->remove_changed_listener(listener);
     } else {

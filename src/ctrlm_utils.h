@@ -215,24 +215,24 @@ ctrlm_remote_keypad_config ctrlm_get_remote_keypad_config(const char *remote_typ
 unsigned long long ctrlm_convert_mac_string_to_long (const char* ascii_mac);
 std::string        ctrlm_convert_mac_long_to_string (const unsigned long long ieee_address);
 
-bool        ctrlm_archive_extract(std::string file_path_archive, std::string tmp_dir_path, std::string archive_file_name);
-void        ctrlm_archive_remove(std::string dir);
-bool        ctrlm_tar_archive_extract(std::string file_path_archive, std::string dest_path);
-bool        ctrlm_utils_rm_rf(std::string path);
+bool        ctrlm_archive_extract(const std::string &file_path_archive, const std::string &tmp_dir_path, const std::string &archive_file_name);
+void        ctrlm_archive_remove(const std::string &dir);
+bool        ctrlm_tar_archive_extract(const std::string &file_path_archive, const std::string &dest_path);
+bool        ctrlm_utils_rm_rf(const std::string &path);
 void        ctrlm_utils_sem_wait();
 void        ctrlm_utils_sem_post();
-void        ctrlm_archive_extract_tmp_dir_make(std::string tmp_dir_path);
-void        ctrlm_archive_extract_ble_tmp_dir_make(std::string tmp_dir_path);
-bool        ctrlm_archive_extract_ble_check_dir_exists(std::string path);
-std::string ctrlm_xml_tag_text_get(std::string xml, std::string tag);
+void        ctrlm_archive_extract_tmp_dir_make(const std::string &tmp_dir_path);
+void        ctrlm_archive_extract_ble_tmp_dir_make(const std::string &tmp_dir_path);
+bool        ctrlm_archive_extract_ble_check_dir_exists(const std::string &path);
+std::string ctrlm_xml_tag_text_get(const std::string &xml, const std::string &tag);
 
 ctrlm_power_state_t ctrlm_iarm_power_state_map(IARM_Bus_PowerState_t iarm_power_state);
 
 bool ctrlm_utils_calc_crc32( const char *filename, uLong *crc_ret );
 bool ctrlm_utils_move_file_to_secure_nvm(const char *path);
 
-json_t *ctrlm_utils_json_from_path(json_t *root, std::string path, bool add_ref);
-std::string ctrlm_utils_json_string_from_path(json_t *root, std::string path);
+json_t *ctrlm_utils_json_from_path(json_t *root, const std::string &path, bool add_ref);
+std::string ctrlm_utils_json_string_from_path(json_t *root, const std::string &path);
 
 bool ctrlm_utils_thread_create(ctrlm_thread_t *thread, void *(*start_routine) (void *), void *arg, pthread_attr_t *attr = NULL);
 bool ctrlm_utils_thread_join(ctrlm_thread_t *thread, uint32_t timeout_secs);
@@ -242,9 +242,9 @@ void ctrlm_utils_message_queue_close(int *msgq);
 bool ctrlm_utils_queue_msg_push(int msgq, const char *msg, size_t msg_len);
 std::string ctrlm_utils_time_as_string(time_t time);
 
-ctrlm_fmr_alarm_level_t ctrlm_utils_str_to_fmr_level(std::string level);
-ctrlm_rcu_wakeup_config_t ctrlm_utils_str_to_wakeup_config(std::string wakeup_config);
-int ctrlm_utils_custom_key_str_to_array(std::string custom_keys, int *custom_list);
+ctrlm_fmr_alarm_level_t ctrlm_utils_str_to_fmr_level(const std::string &level);
+ctrlm_rcu_wakeup_config_t ctrlm_utils_str_to_wakeup_config(const std::string &wakeup_config);
+int ctrlm_utils_custom_key_str_to_array(const std::string &custom_keys, int *custom_list);
 
 #ifdef __cplusplus
 }

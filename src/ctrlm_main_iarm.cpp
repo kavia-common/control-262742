@@ -411,9 +411,6 @@ void ctrlm_main_iarm_event_autobind_line_of_sight(gboolean active) {
 IARM_Result_t ctrlm_main_iarm_call_audio_capture_start(void *arg) {
    ctrlm_main_iarm_call_audio_capture_t *capture_start = (ctrlm_main_iarm_call_audio_capture_t *)arg;
 
-   // Allocate a message and send it to Control Manager's queue
-   ctrlm_main_queue_msg_audio_capture_start_t *msg = (ctrlm_main_queue_msg_audio_capture_start_t *)g_malloc(sizeof(ctrlm_main_queue_msg_audio_capture_start_t));
-
    if(NULL == capture_start) {
       XLOGD_ERROR("null parameters");
       g_assert(0);
@@ -428,11 +425,15 @@ IARM_Result_t ctrlm_main_iarm_call_audio_capture_start(void *arg) {
 
    XLOGD_INFO("");
 
+   // Allocate a message and send it to Control Manager's queue
+   ctrlm_main_queue_msg_audio_capture_start_t *msg = (ctrlm_main_queue_msg_audio_capture_start_t *)g_malloc(sizeof(ctrlm_main_queue_msg_audio_capture_start_t));
+
    if(NULL == msg) {
       XLOGD_FATAL("Out of memory");
       g_assert(0);
-      return IARM_RESULT_OOM;
+      return(IARM_RESULT_OOM);
    }
+
    msg->header.type       = CTRLM_MAIN_QUEUE_MSG_TYPE_AUDIO_CAPTURE_START;
    msg->header.network_id = CTRLM_MAIN_NETWORK_ID_INVALID;
    msg->container         = capture_start->container;
@@ -449,9 +450,6 @@ IARM_Result_t ctrlm_main_iarm_call_audio_capture_start(void *arg) {
 IARM_Result_t ctrlm_main_iarm_call_audio_capture_stop(void *arg) {
    ctrlm_main_iarm_call_audio_capture_t *capture_stop = (ctrlm_main_iarm_call_audio_capture_t *)arg;
 
-   // Allocate a message and send it to Control Manager's queue
-   ctrlm_main_queue_msg_audio_capture_stop_t *msg = (ctrlm_main_queue_msg_audio_capture_stop_t *)g_malloc(sizeof(ctrlm_main_queue_msg_audio_capture_stop_t));
-
    if(NULL == capture_stop) {
       XLOGD_ERROR("null parameters");
       g_assert(0);
@@ -465,10 +463,13 @@ IARM_Result_t ctrlm_main_iarm_call_audio_capture_stop(void *arg) {
 
    XLOGD_INFO("");
 
+   // Allocate a message and send it to Control Manager's queue
+   ctrlm_main_queue_msg_audio_capture_stop_t *msg = (ctrlm_main_queue_msg_audio_capture_stop_t *)g_malloc(sizeof(ctrlm_main_queue_msg_audio_capture_stop_t));
+
    if(NULL == msg) {
       XLOGD_FATAL("Out of memory");
       g_assert(0);
-      return IARM_RESULT_OOM;
+      return(IARM_RESULT_OOM);
    }
    msg->header.type       = CTRLM_MAIN_QUEUE_MSG_TYPE_AUDIO_CAPTURE_STOP;
    msg->header.network_id = CTRLM_MAIN_NETWORK_ID_INVALID;

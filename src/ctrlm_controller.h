@@ -82,8 +82,8 @@ public:
    void                    update_voice_metrics(bool is_short_utterance, uint32_t voice_packets_sent, uint32_t voice_packets_lost);
 
 private:
-   ctrlm_controller_id_t      controller_id_;
-   ctrlm_obj_network_t       *obj_network_;
+   ctrlm_controller_id_t      controller_id_ = CTRLM_MAIN_CONTROLLER_ID_INVALID;
+   ctrlm_obj_network_t       *obj_network_   = NULL;
 
 protected:
    std::shared_ptr<ctrlm_ieee_db_addr_t>   ieee_address_;
@@ -93,16 +93,16 @@ protected:
 
    std::shared_ptr<ctrlm_uint64_db_attr_t> last_key_time_;
    std::shared_ptr<ctrlm_uint64_db_attr_t> last_key_code_;
-   time_t                                  last_key_time_flush_;
-   ctrlm_key_status_t                      last_key_status_;
+   time_t                                  last_key_time_flush_ = 0;
+   ctrlm_key_status_t                      last_key_status_     = CTRLM_KEY_STATUS_INVALID;
 
    std::shared_ptr<ctrlm_string_db_attr_t> irdb_entry_id_name_tv_;
    std::shared_ptr<ctrlm_string_db_attr_t> irdb_entry_id_name_avr_;
 
    std::shared_ptr<ctrlm_voice_metrics_t>  voice_metrics_;
 
-   uint8_t                                 ota_failure_type_z_cnt_;
-   uint8_t                                 ota_failure_cnt_session_;
+   uint8_t                                 ota_failure_type_z_cnt_  = 0;
+   uint8_t                                 ota_failure_cnt_session_ = 0;
    std::shared_ptr<ctrlm_uint64_db_attr_t> ota_failure_cnt_from_last_success_;
 };
 
