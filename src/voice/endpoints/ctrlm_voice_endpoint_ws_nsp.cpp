@@ -233,7 +233,7 @@ void ctrlm_voice_endpoint_ws_nsp_t::ctrlm_voice_handler_ws_nsp_session_begin(voi
     msg.src           = src;
     msg.configuration = *config_out;
     msg.timestamp     = ctrlm_voice_endpoint_t::valid_timestamp_get(timestamp);
-    ctrlm_main_queue_handler_push(CTRLM_HANDLER_VOICE, (ctrlm_msg_handler_voice_t)&ctrlm_voice_endpoint_ws_nsp_t::voice_session_begin_callback_ws_nsp, &msg, sizeof(msg), (void *)endpoint);
+    endpoint->voice_session_begin_callback_ws_nsp(&msg, sizeof(msg));
 }
 
 void ctrlm_voice_endpoint_ws_nsp_t::ctrlm_voice_handler_ws_nsp_session_end(void *data, const uuid_t uuid, xrsr_session_stats_t *stats, rdkx_timestamp_t *timestamp) {
@@ -243,11 +243,7 @@ void ctrlm_voice_endpoint_ws_nsp_t::ctrlm_voice_handler_ws_nsp_session_end(void 
     SET_IF_VALID(msg.stats, stats);
     msg.timestamp = ctrlm_voice_endpoint_t::valid_timestamp_get(timestamp);
 
-    if(stats != NULL && stats->reason == XRSR_SESSION_END_REASON_TERMINATE) { // Call handler directly because another voice request is waiting
-        endpoint->voice_session_end_callback_ws_nsp(&msg, sizeof(msg));
-    } else {
-        ctrlm_main_queue_handler_push(CTRLM_HANDLER_VOICE, (ctrlm_msg_handler_voice_t)&ctrlm_voice_endpoint_ws_nsp_t::voice_session_end_callback_ws_nsp, &msg, sizeof(msg), (void *)endpoint);
-    }
+    endpoint->voice_session_end_callback_ws_nsp(&msg, sizeof(msg));
     endpoint->voice_obj->voice_status_set();
 }
 
@@ -257,7 +253,7 @@ void ctrlm_voice_endpoint_ws_nsp_t::ctrlm_voice_handler_ws_nsp_stream_begin(void
     uuid_copy(msg.uuid, uuid);
     msg.src           = src;
     msg.timestamp     = ctrlm_voice_endpoint_t::valid_timestamp_get(timestamp);
-    ctrlm_main_queue_handler_push(CTRLM_HANDLER_VOICE, (ctrlm_msg_handler_voice_t)&ctrlm_voice_endpoint_ws_nsp_t::voice_stream_begin_callback_ws_nsp, &msg, sizeof(msg), (void *)endpoint);
+    endpoint->voice_stream_begin_callback_ws_nsp(&msg, sizeof(msg));
 }
 
 void ctrlm_voice_endpoint_ws_nsp_t::ctrlm_voice_handler_ws_nsp_stream_end(void *data, const uuid_t uuid, xrsr_stream_stats_t *stats, rdkx_timestamp_t *timestamp) {
@@ -266,7 +262,7 @@ void ctrlm_voice_endpoint_ws_nsp_t::ctrlm_voice_handler_ws_nsp_stream_end(void *
     uuid_copy(msg.uuid, uuid);
     SET_IF_VALID(msg.stats, stats);
     msg.timestamp     = ctrlm_voice_endpoint_t::valid_timestamp_get(timestamp);
-    ctrlm_main_queue_handler_push(CTRLM_HANDLER_VOICE, (ctrlm_msg_handler_voice_t)&ctrlm_voice_endpoint_ws_nsp_t::voice_stream_end_callback_ws_nsp, &msg, sizeof(msg), (void *)endpoint);
+    endpoint->voice_stream_end_callback_ws_nsp(&msg, sizeof(msg));
 }
 
 bool ctrlm_voice_endpoint_ws_nsp_t::ctrlm_voice_handler_ws_nsp_connected(void *data, const uuid_t uuid, xrsr_handler_send_t send, void *param, rdkx_timestamp_t *timestamp) {

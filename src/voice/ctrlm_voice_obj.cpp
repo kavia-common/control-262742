@@ -2494,7 +2494,7 @@ void ctrlm_voice_t::voice_session_begin_callback(ctrlm_voice_session_begin_cb_t 
         LOG_INFO("%s: src <%s>\n", __FUNCTION__, ctrlm_voice_device_str(session->voice_device));
     }
     if(session->ipc_common_data.session_id_ctrlm == 1) { 
-        XLOGD_TELEMETRY("%s: first voice session", __FUNCTION__);
+        XLOGD_TELEMETRY("%s: first voice session\n", __FUNCTION__);
     }
     
     if(session->state_dst != CTRLM_VOICE_STATE_DST_REQUESTED && !(ctrlm_voice_device_is_mic(session->voice_device) && session->state_dst == CTRLM_VOICE_STATE_DST_READY)) {
