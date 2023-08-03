@@ -86,6 +86,12 @@ ctrlm_thunder_plugin_cec_t::~ctrlm_thunder_plugin_cec_t() {
 
 }
 
+ctrlm_thunder_plugin_cec_t *ctrlm_thunder_plugin_cec_t::getInstance() {
+    XLOGD_INFO("cec");
+    static ctrlm_thunder_plugin_cec_t instance;
+    return &instance;
+}
+
 bool ctrlm_thunder_plugin_cec_t::is_activated() {
     bool ret = false;
     if(Thunder::Helpers::is_systemd_process_active("cecdaemon")) {

@@ -32,9 +32,10 @@ namespace CECSink {
 class ctrlm_thunder_plugin_cec_sink_t : public Thunder::Plugin::ctrlm_thunder_plugin_t {
 public:
     /**
-     * CECSink Thunder Plugin Default Constructor
+     * This function is used to get the Thunder CEC Sink instance, as it is a Singleton.
+     * @return The instance of the Thunder CEC Sink, or NULL on error.
      */
-    ctrlm_thunder_plugin_cec_sink_t();
+    static ctrlm_thunder_plugin_cec_sink_t *getInstance();
 
     /**
      * CECSINK Thunder Plugin Destructor
@@ -54,6 +55,11 @@ public:
     void on_device_updated();
 
 protected:
+    /**
+     * CECSink Thunder Plugin Default Constructor
+     */
+    ctrlm_thunder_plugin_cec_sink_t();
+
     /**
      * This function is called when registering for Thunder events.
      * @return True if the events were registered for successfully otherwise False.

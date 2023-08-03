@@ -31,9 +31,10 @@ namespace CEC {
 class ctrlm_thunder_plugin_cec_t : public Thunder::Plugin::ctrlm_thunder_plugin_t {
 public:
     /**
-     * CEC Thunder Plugin Default Constructor
+     * This function is used to get the Thunder CEC instance, as it is a Singleton.
+     * @return The instance of the Thunder CEC, or NULL on error.
      */
-    ctrlm_thunder_plugin_cec_t();
+    static ctrlm_thunder_plugin_cec_t *getInstance();
 
     /**
      * CEC Thunder Plugin Destructor
@@ -72,6 +73,11 @@ public:
     void on_device_updated();
 
 protected:
+    /**
+     * CEC Thunder Plugin Default Constructor
+     */
+    ctrlm_thunder_plugin_cec_t();
+
     /**
      * This function is called when registering for Thunder events.
      * @return True if the events were registered for successfully otherwise False.

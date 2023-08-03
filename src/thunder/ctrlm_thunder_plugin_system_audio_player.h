@@ -55,9 +55,10 @@ typedef void (*system_audio_player_event_handler_t)(system_audio_player_event_t 
 class ctrlm_thunder_plugin_system_audio_player_t : public Thunder::Plugin::ctrlm_thunder_plugin_t {
 public:
     /**
-     * Authservice Thunder Plugin Default Constructor
+     * This function is used to get the Thunder System Audio Player instance, as it is a Singleton.
+     * @return The instance of the Thunder System Audio Player, or NULL on error.
      */
-    ctrlm_thunder_plugin_system_audio_player_t();
+    static ctrlm_thunder_plugin_system_audio_player_t *getInstance();
 
     /**
      * Authservice Thunder Plugin Destructor
@@ -138,6 +139,11 @@ public:
 
 
 protected:
+    /**
+     * System Audio Player Thunder Plugin Default Constructor
+     */
+    ctrlm_thunder_plugin_system_audio_player_t();
+
     /**
      * This function is called when registering for Thunder events.
      * @return True if the events were registered for successfully otherwise False.

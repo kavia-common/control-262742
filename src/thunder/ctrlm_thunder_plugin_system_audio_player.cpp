@@ -38,6 +38,12 @@ ctrlm_thunder_plugin_system_audio_player_t::~ctrlm_thunder_plugin_system_audio_p
 
 }
 
+ctrlm_thunder_plugin_system_audio_player_t *ctrlm_thunder_plugin_system_audio_player_t::getInstance() {
+    XLOGD_INFO("system_audio player");
+    static ctrlm_thunder_plugin_system_audio_player_t instance;
+    return &instance;
+}
+
 bool ctrlm_thunder_plugin_system_audio_player_t::open(const char *audio_type, const char *source_type, const char *play_mode) {
     bool ret = false;
     JsonObject params, response;

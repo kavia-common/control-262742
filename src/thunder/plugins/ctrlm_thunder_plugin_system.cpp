@@ -38,6 +38,12 @@ ctrlm_thunder_plugin_system_t::~ctrlm_thunder_plugin_system_t() {
 
 }
 
+ctrlm_thunder_plugin_system_t *ctrlm_thunder_plugin_system_t::getInstance() {
+    XLOGD_INFO("system");
+    static ctrlm_thunder_plugin_system_t instance;
+    return &instance;
+}
+
 bool ctrlm_thunder_plugin_system_t::add_event_handler(system_event_handler_t handler, void *user_data) {
     bool ret = false;
     if(handler != NULL) {

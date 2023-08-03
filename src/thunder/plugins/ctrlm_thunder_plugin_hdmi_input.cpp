@@ -80,6 +80,12 @@ ctrlm_thunder_plugin_hdmi_input_t::~ctrlm_thunder_plugin_hdmi_input_t() {
 
 }
 
+ctrlm_thunder_plugin_hdmi_input_t *ctrlm_thunder_plugin_hdmi_input_t::getInstance() {
+    XLOGD_INFO("hdmi input");
+    static ctrlm_thunder_plugin_hdmi_input_t instance;
+    return &instance;
+}
+
 void ctrlm_thunder_plugin_hdmi_input_t::get_infoframes(std::map<int, std::vector<uint8_t> > &infoframes) {
     // Lock sempahore as we are touching infoframe cache
     sem_wait(&this->semaphore);

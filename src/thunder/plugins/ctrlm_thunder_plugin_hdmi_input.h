@@ -31,9 +31,10 @@ namespace HDMIInput {
 class ctrlm_thunder_plugin_hdmi_input_t : public Thunder::Plugin::ctrlm_thunder_plugin_t {
 public:
     /**
-     * HDMIInput Thunder Plugin Default Constructor
+     * This function is used to get the Thunder HDMI Input instance, as it is a Singleton.
+     * @return The instance of the Thunder HDMI Input, or NULL on error.
      */
-    ctrlm_thunder_plugin_hdmi_input_t();
+    static ctrlm_thunder_plugin_hdmi_input_t *getInstance();
 
     /**
      * HDMIInput Thunder Plugin Destructor
@@ -60,6 +61,11 @@ public:
     void check_device_list(void *params);
 
 protected:
+    /**
+     * HDMIInput Thunder Plugin Default Constructor
+     */
+    ctrlm_thunder_plugin_hdmi_input_t();
+
     /**
      * This function is called when registering for Thunder events.
      * @return True if the events were registered for successfully otherwise False.

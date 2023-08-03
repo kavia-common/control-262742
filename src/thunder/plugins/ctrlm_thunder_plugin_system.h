@@ -45,9 +45,11 @@ typedef void (*system_event_handler_t)(system_event_t event, void *event_data, v
 class ctrlm_thunder_plugin_system_t : public Thunder::Plugin::ctrlm_thunder_plugin_t {
 public:
     /**
-     * System Thunder Plugin Default Constructor
+     * This function is used to get the Thunder System instance, as it is a Singleton.
+     * @return The instance of the Thunder System, or NULL on error.
      */
-    ctrlm_thunder_plugin_system_t();
+    static ctrlm_thunder_plugin_system_t *getInstance();
+
 
     /**
      * System Thunder Plugin Destructor
@@ -75,6 +77,10 @@ public:
     void on_firmware_update_state_change(firmware_update_state_t state);
 
 protected:
+    /**
+     * System Thunder Plugin Default Constructor
+     */
+    ctrlm_thunder_plugin_system_t();
     /**
      * This function is called when registering for Thunder events.
      * @return True if the events were registered for successfully otherwise False.

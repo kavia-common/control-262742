@@ -85,6 +85,12 @@ ctrlm_thunder_plugin_cec_sink_t::~ctrlm_thunder_plugin_cec_sink_t() {
 
 }
 
+ctrlm_thunder_plugin_cec_sink_t *ctrlm_thunder_plugin_cec_sink_t::getInstance() {
+    XLOGD_INFO("cec sink");
+    static ctrlm_thunder_plugin_cec_sink_t instance;
+    return &instance;
+}
+
 void ctrlm_thunder_plugin_cec_sink_t::get_cec_devices(std::vector<Thunder::CEC::cec_device_t> &cec_devices) {
     // Lock sempahore as we are touching CEC cache
     sem_wait(&this->semaphore);

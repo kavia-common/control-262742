@@ -30,9 +30,10 @@ namespace DisplaySettings {
 class ctrlm_thunder_plugin_display_settings_t : public Thunder::Plugin::ctrlm_thunder_plugin_t {
 public:
     /**
-     * DisplaySettings Thunder Plugin Default Constructor
+     * This function is used to get the Thunder Display Settings instance, as it is a Singleton.
+     * @return The instance of the Thunder Display Settings, or NULL on error.
      */
-    ctrlm_thunder_plugin_display_settings_t();
+    static ctrlm_thunder_plugin_display_settings_t *getInstance();
 
     /**
      * Display Settings Thunder Plugin Destructor
@@ -53,6 +54,11 @@ public:
     void on_hotplug(bool connected);
 
 protected:
+    /**
+     * DisplaySettings Thunder Plugin Default Constructor
+     */
+    ctrlm_thunder_plugin_display_settings_t();
+
     /**
      * This function is called when registering for Thunder events.
      * @return True if the events were registered for successfully otherwise False.

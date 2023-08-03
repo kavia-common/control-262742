@@ -239,8 +239,9 @@ ctrlm_voice_t::ctrlm_voice_t() {
     sem_init(&this->vsr_semaphore, 0, 0);
 
     #ifdef BEEP_ON_KWD_ENABLED
-    this->obj_sap.add_event_handler(ctrlm_voice_system_audio_player_event_handler, this);
-    this->sap_opened = this->obj_sap.open(SYSTEM_AUDIO_PLAYER_AUDIO_TYPE_WAV, SYSTEM_AUDIO_PLAYER_SOURCE_TYPE_FILE, SYSTEM_AUDIO_PLAYER_PLAY_MODE_SYSTEM);
+    this->obj_sap = Thunder::SystemAudioPlayer::ctrlm_thunder_plugin_system_audio_player_t::getInstance();
+    this->obj_sap->add_event_handler(ctrlm_voice_system_audio_player_event_handler, this);
+    this->sap_opened = this->obj_sap->open(SYSTEM_AUDIO_PLAYER_AUDIO_TYPE_WAV, SYSTEM_AUDIO_PLAYER_SOURCE_TYPE_FILE, SYSTEM_AUDIO_PLAYER_PLAY_MODE_SYSTEM);
     if(!this->sap_opened) {
        XLOGD_WARN("unable to open system audio player");
     }
@@ -285,7 +286,7 @@ ctrlm_voice_t::~ctrlm_voice_t() {
 
     #ifdef BEEP_ON_KWD_ENABLED
     if(this->sap_opened) {
-        if(!this->obj_sap.close()) {
+        if(!this->obj_sap->close()) {
             XLOGD_WARN("unable to close system audio player");
         }
         this->sap_opened = false;
@@ -2956,7 +2957,7 @@ void ctrlm_voice_t::voice_keyword_verified_action(void) {
    if(this->audio_ducking_beep_enabled) { // play beep audio before ducking audio
       if(this->audio_ducking_beep_in_progress) {
          XLOGD_WARN("audio ducking beep already in progress!");
-         this->obj_sap.close();
+         this->obj_sap->close();
          this->audio_ducking_beep_in_progress = false;
          // remove timeout
          if(this->timeout_keyword_beep > 0) {
@@ -2967,7 +2968,7 @@ void ctrlm_voice_t::voice_keyword_verified_action(void) {
       int8_t retry = 1;
       do {
          if(!this->sap_opened) {
-            this->sap_opened = this->obj_sap.open(SYSTEM_AUDIO_PLAYER_AUDIO_TYPE_WAV, SYSTEM_AUDIO_PLAYER_SOURCE_TYPE_FILE, SYSTEM_AUDIO_PLAYER_PLAY_MODE_SYSTEM);
+            this->sap_opened = this->obj_sap->open(SYSTEM_AUDIO_PLAYER_AUDIO_TYPE_WAV, SYSTEM_AUDIO_PLAYER_SOURCE_TYPE_FILE, SYSTEM_AUDIO_PLAYER_PLAY_MODE_SYSTEM);
             if(!this->sap_opened) {
                XLOGD_WARN("unable to open system audio player");
                retry--;
@@ -2975,9 +2976,9 @@ void ctrlm_voice_t::voice_keyword_verified_action(void) {
             }
          }
 
-         if(!this->obj_sap.play("file://" BEEP_ON_KWD_FILE)) {
+         if(!this->obj_sap->play("file://" BEEP_ON_KWD_FILE)) {
             XLOGD_WARN("unable to play beep file <%s>", BEEP_ON_KWD_FILE);
-            if(!this->obj_sap.close()) {
+            if(!this->obj_sap->close()) {
                XLOGD_WARN("unable to close system audio player");
             }
             this->sap_opened = false;

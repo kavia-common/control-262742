@@ -35,21 +35,21 @@
 typedef struct {
 #if   defined(PLATFORM_STB) && defined(CTRLM_THUNDER)
 #if   defined(IRDB_HDMI_DISCOVERY)
-   Thunder::DisplaySettings::ctrlm_thunder_plugin_display_settings_t display_settings;
+   Thunder::DisplaySettings::ctrlm_thunder_plugin_display_settings_t *display_settings;
 #endif
 #if   defined(IRDB_CEC_DISCOVERY)
 #if   defined(IRDB_CEC_FLEX2)
-   Thunder::CEC::ctrlm_thunder_plugin_cec_source_t                   cec;
+   Thunder::CEC::ctrlm_thunder_plugin_cec_source_t                   *cec;
 #else
-   Thunder::CEC::ctrlm_thunder_plugin_cec_t                          cec;
+   Thunder::CEC::ctrlm_thunder_plugin_cec_t                          *cec;
 #endif
 #endif
 #elif defined(PLATFORM_TV) && defined(CTRLM_THUNDER)
 #if   defined(IRDB_HDMI_DISCOVERY)
-   Thunder::HDMIInput::ctrlm_thunder_plugin_hdmi_input_t             hdmi_input;
+   Thunder::HDMIInput::ctrlm_thunder_plugin_hdmi_input_t             *hdmi_input;
 #endif
 #if   defined(IRDB_CEC_DISCOVERY)
-   Thunder::CECSink::ctrlm_thunder_plugin_cec_sink_t                 cec_sink;
+   Thunder::CECSink::ctrlm_thunder_plugin_cec_sink_t                 *cec_sink;
 #endif
 #endif
 } ctrlm_irdb_global_t;
@@ -140,107 +140,123 @@ bool ctrlm_irdb_t::get_ir_codes_by_autolookup(ctrlm_irdb_autolookup_ranked_list_
 #if defined(IRDB_HDMI_DISCOVERY)
     // Check EDID data
     std::vector<uint8_t> edid;
-    g_irdb.display_settings.get_edid(edid);
-    if(edid.size() > 0) {
-        ctrlm_irdb_dev_type_t type = CTRLM_IRDB_DEV_TYPE_INVALID;
-        ctrlm_irdb_autolookup_ranked_list_t ir_codes;
-        if(this->get_ir_codes_by_edid(ir_codes, type, edid.data(), edid.size()) == true) {
-            if(type != CTRLM_IRDB_DEV_TYPE_INVALID) {
-                if(ir_codes.size() > 0) {
-                    codes[type].insert(codes[type].end(), ir_codes.begin(), ir_codes.end());
-                } else {
-                    XLOGD_WARN("no codes for edid data");
-                }
-                ret = true;
-            } else {
-                XLOGD_ERROR("edid dev type invalid");
-            }
-        } else {
-            XLOGD_ERROR("Failed getting codes by edid");
-        }
-    } else {
-        XLOGD_INFO("No EDID data");
-    }
-#endif
-#if defined(IRDB_CEC_DISCOVERY)
-    // Check CEC data
-    std::vector<Thunder::CEC::cec_device_t> cec_devices;
-    g_irdb.cec.get_cec_devices(cec_devices);
-    if(cec_devices.size() > 0) {
-        for(auto &itr : cec_devices) {
+    if(g_irdb.display_settings) {
+        g_irdb.display_settings->get_edid(edid);
+        if(edid.size() > 0) {
             ctrlm_irdb_dev_type_t type = CTRLM_IRDB_DEV_TYPE_INVALID;
             ctrlm_irdb_autolookup_ranked_list_t ir_codes;
-            if(this->get_ir_codes_by_cec(ir_codes, type, itr.osd, (unsigned int)itr.vendor_id, itr.logical_address) == true) {
+            if(this->get_ir_codes_by_edid(ir_codes, type, edid.data(), edid.size()) == true) {
                 if(type != CTRLM_IRDB_DEV_TYPE_INVALID) {
                     if(ir_codes.size() > 0) {
                         codes[type].insert(codes[type].end(), ir_codes.begin(), ir_codes.end());
                     } else {
-                        XLOGD_WARN("no code for cec device <%s>", itr.osd.c_str());
+                        XLOGD_WARN("no codes for edid data");
                     }
                     ret = true;
                 } else {
-                    XLOGD_WARN("cec dev type invalid");
+                    XLOGD_ERROR("edid dev type invalid");
                 }
             } else {
-                XLOGD_WARN("Failed to get codes for cec device <%s>", itr.osd.c_str());
+                XLOGD_ERROR("Failed getting codes by edid");
             }
+        } else {
+            XLOGD_INFO("No EDID data");
         }
     } else {
-        XLOGD_INFO("No CEC device data");
+        XLOGD_ERROR("display_settings is NULL");
+    }
+#endif
+#if defined(IRDB_CEC_DISCOVERY)
+    if(g_irdb.cec) {
+        // Check CEC data
+        std::vector<Thunder::CEC::cec_device_t> cec_devices;
+        g_irdb.cec->get_cec_devices(cec_devices);
+        if(cec_devices.size() > 0) {
+            for(auto &itr : cec_devices) {
+                ctrlm_irdb_dev_type_t type = CTRLM_IRDB_DEV_TYPE_INVALID;
+                ctrlm_irdb_autolookup_ranked_list_t ir_codes;
+                if(this->get_ir_codes_by_cec(ir_codes, type, itr.osd, (unsigned int)itr.vendor_id, itr.logical_address) == true) {
+                    if(type != CTRLM_IRDB_DEV_TYPE_INVALID) {
+                        if(ir_codes.size() > 0) {
+                            codes[type].insert(codes[type].end(), ir_codes.begin(), ir_codes.end());
+                        } else {
+                            XLOGD_WARN("no code for cec device <%s>", itr.osd.c_str());
+                        }
+                        ret = true;
+                    } else {
+                        XLOGD_WARN("cec dev type invalid");
+                    }
+                } else {
+                    XLOGD_WARN("Failed to get codes for cec device <%s>", itr.osd.c_str());
+                }
+            }
+        } else {
+            XLOGD_INFO("No CEC device data");
+        }
+    } else {
+        XLOGD_ERROR("cec is NULL");
     }
 #endif
 #elif defined(PLATFORM_TV) && defined(CTRLM_THUNDER)
 #if defined(IRDB_HDMI_DISCOVERY)
-    // Check Infoframe data
-    std::map<int, std::vector<uint8_t> > infoframes;
-    g_irdb.hdmi_input.get_infoframes(infoframes);
-    for(auto &itr : infoframes) {
-        if(itr.second.size() > 0) {
-            ctrlm_irdb_dev_type_t type = CTRLM_IRDB_DEV_TYPE_INVALID;
-            ctrlm_irdb_autolookup_ranked_list_t ir_codes;
-            if(this->get_ir_codes_by_infoframe(ir_codes, type, itr.second.data(), itr.second.size()) == true) {
-                if(type != CTRLM_IRDB_DEV_TYPE_INVALID) {
-                    if(ir_codes.size() > 0) {
-                        codes[type].insert(codes[type].end(), ir_codes.begin(), ir_codes.end());
+    if(g_irdb.hdmi_input) {
+        // Check Infoframe data
+        std::map<int, std::vector<uint8_t> > infoframes;
+        g_irdb.hdmi_input->get_infoframes(infoframes);
+        for(auto &itr : infoframes) {
+            if(itr.second.size() > 0) {
+                ctrlm_irdb_dev_type_t type = CTRLM_IRDB_DEV_TYPE_INVALID;
+                ctrlm_irdb_autolookup_ranked_list_t ir_codes;
+                if(this->get_ir_codes_by_infoframe(ir_codes, type, itr.second.data(), itr.second.size()) == true) {
+                    if(type != CTRLM_IRDB_DEV_TYPE_INVALID) {
+                        if(ir_codes.size() > 0) {
+                            codes[type].insert(codes[type].end(), ir_codes.begin(), ir_codes.end());
+                        } else {
+                            XLOGD_WARN("no code for port %d infoframe", itr.first);
+                        }
+                        ret = true;
                     } else {
-                        XLOGD_WARN("no code for port %d infoframe", itr.first);
-                    }
-                    ret = true;
-                } else {
-                    XLOGD_WARN("port %d infoframe dev type invalid", itr.first);
-                }
-            } else {
-                XLOGD_WARN("Failed to get codes for port %d infoframe", itr.first);
-            }
-        } else {
-            XLOGD_INFO("no infoframe for port %d", itr.first);
-        }
-    }
-#endif
-#if defined(IRDB_CEC_DISCOVERY)
-    // Check CEC data
-    std::vector<Thunder::CEC::cec_device_t> cec_devices;
-    g_irdb.cec_sink.get_cec_devices(cec_devices);
-    if(cec_devices.size() > 0) {
-        for(auto &itr : cec_devices) {
-            ctrlm_irdb_dev_type_t type = CTRLM_IRDB_DEV_TYPE_INVALID;
-            ctrlm_irdb_autolookup_ranked_list_t ir_codes;
-            if(this->get_ir_codes_by_cec(ir_codes, type, itr.osd, (unsigned int)itr.vendor_id, itr.logical_address) == true) {
-                if(type != CTRLM_IRDB_DEV_TYPE_INVALID) {
-                    if(ir_codes.size() > 0) {
-                        codes[type].insert(codes[type].end(), ir_codes.begin(), ir_codes.end());
-                    } else {
-                        XLOGD_WARN("no code for cec device <%s>", itr.osd.c_str());
+                        XLOGD_WARN("port %d infoframe dev type invalid", itr.first);
                     }
                 } else {
-                    XLOGD_WARN("cec dev type invalid");
+                    XLOGD_WARN("Failed to get codes for port %d infoframe", itr.first);
                 }
             } else {
-                XLOGD_WARN("Failed to get codes for cec device <%s>", itr.osd.c_str());
+                XLOGD_INFO("no infoframe for port %d", itr.first);
             }
         }
     } else {
-        XLOGD_INFO("No CEC device data");
+        XLOGD_ERROR("hdmi is NULL");
+    }
+#endif
+#if defined(IRDB_CEC_DISCOVERY)
+    if(g_irdb.cec_sink) {
+        // Check CEC data
+        std::vector<Thunder::CEC::cec_device_t> cec_devices;
+        g_irdb.cec_sink->get_cec_devices(cec_devices);
+        if(cec_devices.size() > 0) {
+            for(auto &itr : cec_devices) {
+                ctrlm_irdb_dev_type_t type = CTRLM_IRDB_DEV_TYPE_INVALID;
+                ctrlm_irdb_autolookup_ranked_list_t ir_codes;
+                if(this->get_ir_codes_by_cec(ir_codes, type, itr.osd, (unsigned int)itr.vendor_id, itr.logical_address) == true) {
+                    if(type != CTRLM_IRDB_DEV_TYPE_INVALID) {
+                        if(ir_codes.size() > 0) {
+                            codes[type].insert(codes[type].end(), ir_codes.begin(), ir_codes.end());
+                        } else {
+                            XLOGD_WARN("no code for cec device <%s>", itr.osd.c_str());
+                        }
+                    } else {
+                        XLOGD_WARN("cec dev type invalid");
+                    }
+                } else {
+                    XLOGD_WARN("Failed to get codes for cec device <%s>", itr.osd.c_str());
+                }
+            }
+        } else {
+            XLOGD_INFO("No CEC device data");
+        }
+    } else {
+        XLOGD_ERROR("cec_sink is NULL");
     }
 #endif
 #endif
@@ -275,11 +291,20 @@ bool ctrlm_irdb_t::get_initialized() {
 }
 
 void ctrlm_irdb_t::on_thunder_ready() {
-    #if defined(PLATFORM_STB) && defined(CTRLM_THUNDER) && defined(IRDB_CEC_DISCOVERY)
-    if(!g_irdb.cec.is_activated()) {
+#if defined(PLATFORM_STB) && defined(CTRLM_THUNDER)
+#if defined(IRDB_HDMI_DISCOVERY)
+    g_irdb.display_settings = Thunder::DisplaySettings::ctrlm_thunder_plugin_display_settings_t::getInstance();
+#endif
+#if defined(IRDB_CEC_DISCOVERY)
+#if   defined(IRDB_CEC_FLEX2)
+    g_irdb.cec = Thunder::CEC::ctrlm_thunder_plugin_cec_source_t::getInstance();
+#else
+    g_irdb.cec = Thunder::CEC::ctrlm_thunder_plugin_cec_t::getInstance();
+#endif
+    if(!g_irdb.cec->is_activated()) {
         XLOGD_INFO("CEC Thunder Plugin not activated.. Activating..");
-        if(g_irdb.cec.activate()) {
-            if(g_irdb.cec.enable(true)) {
+        if(g_irdb.cec->activate()) {
+            if(g_irdb.cec->enable(true)) {
                 XLOGD_INFO("CEC enabled");
             } else {
                 XLOGD_WARN("CEC failed to enable");
@@ -288,7 +313,15 @@ void ctrlm_irdb_t::on_thunder_ready() {
             XLOGD_TELEMETRY("failed to activate CEC Plugin");
         }
     }
-    #endif
+#endif
+#elif defined(PLATFORM_TV) && defined(CTRLM_THUNDER)
+#if defined(IRDB_HDMI_DISCOVERY)
+    g_irdb.hdmi_input = Thunder::HDMIInput::ctrlm_thunder_plugin_hdmi_input_t::getInstance();
+#endif
+#if defined(IRDB_CEC_DISCOVERY)
+    g_irdb.cec_sink = Thunder::CECSink::ctrlm_thunder_plugin_cec_sink_t::getInstance();
+#endif
+#endif
 }
 
 bool ctrlm_irdb_t::_set_ir_codes(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, ctrlm_irdb_ir_code_set_t &ir_codes, ctrlm_irdb_vendor_t vendor) {

@@ -666,7 +666,7 @@ public:
     ctrlm_voice_ipc_t       *voice_ipc;
 
     #ifdef BEEP_ON_KWD_ENABLED
-    Thunder::SystemAudioPlayer::ctrlm_thunder_plugin_system_audio_player_t obj_sap;
+    Thunder::SystemAudioPlayer::ctrlm_thunder_plugin_system_audio_player_t *obj_sap;
     bool                                                                   sap_opened;
     ctrlm_timestamp_t                                                      sap_play_timestamp;
     #endif

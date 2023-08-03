@@ -68,6 +68,12 @@ ctrlm_thunder_plugin_display_settings_t::~ctrlm_thunder_plugin_display_settings_
 
 }
 
+ctrlm_thunder_plugin_display_settings_t *ctrlm_thunder_plugin_display_settings_t::getInstance() {
+    XLOGD_INFO("display settings");
+    static ctrlm_thunder_plugin_display_settings_t instance;
+    return &instance;
+}
+
 void ctrlm_thunder_plugin_display_settings_t::get_edid(std::vector<uint8_t> &edid) {
     // Lock sempahore as we are touching EDID cache
     sem_wait(&this->semaphore);
