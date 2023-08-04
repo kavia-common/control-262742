@@ -29,6 +29,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include "xraudio.h"
 
 #define JSON_ENCODE_FLAGS                             (JSON_COMPACT)
 #define JSON_DECODE_FLAGS                             (JSON_DECODE_ANY)
@@ -718,6 +719,31 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_request(void *data) 
                                                         str_audio_file.clear();
                                                         request_config.format = CTRLM_VOICE_FORMAT_PCM;
                                                     }
+                                                }
+                                            } else { // Validate file format
+                                                // open the audio input file
+                                                errno = 0;
+                                                int audio_fd = open(str_audio_file.c_str(), O_RDONLY);
+                                                if(audio_fd < 0) {
+                                                   int errsv = errno;
+                                                   LOG_ERROR("%s: Unable to open file <%s> <%s>\n", __FUNCTION__, str_audio_file.c_str(), strerror(errsv));
+                                                   result = false;
+                                                } else {
+                                                   // verify the audio format
+                                                   uint32_t data_length = 0;
+                                                   xraudio_output_format_t format;
+                                                   int32_t offset =  xraudio_container_header_parse_wave(audio_fd, NULL, 0, &format, &data_length);
+                                                   if(offset < 0) {
+                                                      LOG_ERROR("%s: failed to parse wave header <%s>\n", __FUNCTION__, str_audio_file.c_str());
+                                                      result = false;
+                                                   } else if(format.channel_qty != 1 || format.sample_rate != 16000 || format.sample_size != 2 || format.encoding != XRAUDIO_ENCODING_PCM) {
+                                                      LOG_ERROR("%s: unsupported wave file format - channel qty <%u> sample rate <%d> sample size <%u> encoding <%d>\n", __FUNCTION__, format.channel_qty, format.sample_rate, format.sample_size, format.encoding);
+                                                      result = false;
+                                                   } else if(data_length == 0) {
+                                                      LOG_ERROR("%s: zero length audio data <%s>\n", __FUNCTION__, str_audio_file.c_str());
+                                                      result = false;
+                                                   }
+                                                   close(audio_fd);
                                                 }
                                             }
                                         }
