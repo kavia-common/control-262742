@@ -337,7 +337,7 @@ void ctrlm_voice_endpoint_http_t::ctrlm_voice_handler_http_session_begin(const u
     msg.src           = src;
     msg.configuration = *configuration;
     msg.timestamp     = ctrlm_voice_endpoint_t::valid_timestamp_get(timestamp);
-    ctrlm_main_queue_handler_push(CTRLM_HANDLER_VOICE, (ctrlm_msg_handler_voice_t)&ctrlm_voice_endpoint_http_t::voice_session_begin_callback_http, &msg, sizeof(msg), (void *)endpoint);
+    endpoint->voice_session_begin_callback_http(&msg, sizeof(msg));
 }
 
 void ctrlm_voice_endpoint_http_t::ctrlm_voice_handler_http_session_end(const uuid_t uuid, xrsr_session_stats_t *stats, rdkx_timestamp_t *timestamp, void *user_data) {
@@ -346,11 +346,7 @@ void ctrlm_voice_endpoint_http_t::ctrlm_voice_handler_http_session_end(const uui
     uuid_copy(msg.uuid, uuid);
     SET_IF_VALID(msg.stats, stats);
     msg.timestamp = ctrlm_voice_endpoint_t::valid_timestamp_get(timestamp);
-    if(stats != NULL && stats->reason == XRSR_SESSION_END_REASON_TERMINATE) { // Call handler directly because another voice request is waiting
-        endpoint->voice_session_end_callback_http(&msg, sizeof(msg));
-    } else {
-        ctrlm_main_queue_handler_push(CTRLM_HANDLER_VOICE, (ctrlm_msg_handler_voice_t)&ctrlm_voice_endpoint_http_t::voice_session_end_callback_http, &msg, sizeof(msg), (void *)endpoint);
-    }
+    endpoint->voice_session_end_callback_http(&msg, sizeof(msg));
 }
 
 void ctrlm_voice_endpoint_http_t::ctrlm_voice_handler_http_stream_begin(const uuid_t uuid, xrsr_src_t src, rdkx_timestamp_t *timestamp, void *user_data) {
@@ -359,7 +355,7 @@ void ctrlm_voice_endpoint_http_t::ctrlm_voice_handler_http_stream_begin(const uu
     uuid_copy(msg.uuid, uuid);
     msg.src           = src;
     msg.timestamp     = ctrlm_voice_endpoint_t::valid_timestamp_get(timestamp);
-    ctrlm_main_queue_handler_push(CTRLM_HANDLER_VOICE, (ctrlm_msg_handler_voice_t)&ctrlm_voice_endpoint_http_t::voice_stream_begin_callback_http, &msg, sizeof(msg), (void *)endpoint);
+    endpoint->voice_stream_begin_callback_http(&msg, sizeof(msg));
 }
 
 void ctrlm_voice_endpoint_http_t::ctrlm_voice_handler_http_stream_end(const uuid_t uuid, xrsr_stream_stats_t *stats, rdkx_timestamp_t *timestamp, void *user_data) {
@@ -368,7 +364,7 @@ void ctrlm_voice_endpoint_http_t::ctrlm_voice_handler_http_stream_end(const uuid
     uuid_copy(msg.uuid, uuid);
     SET_IF_VALID(msg.stats, stats);
     msg.timestamp     = ctrlm_voice_endpoint_t::valid_timestamp_get(timestamp);
-    ctrlm_main_queue_handler_push(CTRLM_HANDLER_VOICE, (ctrlm_msg_handler_voice_t)&ctrlm_voice_endpoint_http_t::voice_stream_end_callback_http, &msg, sizeof(msg), (void *)endpoint);
+    endpoint->voice_stream_end_callback_http(&msg, sizeof(msg));
 }
 
 void ctrlm_voice_endpoint_http_t::ctrlm_voice_handler_http_connected(const uuid_t uuid, rdkx_timestamp_t *timestamp, void *user_data) {

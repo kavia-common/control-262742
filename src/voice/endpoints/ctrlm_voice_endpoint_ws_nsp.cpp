@@ -244,7 +244,7 @@ void ctrlm_voice_endpoint_ws_nsp_t::ctrlm_voice_handler_ws_nsp_session_end(void 
     msg.timestamp = ctrlm_voice_endpoint_t::valid_timestamp_get(timestamp);
 
     endpoint->voice_session_end_callback_ws_nsp(&msg, sizeof(msg));
-    endpoint->voice_obj->voice_status_set();
+    endpoint->voice_obj->voice_status_set(uuid);
 }
 
 void ctrlm_voice_endpoint_ws_nsp_t::ctrlm_voice_handler_ws_nsp_stream_begin(void *data, const uuid_t uuid, xrsr_src_t src, rdkx_timestamp_t *timestamp) {

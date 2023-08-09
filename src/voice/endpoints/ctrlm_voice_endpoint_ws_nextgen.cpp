@@ -499,7 +499,7 @@ void ctrlm_voice_endpoint_ws_nextgen_t::ctrlm_voice_handler_ws_nextgen_session_b
        msg.stream_params     = *stream_params;
     }
     msg.timestamp     = ctrlm_voice_endpoint_t::valid_timestamp_get(timestamp);
-    ctrlm_main_queue_handler_push(CTRLM_HANDLER_VOICE, (ctrlm_msg_handler_voice_t)&ctrlm_voice_endpoint_ws_nextgen_t::voice_session_begin_callback_ws_nextgen, &msg, sizeof(msg), (void *)endpoint);
+    endpoint->voice_session_begin_callback_ws_nextgen(&msg, sizeof(msg));
 }
 
 void ctrlm_voice_endpoint_ws_nextgen_t::ctrlm_voice_handler_ws_nextgen_session_end(const uuid_t uuid, xrsr_session_stats_t *stats, rdkx_timestamp_t *timestamp, void *user_data) {
@@ -509,12 +509,8 @@ void ctrlm_voice_endpoint_ws_nextgen_t::ctrlm_voice_handler_ws_nextgen_session_e
     SET_IF_VALID(msg.stats, stats);
     msg.timestamp = ctrlm_voice_endpoint_t::valid_timestamp_get(timestamp);
 
-    if(stats != NULL && stats->reason == XRSR_SESSION_END_REASON_TERMINATE) { // Call handler directly because another voice request is waiting
-        endpoint->voice_session_end_callback_ws_nextgen(&msg, sizeof(msg));
-    } else {
-        ctrlm_main_queue_handler_push(CTRLM_HANDLER_VOICE, (ctrlm_msg_handler_voice_t)&ctrlm_voice_endpoint_ws_nextgen_t::voice_session_end_callback_ws_nextgen, &msg, sizeof(msg), (void *)endpoint);
-    }
-    endpoint->voice_obj->voice_status_set();
+    endpoint->voice_session_end_callback_ws_nextgen(&msg, sizeof(msg));
+    endpoint->voice_obj->voice_status_set(uuid);
 }
 
 void ctrlm_voice_endpoint_ws_nextgen_t::ctrlm_voice_handler_ws_nextgen_stream_begin(const uuid_t uuid, xrsr_src_t src, rdkx_timestamp_t *timestamp, void *user_data) {
@@ -523,7 +519,7 @@ void ctrlm_voice_endpoint_ws_nextgen_t::ctrlm_voice_handler_ws_nextgen_stream_be
     uuid_copy(msg.uuid, uuid);
     msg.src           = src;
     msg.timestamp     = ctrlm_voice_endpoint_t::valid_timestamp_get(timestamp);
-    ctrlm_main_queue_handler_push(CTRLM_HANDLER_VOICE, (ctrlm_msg_handler_voice_t)&ctrlm_voice_endpoint_ws_nextgen_t::voice_stream_begin_callback_ws_nextgen, &msg, sizeof(msg), (void *)endpoint);
+    endpoint->voice_stream_begin_callback_ws_nextgen(&msg, sizeof(msg));
 }
 
 void ctrlm_voice_endpoint_ws_nextgen_t::ctrlm_voice_handler_ws_nextgen_stream_kwd(const uuid_t uuid, rdkx_timestamp_t *timestamp, void *user_data) {
@@ -540,7 +536,7 @@ void ctrlm_voice_endpoint_ws_nextgen_t::ctrlm_voice_handler_ws_nextgen_stream_en
     uuid_copy(msg.uuid, uuid);
     SET_IF_VALID(msg.stats, stats);
     msg.timestamp     = ctrlm_voice_endpoint_t::valid_timestamp_get(timestamp);
-    ctrlm_main_queue_handler_push(CTRLM_HANDLER_VOICE, (ctrlm_msg_handler_voice_t)&ctrlm_voice_endpoint_ws_nextgen_t::voice_stream_end_callback_ws_nextgen, &msg, sizeof(msg), (void *)endpoint);
+    endpoint->voice_stream_end_callback_ws_nextgen(&msg, sizeof(msg));
 }
 
 void ctrlm_voice_endpoint_ws_nextgen_t::ctrlm_voice_handler_ws_nextgen_connected(const uuid_t uuid, rdkx_timestamp_t *timestamp, void *user_data) {

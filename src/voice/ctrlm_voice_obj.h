@@ -437,9 +437,27 @@ typedef struct {
 
    ctrlm_voice_ipc_event_common_t   ipc_common_data;
 
+   ctrlm_main_queue_msg_voice_command_status_t status;
+
    unsigned long                    stats_session_id;
    ctrlm_voice_stats_reboot_t       stats_reboot;
    ctrlm_voice_stats_session_t      stats_session;
+
+   ctrlm_voice_session_timing_t     session_timing;
+   double                           confidence;
+   bool                             dual_sensitivity_immediate;
+
+   sem_t                            current_vsr_err_semaphore;
+   std::string                      current_vsr_err_string;
+   signed long long                 current_vsr_err_rsp_time;
+   unsigned int                     current_vsr_err_rsp_window;
+
+   unsigned int                     timeout_ctrl_cmd_status_read;
+   unsigned int                     timeout_packet_tag;
+
+   uint8_t                          last_cmd_id; // Needed for ADPCM over RF4CE, since duplicate packets are possible
+   uint8_t                          next_cmd_id;
+
 } ctrlm_voice_session_t;
 
 class ctrlm_voice_t {
@@ -515,7 +533,8 @@ class ctrlm_voice_t {
 
     bool                                  voice_device_streaming(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id);
     void                                  voice_controller_command_status_read(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id);
-    void                                  voice_status_set();
+    void                                  voice_status_set(ctrlm_voice_session_t *session);
+    void                                  voice_status_set(const uuid_t uuid);
     void                                  voice_device_update_in_progress_set(bool in_progress);
 
     void                                  voice_rfc_retrieved_handler(const ctrlm_rfc_attr_t& attr);
@@ -532,8 +551,8 @@ class ctrlm_voice_t {
 protected:
     void                                  voice_session_timeout();
     void                                  voice_session_controller_command_status_read_timeout();
-    void                                  voice_session_stats_clear();
-    void                                  voice_session_stats_print();
+    void                                  voice_session_stats_clear(ctrlm_voice_session_t *session);
+    void                                  voice_session_stats_print(ctrlm_voice_session_t *session);
     void                                  voice_session_notify_stats();
 
     ctrlm_voice_state_src_t               voice_state_src_get(ctrlm_voice_session_group_t index) const;
@@ -656,9 +675,6 @@ public:
     unsigned long            opus_samples_per_packet;
     unsigned long            session_id;
 
-    ctrlm_main_queue_msg_voice_command_status_t status;
-    uint8_t                  last_cmd_id; // Needed for ADPCM over RF4CE, since duplicate packets are possible
-    uint8_t                  next_cmd_id;
     #ifdef VOICE_BUFFER_STATS
     ctrlm_timestamp_t       first_fragment;
     unsigned char           voice_buffer_warning_triggered;
@@ -673,13 +689,9 @@ public:
     #endif
     #endif
 
-    double                   confidence;
-    bool                     dual_sensitivity_immediate;
     ctrlm_power_state_t      power_state;
 
     json_t                   *vsdk_config;
-
-    ctrlm_voice_session_timing_t session_timing;
 
     ctrlm_voice_audio_mode_t                 audio_mode;
     ctrlm_voice_audio_timing_t               audio_timing;
@@ -691,27 +703,21 @@ public:
 
     // End Current Session Data
     // Timeout tags
-    unsigned int             timeout_packet_tag;
     unsigned int             timeout_ctrl_session_stats_rxd;
-    unsigned int             timeout_ctrl_cmd_status_read;
     unsigned int             timeout_keyword_beep;
     // End Timeout tags
 
     int packet_loss_threshold;
 
-    sem_t            current_vsr_err_semaphore;
-    std::string      current_vsr_err_string;
-    signed long long current_vsr_err_rsp_time;
-    unsigned int     current_vsr_err_rsp_window;
     ctrlm_voice_telemetry_vsr_error_map_t vsr_errors;
 
-   bool                 is_voice_assistant(ctrlm_voice_device_t device);
-   bool                 controller_supports_qos(ctrlm_voice_device_t device);
-   void                 set_audio_mode(ctrlm_voice_audio_settings_t *settings);
-   void                 audio_state_set(bool session);
-   bool                 vsdk_is_privacy_enabled(void);
-   bool                 is_standby_microphone(ctrlm_voice_device_t device);
-   double               vsdk_keyword_sensitivity_limit_check(double sensitivity);
+    bool                 is_voice_assistant(ctrlm_voice_device_t device);
+    bool                 controller_supports_qos(ctrlm_voice_device_t device);
+    void                 set_audio_mode(ctrlm_voice_audio_settings_t *settings);
+    void                 audio_state_set(bool session);
+    bool                 vsdk_is_privacy_enabled(void);
+    bool                 is_standby_microphone(ctrlm_voice_device_t device);
+    double               vsdk_keyword_sensitivity_limit_check(double sensitivity);
 };
 
 // Helper Functions

@@ -112,12 +112,29 @@ ctrlm_voice_t::ctrlm_voice_t() {
         session->keyword_verified          = false;
 
         session->endpoint_current          = NULL;
+        session->confidence                = .0;
+
+        safec_rc = memset_s(&session->session_timing, sizeof(session->session_timing), 0, sizeof(session->session_timing));
+        ERR_CHK(safec_rc);
+
+        safec_rc = memset_s(&session->status, sizeof(session->status), 0, sizeof(session->status));
+        ERR_CHK(safec_rc);
+
+        // VSRsp Error Tracking
+        session->current_vsr_err_rsp_time        = 0;
+        session->current_vsr_err_rsp_window      = 0;
+        session->current_vsr_err_string          = "";
+        sem_init(&session->current_vsr_err_semaphore, 0, 1);
+
+        session->timeout_ctrl_cmd_status_read    =  0;
+        session->timeout_packet_tag              =  0;
+
+        session->last_cmd_id                     = 0;
+        session->next_cmd_id                     = 0;
 
         voice_session_info_reset(session);
     }
-    this->timeout_packet_tag              =  0;
     this->timeout_ctrl_session_stats_rxd  =  0;
-    this->timeout_ctrl_cmd_status_read    =  0;
     this->timeout_keyword_beep            =  0;
     this->session_id                      =  0;
     this->software_version                = "N/A";
@@ -174,11 +191,6 @@ ctrlm_voice_t::ctrlm_voice_t() {
     this->packet_loss_threshold           = JSON_INT_VALUE_VOICE_PACKET_LOSS_THRESHOLD;
     this->vsdk_config                     = NULL;
 
-    // VSRsp Error Tracking
-    this->current_vsr_err_rsp_time        = 0;
-    this->current_vsr_err_rsp_window      = 0;
-    this->current_vsr_err_string          = "";
-    sem_init(&this->current_vsr_err_semaphore, 0, 1);
     ctrlm_telemetry_t *telemetry = ctrlm_get_telemetry_obj();
     if(telemetry) {
         telemetry->add_listener(ctrlm_telemetry_report_t::VOICE, std::bind(&ctrlm_voice_t::telemetry_report_handler, this));
@@ -217,18 +229,11 @@ ctrlm_voice_t::ctrlm_voice_t() {
     this->device_status[CTRLM_VOICE_DEVICE_INVALID]             = CTRLM_VOICE_DEVICE_STATUS_NOT_SUPPORTED;
     this->device_requires_stb_data[CTRLM_VOICE_DEVICE_INVALID]  = true;
 
-    errno_t safec_rc = memset_s(&this->status, sizeof(this->status), 0, sizeof(this->status));
-    ERR_CHK(safec_rc);
-    this->last_cmd_id               = 0;
-    this->next_cmd_id               = 0;
-    this->confidence                = .0;
     this->sat_token_required        = JSON_BOOL_VALUE_VOICE_ENABLE_SAT;
     this->mtls_required             = JSON_BOOL_VALUE_VOICE_ENABLE_MTLS;
     this->secure_url_required       = JSON_BOOL_VALUE_VOICE_REQUIRE_SECURE_URL;
 
-    safec_rc = memset_s(this->sat_token, sizeof(this->sat_token), 0, sizeof(this->sat_token));
-    ERR_CHK(safec_rc);
-    safec_rc = memset_s(&this->session_timing, sizeof(this->session_timing), 0, sizeof(this->session_timing));
+    errno_t safec_rc = memset_s(this->sat_token, sizeof(this->sat_token), 0, sizeof(this->sat_token));
     ERR_CHK(safec_rc);
     // These semaphores are used to make sure we have all the data before calling the session begin callback
     sem_init(&this->vsr_semaphore, 0, 0);
@@ -289,7 +294,10 @@ ctrlm_voice_t::~ctrlm_voice_t() {
 
     /* Close Voice SDK */
 
-    sem_destroy(&this->current_vsr_err_semaphore);
+    for(uint32_t group = VOICE_SESSION_GROUP_DEFAULT; group < VOICE_SESSION_GROUP_QTY; group++) {
+        ctrlm_voice_session_t *session = &this->voice_session[group];
+        sem_destroy(&session->current_vsr_err_semaphore);
+    }
 }
 
 bool ctrlm_voice_t::vsdk_is_privacy_enabled(void) {
@@ -1173,21 +1181,37 @@ void ctrlm_voice_t::voice_params_opus_encoder_validate(void) {
    }
 }
 
-void ctrlm_voice_t::voice_status_set() {
-   ctrlm_voice_session_t *session = &this->voice_session[VOICE_SESSION_GROUP_DEFAULT]; // voice status is for PTT only
+void ctrlm_voice_t::voice_status_set(const uuid_t uuid) {
+    // Get session based on uuid
+    ctrlm_voice_session_t *session = voice_session_from_uuid(uuid);
+
+    if(session == NULL) {
+       LOG_ERROR("%s: session not found\n", __FUNCTION__);
+       return;
+    }
+
+    this->voice_status_set(session);
+}
+
+void ctrlm_voice_t::voice_status_set(ctrlm_voice_session_t *session) {
+   if(session == NULL) {
+      LOG_ERROR("%s: invalid session\n", __FUNCTION__);
+      return;
+   }
+
    if(session->network_id != CTRLM_MAIN_NETWORK_ID_INVALID && session->controller_id != CTRLM_MAIN_CONTROLLER_ID_INVALID) {
-      ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::voice_command_status_set, &this->status, sizeof(this->status), NULL, session->network_id);
+      ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::voice_command_status_set, &session->status, sizeof(session->status), NULL, session->network_id);
 
-      if(this->status.status != VOICE_COMMAND_STATUS_PENDING) {
-         rdkx_timestamp_get_realtime(&this->session_timing.ctrl_cmd_status_wr);
+      if(session->status.status != VOICE_COMMAND_STATUS_PENDING) {
+         rdkx_timestamp_get_realtime(&session->session_timing.ctrl_cmd_status_wr);
 
-         if(session->controller_command_status && this->timeout_ctrl_cmd_status_read <= 0) { // Set a timeout to clean up in case controller does not read the status
-            this->timeout_ctrl_cmd_status_read = g_timeout_add(CTRLM_CONTROLLER_CMD_STATUS_READ_TIMEOUT, ctrlm_voice_controller_command_status_read_timeout, NULL);
+         if(session->controller_command_status && session->timeout_ctrl_cmd_status_read <= 0) { // Set a timeout to clean up in case controller does not read the status
+            session->timeout_ctrl_cmd_status_read = g_timeout_add(CTRLM_CONTROLLER_CMD_STATUS_READ_TIMEOUT, ctrlm_voice_controller_command_status_read_timeout, NULL);
          } else {
              if(!session->session_active_server) {
                 session->state_src = CTRLM_VOICE_STATE_SRC_READY;
-                voice_session_stats_print();
-                voice_session_stats_clear();
+                voice_session_stats_print(session);
+                voice_session_stats_clear(session);
              }
          }
       }
@@ -1214,18 +1238,18 @@ void ctrlm_voice_t::voice_controller_command_status_read(ctrlm_network_id_t netw
 
    if(session->network_id == network_id && session->controller_id == controller_id) {
       session->session_active_controller = false;
-       rdkx_timestamp_get_realtime(&this->session_timing.ctrl_cmd_status_rd);
+       rdkx_timestamp_get_realtime(&session->session_timing.ctrl_cmd_status_rd);
 
        // Remove controller status read timeout
-       if(this->timeout_ctrl_cmd_status_read > 0) {
-           g_source_remove(this->timeout_ctrl_cmd_status_read);
-           this->timeout_ctrl_cmd_status_read = 0;
+       if(session->timeout_ctrl_cmd_status_read > 0) {
+           g_source_remove(session->timeout_ctrl_cmd_status_read);
+           session->timeout_ctrl_cmd_status_read = 0;
        }
 
        if(!session->session_active_server) {
           session->state_src   = CTRLM_VOICE_STATE_SRC_READY;
-          voice_session_stats_print();
-          voice_session_stats_clear();
+          voice_session_stats_print(session);
+          voice_session_stats_clear(session);
 
          // Send session stats only if they haven't already been sent
          if(session->stats_session_id != 0 && this->voice_ipc) {
@@ -1246,16 +1270,16 @@ void ctrlm_voice_t::voice_session_controller_command_status_read_timeout(void) {
 
    if(session->network_id == CTRLM_MAIN_NETWORK_ID_INVALID || session->controller_id == CTRLM_MAIN_CONTROLLER_ID_INVALID) {
       LOG_ERROR("%s: no active voice session\n", __FUNCTION__);
-   } else if(this->timeout_ctrl_cmd_status_read > 0) {
+   } else if(session->timeout_ctrl_cmd_status_read > 0) {
       session->session_active_controller    = false;
-      this->timeout_ctrl_cmd_status_read = 0;
+      session->timeout_ctrl_cmd_status_read = 0;
       LOG_INFO("%s: controller failed to read command status\n", __FUNCTION__);
       xrsr_session_terminate(voice_device_to_xrsr(session->voice_device)); // Synchronous - this will take a bit of time.  Might need to revisit this down the road.
 
       if(!session->session_active_server) {
          session->state_src   = CTRLM_VOICE_STATE_SRC_READY;
-         voice_session_stats_print();
-         voice_session_stats_clear();
+         voice_session_stats_print(session);
+         voice_session_stats_clear(session);
 
          // Send session stats only if they haven't already been sent
          if(session->stats_session_id != 0 && this->voice_ipc) {
@@ -1303,9 +1327,9 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
 
     if(CTRLM_VOICE_STATE_SRC_WAITING == session->state_src) {
         // Remove controller status read timeout
-        if(this->timeout_ctrl_cmd_status_read > 0) {
-            g_source_remove(this->timeout_ctrl_cmd_status_read);
-            this->timeout_ctrl_cmd_status_read = 0;
+        if(session->timeout_ctrl_cmd_status_read > 0) {
+            g_source_remove(session->timeout_ctrl_cmd_status_read);
+            session->timeout_ctrl_cmd_status_read = 0;
         }
         uuid_clear(session->uuid);
 
@@ -1449,12 +1473,12 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
     }
 
     if(CTRLM_VOICE_DEVICE_PTT == session->voice_device) {
-        errno_t safec_rc = memset_s(&this->status, sizeof(this->status), 0, sizeof(this->status));
+        errno_t safec_rc = memset_s(&session->status, sizeof(session->status), 0, sizeof(session->status));
         ERR_CHK(safec_rc);
-        this->status.controller_id     = session->controller_id;
-        this->voice_status_set();
-        this->last_cmd_id              = 0;
-        this->next_cmd_id              = 0;
+        session->status.controller_id  = session->controller_id;
+        this->voice_status_set(session);
+        session->last_cmd_id           = 0;
+        session->next_cmd_id           = 0;
         session->lqi_total             = 0;
         session->stats_session_id      = voice_session_id_get() + 1;
         memset(&session->stats_reboot, 0, sizeof(session->stats_reboot));
@@ -1473,18 +1497,18 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
         // Start packet timeout, but not if this is a voice session by text or file
         if(!session->is_session_by_text && !session->is_session_by_file) {
             if(session->network_type == CTRLM_NETWORK_TYPE_IP) {
-                this->timeout_packet_tag = g_timeout_add(3000, ctrlm_voice_packet_timeout, NULL);
+                session->timeout_packet_tag = g_timeout_add(3000, ctrlm_voice_packet_timeout, NULL);
             } else {
-                this->timeout_packet_tag = g_timeout_add(this->prefs.timeout_packet_initial, ctrlm_voice_packet_timeout, NULL);
+                session->timeout_packet_tag = g_timeout_add(this->prefs.timeout_packet_initial, ctrlm_voice_packet_timeout, NULL);
             }
         }
     }
     if(timestamp != NULL) {
-       this->session_timing.ctrl_request = *timestamp;
+       session->session_timing.ctrl_request = *timestamp;
 
        // set response time to 50 ms in case transmission confirm callback doesn't work
-       this->session_timing.ctrl_response = *timestamp;
-       rdkx_timestamp_add_ms(&this->session_timing.ctrl_response, 50);
+       session->session_timing.ctrl_response = *timestamp;
+       rdkx_timestamp_add_ms(&session->session_timing.ctrl_response, 50);
     }
     if(cb_confirm != NULL && cb_confirm_param != NULL) {
        *cb_confirm       = ctrlm_voice_session_response_confirm;
@@ -1568,17 +1592,17 @@ void ctrlm_voice_t::voice_session_rsp_confirm(bool result, signed long long rsp_
    }
    if(!result) {
        XLOGD_TELEMETRY("%s: failed to send voice session response\n", __FUNCTION__);
-       this->current_vsr_err_rsp_time   = rsp_time;
-       this->current_vsr_err_rsp_window = rsp_window;
-       this->current_vsr_err_string     = err_str;
+       session->current_vsr_err_rsp_time   = rsp_time;
+       session->current_vsr_err_rsp_window = rsp_window;
+       session->current_vsr_err_string     = err_str;
        return;
    }
 
    // Session response transmission is confirmed
    if(timestamp == NULL) {
-      rdkx_timestamp_get_realtime(&this->session_timing.ctrl_response);
+      rdkx_timestamp_get_realtime(&session->session_timing.ctrl_response);
    } else {
-      this->session_timing.ctrl_response = *timestamp;
+      session->session_timing.ctrl_response = *timestamp;
    }
 }
 
@@ -1594,14 +1618,14 @@ static void ctrlm_voice_data_post_processing_cb (ctrlm_hal_data_cb_params_t *par
 void ctrlm_voice_t::voice_session_data_post_processing(int bytes_sent, const char *action, ctrlm_timestamp_t *timestamp) {
     ctrlm_voice_session_t *session = &this->voice_session[VOICE_SESSION_GROUP_DEFAULT];  // This is for PTT only
 
-    if(this->timeout_packet_tag > 0) {
-        g_source_remove(this->timeout_packet_tag);
+    if(session->timeout_packet_tag > 0) {
+        g_source_remove(session->timeout_packet_tag);
         // QOS timeout handled at end of this function as it depends on time stamps and samples transmitted
         if(!this->controller_supports_qos(session->voice_device)) {
             if(session->network_type == CTRLM_NETWORK_TYPE_IP) {
-                this->timeout_packet_tag = g_timeout_add(3000, ctrlm_voice_packet_timeout, NULL);
+                session->timeout_packet_tag = g_timeout_add(3000, ctrlm_voice_packet_timeout, NULL);
             } else {
-                 this->timeout_packet_tag = g_timeout_add(this->prefs.timeout_packet_subsequent, ctrlm_voice_packet_timeout, NULL);
+                 session->timeout_packet_tag = g_timeout_add(this->prefs.timeout_packet_subsequent, ctrlm_voice_packet_timeout, NULL);
             }
         }
     }
@@ -1640,10 +1664,10 @@ void ctrlm_voice_t::voice_session_data_post_processing(int bytes_sent, const cha
 
     if(timestamp != NULL) {
         if(session->audio_sent_bytes == 0) {
-            this->session_timing.ctrl_audio_rxd_first = *timestamp;
-            this->session_timing.ctrl_audio_rxd_final = *timestamp;
+            session->session_timing.ctrl_audio_rxd_first = *timestamp;
+            session->session_timing.ctrl_audio_rxd_final = *timestamp;
         } else {
-            this->session_timing.ctrl_audio_rxd_final = *timestamp;
+            session->session_timing.ctrl_audio_rxd_final = *timestamp;
         }
     }
 
@@ -1658,15 +1682,15 @@ void ctrlm_voice_t::voice_session_data_post_processing(int bytes_sent, const cha
        session->audio_sent_samples += bytes_sent >> 1; // 16 bit samples
     }
 
-    if(session->has_stream_params && !session->stream_params.push_to_talk && !this->session_timing.has_keyword) {
+    if(session->has_stream_params && !session->stream_params.push_to_talk && !session->session_timing.has_keyword) {
        if(session->audio_sent_samples >= (session->stream_params.pre_keyword_sample_qty + session->stream_params.keyword_sample_qty) && timestamp != NULL) {
-          this->session_timing.ctrl_audio_rxd_keyword = *timestamp;
-          this->session_timing.has_keyword = true;
+          session->session_timing.ctrl_audio_rxd_keyword = *timestamp;
+          session->session_timing.has_keyword = true;
        }
     }
     if(controller_supports_qos(session->voice_device)) {
        guint32 timeout = (session->audio_sent_samples * 2 * 8) / this->prefs.bitrate_minimum;
-       signed long long elapsed = rdkx_timestamp_subtract_ms(this->session_timing.ctrl_audio_rxd_first, this->session_timing.ctrl_audio_rxd_final);
+       signed long long elapsed = rdkx_timestamp_subtract_ms(session->session_timing.ctrl_audio_rxd_first, session->session_timing.ctrl_audio_rxd_final);
 
        timeout -= elapsed;
 
@@ -1677,7 +1701,7 @@ void ctrlm_voice_t::voice_session_data_post_processing(int bytes_sent, const cha
        }
        float rx_rate = (elapsed == 0) ? 0 : (session->audio_sent_samples * 2 * 8) / elapsed;
 
-       this->timeout_packet_tag = g_timeout_add(timeout, ctrlm_voice_packet_timeout, NULL);
+       session->timeout_packet_tag = g_timeout_add(timeout, ctrlm_voice_packet_timeout, NULL);
        LOG_INFO("%s: Audio %s bytes <%lu> samples <%lu> rate <%6.2f kbps> timeout <%lu ms>\n", __FUNCTION__, action, session->audio_sent_bytes, session->audio_sent_samples, rx_rate, timeout);
     } else {
        #ifdef VOICE_BUFFER_STATS
@@ -1760,25 +1784,25 @@ bool ctrlm_voice_t::voice_session_data(ctrlm_network_id_t network_id, ctrlm_cont
     uint8_t cmd_id = buffer[0];
 
     if(session->network_type == CTRLM_NETWORK_TYPE_RF4CE) {
-        if(this->last_cmd_id == cmd_id) {
+        if(session->last_cmd_id == cmd_id) {
             LOG_INFO("%s: RF4CE Duplicate Voice Packet\n", __FUNCTION__);
-            if(this->timeout_packet_tag > 0 && !controller_supports_qos(session->voice_device)) {
-               g_source_remove(this->timeout_packet_tag);
-               this->timeout_packet_tag = g_timeout_add(this->prefs.timeout_packet_subsequent, ctrlm_voice_packet_timeout, NULL);
+            if(session->timeout_packet_tag > 0 && !controller_supports_qos(session->voice_device)) {
+               g_source_remove(session->timeout_packet_tag);
+               session->timeout_packet_tag = g_timeout_add(this->prefs.timeout_packet_subsequent, ctrlm_voice_packet_timeout, NULL);
             }
             return(true);
         }
 
         // Maintain a running packet received and lost count (which is overwritten by post session stats)
         session->packets_processed++;
-        if(this->next_cmd_id != 0 && this->next_cmd_id != cmd_id) {
-           session->packets_lost += (cmd_id > this->next_cmd_id) ? (cmd_id - this->next_cmd_id) : (ADPCM_COMMAND_ID_MAX + 1 - this->next_cmd_id) + (cmd_id - ADPCM_COMMAND_ID_MIN);
+        if(session->next_cmd_id != 0 && session->next_cmd_id != cmd_id) {
+           session->packets_lost += (cmd_id > session->next_cmd_id) ? (cmd_id - session->next_cmd_id) : (ADPCM_COMMAND_ID_MAX + 1 - session->next_cmd_id) + (cmd_id - ADPCM_COMMAND_ID_MIN);
         }
 
-        this->last_cmd_id = cmd_id;
-        this->next_cmd_id = this->last_cmd_id + 1;
-        if(this->next_cmd_id > ADPCM_COMMAND_ID_MAX) {
-            this->next_cmd_id = ADPCM_COMMAND_ID_MIN;
+        session->last_cmd_id = cmd_id;
+        session->next_cmd_id = session->last_cmd_id + 1;
+        if(session->next_cmd_id > ADPCM_COMMAND_ID_MAX) {
+            session->next_cmd_id = ADPCM_COMMAND_ID_MIN;
         }
     }
 
@@ -1831,15 +1855,15 @@ void ctrlm_voice_t::voice_session_end(ctrlm_voice_session_t *session, ctrlm_voic
     session->end_reason = reason;
 
     if(timestamp != NULL) {
-       this->session_timing.ctrl_stop = *timestamp;
+       session->session_timing.ctrl_stop = *timestamp;
     } else {
-       rdkx_timestamp_get_realtime(&this->session_timing.ctrl_stop);
+       rdkx_timestamp_get_realtime(&session->session_timing.ctrl_stop);
     }
 
     // Stop packet timeout
-    if(this->timeout_packet_tag > 0) {
-        g_source_remove(this->timeout_packet_tag);
-        this->timeout_packet_tag = 0;
+    if(session->timeout_packet_tag > 0) {
+        g_source_remove(session->timeout_packet_tag);
+        session->timeout_packet_tag = 0;
     }
 
     if(session->audio_pipe[PIPE_WRITE] >= 0) {
@@ -1891,8 +1915,8 @@ void ctrlm_voice_t::voice_session_end(ctrlm_voice_session_t *session, ctrlm_voic
     } else {
        session->state_src = CTRLM_VOICE_STATE_SRC_READY;
        if(!session->session_active_server) {
-          voice_session_stats_print();
-          voice_session_stats_clear();
+          voice_session_stats_print(session);
+          voice_session_stats_clear(session);
        }
     }
 
@@ -1961,7 +1985,7 @@ void ctrlm_voice_t::voice_session_notify_stats() {
 
 void ctrlm_voice_t::voice_session_timeout() {
    ctrlm_voice_session_t *session = &this->voice_session[VOICE_SESSION_GROUP_DEFAULT];
-   this->timeout_packet_tag = 0;
+   session->timeout_packet_tag = 0;
    ctrlm_voice_session_end_reason_t reason = CTRLM_VOICE_SESSION_END_REASON_TIMEOUT_INTERPACKET;
    if(session->audio_sent_bytes == 0) {
       reason = CTRLM_VOICE_SESSION_END_REASON_TIMEOUT_FIRST_PACKET;
@@ -1970,7 +1994,7 @@ void ctrlm_voice_t::voice_session_timeout() {
 
       ctrlm_timestamp_t timestamp;
       rdkx_timestamp_get_realtime(&timestamp);
-      signed long long elapsed = rdkx_timestamp_subtract_ms(this->session_timing.ctrl_audio_rxd_first, timestamp);
+      signed long long elapsed = rdkx_timestamp_subtract_ms(session->session_timing.ctrl_audio_rxd_first, timestamp);
       float rx_rate = (elapsed == 0) ? 0 : (session->audio_sent_samples * 2 * 8) / elapsed;
 
       LOG_INFO("%s: elapsed time <%llu> ms rx samples <%u> rate <%6.1f> kbps\n", __FUNCTION__, elapsed, session->audio_sent_samples, rx_rate);
@@ -1980,8 +2004,8 @@ void ctrlm_voice_t::voice_session_timeout() {
    this->voice_session_end(session, reason);
 }
 
-void ctrlm_voice_t::voice_session_stats_clear() {
-   ctrlm_voice_session_timing_t *timing = &this->session_timing;
+void ctrlm_voice_t::voice_session_stats_clear(ctrlm_voice_session_t *session) {
+   ctrlm_voice_session_timing_t *timing = &session->session_timing;
 
    timing->available              = false;
    timing->connect_attempt        = false;
@@ -2005,8 +2029,8 @@ void ctrlm_voice_t::voice_session_stats_clear() {
    timing->srvr_disconnect        = { 0, 0 };
 }
 
-void ctrlm_voice_t::voice_session_stats_print() {
-   ctrlm_voice_session_timing_t *timing = &this->session_timing;
+void ctrlm_voice_t::voice_session_stats_print(ctrlm_voice_session_t *session) {
+   ctrlm_voice_session_timing_t *timing = &session->session_timing;
    errno_t safec_rc = -1;
    if(!timing->available) {
       LOG_INFO("%s: not available\n", __FUNCTION__);
@@ -2422,8 +2446,8 @@ void ctrlm_voice_t::voice_session_begin_callback(ctrlm_voice_session_begin_cb_t 
     }
 
     uuid_copy(session->uuid, session_begin->header.uuid);
-    this->confidence                        = 0;
-    this->dual_sensitivity_immediate        = false;
+    session->confidence                     = 0;
+    session->dual_sensitivity_immediate     = false;
     session->transcription                  = "";
     session->server_message                 = "";
     session->server_ret_code                = 0;
@@ -2445,21 +2469,21 @@ void ctrlm_voice_t::voice_session_begin_callback(ctrlm_voice_session_begin_cb_t 
     session->endpoint_current               = session_begin->endpoint;
     session->end_reason                     = CTRLM_VOICE_SESSION_END_REASON_DONE;
 
-    errno_t safec_rc = memset_s(&this->status, sizeof(this->status), 0 , sizeof(this->status));
+    errno_t safec_rc = memset_s(&session->status, sizeof(session->status), 0 , sizeof(session->status));
     ERR_CHK(safec_rc);
-    this->status.controller_id  = session->controller_id;
-    this->voice_status_set();
+    session->status.controller_id  = session->controller_id;
+    this->voice_status_set(session);
 
-    this->session_timing.srvr_request = session_begin->header.timestamp;
-    this->session_timing.connect_attempt = true;
+    session->session_timing.srvr_request = session_begin->header.timestamp;
+    session->session_timing.connect_attempt = true;
 
     // Parse the stream params
     if(session->has_stream_params) {
-        this->dual_sensitivity_immediate = (!session->stream_params.high_search_pt_support || (session->stream_params.high_search_pt_support && session->stream_params.standard_search_pt_triggered));
+        session->dual_sensitivity_immediate = (!session->stream_params.high_search_pt_support || (session->stream_params.high_search_pt_support && session->stream_params.standard_search_pt_triggered));
         for(int i = 0; i < CTRLM_FAR_FIELD_BEAMS_MAX; i++) {
             if(session->stream_params.beams[i].selected) {
                 if(session->stream_params.beams[i].confidence_normalized) {
-                    this->confidence = session->stream_params.beams[i].confidence;
+                    session->confidence = session->stream_params.beams[i].confidence;
                 }
             }
         }
@@ -2469,8 +2493,8 @@ void ctrlm_voice_t::voice_session_begin_callback(ctrlm_voice_session_begin_cb_t 
     bool kw_verification_required = false;
     if(is_voice_assistant(session->voice_device)) {
         if(this->audio_timing == CTRLM_VOICE_AUDIO_TIMING_VSR || 
-          (this->audio_timing == CTRLM_VOICE_AUDIO_TIMING_CONFIDENCE && this->confidence >= this->audio_confidence_threshold) ||
-          (this->audio_timing == CTRLM_VOICE_AUDIO_TIMING_DUAL_SENSITIVITY && this->dual_sensitivity_immediate)) {
+          (this->audio_timing == CTRLM_VOICE_AUDIO_TIMING_CONFIDENCE && session->confidence >= this->audio_confidence_threshold) ||
+          (this->audio_timing == CTRLM_VOICE_AUDIO_TIMING_DUAL_SENSITIVITY && session->dual_sensitivity_immediate)) {
             this->voice_keyword_verified_action();
         } else { // Await keyword verification
             kw_verification_required = true;
@@ -2536,13 +2560,13 @@ void ctrlm_voice_t::voice_session_end_callback(ctrlm_voice_session_end_cb_t *ses
         return;
     }
 
-    ctrlm_voice_command_status_t command_status = this->status.status;
+    ctrlm_voice_command_status_t command_status = session->status.status;
     if(command_status == VOICE_COMMAND_STATUS_PENDING) {
         switch(session->voice_device) {
             case CTRLM_VOICE_DEVICE_FF: {
-                this->status.status = (stats->reason == XRSR_SESSION_END_REASON_EOS) ? VOICE_COMMAND_STATUS_SUCCESS : VOICE_COMMAND_STATUS_FAILURE;
-                command_status = this->status.status;
-                this->voice_status_set();
+                session->status.status = (stats->reason == XRSR_SESSION_END_REASON_EOS) ? VOICE_COMMAND_STATUS_SUCCESS : VOICE_COMMAND_STATUS_FAILURE;
+                command_status = session->status.status;
+                this->voice_status_set(session);
                 break;
             }
             #ifdef CTRLM_LOCAL_MIC
@@ -2619,8 +2643,8 @@ void ctrlm_voice_t::voice_session_end_callback(ctrlm_voice_session_end_cb_t *ses
         ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::ind_process_voice_session_result, &msg, sizeof(msg), NULL, session->network_id);
     }
 
-    if(session->voice_device == CTRLM_VOICE_DEVICE_FF && this->status.status == VOICE_COMMAND_STATUS_PENDING) {
-        this->status.status = (session_end->success ? VOICE_COMMAND_STATUS_SUCCESS : VOICE_COMMAND_STATUS_FAILURE);
+    if(session->voice_device == CTRLM_VOICE_DEVICE_FF && session->status.status == VOICE_COMMAND_STATUS_PENDING) {
+        session->status.status = (session_end->success ? VOICE_COMMAND_STATUS_SUCCESS : VOICE_COMMAND_STATUS_FAILURE);
     }
 
     // Report voice session telemetry
@@ -2632,19 +2656,19 @@ void ctrlm_voice_t::voice_session_end_callback(ctrlm_voice_session_end_cb_t *ses
         ctrlm_telemetry_event_t<int> vs_xrsr_end_reason_marker(MARKER_VOICE_XRSR_END_REASON_PREFIX + std::string(xrsr_session_end_reason_str(stats->reason)), 1);
 
         // Handle all VSRsp error telemetry
-        if(this->current_vsr_err_string != "") {
-            sem_wait(&this->current_vsr_err_semaphore);
-            ctrlm_voice_telemetry_vsr_error_t *vsr_error = this->vsr_errors[this->current_vsr_err_string];
+        if(session->current_vsr_err_string != "") {
+            sem_wait(&session->current_vsr_err_semaphore);
+            ctrlm_voice_telemetry_vsr_error_t *vsr_error = this->vsr_errors[session->current_vsr_err_string];
             if(vsr_error) {
-                vsr_error->update(session->packets_processed > 0, this->current_vsr_err_rsp_window, this->current_vsr_err_rsp_time);
+                vsr_error->update(session->packets_processed > 0, session->current_vsr_err_rsp_window, session->current_vsr_err_rsp_time);
                 telemetry->event(ctrlm_telemetry_report_t::VOICE, *vsr_error);
             }
             vsr_error = this->vsr_errors[MARKER_VOICE_VSR_FAIL_TOTAL];
             if(vsr_error) {
-                vsr_error->update(session->packets_processed > 0, this->current_vsr_err_rsp_window, this->current_vsr_err_rsp_time);
+                vsr_error->update(session->packets_processed > 0, session->current_vsr_err_rsp_window, session->current_vsr_err_rsp_time);
                 telemetry->event(ctrlm_telemetry_report_t::VOICE, *vsr_error);
             }
-            sem_post(&this->current_vsr_err_semaphore);
+            sem_post(&session->current_vsr_err_semaphore);
         }
         // End VSRsp telemetry
 
@@ -2653,9 +2677,9 @@ void ctrlm_voice_t::voice_session_end_callback(ctrlm_voice_session_end_cb_t *ses
         telemetry->event(ctrlm_telemetry_report_t::VOICE, vs_end_reason_marker);
         telemetry->event(ctrlm_telemetry_report_t::VOICE, vs_xrsr_end_reason_marker);
     }
-    this->current_vsr_err_rsp_time   = 0;
-    this->current_vsr_err_rsp_window = 0;
-    this->current_vsr_err_string     = "";
+    session->current_vsr_err_rsp_time   = 0;
+    session->current_vsr_err_rsp_window = 0;
+    session->current_vsr_err_string     = "";
 
 
     if(session->state_dst != CTRLM_VOICE_STATE_DST_OPENED) {
@@ -2701,23 +2725,47 @@ void ctrlm_voice_t::voice_server_message_callback(const char *msg, unsigned long
 }
 
 void ctrlm_voice_t::voice_server_connected_callback(ctrlm_voice_cb_header_t *connected) {
-   this->session_timing.srvr_connect           = connected->timestamp;
-   this->session_timing.srvr_init_txd          = this->session_timing.srvr_connect;
-   this->session_timing.srvr_audio_txd_first   = this->session_timing.srvr_connect;
-   this->session_timing.srvr_audio_txd_keyword = this->session_timing.srvr_connect;
-   this->session_timing.srvr_audio_txd_final   = this->session_timing.srvr_connect;
-   this->session_timing.srvr_rsp_keyword       = this->session_timing.srvr_connect;
 
-   this->session_timing.connect_success = true;
+    // Get session based on uuid
+    ctrlm_voice_session_t *session = voice_session_from_uuid(connected->uuid);
+
+    if(session == NULL) {
+       LOG_ERROR("%s: session not found\n", __FUNCTION__);
+       return;
+    }
+
+   session->session_timing.srvr_connect           = connected->timestamp;
+   session->session_timing.srvr_init_txd          = session->session_timing.srvr_connect;
+   session->session_timing.srvr_audio_txd_first   = session->session_timing.srvr_connect;
+   session->session_timing.srvr_audio_txd_keyword = session->session_timing.srvr_connect;
+   session->session_timing.srvr_audio_txd_final   = session->session_timing.srvr_connect;
+   session->session_timing.srvr_rsp_keyword       = session->session_timing.srvr_connect;
+
+   session->session_timing.connect_success = true;
 }
 
 void ctrlm_voice_t::voice_server_disconnected_callback(ctrlm_voice_disconnected_cb_t *disconnected) {
-    this->session_timing.srvr_disconnect = disconnected->header.timestamp;
-    this->session_timing.available = true;
+    // Get session based on uuid
+    ctrlm_voice_session_t *session = voice_session_from_uuid(disconnected->header.uuid);
+
+    if(session == NULL) {
+       LOG_ERROR("%s: session not found\n", __FUNCTION__);
+       return;
+    }
+    session->session_timing.srvr_disconnect = disconnected->header.timestamp;
+    session->session_timing.available = true;
 }
 
 void ctrlm_voice_t::voice_server_sent_init_callback(ctrlm_voice_cb_header_t *init) {
-    this->session_timing.srvr_init_txd = init->timestamp;
+    // Get session based on uuid
+    ctrlm_voice_session_t *session = voice_session_from_uuid(init->uuid);
+
+    if(session == NULL) {
+       LOG_ERROR("%s: session not found\n", __FUNCTION__);
+       return;
+    }
+
+    session->session_timing.srvr_init_txd = init->timestamp;
 }
 
 void ctrlm_voice_t::voice_stream_begin_callback(ctrlm_voice_stream_begin_cb_t *stream_begin) {
@@ -2734,10 +2782,10 @@ void ctrlm_voice_t::voice_stream_begin_callback(ctrlm_voice_stream_begin_cb_t *s
        return;
     }
 
-   this->session_timing.srvr_audio_txd_first   = stream_begin->header.timestamp;
+   session->session_timing.srvr_audio_txd_first   = stream_begin->header.timestamp;
 
-   this->session_timing.srvr_audio_txd_keyword = this->session_timing.srvr_audio_txd_first;
-   this->session_timing.srvr_audio_txd_final   = this->session_timing.srvr_audio_txd_first;
+   session->session_timing.srvr_audio_txd_keyword = session->session_timing.srvr_audio_txd_first;
+   session->session_timing.srvr_audio_txd_final   = session->session_timing.srvr_audio_txd_first;
 
    if(session->state_dst != CTRLM_VOICE_STATE_DST_OPENED) {
       LOG_WARN("%s: src <%s> unexpected dst state <%s>\n", __FUNCTION__, ctrlm_voice_device_str(session->voice_device), ctrlm_voice_state_dst_str(session->state_dst));
@@ -2757,10 +2805,17 @@ void ctrlm_voice_t::voice_stream_kwd_callback(ctrlm_voice_cb_header_t *kwd) {
        LOG_ERROR("%s: NULL data\n", __FUNCTION__);
        return;
    }
+    // Get session based on uuid
+    ctrlm_voice_session_t *session = voice_session_from_uuid(kwd->uuid);
 
-   this->session_timing.srvr_audio_txd_keyword = kwd->timestamp;
+    if(session == NULL) {
+       LOG_ERROR("%s: session not found\n", __FUNCTION__);
+       return;
+    }
 
-   this->session_timing.srvr_audio_txd_final   = this->session_timing.srvr_audio_txd_keyword;
+   session->session_timing.srvr_audio_txd_keyword = kwd->timestamp;
+
+   session->session_timing.srvr_audio_txd_final   = session->session_timing.srvr_audio_txd_keyword;
 }
 
 void ctrlm_voice_t::voice_stream_end_callback(ctrlm_voice_stream_end_cb_t *stream_end) {
@@ -2778,9 +2833,9 @@ void ctrlm_voice_t::voice_stream_end_callback(ctrlm_voice_stream_end_cb_t *strea
     }
 
     // Stop packet timeout
-    if(this->timeout_packet_tag > 0) {
-        g_source_remove(this->timeout_packet_tag);
-        this->timeout_packet_tag = 0;
+    if(session->timeout_packet_tag > 0) {
+        g_source_remove(session->timeout_packet_tag);
+        session->timeout_packet_tag = 0;
     }
 
     xrsr_stream_stats_t *stats = &stream_end->stats;
@@ -2818,9 +2873,9 @@ void ctrlm_voice_t::voice_stream_end_callback(ctrlm_voice_stream_end_cb_t *strea
         }
     }
 
-    if(CTRLM_VOICE_DEVICE_PTT == session->voice_device && this->status.status == VOICE_COMMAND_STATUS_PENDING) { // Set voice command status
-        this->status.status = (stats->result) ? VOICE_COMMAND_STATUS_SUCCESS : VOICE_COMMAND_STATUS_FAILURE;
-        this->voice_status_set();
+    if(CTRLM_VOICE_DEVICE_PTT == session->voice_device && session->status.status == VOICE_COMMAND_STATUS_PENDING) { // Set voice command status
+        session->status.status = (stats->result) ? VOICE_COMMAND_STATUS_SUCCESS : VOICE_COMMAND_STATUS_FAILURE;
+        this->voice_status_set(session);
     }
 
     //If this is a voice assistant, unmute the audio
@@ -2841,24 +2896,27 @@ void ctrlm_voice_t::voice_stream_end_callback(ctrlm_voice_stream_end_cb_t *strea
     }
     session->state_dst = CTRLM_VOICE_STATE_DST_OPENED;
 
-    this->session_timing.srvr_audio_txd_final = stream_end->header.timestamp;
+    session->session_timing.srvr_audio_txd_final = stream_end->header.timestamp;
 }
 
 void ctrlm_voice_t::voice_action_tv_mute_callback(bool mute) {
-    this->status.status          = VOICE_COMMAND_STATUS_TV_AVR_CMD;
-    this->status.data.tv_avr.cmd = CTRLM_VOICE_TV_AVR_CMD_VOLUME_MUTE;
+    ctrlm_voice_session_t *session = &this->voice_session[VOICE_SESSION_GROUP_DEFAULT];
+    session->status.status          = VOICE_COMMAND_STATUS_TV_AVR_CMD;
+    session->status.data.tv_avr.cmd = CTRLM_VOICE_TV_AVR_CMD_VOLUME_MUTE;
 }
 
 void ctrlm_voice_t::voice_action_tv_power_callback(bool power, bool toggle) {
-    this->status.status                      = VOICE_COMMAND_STATUS_TV_AVR_CMD;
-    this->status.data.tv_avr.cmd             = power ? CTRLM_VOICE_TV_AVR_CMD_POWER_ON : CTRLM_VOICE_TV_AVR_CMD_POWER_OFF;
-    this->status.data.tv_avr.toggle_fallback = (this->prefs.force_toggle_fallback ? true : toggle);
+    ctrlm_voice_session_t *session = &this->voice_session[VOICE_SESSION_GROUP_DEFAULT];
+    session->status.status                      = VOICE_COMMAND_STATUS_TV_AVR_CMD;
+    session->status.data.tv_avr.cmd             = power ? CTRLM_VOICE_TV_AVR_CMD_POWER_ON : CTRLM_VOICE_TV_AVR_CMD_POWER_OFF;
+    session->status.data.tv_avr.toggle_fallback = (this->prefs.force_toggle_fallback ? true : toggle);
 }
 
 void ctrlm_voice_t::voice_action_tv_volume_callback(bool up, uint32_t repeat_count) {
-    this->status.status                      = VOICE_COMMAND_STATUS_TV_AVR_CMD;
-    this->status.data.tv_avr.cmd             = up ? CTRLM_VOICE_TV_AVR_CMD_VOLUME_UP : CTRLM_VOICE_TV_AVR_CMD_VOLUME_DOWN;
-    this->status.data.tv_avr.ir_repeats      = repeat_count;
+    ctrlm_voice_session_t *session = &this->voice_session[VOICE_SESSION_GROUP_DEFAULT];
+    session->status.status                      = VOICE_COMMAND_STATUS_TV_AVR_CMD;
+    session->status.data.tv_avr.cmd             = up ? CTRLM_VOICE_TV_AVR_CMD_VOLUME_UP : CTRLM_VOICE_TV_AVR_CMD_VOLUME_DOWN;
+    session->status.data.tv_avr.ir_repeats      = repeat_count;
 }
 void ctrlm_voice_t::voice_action_keyword_verification_callback(const uuid_t uuid, bool success, rdkx_timestamp_t timestamp) {
     // Get session based on uuid
@@ -2869,7 +2927,7 @@ void ctrlm_voice_t::voice_action_keyword_verification_callback(const uuid_t uuid
         return;
     }
 
-    this->session_timing.srvr_rsp_keyword = timestamp;
+    session->session_timing.srvr_rsp_keyword = timestamp;
     if(this->voice_ipc) {
         ctrlm_voice_ipc_event_keyword_verification_t kw_verification;
         kw_verification.common = session->ipc_common_data;
@@ -2880,8 +2938,8 @@ void ctrlm_voice_t::voice_action_keyword_verification_callback(const uuid_t uuid
     //If the keyword was detected and this is a voice assistant, mute the audio
     if(success && is_voice_assistant(session->voice_device)) {
         if(this->audio_timing == CTRLM_VOICE_AUDIO_TIMING_CLOUD || 
-          (this->audio_timing == CTRLM_VOICE_AUDIO_TIMING_CONFIDENCE && this->confidence < this->audio_confidence_threshold) ||
-          (this->audio_timing == CTRLM_VOICE_AUDIO_TIMING_DUAL_SENSITIVITY && !this->dual_sensitivity_immediate)) {
+          (this->audio_timing == CTRLM_VOICE_AUDIO_TIMING_CONFIDENCE && session->confidence < this->audio_confidence_threshold) ||
+          (this->audio_timing == CTRLM_VOICE_AUDIO_TIMING_DUAL_SENSITIVITY && !session->dual_sensitivity_immediate)) {
             this->voice_keyword_verified_action();
         }
     }
@@ -3985,9 +4043,10 @@ void ctrlm_voice_t::vsdk_rfc_retrieved_handler(const ctrlm_rfc_attr_t& attr) {
 
 void ctrlm_voice_t::telemetry_report_handler() {
     LOG_INFO("%s: clearing vsr_errs\n", __FUNCTION__);
-    sem_wait(&this->current_vsr_err_semaphore);
+    ctrlm_voice_session_t *session = &this->voice_session[VOICE_SESSION_GROUP_DEFAULT];
+    sem_wait(&session->current_vsr_err_semaphore);
     this->vsr_errors.clear();
-    sem_post(&this->current_vsr_err_semaphore);
+    sem_post(&session->current_vsr_err_semaphore);
 }
 
 void ctrlm_voice_t::url_hostname_pattern_add(const char *pattern) {
