@@ -305,7 +305,7 @@ typedef struct {
    bool                        vrex_test_flag;
    bool                        vrex_wuw_bypass_flag;
    std::string                 opus_encoder_params_str;
-   guchar                      opus_encoder_params[CTRLM_RCU_RIB_ATTR_LEN_OPUS_ENCODING_PARAMS];
+   uint8_t                     opus_encoder_params[CTRLM_RCU_RIB_ATTR_LEN_OPUS_ENCODING_PARAMS];
    bool                        force_toggle_fallback;
    #ifdef ENABLE_DEEP_SLEEP
    xrsr_dst_params_t           dst_params_standby;
@@ -612,7 +612,7 @@ public:
     void                  voice_session_notify_abort(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, unsigned long session_id, ctrlm_voice_session_abort_reason_t reason);
 
     void                  voice_params_opus_encoder_default(void);
-    void                  voice_params_opus_encoder_validate(void);
+    bool                  voice_params_opus_encoder_validate(std::string &opus_encoder_params_str);
     void                  voice_params_opus_samples_per_packet_set(void);
     bool                  voice_params_hex_str_to_bytes(std::string hex_string, guchar *data, guint32 length);
 

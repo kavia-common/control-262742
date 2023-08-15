@@ -4624,16 +4624,30 @@ void ctrlm_obj_network_rf4ce_t::rfc_retrieved_handler(const ctrlm_rfc_attr_t& at
    attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_VOICE_DATA_RETRY_MAX,voice_data_retry_max_,0);
    attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_VOICE_CSMA_BACKOFF_MAX,voice_csma_backoff_max_,0);
    attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_VOICE_DATA_BACKOFF_EXP_MIN,voice_data_backoff_exp_min_,0);
-   attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_VOICE_COMMAND_ENCRYPTION,voice_command_encryption_,VOICE_COMMAND_ENCRYPTION_DISABLED,VOICE_COMMAND_ENCRYPTION_DEFAULT);
+
+   if(attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_VOICE_COMMAND_ENCRYPTION,voice_command_encryption_,VOICE_COMMAND_ENCRYPTION_DISABLED,VOICE_COMMAND_ENCRYPTION_DEFAULT)) {
+      XLOGD_TELEMETRY("%s: TR181 RF4CE Voice Encryption set to %s\n", __FUNCTION__, (voice_command_encryption_ ? "TRUE" : "FALSE"));
+   }
+
    attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_RIB_UPDATE_CHECK_INTERVAL,rib_update_check_interval_,0);
    attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_AUTO_CHECK_VALIDATION_PERIOD,auto_check_validation_period_,0);
    attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_LINK_LOST_WAIT_TIME,link_lost_wait_time_,0);
    attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_UPDATE_POLLING_PERIOD,update_polling_period_,0);
-   attr.get_rfc_value(JSON_BOOL_NAME_NETWORK_RF4CE_HOST_DECRYPTION,host_decryption_);
+   if(attr.get_rfc_value(JSON_BOOL_NAME_NETWORK_RF4CE_HOST_DECRYPTION,host_decryption_)) {
+      LOG_INFO("%s: TR181 RF4CE Host Packet Decryption set to %s\n", __FUNCTION__, (host_decryption_ ? "TRUE" : "FALSE"));
+   }
+
    attr.get_rfc_value(JSON_BOOL_NAME_NETWORK_RF4CE_SINGLE_CHANNEL_RSP,single_channel_rsp_);
-   attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_FF_RSP_IDLE_TIME,response_idle_time_ff_,0);
+
+   if(attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_FF_RSP_IDLE_TIME,response_idle_time_ff_,0)) {
+      LOG_INFO("%s: FF Rsp Idle time %u\n", __FUNCTION__, response_idle_time_ff_);
+   }
+
    attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_DATA_REQUEST_WAIT_TIME,data_request_wait_time_, 0);
-   attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_AUDIO_PROFILES_TARGET,audio_profiles_targ_,0,7);
+   if(attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_AUDIO_PROFILES_TARGET,audio_profiles_targ_,0,7)) {
+      LOG_INFO("%s: audio profile target 0x%04X\n", __FUNCTION__, audio_profiles_targ_);
+   }
+
    attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_CLASS_INC_LINE_OF_SIGHT,class_inc_line_of_sight_,0,15);
    attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_CLASS_INC_RECENTLY_BOOTED,class_inc_recently_booted_,0,15);
    attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_CLASS_INC_BINDING_BUTTON,class_inc_binding_button_,0,15);
@@ -4697,12 +4711,26 @@ void ctrlm_obj_network_rf4ce_t::rfc_retrieved_handler(const ctrlm_rfc_attr_t& at
    // End DPI
 
    // Polling
+   if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_TARGET JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_TARGET_METHODS, polling_methods_)) {
+      #ifndef MAC_POLLING
+      if(polling_methods_ & POLLING_METHODS_FLAG_MAC) {
+         LOG_ERROR("%s: mac polling is disabled\n", __FUNCTION__);
+         polling_methods_ &= ~POLLING_METHODS_FLAG_MAC;
+      }
+      #endif
+      LOG_INFO("%s: target polling methods <%s>\n", __FUNCTION__, ctrlm_rf4ce_controller_polling_methods_str(polling_methods_));
+   }
    #ifdef MAC_POLLING
-   attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_TARGET JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_TARGET_METHODS, polling_methods_);
-   attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_TARGET JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_TARGET_FMR_CONTROLLERS_MAX, max_fmr_controllers_);
+   if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_TARGET JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_TARGET_FMR_CONTROLLERS_MAX, max_fmr_controllers_)) {
+      LOG_INFO("%s: target fmr controllers max <%u>\n", __FUNCTION__, max_fmr_controllers_);
+   }
    #endif
-   attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_HB_GENERIC_CONFIG JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_HB_GENERIC_CONFIG_UPTIME_MULTIPLIER, controller_generic_polling_configuration_.uptime_multiplier);
-   attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_HB_GENERIC_CONFIG JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_HB_GENERIC_CONFIG_HB_TIME_TO_SAVE, controller_generic_polling_configuration_.hb_time_to_save);
+   if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_HB_GENERIC_CONFIG JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_HB_GENERIC_CONFIG_UPTIME_MULTIPLIER, controller_generic_polling_configuration_.uptime_multiplier)) {
+      LOG_INFO("%s: polling hb generic config - uptime multiplier <%u>\n", __FUNCTION__, controller_generic_polling_configuration_.uptime_multiplier);
+   }
+   if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_HB_GENERIC_CONFIG JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_HB_GENERIC_CONFIG_HB_TIME_TO_SAVE, controller_generic_polling_configuration_.hb_time_to_save)) {
+      LOG_INFO("%s: polling hb generic config - time to save <%u>\n", __FUNCTION__, controller_generic_polling_configuration_.hb_time_to_save);
+   }
 
    // Default Polling
    guint8 default_polling_methods = 0;
@@ -4712,13 +4740,23 @@ void ctrlm_obj_network_rf4ce_t::rfc_retrieved_handler(const ctrlm_rfc_attr_t& at
    default_polling_config_mac.trigger = POLLING_TRIGGER_FLAG_TIME;
    bool has_default_mac = false;
 
-   attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_METHODS, default_polling_methods);
-   if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT_TRIGGER,       default_polling_config_hb.trigger)     |
-      attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT_KP_COUNTER,    default_polling_config_hb.kp_counter)  |
-      attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT_TIME_INTERVAL, default_polling_config_hb.time_interval)) {
+   if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_METHODS, default_polling_methods)) {
+      LOG_INFO("%s: controller polling methods default <%s>\n", __FUNCTION__, ctrlm_rf4ce_controller_polling_methods_str(default_polling_methods));
+   }
+   if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT_TRIGGER, default_polling_config_hb.trigger)) {
+      LOG_INFO("%s: controller polling default heartbeat - trigger <%u>\n", __FUNCTION__, default_polling_config_hb.trigger);
+      has_default_hb = true;
+   }
+   if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT_KP_COUNTER, default_polling_config_hb.kp_counter)) {
+      LOG_INFO("%s: controller polling default heartbeat - kp counter <%u>\n", __FUNCTION__, default_polling_config_hb.kp_counter);
+      has_default_hb = true;
+   }
+   if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT_TIME_INTERVAL, default_polling_config_hb.time_interval)) {
+      LOG_INFO("%s: controller polling default heartbeat - time interval <%u>\n", __FUNCTION__, default_polling_config_hb.time_interval);
       has_default_hb = true;
    }
    if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_MAC JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_MAC_TIME_INTERVAL, default_polling_config_mac.time_interval)) {
+      LOG_INFO("%s: contoller polling default MAC - time interval <%u>\n", __FUNCTION__, default_polling_config_mac.time_interval);
       has_default_mac = true;
    }
    // End Default Polling
@@ -4735,12 +4773,23 @@ void ctrlm_obj_network_rf4ce_t::rfc_retrieved_handler(const ctrlm_rfc_attr_t& at
       }
       if(controller_json_str) {
          std::string temp = std::string(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR) + std::string(controller_json_str) + std::string(JSON_PATH_SEPERATOR);
-         attr.get_rfc_value(temp + std::string(JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_METHODS), controller_polling_methods_[i]);
-         attr.get_rfc_value(temp + std::string(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT_TRIGGER),       controller_polling_configuration_heartbeat_[i].trigger);
-         attr.get_rfc_value(temp + std::string(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT_KP_COUNTER),    controller_polling_configuration_heartbeat_[i].kp_counter);
-         attr.get_rfc_value(temp + std::string(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT_TIME_INTERVAL), controller_polling_configuration_heartbeat_[i].time_interval);
-         attr.get_rfc_value(temp + std::string(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_MAC JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_MAC_TIME_INTERVAL), controller_polling_configuration_mac_[i].time_interval);
+         if(attr.get_rfc_value(temp + std::string(JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_METHODS), controller_polling_methods_[i])) {
+            LOG_INFO("%s: contoller polling config - methods <%s>\n", __FUNCTION__, ctrlm_rf4ce_controller_polling_methods_str(controller_polling_methods_[i]));
+         }
+         if(attr.get_rfc_value(temp + std::string(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT_TRIGGER),       controller_polling_configuration_heartbeat_[i].trigger)) {
+            LOG_INFO("%s: contoller polling config heartbeat - trigger <%u>\n", __FUNCTION__, controller_polling_configuration_heartbeat_[i].trigger);
+         }
+         if(attr.get_rfc_value(temp + std::string(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT_KP_COUNTER),    controller_polling_configuration_heartbeat_[i].kp_counter)) {
+            LOG_INFO("%s: contoller polling config heartbeat - kp counter <%u>\n", __FUNCTION__, controller_polling_configuration_heartbeat_[i].kp_counter);
+         }
+         if(attr.get_rfc_value(temp + std::string(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT_TIME_INTERVAL), controller_polling_configuration_heartbeat_[i].time_interval)) {
+            LOG_INFO("%s: contoller polling config heartbeat - time interval <%u>\n", __FUNCTION__, controller_polling_configuration_heartbeat_[i].time_interval);
+         }
+         if(attr.get_rfc_value(temp + std::string(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_MAC JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_MAC_TIME_INTERVAL), controller_polling_configuration_mac_[i].time_interval)) {
+            LOG_INFO("%s: contoller polling config MAC - time interval <%u>\n", __FUNCTION__, controller_polling_configuration_mac_[i].time_interval);
+         }
       }
+      controller_polling_methods_[i] &= polling_methods_; // The controller polling_methods should only contain methods currently supported by target
    }
    // End Controller Specific Polling
 
@@ -4748,10 +4797,20 @@ void ctrlm_obj_network_rf4ce_t::rfc_retrieved_handler(const ctrlm_rfc_attr_t& at
 
    // ASB
 #ifdef ASB
-   attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_ASB JSON_PATH_SEPERATOR JSON_BOOL_NAME_NETWORK_RF4CE_ASB_ENABLE, asb_enabled_);
-   attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_ASB JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_ASB_DERIVATION_METHODS, asb_key_derivation_methods_, 0x01, 0xFF);
-   attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_ASB JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_ASB_FALLBACK_THRESHOLD, asb_fallback_count_threshold_, 0x01, 0xFF);
-   attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_ASB JSON_PATH_SEPERATOR JSON_BOOL_NAME_NETWORK_RF4CE_ASB_FORCE_SETTINGS, asb_force_settings_);
+   if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_ASB JSON_PATH_SEPERATOR JSON_BOOL_NAME_NETWORK_RF4CE_ASB_ENABLE, asb_enabled_)) {
+      LOG_INFO("%s: TR181 ASB Enable set to %s\n", __FUNCTION__, (asb_enabled_ ? "TRUE" : "FALSE"));
+   }
+   if(asb_enabled_) {
+      if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_ASB JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_ASB_DERIVATION_METHODS, asb_key_derivation_methods_, 0x01, 0xFF)) {
+         LOG_INFO("%s: TR181 ASB Key Derivation Method set to %d\n", __FUNCTION__, asb_key_derivation_methods_);
+      }
+      if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_ASB JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_ASB_FALLBACK_THRESHOLD, asb_fallback_count_threshold_, 0x01, 0xFF)) {
+         LOG_INFO("%s: TR181 ASB Fallback Threshold set to %d\n", __FUNCTION__, asb_fallback_count_threshold_);
+      }
+      if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_ASB JSON_PATH_SEPERATOR JSON_BOOL_NAME_NETWORK_RF4CE_ASB_FORCE_SETTINGS, asb_force_settings_)) {
+         LOG_INFO("%s: TR181 ASB Force Settings set to %s\n", __FUNCTION__, (asb_force_settings_ ? "TRUE" : "FALSE"));
+      }
+   }
 #endif
    // End ASB
 

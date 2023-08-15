@@ -61,6 +61,7 @@ typedef struct {
    uint32_t            query_string_ptt_count;
    query_string_pair_t query_string_ptt_pairs[CTRLM_VOICE_QUERY_STRING_MAX_PAIRS];
 
+   bool init_blob_valid;
    char init_blob[CTRLM_VOICE_INIT_BLOB_MAX_LENGTH];
 } ctrlm_shared_memory_t;
 
@@ -389,13 +390,19 @@ void ctrlm_sm_voice_query_string_ptt_write(unsigned int index, std::string key, 
    pair->value[sizeof(pair->value) - 1] = '\0';
 }
 
-void ctrlm_sm_voice_init_blob_read(std::string &init) {
+bool ctrlm_sm_voice_init_blob_read(std::string &init, bool *valid) {
    if(g_ctrlm_sm.mmap == NULL) {
       LOG_ERROR("%s: mmap is invalid\n", __FUNCTION__);
-      return;
+      return(false);
    }
 
-   init = g_ctrlm_sm.mmap->init_blob;
+   if(!g_ctrlm_sm.mmap->init_blob_valid) {
+      *valid = false;
+   } else {
+      *valid = true;
+      init = g_ctrlm_sm.mmap->init_blob;
+   }
+   return(true);
 }
 
 void ctrlm_sm_voice_init_blob_write(std::string init) {
@@ -412,4 +419,5 @@ void ctrlm_sm_voice_init_blob_write(std::string init) {
    errno_t safec_rc = strncpy_s(g_ctrlm_sm.mmap->init_blob, sizeof(g_ctrlm_sm.mmap->init_blob), init.c_str(), init.length());
    ERR_CHK(safec_rc);
    g_ctrlm_sm.mmap->init_blob[sizeof(g_ctrlm_sm.mmap->init_blob) - 1] = '\0';
+   g_ctrlm_sm.mmap->init_blob_valid = true;
 }

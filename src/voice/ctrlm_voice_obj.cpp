@@ -438,7 +438,11 @@ bool ctrlm_voice_t::voice_configure_config_file_json(json_t *obj_voice, json_t *
         conf.config_value_get(JSON_BOOL_NAME_VOICE_VREX_TEST_FLAG,              this->prefs.vrex_test_flag);
         conf.config_value_get(JSON_BOOL_NAME_VOICE_VREX_WUW_BYPASS_FLAG,        this->prefs.vrex_wuw_bypass_flag);
         conf.config_value_get(JSON_BOOL_NAME_VOICE_FORCE_TOGGLE_FALLBACK,       this->prefs.force_toggle_fallback);
-        conf.config_value_get(JSON_STR_NAME_VOICE_OPUS_ENCODER_PARAMS,          this->prefs.opus_encoder_params_str);
+
+        std::string opus_encoder_params_str;
+        conf.config_value_get(JSON_STR_NAME_VOICE_OPUS_ENCODER_PARAMS,          opus_encoder_params_str);
+        this->voice_params_opus_encoder_validate(opus_encoder_params_str);
+
         conf.config_value_get(JSON_INT_NAME_VOICE_PAR_VOICE_EOS_METHOD,         this->prefs.par_voice_eos_method);
         conf.config_value_get(JSON_INT_NAME_VOICE_PAR_VOICE_EOS_TIMEOUT,        this->prefs.par_voice_eos_timeout);
         conf.config_value_get(JSON_INT_NAME_VOICE_PACKET_LOSS_THRESHOLD,        this->packet_loss_threshold, 0);
@@ -464,8 +468,6 @@ bool ctrlm_voice_t::voice_configure_config_file_json(json_t *obj_voice, json_t *
         conf.config_value_get(JSON_INT_NAME_VOICE_DST_PARAMS_LOW_LATENCY_TIMEOUT_SESSION,        this->prefs.dst_params_low_latency.timeout_session);
         conf.config_value_get(JSON_BOOL_NAME_VOICE_DST_PARAMS_LOW_LATENCY_IPV4_FALLBACK,         this->prefs.dst_params_low_latency.ipv4_fallback);
         conf.config_value_get(JSON_INT_NAME_VOICE_DST_PARAMS_LOW_LATENCY_BACKOFF_DELAY,          this->prefs.dst_params_low_latency.backoff_delay);
-
-        this->voice_params_opus_encoder_validate();
 
         // Check if enabled
         if(!enabled) {
@@ -520,7 +522,8 @@ bool ctrlm_voice_t::voice_configure_config_file_json(json_t *obj_voice, json_t *
                 LOG_INFO("%s: Query String %u : key <%s> value <%s>\n", __FUNCTION__, i, this->mask_pii ? "***" : key.c_str(), this->mask_pii ? "***" : value.c_str());
             }
         }
-        ctrlm_sm_voice_init_blob_read(init);
+        bool valid;
+        ctrlm_sm_voice_init_blob_read(init, &valid);
         ctrlm_db_voice_read_audio_ducking_beep_enable(this->audio_ducking_beep_enabled);
         audio_settings.ducking_beep = this->audio_ducking_beep_enabled;
 
@@ -934,8 +937,8 @@ void ctrlm_voice_t::process_xconf(json_t **json_obj_vsdk, bool local_conf) {
 
    result  = ctrlm_tr181_string_get(CTRLM_RF4CE_TR181_RF4CE_OPUS_ENCODER_PARAMS, encoder_params_str, sizeof(encoder_params_str));
    if(result == CTRLM_TR181_RESULT_SUCCESS) {
-      this->prefs.opus_encoder_params_str = encoder_params_str;
-      this->voice_params_opus_encoder_validate();
+      std::string opus_encoder_params_str = encoder_params_str;
+      this->voice_params_opus_encoder_validate(opus_encoder_params_str);
 
       LOG_INFO("%s: opus encoder params <%s>\n", __FUNCTION__, this->prefs.opus_encoder_params_str.c_str());
    }
@@ -1117,19 +1120,19 @@ bool ctrlm_voice_t::voice_params_hex_str_to_bytes(std::string hex_string, guchar
    return(true);
 }
 
-void ctrlm_voice_t::voice_params_opus_encoder_validate(void) {
+bool ctrlm_voice_t::voice_params_opus_encoder_validate(std::string &opus_encoder_params_str) {
    bool invalid = false;
-
+   uint8_t opus_encoder_params[CTRLM_RCU_RIB_ATTR_LEN_OPUS_ENCODING_PARAMS];
    do {
-      if(!voice_params_hex_str_to_bytes(this->prefs.opus_encoder_params_str, this->prefs.opus_encoder_params, sizeof(this->prefs.opus_encoder_params))) {
-         LOG_ERROR("%s: INVALID hex string <%s>\n", __FUNCTION__, this->prefs.opus_encoder_params_str.c_str());
+      if(!voice_params_hex_str_to_bytes(opus_encoder_params_str,opus_encoder_params, sizeof(opus_encoder_params))) {
+         LOG_ERROR("%s: INVALID hex string <%s>\n", __FUNCTION__, opus_encoder_params_str.c_str());
          invalid = true;
          break;
       }
-      LOG_INFO("%s: str <%s> 0x%02X %02X %02X %02X %02X\n", __FUNCTION__, this->prefs.opus_encoder_params_str.c_str(), this->prefs.opus_encoder_params[0], this->prefs.opus_encoder_params[1], this->prefs.opus_encoder_params[2], this->prefs.opus_encoder_params[3], this->prefs.opus_encoder_params[4]);
+      LOG_INFO("%s: str <%s> 0x%02X %02X %02X %02X %02X\n", __FUNCTION__, opus_encoder_params_str.c_str(), opus_encoder_params[0], opus_encoder_params[1], opus_encoder_params[2], opus_encoder_params[3], opus_encoder_params[4]);
 
       // Check for invalid encoder parameters
-      guchar flags = this->prefs.opus_encoder_params[0];
+      guchar flags = opus_encoder_params[0];
       if((flags & 0x3) == 0x3) {
          LOG_ERROR("%s: INVALID application - flags 0x%02X\n", __FUNCTION__, flags);
          invalid = true;
@@ -1140,31 +1143,31 @@ void ctrlm_voice_t::voice_params_opus_encoder_validate(void) {
          invalid = true;
          break;
       }
-      guchar plp = this->prefs.opus_encoder_params[1] & 0x7F;
+      guchar plp = opus_encoder_params[1] & 0x7F;
       if(plp > 100) {
          LOG_ERROR("%s: INVALID plp %u\n", __FUNCTION__, plp);
          invalid = true;
          break;
       }
-      guchar bitrate = this->prefs.opus_encoder_params[2];
+      guchar bitrate = opus_encoder_params[2];
       if(bitrate > 128 && bitrate < 255) {
          LOG_ERROR("%s: INVALID bitrate %u\n", __FUNCTION__, bitrate);
          invalid = true;
          break;
       }
-      guchar comp = this->prefs.opus_encoder_params[3] & 0xF;
+      guchar comp = opus_encoder_params[3] & 0xF;
       if(comp > 10) {
          LOG_ERROR("%s: INVALID comp %u\n", __FUNCTION__, comp);
          invalid = true;
          break;
       }
-      guchar fr_dur = (this->prefs.opus_encoder_params[3] >> 4) & 0xF;
+      guchar fr_dur = (opus_encoder_params[3] >> 4) & 0xF;
       if(fr_dur > 9) {
          LOG_ERROR("%s: INVALID frame duration %u\n", __FUNCTION__, fr_dur);
          invalid = true;
          break;
       }
-      guchar lsbd = this->prefs.opus_encoder_params[4] & 0x1F;
+      guchar lsbd = opus_encoder_params[4] & 0x1F;
       if(lsbd < 8 || lsbd > 24) {
          LOG_ERROR("%s: INVALID lsbd %u\n", __FUNCTION__, lsbd);
          invalid = true;
@@ -1173,12 +1176,14 @@ void ctrlm_voice_t::voice_params_opus_encoder_validate(void) {
    } while(0);
 
    if(invalid) { // Restore default settings
-      LOG_WARN("%s: restoring default settings\n", __FUNCTION__);
-      this->voice_params_opus_encoder_default();
-      LOG_INFO("%s: str <%s> 0x%02X %02X %02X %02X %02X\n", __FUNCTION__, this->prefs.opus_encoder_params_str.c_str(), this->prefs.opus_encoder_params[0], this->prefs.opus_encoder_params[1], this->prefs.opus_encoder_params[2], this->prefs.opus_encoder_params[3], this->prefs.opus_encoder_params[4]);
+      LOG_WARN("%s: keep current settings - str <%s> 0x%02X %02X %02X %02X %02X\n", __FUNCTION__, this->prefs.opus_encoder_params_str.c_str(), this->prefs.opus_encoder_params[0], this->prefs.opus_encoder_params[1], this->prefs.opus_encoder_params[2], this->prefs.opus_encoder_params[3], this->prefs.opus_encoder_params[4]);
    } else {
+      this->prefs.opus_encoder_params_str = opus_encoder_params_str;
+      errno_t safec_rc = memcpy_s(this->prefs.opus_encoder_params, sizeof(this->prefs.opus_encoder_params), opus_encoder_params, sizeof(opus_encoder_params));
+      ERR_CHK(safec_rc);
       this->voice_params_opus_samples_per_packet_set();
    }
+   return(!invalid);
 }
 
 void ctrlm_voice_t::voice_status_set(const uuid_t uuid) {
@@ -3934,13 +3939,43 @@ void ctrlm_voice_t::voice_rfc_retrieved_handler(const ctrlm_rfc_attr_t& attr) {
     attr.get_rfc_value(JSON_STR_NAME_VOICE_APP_ID_HTTP,                  this->prefs.app_id_http);
     attr.get_rfc_value(JSON_STR_NAME_VOICE_APP_ID_WS,                    this->prefs.app_id_ws);
     attr.get_rfc_value(JSON_STR_NAME_VOICE_LANGUAGE,                     this->prefs.guide_language);
-    attr.get_rfc_value(JSON_FLOAT_NAME_VOICE_KEYWORD_DETECT_SENSITIVITY, this->prefs.keyword_sensitivity);
+
+    double keyword_sensitivity = 0.0;
+    if(attr.get_rfc_value(JSON_FLOAT_NAME_VOICE_KEYWORD_DETECT_SENSITIVITY, keyword_sensitivity)) {
+        // Check keyword detector sensitivity value against limits; apply default if out of range.
+        double sensitivity_set = this->vsdk_keyword_sensitivity_limit_check(keyword_sensitivity);
+        if(sensitivity_set != keyword_sensitivity) {
+            LOG_ERROR("%s: keyword sensitivity <%5.2f> out of limits\n", __FUNCTION__, keyword_sensitivity);
+        } else {
+            this->prefs.keyword_sensitivity = keyword_sensitivity;
+            LOG_INFO("%s: keyword sensitivity <%5.2f>\n", __FUNCTION__, this->prefs.keyword_sensitivity);
+            xrsr_keyword_config_t kw_config;
+            kw_config.sensitivity = (float)this->prefs.keyword_sensitivity;
+            if(!xrsr_keyword_config_set(&kw_config)) {
+                LOG_ERROR("%s: error updating keyword config\n", __FUNCTION__);
+            }
+        }
+    }
     attr.get_rfc_value(JSON_BOOL_NAME_VOICE_VREX_TEST_FLAG,              this->prefs.vrex_test_flag);
     attr.get_rfc_value(JSON_BOOL_NAME_VOICE_VREX_WUW_BYPASS_FLAG,        this->prefs.vrex_wuw_bypass_flag);
     attr.get_rfc_value(JSON_BOOL_NAME_VOICE_FORCE_TOGGLE_FALLBACK,       this->prefs.force_toggle_fallback);
-    attr.get_rfc_value(JSON_STR_NAME_VOICE_OPUS_ENCODER_PARAMS,          this->prefs.opus_encoder_params_str);
-    attr.get_rfc_value(JSON_INT_NAME_VOICE_PAR_VOICE_EOS_METHOD,         this->prefs.par_voice_eos_method);
-    attr.get_rfc_value(JSON_INT_NAME_VOICE_PAR_VOICE_EOS_TIMEOUT,        this->prefs.par_voice_eos_timeout);
+
+    std::string opus_encoder_params_str;
+    if(attr.get_rfc_value(JSON_STR_NAME_VOICE_OPUS_ENCODER_PARAMS, opus_encoder_params_str)) {
+        if(!this->voice_params_opus_encoder_validate(opus_encoder_params_str)) {
+            LOG_ERROR("%s: opus encoder params <%s> invalid\n", __FUNCTION__, opus_encoder_params_str.c_str());
+        } else {
+            LOG_INFO("%s: opus encoder params <%s>\n", __FUNCTION__, this->prefs.opus_encoder_params_str.c_str());
+        }
+    }
+
+    if(attr.get_rfc_value(JSON_INT_NAME_VOICE_PAR_VOICE_EOS_METHOD, this->prefs.par_voice_eos_method, 0, UINT8_MAX)) {
+        LOG_INFO("%s: par voice eos method <%u>\n", __FUNCTION__, this->prefs.par_voice_eos_method);
+    }
+    if(attr.get_rfc_value(JSON_INT_NAME_VOICE_PAR_VOICE_EOS_TIMEOUT, this->prefs.par_voice_eos_timeout, 0, UINT16_MAX)) {
+        LOG_INFO("%s: par voice eos timeout <%u>\n", __FUNCTION__, this->prefs.par_voice_eos_timeout);
+    }
+
     attr.get_rfc_value(JSON_INT_NAME_VOICE_PACKET_LOSS_THRESHOLD,        this->packet_loss_threshold, 0);
     if(attr.get_rfc_value(JSON_INT_NAME_VOICE_AUDIO_MODE, this->audio_mode) |
        attr.get_rfc_value(JSON_INT_NAME_VOICE_AUDIO_TIMING, this->audio_timing) |
@@ -3998,8 +4033,6 @@ void ctrlm_voice_t::voice_rfc_retrieved_handler(const ctrlm_rfc_attr_t& attr) {
         reroute = true;
     }
 
-    this->voice_params_opus_encoder_validate();
-
     std::vector<std::string> obj_server_hosts;
     if(attr.get_rfc_value(JSON_ARRAY_NAME_VOICE_SERVER_HOSTS, obj_server_hosts)) {
         this->url_hostname_patterns(obj_server_hosts);
@@ -4027,17 +4060,32 @@ void ctrlm_voice_t::voice_rfc_retrieved_handler(const ctrlm_rfc_attr_t& attr) {
 }
 
 void ctrlm_voice_t::vsdk_rfc_retrieved_handler(const ctrlm_rfc_attr_t& attr) {
-    json_t *obj_voice = NULL;
-    if(attr.get_rfc_json_value(&obj_voice) && obj_voice) {
+    json_t *obj_vsdk = NULL;
+    if(attr.get_rfc_json_value(&obj_vsdk) && obj_vsdk) {
         LOG_INFO("%s: VSDK values from XCONF, reopening xrsr..\n", __FUNCTION__);
         if(this->vsdk_config) {
-            json_object_update_missing(obj_voice, this->vsdk_config);
+            json_object_update_missing(obj_vsdk, this->vsdk_config);
         }
         // This is temporary until the VSDK supports receiving a config on the fly
         this->voice_sdk_close();
-        this->voice_sdk_open(obj_voice);
+        this->voice_sdk_open(obj_vsdk);
         this->voice_sdk_update_routes();
-        json_decref(obj_voice);
+
+        // Set init message if read from shared memory
+        std::string init;
+        bool valid = false;
+        bool ret = ctrlm_sm_voice_init_blob_read(init, &valid);
+
+        if(!ret) {
+            LOG_ERROR("%s: init blob read error\n", __FUNCTION__);
+        } else if(!valid) { // Init blob is not present on cold boot until set by Voice Control Thunder API
+            LOG_WARN("%s: init blob not set\n", __FUNCTION__);
+        } else if(init.empty()) {
+            LOG_ERROR("%s: empty init blob\n", __FUNCTION__);
+        } else {
+            this->voice_init_set(init.c_str(), false);
+        }
+        json_decref(obj_vsdk);
     }
 }
 

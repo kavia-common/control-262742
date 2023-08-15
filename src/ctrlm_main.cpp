@@ -2028,7 +2028,11 @@ void ctrlm_global_rfc_values_retrieved(const ctrlm_rfc_attr_t &attr) {
    if(attr.get_rfc_value(JSON_INT_NAME_CTRLM_GLOBAL_THREAD_MONITOR_PERIOD, g_ctrlm.thread_monitor_timeout_val, 1)) {
       g_ctrlm.thread_monitor_timeout_val *= 1000;
    }
-   attr.get_rfc_value(JSON_BOOL_NAME_CTRLM_GLOBAL_THREAD_MONITOR_MINIDUMP, g_ctrlm.thread_monitor_minidump);
+
+   if(attr.get_rfc_value(JSON_BOOL_NAME_CTRLM_GLOBAL_THREAD_MONITOR_MINIDUMP, g_ctrlm.thread_monitor_minidump)) {
+      LOG_INFO("%s: Thread Monitor Minidump is <%s>\n", __FUNCTION__, (g_ctrlm.thread_monitor_minidump ? "ENABLED" : "DISABLED"));
+   }
+
    if(attr.get_rfc_value(JSON_INT_NAME_CTRLM_GLOBAL_AUTHSERVICE_POLL_PERIOD, g_ctrlm.authservice_poll_val, 1)) {
       g_ctrlm.authservice_poll_val *= 1000;
    }

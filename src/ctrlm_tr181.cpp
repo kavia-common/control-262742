@@ -133,7 +133,11 @@ ctrlm_tr181_result_t ctrlm_tr181_call_get(const char *parameter, RFC_ParamData_t
    // TODO It doesn't handle reading of default values when defined
    WDMP_STATUS rc = getRFCParameter((char *)RFC_CALLER_ID, parameter, param);
    if(WDMP_SUCCESS != rc) {
-      LOG_ERROR("%s: RFC get %s failed <%s>\n", __FUNCTION__, parameter, getRFCErrorString(rc));
+      if(rc == WDMP_ERR_DEFAULT_VALUE || rc == WDMP_ERR_VALUE_IS_EMPTY) {
+         LOG_WARN("%s: RFC get %s failed <%s>\n", __FUNCTION__, parameter, getRFCErrorString(rc));
+      } else {
+         LOG_ERROR("%s: RFC get %s failed <%s>\n", __FUNCTION__, parameter, getRFCErrorString(rc));
+      }
       return CTRLM_TR181_RESULT_FAILURE;
    }
 

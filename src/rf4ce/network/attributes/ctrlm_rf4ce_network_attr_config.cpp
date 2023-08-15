@@ -156,18 +156,21 @@ void ctrlm_rf4ce_rsp_time_t::rfc_value_retrieved(const ctrlm_rfc_attr_t &attr) {
     bool changed      = false;
     unsigned int temp = this->rsp_times[RESPONSE_TIME_PROFILE_XRC];
     if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_RSP_TIME JSON_PATH_SEPERATOR "xrc",  this->rsp_times[RESPONSE_TIME_PROFILE_XRC],  RESPONSE_TIME_MIN, RESPONSE_TIME_MAX)) {
+        LOG_INFO("%s: XRC Response Time %ums\n", __FUNCTION__, this->rsp_times[RESPONSE_TIME_PROFILE_XRC]);
         if(temp != this->rsp_times[RESPONSE_TIME_PROFILE_XRC]) {
             changed = true;
         }
     }
     temp = this->rsp_times[RESPONSE_TIME_PROFILE_XVP];
     if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_RSP_TIME JSON_PATH_SEPERATOR "xvp",  this->rsp_times[RESPONSE_TIME_PROFILE_XVP],  RESPONSE_TIME_MIN, RESPONSE_TIME_MAX)) {
+        LOG_INFO("%s: XVP Response Time %ums\n", __FUNCTION__, this->rsp_times[RESPONSE_TIME_PROFILE_XVP]);
         if(temp != this->rsp_times[RESPONSE_TIME_PROFILE_XVP]) {
             changed = true;
         }
     }
     temp = this->rsp_times[RESPONSE_TIME_PROFILE_XDIU];
     if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_RSP_TIME JSON_PATH_SEPERATOR "xdiu", this->rsp_times[RESPONSE_TIME_PROFILE_XDIU], RESPONSE_TIME_MIN, RESPONSE_TIME_MAX)) {
+        LOG_INFO("%s: XDIU Response Time %ums\n", __FUNCTION__, this->rsp_times[RESPONSE_TIME_PROFILE_XDIU]);
         if(temp != this->rsp_times[RESPONSE_TIME_PROFILE_XDIU]) {
             changed = true;
         }

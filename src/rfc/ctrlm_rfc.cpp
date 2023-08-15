@@ -123,7 +123,11 @@ std::string ctrlm_rfc_t::tr181_call(ctrlm_rfc_attr_t *attr) {
         RFC_ParamData_t param;
         WDMP_STATUS rc = getRFCParameter((char *)RFC_CALLER_ID, attr->get_tr181_string().c_str(), &param);
         if(WDMP_SUCCESS != rc) {
-            LOG_ERROR("%s: rfc call failed for <%s> <%d, %s>\n", __FUNCTION__, attr->get_tr181_string().c_str(), rc, getRFCErrorString(rc));
+            if(rc == WDMP_ERR_VALUE_IS_EMPTY) {
+                LOG_WARN("%s: rfc call failed for <%s> <%d, %s>\n", __FUNCTION__, attr->get_tr181_string().c_str(), rc, getRFCErrorString(rc));
+            } else {
+                LOG_ERROR("%s: rfc call failed for <%s> <%d, %s>\n", __FUNCTION__, attr->get_tr181_string().c_str(), rc, getRFCErrorString(rc));
+            }
         } else {
             ret = std::string(param.value);
         }
