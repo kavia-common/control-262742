@@ -239,6 +239,9 @@ ctrlm_obj_network_rf4ce_t::ctrlm_obj_network_rf4ce_t(ctrlm_network_type_t type, 
    safec_rc = memset_s(&ff_configuration_, sizeof(ff_configuration_), 0, sizeof(ff_configuration_));
    ERR_CHK(safec_rc);
 
+   // Need to set updated listener before load_config, as load_config checks legacy RFC values
+   rsp_time_.set_updated_listener(std::bind(&ctrlm_obj_network_rf4ce_t::rsp_time_updated_handler, this, std::placeholders::_1));
+
    load_config(json_obj_net_rf4ce);
 
    is_import_                    = FALSE;
@@ -276,8 +279,6 @@ ctrlm_obj_network_rf4ce_t::ctrlm_obj_network_rf4ce_t(ctrlm_network_type_t type, 
    if(rfc) {
       rfc->add_changed_listener(ctrlm_rfc_t::attrs::RF4CE, std::bind(&ctrlm_obj_network_rf4ce_t::rfc_retrieved_handler, this, std::placeholders::_1));
    }
-
-   rsp_time_.set_updated_listener(std::bind(&ctrlm_obj_network_rf4ce_t::rsp_time_updated_handler, this, std::placeholders::_1));
 }
 
 #ifndef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
