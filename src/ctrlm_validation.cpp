@@ -89,6 +89,10 @@ static gboolean         ctrlm_validation_load_config(json_t *json_obj_validation
 static gboolean         ctrlm_validation_ignore_abort(void);
 
 void ctrlm_validation_init(json_t *json_obj_validation) {
+   struct timespec tp;
+   clock_gettime(CLOCK_MONOTONIC, &tp);
+   srandom(tp.tv_nsec);
+
    g_ctrlm_validation.validation_in_progress    = FALSE;
    g_ctrlm_validation.configuration_in_progress = FALSE;
    g_ctrlm_validation.network_id                = 0;
