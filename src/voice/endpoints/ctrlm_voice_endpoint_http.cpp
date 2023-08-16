@@ -66,7 +66,7 @@ ctrlm_voice_endpoint_http_t::~ctrlm_voice_endpoint_http_t() {
 
 bool ctrlm_voice_endpoint_http_t::open() {
     if(this->voice_obj == NULL) {
-        LOG_ERROR("%s: Voice object NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Voice object NULL");
         return(false);
     }
 
@@ -90,7 +90,7 @@ bool ctrlm_voice_endpoint_http_t::open() {
    };
 
    if((this->xrsv_obj_http = xrsv_http_create(&params_http)) == NULL) {
-      LOG_ERROR("%s: Failed to open speech vrex HTTP\n", __FUNCTION__);
+      XLOGD_ERROR("Failed to open speech vrex HTTP");
       return(false);
    }
 
@@ -99,12 +99,12 @@ bool ctrlm_voice_endpoint_http_t::open() {
 
 bool ctrlm_voice_endpoint_http_t::get_handlers(xrsr_handlers_t *handlers) {
     if(handlers == NULL) {
-        LOG_ERROR("%s: Handler struct NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Handler struct NULL");
         return(false);
     }
 
     if(this->voice_obj == NULL || this->xrsv_obj_http == NULL) {
-        LOG_ERROR("%s: Voice obj or Xrsv obj NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Voice obj or Xrsv obj NULL");
         return(false);
     }
 
@@ -122,7 +122,7 @@ bool ctrlm_voice_endpoint_http_t::get_handlers(xrsr_handlers_t *handlers) {
     handlers_xrsv.recv_msg      = &ctrlm_voice_endpoint_http_t::ctrlm_voice_handler_http_recv_msg;
 
     if(!xrsv_http_handlers(this->xrsv_obj_http, &handlers_xrsv, handlers)) {
-        LOG_ERROR("%s: failed to get handlers http\n", __FUNCTION__);
+        XLOGD_ERROR("failed to get handlers http");
         return(false);
     }
     return(true);
@@ -168,7 +168,7 @@ void ctrlm_voice_endpoint_http_t::voice_stb_data_pii_mask_set(bool enable) {
 void ctrlm_voice_endpoint_http_t::voice_session_begin_callback_http(void *data, int size) {
     ctrlm_voice_session_begin_cb_http_t *dqm = (ctrlm_voice_session_begin_cb_http_t *)data;
     if(NULL == data) {
-        LOG_ERROR("%s: NULL data\n", __FUNCTION__);
+        XLOGD_ERROR("NULL data");
         return;
     }
     ctrlm_voice_session_info_t info;
@@ -200,7 +200,7 @@ void ctrlm_voice_endpoint_http_t::voice_session_begin_callback_http(void *data, 
         has_sat = true;
     }
 
-    LOG_INFO("%s: session begin - src <%s> SAT <%s> device cert <%s>\n", __FUNCTION__, ctrlm_voice_device_str(source), has_sat ? "YES" : "NO", has_cert ? "YES" : "NO");
+    XLOGD_INFO("session begin - src <%s> SAT <%s> device cert <%s>", ctrlm_voice_device_str(source), has_sat ? "YES" : "NO", has_cert ? "YES" : "NO");
 
     errno_t safec_rc = strcpy_s(this->user_agent, sizeof(this->user_agent), user_agent.str().c_str());
     ERR_CHK(safec_rc);
@@ -213,7 +213,7 @@ void ctrlm_voice_endpoint_http_t::voice_session_begin_callback_http(void *data, 
 
         while(*query_strs != NULL) {
             if(i >= XRSR_QUERY_STRING_QTY_MAX) {
-               LOG_WARN("%s: maximum query string elements reached\n", __FUNCTION__);
+               XLOGD_WARN("maximum query string elements reached");
                break;
             }
             config_in.http.query_strs[i++] = *query_strs;
@@ -244,7 +244,7 @@ void ctrlm_voice_endpoint_http_t::voice_session_begin_callback_http(void *data, 
 void ctrlm_voice_endpoint_http_t::voice_stream_begin_callback_http(void *data, int size) {
     ctrlm_voice_stream_begin_cb_http_t *dqm = (ctrlm_voice_stream_begin_cb_http_t *)data;
     if(NULL == dqm) {
-        LOG_ERROR("%s: NULL data\n", __FUNCTION__);
+        XLOGD_ERROR("NULL data");
         return;
     }
     if(false == this->voice_obj->voice_session_id_is_current(dqm->uuid)) {
@@ -260,7 +260,7 @@ void ctrlm_voice_endpoint_http_t::voice_stream_begin_callback_http(void *data, i
 void ctrlm_voice_endpoint_http_t::voice_stream_end_callback_http(void *data, int size) {
     ctrlm_voice_stream_end_cb_http_t *dqm = (ctrlm_voice_stream_end_cb_http_t *)data;
     if(NULL == dqm) {
-        LOG_ERROR("%s: NULL data\n", __FUNCTION__);
+        XLOGD_ERROR("NULL data");
         return;
     }
     if(false == this->voice_obj->voice_session_id_is_current(dqm->uuid)) {
@@ -277,7 +277,7 @@ void ctrlm_voice_endpoint_http_t::voice_stream_end_callback_http(void *data, int
 void ctrlm_voice_endpoint_http_t::voice_session_end_callback_http(void *data, int size) {
     ctrlm_voice_session_end_cb_http_t *dqm = (ctrlm_voice_session_end_cb_http_t *)data;
     if(NULL == data) {
-        LOG_ERROR("%s: NULL data\n", __FUNCTION__);
+        XLOGD_ERROR("NULL data");
         return;
     }
     if(false == this->voice_obj->voice_session_id_is_current(dqm->uuid)) {
@@ -287,7 +287,7 @@ void ctrlm_voice_endpoint_http_t::voice_session_end_callback_http(void *data, in
     xrsr_session_stats_t *stats = &dqm->stats;
     
     if(stats == NULL) {
-        LOG_ERROR("%s: stats are NULL\n", __FUNCTION__);
+        XLOGD_ERROR("stats are NULL");
         return;
     }
 
@@ -301,7 +301,7 @@ void ctrlm_voice_endpoint_http_t::voice_session_end_callback_http(void *data, in
     if(this->server_ret_code == 116 || this->server_ret_code == 117 || this->server_ret_code == 118 ||
        this->server_ret_code == 119 || this->server_ret_code == 120 || this->server_ret_code == 121 ||
        this->server_ret_code == 123) {
-        LOG_INFO("%s: SAT Error Code from server <%ld>\n", __FUNCTION__, this->server_ret_code);
+        XLOGD_INFO("SAT Error Code from server <%ld>", this->server_ret_code);
         ctrlm_main_invalidate_service_access_token();
     }
 
@@ -329,7 +329,7 @@ void ctrlm_voice_endpoint_http_t::ctrlm_voice_handler_http_session_begin(const u
 
     if(!is_mic) {
         // This is a controller, make sure session request / controller info is satisfied
-        LOG_DEBUG("%s: Checking if VSR is done\n", __FUNCTION__);
+        XLOGD_DEBUG("Checking if VSR is done");
         sem_wait(endpoint->voice_session_vsr_semaphore_get());
     }
 

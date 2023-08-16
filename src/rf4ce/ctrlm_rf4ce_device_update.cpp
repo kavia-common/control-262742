@@ -48,19 +48,19 @@
 void ctrlm_obj_network_rf4ce_t::ind_process_data_device_update(ctrlm_main_queue_msg_rf4ce_ind_data_t *dqm) {
    THREAD_ID_VALIDATE();
    
-   LOG_DEBUG("%s: enter\n", __FUNCTION__);
+   XLOGD_DEBUG("enter");
    if(dqm == NULL) {
-      LOG_ERROR("%s: Invalid parameters\n", __FUNCTION__);
+      XLOGD_ERROR("Invalid parameters");
       return;
    }
 
    if(!controller_exists(dqm->controller_id)) {
-      LOG_ERROR("%s: Invalid controller id %u\n", __FUNCTION__, dqm->controller_id);
+      XLOGD_ERROR("Invalid controller id %u", dqm->controller_id);
       return;
    }
 
    if(dqm->length < 2) {
-      LOG_ERROR("%s: Invalid size %u\n", __FUNCTION__, dqm->length);
+      XLOGD_ERROR("Invalid size %u", dqm->length);
       return;
    }
 
@@ -73,33 +73,33 @@ void ctrlm_obj_network_rf4ce_t::ind_process_data_device_update(ctrlm_main_queue_
    switch(device_update_cmd) {
       case RF4CE_DEVICE_UPDATE_CMD_IMAGE_CHECK_REQUEST: {
          if(cmd_length != RF4CE_DEVICE_UPDATE_CMD_LEN_IMAGE_CHECK_REQUEST) {
-            LOG_ERROR("%s: Image check request. Invalid Length %u, %u\n", __FUNCTION__, cmd_length, RF4CE_DEVICE_UPDATE_CMD_LEN_IMAGE_CHECK_REQUEST);
+            XLOGD_ERROR("Image check request. Invalid Length %u, %u", cmd_length, RF4CE_DEVICE_UPDATE_CMD_LEN_IMAGE_CHECK_REQUEST);
             // TODO need to send error response back in this case?
          } else if(!controller_exists(controller_id)) {
-            LOG_ERROR("%s: Image check request. Invalid controller %u\n", __FUNCTION__, controller_id);
+            XLOGD_ERROR("Image check request. Invalid controller %u", controller_id);
          } else {
-            LOG_INFO("%s: Image check request: Controller id %u.\n", __FUNCTION__, controller_id);
+            XLOGD_INFO("Image check request: Controller id %u.", controller_id);
             ctrlm_rf4ce_device_update_image_type_t image_type = (ctrlm_rf4ce_device_update_image_type_t)cmd_data[1];
             controllers_[controller_id]->device_update_image_check_request(timestamp, image_type);
          }
          break;
       }
       case RF4CE_DEVICE_UPDATE_CMD_IMAGE_CHECK_RESPONSE: {
-         LOG_WARN("%s: Image check response - NOT IMPLEMENTED\n", __FUNCTION__);
+         XLOGD_WARN("Image check response - NOT IMPLEMENTED");
          break;
       }
       case RF4CE_DEVICE_UPDATE_CMD_IMAGE_AVAILABLE: {
-         LOG_WARN("%s: Image available - NOT IMPLEMENTED\n", __FUNCTION__);
+         XLOGD_WARN("Image available - NOT IMPLEMENTED");
          break;
       }
       case RF4CE_DEVICE_UPDATE_CMD_IMAGE_DATA_REQUEST: {
          if(cmd_length != RF4CE_DEVICE_UPDATE_CMD_LEN_IMAGE_DATA_REQUEST) {
-            LOG_ERROR("%s: Image data request. Invalid Length %u, %u\n", __FUNCTION__, cmd_length, RF4CE_DEVICE_UPDATE_CMD_LEN_IMAGE_DATA_REQUEST);
+            XLOGD_ERROR("Image data request. Invalid Length %u, %u", cmd_length, RF4CE_DEVICE_UPDATE_CMD_LEN_IMAGE_DATA_REQUEST);
             // TODO need to send error response back in this case?
          } else if(!controller_exists(controller_id)) {
-            LOG_ERROR("%s: Image data request. Invalid controller %u\n", __FUNCTION__, controller_id);
+            XLOGD_ERROR("Image data request. Invalid controller %u", controller_id);
          } else {
-            //LOG_INFO("%s: Image data request\n", __FUNCTION__);
+            //XLOGD_INFO("Image data request");
             guint16 image_id = (cmd_data[2] << 8)  | cmd_data[1];
             guint32 offset   = (cmd_data[5] << 16) | (cmd_data[4] << 8) | cmd_data[3];
             guchar  length   = cmd_data[6];
@@ -108,17 +108,17 @@ void ctrlm_obj_network_rf4ce_t::ind_process_data_device_update(ctrlm_main_queue_
          break;
       }
       case RF4CE_DEVICE_UPDATE_CMD_IMAGE_DATA_RESPONSE: {
-         LOG_WARN("%s: Image data response - NOT IMPLEMENTED\n", __FUNCTION__);
+         XLOGD_WARN("Image data response - NOT IMPLEMENTED");
          break;
       }
       case RF4CE_DEVICE_UPDATE_CMD_IMAGE_LOAD_REQUEST: {
          if(cmd_length != RF4CE_DEVICE_UPDATE_CMD_LEN_IMAGE_LOAD_REQUEST) {
-            LOG_ERROR("%s: Image load request. Invalid Length %u, %u\n", __FUNCTION__, cmd_length, RF4CE_DEVICE_UPDATE_CMD_LEN_IMAGE_LOAD_REQUEST);
+            XLOGD_ERROR("Image load request. Invalid Length %u, %u", cmd_length, RF4CE_DEVICE_UPDATE_CMD_LEN_IMAGE_LOAD_REQUEST);
             // TODO need to send error response back in this case?
          } else if(!controller_exists(controller_id)) {
-            LOG_ERROR("%s: Image load request. Invalid controller %u\n", __FUNCTION__, controller_id);
+            XLOGD_ERROR("Image load request. Invalid controller %u", controller_id);
          } else {
-            LOG_INFO("%s: Image load request: Controller id %u.\n", __FUNCTION__, controller_id);
+            XLOGD_INFO("Image load request: Controller id %u.", controller_id);
             guint16 image_id = (cmd_data[2] << 8) | cmd_data[1];
             
             controllers_[controller_id]->device_update_image_load_request(timestamp, image_id);
@@ -126,15 +126,15 @@ void ctrlm_obj_network_rf4ce_t::ind_process_data_device_update(ctrlm_main_queue_
          break;
       }
       case RF4CE_DEVICE_UPDATE_CMD_IMAGE_LOAD_RESPONSE: {
-         LOG_WARN("%s: Image load response - NOT IMPLEMENTED\n", __FUNCTION__);
+         XLOGD_WARN("Image load response - NOT IMPLEMENTED");
          break;
       }
       case RF4CE_DEVICE_UPDATE_CMD_IMAGE_DOWNLOAD_COMPLETE: {
          if(cmd_length != RF4CE_DEVICE_UPDATE_CMD_LEN_IMAGE_DOWNLOAD_COMPLETE) {
-            LOG_ERROR("%s: Image download complete. Invalid Length %u, %u\n", __FUNCTION__, cmd_length, RF4CE_DEVICE_UPDATE_CMD_LEN_IMAGE_DOWNLOAD_COMPLETE);
+            XLOGD_ERROR("Image download complete. Invalid Length %u, %u", cmd_length, RF4CE_DEVICE_UPDATE_CMD_LEN_IMAGE_DOWNLOAD_COMPLETE);
             // TODO need to send error response back in this case?
          } else if(!controller_exists(controller_id)) {
-            LOG_ERROR("%s: Image download complete. Invalid controller %u\n", __FUNCTION__, controller_id);
+            XLOGD_ERROR("Image download complete. Invalid controller %u", controller_id);
          } else {
             guint16 image_id = (cmd_data[2] << 8) | cmd_data[1];
             ctrlm_rf4ce_device_update_result_t result = (ctrlm_rf4ce_device_update_result_t)cmd_data[3];
@@ -143,13 +143,13 @@ void ctrlm_obj_network_rf4ce_t::ind_process_data_device_update(ctrlm_main_queue_
          break;
       }
       default: {
-         LOG_ERROR("%s: Unhandled frame control (0x%02X) Length %u.\n", __FUNCTION__, device_update_cmd, cmd_length);
+         XLOGD_ERROR("Unhandled frame control (0x%02X) Length %u.", device_update_cmd, cmd_length);
          guint32 index = 0;
          for(index = 0; index < cmd_length; index += 8) {
             if(index >= 64) {
                break;
             }
-            LOG_ERROR("%s: %02X %02X %02X %02X %02X %02X %02X %02X\n", __FUNCTION__, cmd_data[index], cmd_data[index+1], cmd_data[index+2], cmd_data[index+3], cmd_data[index+4], cmd_data[index+5], cmd_data[index+6], cmd_data[index+7]);
+            XLOGD_ERROR("%02X %02X %02X %02X %02X %02X %02X %02X", cmd_data[index], cmd_data[index+1], cmd_data[index+2], cmd_data[index+3], cmd_data[index+4], cmd_data[index+5], cmd_data[index+6], cmd_data[index+7]);
          }
          break;
       }
@@ -168,7 +168,7 @@ void ctrlm_obj_controller_rf4ce_t::device_update_image_check_request(ctrlm_times
 
 #ifdef XR15_704
    if(did_reset_) {
-      LOG_INFO("%s: CHECK IMAGE REQUEST due to XR15 reset code!\n", __FUNCTION__);
+      XLOGD_INFO("CHECK IMAGE REQUEST due to XR15 reset code!");
       did_reset_ = false;
    }
 #endif
@@ -176,7 +176,7 @@ void ctrlm_obj_controller_rf4ce_t::device_update_image_check_request(ctrlm_times
    // is image type supported?
    switch(image_type) {
       case RF4CE_DEVICE_UPDATE_IMAGE_TYPE_FIRMWARE: {
-         LOG_INFO("%s: <%s> (%u) %s\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), ctrlm_rf4ce_device_update_image_type_str(image_type));
+         XLOGD_INFO("<%s> (%u) %s", ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), ctrlm_rf4ce_device_update_image_type_str(image_type));
          print_remote_firmware_debug_info(RF4CE_PRINT_FIRMWARE_LOG_UPGRADE_CHECK);
          time_last_checkin_for_device_update_set();
          // Is firmware available for this remote?
@@ -188,7 +188,7 @@ void ctrlm_obj_controller_rf4ce_t::device_update_image_check_request(ctrlm_times
          break;
       }
       case RF4CE_DEVICE_UPDATE_IMAGE_TYPE_AUDIO_DATA_1: {
-         LOG_INFO("%s: (%u) Audio Data 1\n", __FUNCTION__, controller_id_get());
+         XLOGD_INFO("(%u) Audio Data 1", controller_id_get());
          if(manual_poll_audio_data_) { // Manual poll from the remote, use the audio theme if set
             image_available = ctrlm_device_update_rf4ce_is_image_available(image_type, controller_type_, version_hardware_->to_versiont(), version_bootloader_->to_versiont(), version_audio_data_->to_versiont(), audio_theme_, &image_info, false);
             manual_poll_audio_data_ = false;
@@ -203,7 +203,7 @@ void ctrlm_obj_controller_rf4ce_t::device_update_image_check_request(ctrlm_times
       case RF4CE_DEVICE_UPDATE_IMAGE_TYPE_KEYWORD_MODEL: {
          if(controller_type_ == RF4CE_CONTROLLER_TYPE_XR19) {
             version_software_t version = {0};
-            LOG_INFO("%s: <%s> (%u) %s\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), ctrlm_rf4ce_device_update_image_type_str(image_type));
+            XLOGD_INFO("<%s> (%u) %s", ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), ctrlm_rf4ce_device_update_image_type_str(image_type));
             time_last_checkin_for_device_update_set();
             // Is firmware available for this remote?
             if(manual_poll_firmware_) { // Manual poll from the remote
@@ -221,7 +221,7 @@ void ctrlm_obj_controller_rf4ce_t::device_update_image_check_request(ctrlm_times
          }
       }
       default: {
-         XLOGD_TELEMETRY("%s: (%u) Unsupported image type - 0x%08X\n", __FUNCTION__, controller_id_get(), image_type);
+         XLOGD_TELEMETRY("(%u) Unsupported image type - 0x%08X", controller_id_get(), image_type);
          return;
       }
    }
@@ -244,7 +244,7 @@ void ctrlm_obj_controller_rf4ce_t::device_update_image_check_request(ctrlm_times
 
       if(!image_available) {
          next_check_time = update_polling_period_get() * 60 * 60; // Use update polling rib entry - convert to seconds
-         LOG_INFO("%s: Image Check response - No image is available.  Check again in %u seconds.\n", __FUNCTION__, next_check_time);
+         XLOGD_INFO("Image Check response - No image is available.  Check again in %u seconds.", next_check_time);
 
          if (is_controller_type_z()) {
             ota_failure_type_z_cnt_set(ota_failure_type_z_cnt_get() + 1);
@@ -253,7 +253,7 @@ void ctrlm_obj_controller_rf4ce_t::device_update_image_check_request(ctrlm_times
 #ifdef XR15_704
       // HACK: We need to make XR15s running < 2.0.0.0 do not get an image pending flag to avoid bug on device.
       else if(RF4CE_CONTROLLER_TYPE_XR15 == controller_type_ && *version_software_ < version_bug) {
-         LOG_INFO("%s: Image Check response - Image is pending - XR15v1 running < 2.0.0.0, sending No image available\n", __FUNCTION__);
+         XLOGD_INFO("Image Check response - Image is pending - XR15v1 running < 2.0.0.0, sending No image available");
          print_remote_firmware_debug_info(RF4CE_PRINT_FIRMWARE_LOG_IMAGE_DOWNLOAD_PENDING, ctrlm_device_update_get_software_version(image_info.id));
          if(begin_info.when == RF4CE_DEVICE_UPDATE_IMAGE_CHECK_POLL_TIME) {
             next_check_time = begin_info.time;
@@ -264,16 +264,16 @@ void ctrlm_obj_controller_rf4ce_t::device_update_image_check_request(ctrlm_times
 #endif 
       else {
          flags_check = IMAGE_CHECK_RESPONSE_FLAG_IMAGE_PENDING;
-         LOG_INFO("%s: Image Check response - Image is pending\n", __FUNCTION__);
+         XLOGD_INFO("Image Check response - Image is pending");
          print_remote_firmware_debug_info(RF4CE_PRINT_FIRMWARE_LOG_IMAGE_DOWNLOAD_PENDING, ctrlm_device_update_get_software_version(image_info.id));
 
          if(begin_info.when == RF4CE_DEVICE_UPDATE_IMAGE_CHECK_POLL_TIME) {
             flags_check |= IMAGE_CHECK_RESPONSE_FLAG_POLL_TIME;
             next_check_time = begin_info.time;
-            LOG_INFO("%s: Poll in %u seconds\n", __FUNCTION__, next_check_time);
+            XLOGD_INFO("Poll in %u seconds", next_check_time);
          } else if(begin_info.when == RF4CE_DEVICE_UPDATE_IMAGE_CHECK_POLL_KEYPRESS) {
             flags_check |= IMAGE_CHECK_RESPONSE_FLAG_POLL_NEXT_KEYPRESS;
-            LOG_INFO("%s: Poll keypress\n", __FUNCTION__);
+            XLOGD_INFO("Poll keypress");
          }
       }
       response[0] = RF4CE_DEVICE_UPDATE_CMD_IMAGE_CHECK_RESPONSE;
@@ -289,21 +289,21 @@ void ctrlm_obj_controller_rf4ce_t::device_update_image_check_request(ctrlm_times
 
       if(begin_info.background_download) {
          download_rate_ = (guchar)DOWNLOAD_RATE_BACKGROUND;
-         LOG_INFO("%s: Image Available response - Background\n", __FUNCTION__);
+         XLOGD_INFO("Image Available response - Background");
       } else {
          download_rate_ = (guchar)DOWNLOAD_RATE_IMMEDIATE;
          image_info.do_not_load = false;
-         LOG_INFO("%s: Image Available response - Foreground\n", __FUNCTION__);
+         XLOGD_INFO("Image Available response - Foreground");
       }
       if(image_info.force_update) {
          flags_available = IMAGE_AVAILABLE_FLAG_FORCE_UPDATE;
-         LOG_INFO("%s: Force update\n", __FUNCTION__);
+         XLOGD_INFO("Force update");
       }
       if(image_info.do_not_load) {
          flags_available |= IMAGE_AVAILABLE_FLAG_DO_NOT_LOAD;
-         LOG_INFO("%s: Do not load the image: flags <0x%02X>\n", __FUNCTION__, flags_available);
+         XLOGD_INFO("Do not load the image: flags <0x%02X>", flags_available);
       } else {
-         LOG_INFO("%s: Load the image: flags <0x%02X>\n", __FUNCTION__, flags_available);
+         XLOGD_INFO("Load the image: flags <0x%02X>", flags_available);
       }
       response[0]  = RF4CE_DEVICE_UPDATE_CMD_IMAGE_AVAILABLE;
       response[1]  = (guchar)(image_info.id);         // Image Id
@@ -365,7 +365,7 @@ void ctrlm_obj_controller_rf4ce_t::device_update_image_check_request(ctrlm_times
 
       long diff = ctrlm_timestamp_subtract_ms(timestamp, now);
       if(diff >= CTRLM_RF4CE_CONST_RESPONSE_WAIT_TIME) {
-         LOG_WARN("%s: <%s> (%u) LATE response packet - diff %ld ms\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), diff);
+         XLOGD_WARN("<%s> (%u) LATE response packet - diff %ld ms", ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), diff);
       }
    }
 
@@ -373,7 +373,7 @@ void ctrlm_obj_controller_rf4ce_t::device_update_image_check_request(ctrlm_times
 
 void ctrlm_obj_controller_rf4ce_t::device_update_image_data_request(ctrlm_timestamp_t timestamp, guint16 image_id, guint32 offset, guchar length) {
    if(length > RF4CE_DEVICE_UPDATE_CMD_LEN_IMAGE_DATA_RESPONSE) {
-      LOG_WARN("%s: (%u, 0x%04X) requested size is too big (%u bytes)\n", __FUNCTION__, controller_id_get(), image_id, length);
+      XLOGD_WARN("(%u, 0x%04X) requested size is too big (%u bytes)", controller_id_get(), image_id, length);
       return;
    }
    guchar response_length = length + 6;
@@ -387,7 +387,7 @@ void ctrlm_obj_controller_rf4ce_t::device_update_image_data_request(ctrlm_timest
    response[5] = (guchar)(offset >> 16);
    
    if(length != ctrlm_device_update_rf4ce_image_data_read(network_id_get(), controller_id_get(), image_id, offset, length, &response[6])) {
-      LOG_WARN("%s: (%u, 0x%04X) unable to get image data (offset 0x%08x, %u bytes)\n", __FUNCTION__, controller_id_get(), image_id, offset, length);
+      XLOGD_WARN("(%u, 0x%04X) unable to get image data (offset 0x%08x, %u bytes)", controller_id_get(), image_id, offset, length);
       return;
    }
    
@@ -401,7 +401,7 @@ void ctrlm_obj_controller_rf4ce_t::device_update_image_data_request(ctrlm_timest
 
       long diff = ctrlm_timestamp_subtract_ms(timestamp, now);
       if(diff >= CTRLM_RF4CE_CONST_RESPONSE_WAIT_TIME) {
-         LOG_WARN("%s: (%u, 0x%04X) LATE response packet - diff %ld ms\n", __FUNCTION__, controller_id_get(), image_id, diff);
+         XLOGD_WARN("(%u, 0x%04X) LATE response packet - diff %ld ms", controller_id_get(), image_id, diff);
       }
    }
 
@@ -416,7 +416,7 @@ void ctrlm_obj_controller_rf4ce_t::device_update_image_load_request(ctrlm_timest
    guchar  response[RF4CE_DEVICE_UPDATE_CMD_LEN_IMAGE_LOAD_RESPONSE];
    ctrlm_network_id_t    network_id    = network_id_get();
    ctrlm_controller_id_t controller_id = controller_id_get();
-   LOG_INFO("%s: (%u, %u)\n", __FUNCTION__, network_id, controller_id);
+   XLOGD_INFO("(%u, %u)", network_id, controller_id);
 
    // Determine when to load the image
    ctrlm_device_update_rf4ce_load_info(network_id, controller_id, image_id, &load_info);
@@ -428,7 +428,7 @@ void ctrlm_obj_controller_rf4ce_t::device_update_image_load_request(ctrlm_timest
    ctrlm_sw_version_t version_bug(XR15_DEVICE_UPDATE_BUG_FIRMWARE_MAJOR, XR15_DEVICE_UPDATE_BUG_FIRMWARE_MINOR, XR15_DEVICE_UPDATE_BUG_FIRMWARE_REVISION, XR15_DEVICE_UPDATE_BUG_FIRMWARE_PATCH);
 
    if(RF4CE_CONTROLLER_TYPE_XR15 == controller_type_ && *version_software_ < version_bug) {
-       LOG_INFO("%s: XR15v1 running < 2.0.0.0, LOAD IMMEDIATELY\n", __FUNCTION__);
+       XLOGD_INFO("XR15v1 running < 2.0.0.0, LOAD IMMEDIATELY");
        load_info.when = RF4CE_DEVICE_UPDATE_IMAGE_LOAD_NOW;
        log_string += "Load scheduled: Immediately.";
    }
@@ -436,24 +436,24 @@ void ctrlm_obj_controller_rf4ce_t::device_update_image_load_request(ctrlm_timest
 
    if(load_info.when == RF4CE_DEVICE_UPDATE_IMAGE_LOAD_NOW) {
       load_response = RF4CE_DEVICE_UPDATE_IMAGE_LOAD_RSP_NOW;
-      LOG_INFO("%s: Image Load response - Now\n", __FUNCTION__);
+      XLOGD_INFO("Image Load response - Now");
       log_string += "Load scheduled: Now.";
    } else if(load_info.when == RF4CE_DEVICE_UPDATE_IMAGE_LOAD_WHEN_INACTIVE) {
       load_response = RF4CE_DEVICE_UPDATE_IMAGE_LOAD_RSP_WHEN_INACTIVE;
       time          = load_info.time;
-      LOG_INFO("%s: Image Load response - When inactive for %u seconds\n", __FUNCTION__, time);
+      XLOGD_INFO("Image Load response - When inactive for %u seconds", time);
       log_string += "Load scheduled: When inactive for "  + std::to_string(time) + " seconds.";
    } else if(load_info.when == RF4CE_DEVICE_UPDATE_IMAGE_LOAD_POLL_KEYPRESS) {
       load_response = RF4CE_DEVICE_UPDATE_IMAGE_LOAD_RSP_POLL_KEYPRESS;
-      LOG_INFO("%s: Image Load response - Poll next keypress\n", __FUNCTION__);
+      XLOGD_INFO("Image Load response - Poll next keypress");
       log_string += "Load scheduled: Next Keypress.";
    } else if(load_info.when == RF4CE_DEVICE_UPDATE_IMAGE_LOAD_POLL_AGAIN) {
       load_response = RF4CE_DEVICE_UPDATE_IMAGE_LOAD_RSP_POLL_AGAIN;
       time          = load_info.time;
-      LOG_INFO("%s: Image Load response - Poll in %u seconds\n", __FUNCTION__, time);
+      XLOGD_INFO("Image Load response - Poll in %u seconds", time);
       log_string += "Poll for load in " + std::to_string(time) + " seconds.";
    } else {
-      LOG_INFO("%s: Image Load response - Cancel\n", __FUNCTION__);
+      XLOGD_INFO("Image Load response - Cancel");
       log_string += "LOAD CANCELLED.";
    }
 
@@ -477,7 +477,7 @@ void ctrlm_obj_controller_rf4ce_t::device_update_image_load_request(ctrlm_timest
 
       long diff = ctrlm_timestamp_subtract_ms(timestamp, now);
       if(diff >= CTRLM_RF4CE_CONST_RESPONSE_WAIT_TIME) {
-         LOG_WARN("%s: (%u, 0x%04X) LATE response packet - diff %ld ms\n", __FUNCTION__, controller_id_get(), image_id, diff);
+         XLOGD_WARN("(%u, 0x%04X) LATE response packet - diff %ld ms", controller_id_get(), image_id, diff);
       }
    }
 
@@ -501,7 +501,7 @@ void ctrlm_obj_controller_rf4ce_t::device_update_image_download_complete(ctrlm_t
 
    switch(result) {
       case RF4CE_DEVICE_UPDATE_RESULT_SUCCESS: {
-         LOG_INFO("%s: <%s> (%u, 0x%04X) Image download complete - SUCCESS\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), image_id);
+         XLOGD_INFO("<%s> (%u, 0x%04X) Image download complete - SUCCESS", ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), image_id);
          load_result = CTRLM_DEVICE_UPDATE_IARM_LOAD_RESULT_SUCCESS;
          set_firmware_updated();
          ctrlm_device_update_check_for_update_file_delete(image_id,controller_id_get(),network_id_get());
@@ -509,43 +509,43 @@ void ctrlm_obj_controller_rf4ce_t::device_update_image_download_complete(ctrlm_t
          break;
       }
       case RF4CE_DEVICE_UPDATE_RESULT_ERROR_REQUEST: {
-         LOG_INFO("%s: <%s> (%u, 0x%04X) Image download complete - REQUEST ERROR\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), image_id);
+         XLOGD_INFO("<%s> (%u, 0x%04X) Image download complete - REQUEST ERROR", ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), image_id);
          load_result = CTRLM_DEVICE_UPDATE_IARM_LOAD_RESULT_ERROR_REQUEST;
          log_string += " status: REQUEST ERROR";
          break;
       }
       case RF4CE_DEVICE_UPDATE_RESULT_ERROR_CRC: {
-         XLOGD_TELEMETRY("%s: <%s> (%u, 0x%04X) Image download complete - CRC ERROR\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), image_id);
+         XLOGD_TELEMETRY("<%s> (%u, 0x%04X) Image download complete - CRC ERROR", ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), image_id);
          load_result = CTRLM_DEVICE_UPDATE_IARM_LOAD_RESULT_ERROR_CRC;
          log_string += " status: CRC ERROR";
          break;
       }
       case RF4CE_DEVICE_UPDATE_RESULT_ERROR_ABORTED: {
-         LOG_INFO("%s: <%s> (%u, 0x%04X) Image download complete - ABORTED\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), image_id);
+         XLOGD_INFO("<%s> (%u, 0x%04X) Image download complete - ABORTED", ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), image_id);
          load_result = CTRLM_DEVICE_UPDATE_IARM_LOAD_RESULT_ERROR_ABORT;
          log_string += " status: ABORTED";
          break;
       }
       case RF4CE_DEVICE_UPDATE_RESULT_ERROR_REJECTED: {
-         LOG_INFO("%s: <%s> (%u, 0x%04X) Image download complete - REJECTED\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), image_id);
+         XLOGD_INFO("<%s> (%u, 0x%04X) Image download complete - REJECTED", ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), image_id);
          load_result = CTRLM_DEVICE_UPDATE_IARM_LOAD_RESULT_ERROR_REJECT;
          log_string += " status: REJECTED";
          break;
       }
       case RF4CE_DEVICE_UPDATE_RESULT_ERROR_TIMEOUT: {
-         LOG_INFO("%s: <%s> (%u, 0x%04X) Image download complete - TIMEOUT\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), image_id);
+         XLOGD_INFO("<%s> (%u, 0x%04X) Image download complete - TIMEOUT", ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), image_id);
          load_result = CTRLM_DEVICE_UPDATE_IARM_LOAD_RESULT_ERROR_TIMEOUT;
          log_string += " status: TIMEOUT";
          break;
       }
       case RF4CE_DEVICE_UPDATE_RESULT_ERROR_BAD_HASH: {
-         XLOGD_TELEMETRY("%s: <%s> (%u, 0x%04X) Image download complete - BAD HASH\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), image_id);
+         XLOGD_TELEMETRY("<%s> (%u, 0x%04X) Image download complete - BAD HASH", ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), image_id);
          load_result = CTRLM_DEVICE_UPDATE_IARM_LOAD_RESULT_ERROR_BAD_HASH;
          log_string += " status: BAD HASH";
          break;
       }
       default: {
-         XLOGD_TELEMETRY("%s: <%s> (%u, 0x%04X) Image download complete - UNKNOWN\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), image_id);
+         XLOGD_TELEMETRY("<%s> (%u, 0x%04X) Image download complete - UNKNOWN", ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), image_id);
          log_string += " status: UNKNOWN";
       }
    }
@@ -592,14 +592,14 @@ bool ctrlm_obj_controller_rf4ce_t::device_update_session_resume_available(void) 
 
 void ctrlm_obj_controller_rf4ce_t::device_update_session_resume_store(rf4ce_device_update_session_resume_state_t *state) {
    if(state == NULL) {
-      LOG_ERROR("%s: <%s> (%u) NULL param\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get());
+      XLOGD_ERROR("<%s> (%u) NULL param", ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get());
       return;  //CID:110370 - Forward null
    }
    if(!this->device_update_session_resume_support()) {
-      LOG_ERROR("%s: <%s> (%u) device does not support session resume\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get());
+      XLOGD_ERROR("<%s> (%u) device does not support session resume", ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get());
       return;
    }
-   LOG_INFO("%s: session id <%u> image id <%u> type <%s> expires <%llu> seconds\n", __FUNCTION__, state->session_id, state->image_id, ctrlm_rf4ce_device_update_image_type_str(state->image_type), ctrlm_timestamp_until_ms(state->expiration) / 1000);
+   XLOGD_INFO("session id <%u> image id <%u> type <%s> expires <%llu> seconds", state->session_id, state->image_id, ctrlm_rf4ce_device_update_image_type_str(state->image_type), ctrlm_timestamp_until_ms(state->expiration) / 1000);
 
    download_image_id_ = state->image_id;
 
@@ -608,7 +608,7 @@ void ctrlm_obj_controller_rf4ce_t::device_update_session_resume_store(rf4ce_devi
 
 bool ctrlm_obj_controller_rf4ce_t::device_update_session_resume_load(rf4ce_device_update_session_resume_info_t *info) {
    if(info == NULL) {
-      LOG_ERROR("%s: <%s> (%u) NULL param\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get());
+      XLOGD_ERROR("<%s> (%u) NULL param", ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get());
       return(false);
    }
    if(!this->device_update_session_resume_available()) {
@@ -620,10 +620,10 @@ bool ctrlm_obj_controller_rf4ce_t::device_update_session_resume_load(rf4ce_devic
    ctrlm_db_rf4ce_read_device_update_session_state(network_id_get(), controller_id_get(), (guchar **)&state, &length);
 
    if(state == NULL) {
-      LOG_ERROR("%s: <%s> (%u) NULL state\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get());
+      XLOGD_ERROR("<%s> (%u) NULL state", ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get());
       return(false);
    } else if(length != sizeof(*state)) {
-      LOG_ERROR("%s: <%s> (%u) invalid length <%u> expected <%u>\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), length, sizeof(*state));
+      XLOGD_ERROR("<%s> (%u) invalid length <%u> expected <%u>", ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), length, sizeof(*state));
       free(state);
       return(false);
    }
@@ -632,13 +632,13 @@ bool ctrlm_obj_controller_rf4ce_t::device_update_session_resume_load(rf4ce_devic
    ctrlm_timestamp_get(&timestamp);
 
    if(ctrlm_timestamp_cmp(timestamp, state->expiration) > 0) { // Session expired
-      LOG_INFO("%s: session id <%u> image id <%u> type <%s> expired\n", __FUNCTION__, state->session_id, state->image_id, ctrlm_rf4ce_device_update_image_type_str(state->image_type));
+      XLOGD_INFO("session id <%u> image id <%u> type <%s> expired", state->session_id, state->image_id, ctrlm_rf4ce_device_update_image_type_str(state->image_type));
       this->device_update_session_resume_remove();
       free(state);
       return(false);
    }
 
-   LOG_INFO("%s: session id <%u> image id <%u> type <%s> expires <%llu> secs\n", __FUNCTION__, state->session_id, state->image_id, ctrlm_rf4ce_device_update_image_type_str(state->image_type), ctrlm_timestamp_until_ms(state->expiration) / 1000);
+   XLOGD_INFO("session id <%u> image id <%u> type <%s> expires <%llu> secs", state->session_id, state->image_id, ctrlm_rf4ce_device_update_image_type_str(state->image_type), ctrlm_timestamp_until_ms(state->expiration) / 1000);
 
    download_image_id_       = state->image_id;
 
@@ -659,20 +659,20 @@ bool ctrlm_obj_controller_rf4ce_t::device_update_session_resume_load(rf4ce_devic
 
 void ctrlm_obj_controller_rf4ce_t::device_update_session_resume_unload(void) {
    if(!device_update_session_resume_support()) {
-      LOG_INFO("%s: <%s> (%u) session resume is not supported\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get());
+      XLOGD_INFO("<%s> (%u) session resume is not supported", ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get());
       return;
    }
    if(!this->device_update_session_resume_available()) {
-      LOG_INFO("%s: <%s> (%u) session resume is not available\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get());
+      XLOGD_INFO("<%s> (%u) session resume is not available", ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get());
       return;
    }
 
    if(download_image_id_ == RF4CE_DOWNLOAD_IMAGE_ID_INVALID) {
-      LOG_ERROR("%s: <%s> (%u) session resume invalid image id\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get());
+      XLOGD_ERROR("<%s> (%u) session resume invalid image id", ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get());
       return;
    }
 
-   LOG_INFO("%s: <%s> (%u) session resume will be unloaded\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get());
+   XLOGD_INFO("<%s> (%u) session resume will be unloaded", ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get());
 
    // End the download session since the controller will not resume it
    ctrlm_device_update_rf4ce_end(network_id_get(), controller_id_get(), download_image_id_, CTRLM_DEVICE_UPDATE_IARM_LOAD_RESULT_ERROR_ABORT);

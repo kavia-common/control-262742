@@ -119,7 +119,7 @@ ctrlm_obj_network_rf4ce_t *ctrlm_obj_network_rf4ce_t::instance = NULL;
 ctrlm_obj_network_rf4ce_t::ctrlm_obj_network_rf4ce_t(ctrlm_network_type_t type, ctrlm_network_id_t id, const char *name, gboolean mask_key_codes, json_t *json_obj_net_rf4ce, GThread *original_thread) :
    ctrlm_obj_network_t(type, id, name, mask_key_codes, original_thread)
 {
-   LOG_INFO("ctrlm_obj_network_rf4ce_t constructor - Type (%u) Id (%u) Name (%s)\n", type, id, name);
+   XLOGD_INFO("constructor - Type (%u) Id (%u) Name (%s)", type, id, name);
    hal_api_pair_            = NULL;
    hal_api_unpair_          = NULL;
    hal_api_data_            = NULL;
@@ -296,15 +296,15 @@ voice_command_encryption_t ctrlm_obj_network_rf4ce_t::voice_command_encryption_g
 guint16                    ctrlm_obj_network_rf4ce_t::audio_profiles_targ_get(void)          { THREAD_ID_VALIDATE(); return(audio_profiles_targ_);          }
 
 ctrlm_obj_network_rf4ce_t::ctrlm_obj_network_rf4ce_t() {
-   LOG_INFO("ctrlm_obj_network_rf4ce_t constructor - default\n");
+   XLOGD_INFO("constructor - default");
 }
 
 ctrlm_obj_network_rf4ce_t::~ctrlm_obj_network_rf4ce_t() {
-   LOG_INFO("ctrlm_obj_network_rf4ce_t deconstructor\n");
+   XLOGD_INFO("deconstructor");
    for (auto timeout : bind_validation_failed_timeout_) {
        ctrlm_timeout_destroy(&timeout->timer_id);
        if (controller_exists(timeout->controller_id)){
-           LOG_INFO("ctrlm_obj_network_rf4ce_t: clean up failed validation left overs\n");
+           XLOGD_INFO("clean up failed validation left overs");
            controller_unpair(timeout->controller_id);
            controller_remove(timeout->controller_id, true);
            g_free(timeout);
@@ -353,13 +353,13 @@ ctrlm_hal_result_t ctrlm_obj_network_rf4ce_t::hal_init_request(GThread *ctrlm_ma
    if (voice_command_encryption_ == VOICE_COMMAND_ENCRYPTION_ENABLED && host_decryption_) {
 #ifndef CTRLM_HOST_DECRYPTION_NOT_SUPPORTED
       if (sec_init()) {
-         LOG_INFO("%s: Using host decryption.\n", __FUNCTION__);
+         XLOGD_INFO("Using host decryption.");
          main_init.decrypt           = hal_rf4ce_decrypt_callback;
       } else {
-         LOG_ERROR("%s: Host decryption initialization had failed. Using chip based decryption.\n", __FUNCTION__);
+         XLOGD_ERROR("Host decryption initialization had failed. Using chip based decryption.");
       }
 #else
-   LOG_ERROR("%s: Host decryption is not supported on this platform.\n", __FUNCTION__);
+   XLOGD_ERROR("Host decryption is not supported on this platform.");
 #endif // CTRLM_HOST_DECRYPTION_NOT_SUPPORTED
    }
 #endif // CTRLM_HAL_RF4CE_API_VERSION >= 15
@@ -372,13 +372,13 @@ ctrlm_hal_result_t ctrlm_obj_network_rf4ce_t::hal_init_request(GThread *ctrlm_ma
       case CTRLM_RECOVERY_TYPE_BACKUP:
       {
          // Function to get backup NVM data
-         LOG_WARN("%s: In recovery backup mode.. HAL NVM Backup is going to be restored\n", __FUNCTION__);
+         XLOGD_WARN("In recovery backup mode.. HAL NVM Backup is going to be restored");
          main_init.nvm_restore_len = restore_hal_nvm(&main_init.nvm_restore_data);
          break;
       }
       case CTRLM_RECOVERY_TYPE_RESET:
       {
-         LOG_WARN("%s: In recovery reset mode.. HAL NVM about to be wiped\n", __FUNCTION__);
+         XLOGD_WARN("In recovery reset mode.. HAL NVM about to be wiped");
          main_init.nvm_reinit = 1;
          break;
       }
@@ -396,7 +396,7 @@ ctrlm_hal_result_t ctrlm_obj_network_rf4ce_t::hal_init_request(GThread *ctrlm_ma
    hal_thread_ = g_thread_new(name_get(), (void* (*)(void*))hal_api_main_, &main_init);
 
    // Block until initialization is complete or a timeout occurs
-   LOG_INFO("%s: Waiting for %s initialization...\n", __FUNCTION__, name_get());
+   XLOGD_INFO("Waiting for %s initialization...", name_get());
    sem_wait(&semaphore_);
    sem_destroy(&semaphore_);
 
@@ -439,7 +439,7 @@ void ctrlm_obj_network_rf4ce_t::hal_rf4ce_api_set(ctrlm_hal_rf4ce_req_pair_t    
 
 ctrlm_hal_result_t ctrlm_obj_network_rf4ce_t::controller_unpair(ctrlm_controller_id_t controller_id) {
    if(hal_api_unpair_ == NULL) {
-      LOG_ERROR("%s: NULL HAL API\n", __FUNCTION__);
+      XLOGD_ERROR("NULL HAL API");
       return(CTRLM_HAL_RESULT_ERROR);
    }
    return(hal_api_unpair_(controller_id));
@@ -448,7 +448,7 @@ ctrlm_hal_result_t ctrlm_obj_network_rf4ce_t::controller_unpair(ctrlm_controller
 void ctrlm_obj_network_rf4ce_t::controller_unbind(ctrlm_controller_id_t controller_id, ctrlm_unbind_reason_t reason) {
    THREAD_ID_VALIDATE();
    if(!controller_exists(controller_id)) {
-      LOG_WARN("%s: Controller Id %u does not exist!\n", __FUNCTION__, controller_id);
+      XLOGD_WARN("Controller Id %u does not exist!", controller_id);
       return;
    }
    if(reason != CTRLM_UNBIND_REASON_CONTROLLER) {
@@ -467,7 +467,7 @@ void ctrlm_obj_network_rf4ce_t::controller_unbind(ctrlm_controller_id_t controll
 ctrlm_rf4ce_controller_type_t ctrlm_obj_network_rf4ce_t::controller_type_get(ctrlm_controller_id_t controller_id) {
    THREAD_ID_VALIDATE();
    if(!controller_exists(controller_id)) {
-      LOG_WARN("%s: Controller Id %u does not exist!\n", __FUNCTION__, controller_id);
+      XLOGD_WARN("Controller Id %u does not exist!", controller_id);
       return(RF4CE_CONTROLLER_TYPE_INVALID);
    }
    return(controllers_[controller_id]->controller_type_get());
@@ -476,12 +476,12 @@ ctrlm_rf4ce_controller_type_t ctrlm_obj_network_rf4ce_t::controller_type_get(ctr
 ctrlm_rcu_controller_type_t ctrlm_obj_network_rf4ce_t::ctrlm_controller_type_get(ctrlm_controller_id_t controller_id) {
    THREAD_ID_VALIDATE();
    if(!controller_exists(controller_id)) {
-      LOG_ERROR("%s: Invalid Controller Id\n", __FUNCTION__);
+      XLOGD_ERROR("Invalid Controller Id");
       return(CTRLM_RCU_CONTROLLER_TYPE_INVALID);
    }
 
    ctrlm_rf4ce_controller_type_t rf4ce_controller_type = controllers_[controller_id]->controller_type_get();
-   LOG_INFO("%s: Controller Id %u - Controller Type <%d>.\n", __FUNCTION__, controller_id, rf4ce_controller_type);
+   XLOGD_INFO("Controller Id %u - Controller Type <%d>.", controller_id, rf4ce_controller_type);
    switch(rf4ce_controller_type) {
       case RF4CE_CONTROLLER_TYPE_XR2:     return(CTRLM_RCU_CONTROLLER_TYPE_XR2);
       case RF4CE_CONTROLLER_TYPE_XR5:     return(CTRLM_RCU_CONTROLLER_TYPE_XR5);
@@ -501,7 +501,7 @@ ctrlm_rcu_controller_type_t ctrlm_obj_network_rf4ce_t::ctrlm_controller_type_get
 ctrlm_rcu_binding_type_t ctrlm_obj_network_rf4ce_t::ctrlm_binding_type_get(ctrlm_controller_id_t controller_id) {
    THREAD_ID_VALIDATE();
    if(!controller_exists(controller_id)) {
-      LOG_ERROR("%s: Invalid Controller Id\n", __FUNCTION__);
+      XLOGD_ERROR("Invalid Controller Id");
       return(CTRLM_RCU_BINDING_TYPE_INVALID);
    }
 
@@ -511,7 +511,7 @@ ctrlm_rcu_binding_type_t ctrlm_obj_network_rf4ce_t::ctrlm_binding_type_get(ctrlm
 void ctrlm_obj_network_rf4ce_t::ctrlm_controller_status_get(ctrlm_controller_id_t controller_id, void *status) {
    THREAD_ID_VALIDATE();
    if(!controller_exists(controller_id)) {
-      LOG_ERROR("%s: Invalid Controller Id\n", __FUNCTION__);
+      XLOGD_ERROR("Invalid Controller Id");
       return;
    }
 
@@ -524,21 +524,21 @@ ctrlm_rf4ce_controller_type_t ctrlm_obj_network_rf4ce_t::controller_type_from_us
    std::string product_name = std::string((char *)user_string);
 
    if(product_name.empty()) {
-      LOG_ERROR("%s: NULL User string\n", __FUNCTION__);
+      XLOGD_ERROR("NULL User string");
       return controller_type;
    }
 
-   LOG_INFO("%s: User string <%s>\n", __FUNCTION__, product_name.c_str());
+   XLOGD_INFO("User string <%s>", product_name.c_str());
 
    // Convert the string to controller type
    if(product_name == "COMCAST") {
-      LOG_WARN("%s: Assuming XR2. 0x%02X%02X%02X%02X %02X%02X%02X%02X %02X%02X%02X%02X %02X%02X%02X%02X\n", __FUNCTION__, user_string[0], user_string[1], user_string[2],  user_string[3],  user_string[4],  user_string[5],  user_string[6],  user_string[7],
+      XLOGD_WARN("Assuming XR2. 0x%02X%02X%02X%02X %02X%02X%02X%02X %02X%02X%02X%02X %02X%02X%02X%02X", user_string[0], user_string[1], user_string[2],  user_string[3],  user_string[4],  user_string[5],  user_string[6],  user_string[7],
                                                                                                                           user_string[8], user_string[9], user_string[10], user_string[11], user_string[12], user_string[13], user_string[14], user_string[15]);
       controller_type = RF4CE_CONTROLLER_TYPE_XR2;
    } else {
       controller_type = rf4ce_controller_type_from_product_name(product_name);
       if(controller_type == RF4CE_CONTROLLER_TYPE_UNKNOWN) {
-         LOG_ERROR("%s: Unsupported controller type <%s> 0x%02X%02X%02X%02X %02X%02X%02X%02X %02X%02X%02X%02X %02X%02X%02X%02X\n", __FUNCTION__, product_name, user_string[0], user_string[1], user_string[2],  user_string[3],  user_string[4],  user_string[5],  user_string[6],  user_string[7], user_string[8], user_string[9], user_string[10], user_string[11], user_string[12], user_string[13], user_string[14], user_string[15]);
+         XLOGD_ERROR("Unsupported controller type <%s> 0x%02X%02X%02X%02X %02X%02X%02X%02X %02X%02X%02X%02X %02X%02X%02X%02X", product_name, user_string[0], user_string[1], user_string[2],  user_string[3],  user_string[4],  user_string[5],  user_string[6],  user_string[7], user_string[8], user_string[9], user_string[10], user_string[11], user_string[12], user_string[13], user_string[14], user_string[15]);
       }
    }
 
@@ -548,12 +548,12 @@ ctrlm_rf4ce_controller_type_t ctrlm_obj_network_rf4ce_t::controller_type_from_us
 unsigned char ctrlm_obj_network_rf4ce_t::ctrlm_battery_level_percent(ctrlm_controller_id_t controller_id, unsigned char voltage_loaded) {
    THREAD_ID_VALIDATE();
    if(!controller_exists(controller_id)) {
-      LOG_ERROR("%s: Invalid Controller Id\n", __FUNCTION__);
+      XLOGD_ERROR("Invalid Controller Id");
       return(CTRLM_RCU_CONTROLLER_TYPE_INVALID);
    }
 
    unsigned char battery_percentage = battery_level_percent(controllers_[controller_id]->controller_type_get(), controllers_[controller_id]->version_hardware_get(), voltage_loaded);
-   LOG_INFO("%s: Controller Id %u - Battery Percentage <%d>.\n", __FUNCTION__, controller_id, battery_percentage);
+   XLOGD_INFO("Controller Id %u - Battery Percentage <%d>.", controller_id, battery_percentage);
    return(battery_percentage);
 }
 
@@ -569,7 +569,7 @@ gboolean ctrlm_obj_network_rf4ce_t::load_config(json_t *json_obj_net_rf4ce) {
 #endif
   
    if (!conf.config_object_set(json_obj_net_rf4ce)){
-      LOG_INFO("%s: use default configuration\n", __FUNCTION__);
+      XLOGD_INFO("use default configuration");
    } else {
       conf.config_value_get(JSON_STR_NAME_NETWORK_RF4CE_USER_STRING,user_string_);
       conf.config_value_get(JSON_INT_NAME_NETWORK_RF4CE_TIMEOUT_KEY_RELEASE, timeout_key_release_, 0);
@@ -686,65 +686,65 @@ gboolean ctrlm_obj_network_rf4ce_t::load_config(json_t *json_obj_net_rf4ce) {
    polling_config_tr181_read();
    process_xconf();
 
-   LOG_INFO("%s: User String                   <%s>\n",     __FUNCTION__, user_string_.c_str());
-   LOG_INFO("%s: Timeout Key Release           %u ms\n",    __FUNCTION__, timeout_key_release_);
-   LOG_INFO("%s: Short RF Retry Period         %u ms\n",    __FUNCTION__, short_rf_retry_period_);
-   LOG_INFO("%s: Utterance Duration Max        %u ms\n",    __FUNCTION__, utterance_duration_max_);
-   LOG_INFO("%s: Voice Data Retry Max          %u\n",       __FUNCTION__, voice_data_retry_max_);
-   LOG_INFO("%s: Voice CSMA Backoff Max        %u\n",       __FUNCTION__, voice_csma_backoff_max_);
-   LOG_INFO("%s: Voice Data Backoff Exp Min    %u\n",       __FUNCTION__, voice_data_backoff_exp_min_);
-   LOG_INFO("%s: Voice Command Encryption      <%s>\n",     __FUNCTION__, ctrlm_rf4ce_voice_command_encryption_str(voice_command_encryption_));
-   LOG_INFO("%s: Rib Update Check Interval     %u hours\n", __FUNCTION__, rib_update_check_interval_);
-   LOG_INFO("%s: Auto Check Validation Period  %u ms\n",    __FUNCTION__, auto_check_validation_period_);
-   LOG_INFO("%s: Link Lost Wait Time           %u ms\n",    __FUNCTION__, link_lost_wait_time_);
-   LOG_INFO("%s: Update Polling Period         %u hours\n", __FUNCTION__, update_polling_period_);
-   LOG_INFO("%s: RF4CE Packet Host Decryption  <%s>\n",     __FUNCTION__, host_decryption_ ? "YES" : "NO");
-   LOG_INFO("%s: RF4CE Single Channel Response <%s>\n",     __FUNCTION__, single_channel_rsp_ ? "YES" : "NO");
-   LOG_INFO("%s: Data Request Wait Time        %u ms\n",    __FUNCTION__, data_request_wait_time_);
-   LOG_INFO("%s: Audio Profiles Target         0x%04X\n",   __FUNCTION__, audio_profiles_targ_);
-   LOG_INFO("%s: Class Inc Line of Sight       %u\n",       __FUNCTION__, class_inc_line_of_sight_);
-   LOG_INFO("%s: Class Inc Recently Booted     %u\n",       __FUNCTION__, class_inc_recently_booted_);
-   LOG_INFO("%s: Class Inc Binding Button      %u\n",       __FUNCTION__, class_inc_binding_button_);
-   LOG_INFO("%s: Class Inc XR                  %u\n",       __FUNCTION__, class_inc_xr_);
-   LOG_INFO("%s: Class Inc Bind Table Empty    %u\n",       __FUNCTION__, class_inc_bind_table_empty_);
-   LOG_INFO("%s: Normal Discovery Enable       <%s>\n",     __FUNCTION__, discovery_config_normal_.enabled ? "YES" : "NO");
-   LOG_INFO("%s: Normal Discovery Require LOS  <%s>\n",     __FUNCTION__, discovery_config_normal_.require_line_of_sight ? "YES" : "NO");
-   LOG_INFO("%s: Normal Autobind Enable        <%s>\n",     __FUNCTION__, autobind_config_normal_.enabled ? "YES" : "NO");
-   LOG_INFO("%s: Normal Autobind Qty Pass      %u\n",       __FUNCTION__, autobind_config_normal_.threshold_pass);
-   LOG_INFO("%s: Normal Autobind Qty Fail      %u\n",       __FUNCTION__, autobind_config_normal_.threshold_fail);
-   LOG_INFO("%s: Menu Class Increment          %u\n",       __FUNCTION__, class_inc_bind_menu_active_);
-   LOG_INFO("%s: Menu Discovery Enable         <%s>\n",     __FUNCTION__, discovery_config_menu_.enabled ? "YES" : "NO");
-   LOG_INFO("%s: Menu Discovery Require LOS    <%s>\n",     __FUNCTION__, discovery_config_menu_.require_line_of_sight ? "YES" : "NO");
-   LOG_INFO("%s: Menu Autobind Enable          <%s>\n",     __FUNCTION__, autobind_config_menu_.enabled ? "YES" : "NO");
-   LOG_INFO("%s: Menu Autobind Qty Pass        %u\n",       __FUNCTION__, autobind_config_menu_.threshold_pass);
-   LOG_INFO("%s: Menu Autobind Qty Fail        %u\n",       __FUNCTION__, autobind_config_menu_.threshold_fail);
-   LOG_INFO("%s: Pairing Blackout Enable       <%s>\n",     __FUNCTION__, blackout_.is_blackout_enabled ? "YES" : "NO");
-   LOG_INFO("%s: Blackout Fail Threshold       %u\n",       __FUNCTION__, blackout_.pairing_fail_threshold);
-   LOG_INFO("%s: Blackout Reboot Threshold     %u\n",       __FUNCTION__, blackout_.blackout_reboot_threshold);
-   LOG_INFO("%s: Blackout Time                 %u\n",       __FUNCTION__, blackout_.blackout_time);
-   LOG_INFO("%s: Blackout Time Increment       %u\n",       __FUNCTION__, blackout_.blackout_time_increment);
-   LOG_INFO("%s: Force Blackout Settings       <%s>\n",     __FUNCTION__, blackout_.force_blackout_settings ? "YES" : "NO");
-   LOG_INFO("%s: Mfg Test Enable               <%s>\n",     __FUNCTION__, mfg_test_.enabled ? "YES" : "NO");
-   LOG_INFO("%s: Mfg Test Mic Delay            %u\n",       __FUNCTION__, mfg_test_.mic_delay);
-   LOG_INFO("%s: Mfg Test Mic Duration         %u\n",       __FUNCTION__, mfg_test_.mic_duration);
-   LOG_INFO("%s: Mfg Test Sweep Delay          %u\n",       __FUNCTION__, mfg_test_.sweep_delay);
-   LOG_INFO("%s: Mfg Test Haptic Delay         %u\n",       __FUNCTION__, mfg_test_.haptic_delay);
-   LOG_INFO("%s: Mfg Test Haptic Duration      %u\n",       __FUNCTION__, mfg_test_.haptic_duration);
-   LOG_INFO("%s: Mfg Test Reset Delay          %u\n",       __FUNCTION__, mfg_test_.reset_delay);
+   XLOGD_INFO("User String                   <%s>", user_string_.c_str());
+   XLOGD_INFO("Timeout Key Release           %u ms", timeout_key_release_);
+   XLOGD_INFO("Short RF Retry Period         %u ms", short_rf_retry_period_);
+   XLOGD_INFO("Utterance Duration Max        %u ms", utterance_duration_max_);
+   XLOGD_INFO("Voice Data Retry Max          %u", voice_data_retry_max_);
+   XLOGD_INFO("Voice CSMA Backoff Max        %u", voice_csma_backoff_max_);
+   XLOGD_INFO("Voice Data Backoff Exp Min    %u", voice_data_backoff_exp_min_);
+   XLOGD_INFO("Voice Command Encryption      <%s>", ctrlm_rf4ce_voice_command_encryption_str(voice_command_encryption_));
+   XLOGD_INFO("Rib Update Check Interval     %u hours", rib_update_check_interval_);
+   XLOGD_INFO("Auto Check Validation Period  %u ms", auto_check_validation_period_);
+   XLOGD_INFO("Link Lost Wait Time           %u ms", link_lost_wait_time_);
+   XLOGD_INFO("Update Polling Period         %u hours", update_polling_period_);
+   XLOGD_INFO("RF4CE Packet Host Decryption  <%s>", host_decryption_ ? "YES" : "NO");
+   XLOGD_INFO("RF4CE Single Channel Response <%s>", single_channel_rsp_ ? "YES" : "NO");
+   XLOGD_INFO("Data Request Wait Time        %u ms", data_request_wait_time_);
+   XLOGD_INFO("Audio Profiles Target         0x%04X", audio_profiles_targ_);
+   XLOGD_INFO("Class Inc Line of Sight       %u", class_inc_line_of_sight_);
+   XLOGD_INFO("Class Inc Recently Booted     %u", class_inc_recently_booted_);
+   XLOGD_INFO("Class Inc Binding Button      %u", class_inc_binding_button_);
+   XLOGD_INFO("Class Inc XR                  %u", class_inc_xr_);
+   XLOGD_INFO("Class Inc Bind Table Empty    %u", class_inc_bind_table_empty_);
+   XLOGD_INFO("Normal Discovery Enable       <%s>", discovery_config_normal_.enabled ? "YES" : "NO");
+   XLOGD_INFO("Normal Discovery Require LOS  <%s>", discovery_config_normal_.require_line_of_sight ? "YES" : "NO");
+   XLOGD_INFO("Normal Autobind Enable        <%s>", autobind_config_normal_.enabled ? "YES" : "NO");
+   XLOGD_INFO("Normal Autobind Qty Pass      %u", autobind_config_normal_.threshold_pass);
+   XLOGD_INFO("Normal Autobind Qty Fail      %u", autobind_config_normal_.threshold_fail);
+   XLOGD_INFO("Menu Class Increment          %u", class_inc_bind_menu_active_);
+   XLOGD_INFO("Menu Discovery Enable         <%s>", discovery_config_menu_.enabled ? "YES" : "NO");
+   XLOGD_INFO("Menu Discovery Require LOS    <%s>", discovery_config_menu_.require_line_of_sight ? "YES" : "NO");
+   XLOGD_INFO("Menu Autobind Enable          <%s>", autobind_config_menu_.enabled ? "YES" : "NO");
+   XLOGD_INFO("Menu Autobind Qty Pass        %u", autobind_config_menu_.threshold_pass);
+   XLOGD_INFO("Menu Autobind Qty Fail        %u", autobind_config_menu_.threshold_fail);
+   XLOGD_INFO("Pairing Blackout Enable       <%s>", blackout_.is_blackout_enabled ? "YES" : "NO");
+   XLOGD_INFO("Blackout Fail Threshold       %u", blackout_.pairing_fail_threshold);
+   XLOGD_INFO("Blackout Reboot Threshold     %u", blackout_.blackout_reboot_threshold);
+   XLOGD_INFO("Blackout Time                 %u", blackout_.blackout_time);
+   XLOGD_INFO("Blackout Time Increment       %u", blackout_.blackout_time_increment);
+   XLOGD_INFO("Force Blackout Settings       <%s>", blackout_.force_blackout_settings ? "YES" : "NO");
+   XLOGD_INFO("Mfg Test Enable               <%s>", mfg_test_.enabled ? "YES" : "NO");
+   XLOGD_INFO("Mfg Test Mic Delay            %u", mfg_test_.mic_delay);
+   XLOGD_INFO("Mfg Test Mic Duration         %u", mfg_test_.mic_duration);
+   XLOGD_INFO("Mfg Test Sweep Delay          %u", mfg_test_.sweep_delay);
+   XLOGD_INFO("Mfg Test Haptic Delay         %u", mfg_test_.haptic_delay);
+   XLOGD_INFO("Mfg Test Haptic Duration      %u", mfg_test_.haptic_duration);
+   XLOGD_INFO("Mfg Test Reset Delay          %u", mfg_test_.reset_delay);
 #if (CTRLM_HAL_RF4CE_API_VERSION >= 11)
-   LOG_INFO("%s: DPI Pattern List              %u\n",       __FUNCTION__, dpi_pattern_list);
+   XLOGD_INFO("DPI Pattern List              %u", dpi_pattern_list);
 #endif
 #ifdef ASB
-   LOG_INFO("%s: ASB Force Settings            <%s>\n",     __FUNCTION__, (asb_force_settings_ ? "YES" : "NO"));
-   LOG_INFO("%s: ASB Enabled                   <%s>\n",     __FUNCTION__, (asb_enabled_ ? "YES" : "NO"));
+   XLOGD_INFO("ASB Force Settings            <%s>", (asb_force_settings_ ? "YES" : "NO"));
+   XLOGD_INFO("ASB Enabled                   <%s>", (asb_enabled_ ? "YES" : "NO"));
 #endif
-   LOG_INFO("%s: FF Voice Stream Begin         %d\n",       __FUNCTION__, (int)stream_begin_);
-   LOG_INFO("%s: FF Voice Stream Offset        %d\n",       __FUNCTION__, stream_offset_);
+   XLOGD_INFO("FF Voice Stream Begin         %d", (int)stream_begin_);
+   XLOGD_INFO("FF Voice Stream Offset        %d", stream_offset_);
 
-   LOG_INFO("%s: Target Polling Methods        <%s>\n", __FUNCTION__, ctrlm_rf4ce_controller_polling_methods_str(polling_methods_));
+   XLOGD_INFO("Target Polling Methods        <%s>", ctrlm_rf4ce_controller_polling_methods_str(polling_methods_));
 
    for(int i = 0; i < RF4CE_CONTROLLER_TYPE_INVALID; i++) {
-      LOG_INFO("%s: Polling Configuration: type <%-6s> methods <%s>\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str((ctrlm_rf4ce_controller_type_t)i), ctrlm_rf4ce_controller_polling_methods_str(controller_polling_methods_[i]));
+      XLOGD_INFO("Polling Configuration: type <%-6s> methods <%s>", ctrlm_rf4ce_controller_type_str((ctrlm_rf4ce_controller_type_t)i), ctrlm_rf4ce_controller_polling_methods_str(controller_polling_methods_[i]));
       if(controller_polling_methods_[i] & POLLING_METHODS_FLAG_HEARTBEAT) {
          ctrlm_rf4ce_controller_polling_configuration_print(__FUNCTION__, "Heartbeat", &controller_polling_configuration_heartbeat_[i]);
       }
@@ -786,33 +786,33 @@ ctrlm_hal_result_t ctrlm_obj_network_rf4ce_t::req_data(ctrlm_rf4ce_profile_id_t 
 }
 
 void ctrlm_obj_network_rf4ce_t::hal_init_complete() {
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
    THREAD_ID_VALIDATE();
 
    // Reconcile pairing list with controller list read from DB
    ctrlm_hal_network_property_controller_list_t *list = NULL;
    ctrlm_hal_result_t result = property_get(CTRLM_HAL_NETWORK_PROPERTY_CONTROLLER_LIST, (void **)&list);
 
-   LOG_INFO("%s: -----------------------\n", __FUNCTION__);
-   LOG_INFO("%s: %u Bound Controllers\n", __FUNCTION__, controllers_.size());
+   XLOGD_INFO("-----------------------");
+   XLOGD_INFO("%u Bound Controllers", controllers_.size());
    for(map<ctrlm_controller_id_t, ctrlm_obj_controller_rf4ce_t *>::iterator it = controllers_.begin(); it != controllers_.end(); it++) {
       ctrlm_controller_status_t status;
       it->second->rf4ce_controller_status(&status);
-      LOG_INFO("%s: --- Controller Id %u ---\n", __FUNCTION__, it->first);
+      XLOGD_INFO("--- Controller Id %u ---", it->first);
       ctrlm_print_controller_status(__FUNCTION__, &status);
    }
-   LOG_INFO("%s: -----------------------\n", __FUNCTION__);
+   XLOGD_INFO("-----------------------");
 
    if(result != CTRLM_HAL_RESULT_SUCCESS || list == NULL) {
-      XLOGD_TELEMETRY("%s: Unable to get controller list!\n", __FUNCTION__);
+      XLOGD_TELEMETRY("Unable to get controller list!");
    } else {
       unsigned long index;
       if(list->quantity == 0){
-         XLOGD_TELEMETRY("%s: %lu Paired Controllers\n", __FUNCTION__, list->quantity);
+         XLOGD_TELEMETRY("%lu Paired Controllers", list->quantity);
       } else {
-         LOG_INFO("%s: %lu Paired Controllers\n", __FUNCTION__, list->quantity);
+         XLOGD_INFO("%lu Paired Controllers", list->quantity);
          for(index = 0; index < list->quantity; index++) {
-             LOG_INFO("%s: %u 0x%016llX\n", __FUNCTION__, list->controller_ids[index], list->ieee_addresses[index]);
+             XLOGD_INFO("%u 0x%016llX", list->controller_ids[index], list->ieee_addresses[index]);
          }
       }
 
@@ -823,13 +823,13 @@ void ctrlm_obj_network_rf4ce_t::hal_init_complete() {
          ctrlm_controller_id_t         controller_id = it->first;
          ctrlm_obj_controller_rf4ce_t *controller    = it->second;
          it++;
-         LOG_INFO("%s: check controller %u 0x%016llX\n", __FUNCTION__, controller_id, controller->ieee_address_get().get_value());
+         XLOGD_INFO("check controller %u 0x%016llX", controller_id, controller->ieee_address_get().get_value());
          
          for(index = 0; index < list->quantity; index++) {
             if(list->ieee_addresses[index] == controller->ieee_address_get()) {
                found = true;
                if(list->controller_ids[index] != controller_id) {
-                  LOG_WARN("%s: Controller with valid IEEE address but mismatched controller id! Reimporting...\n", __FUNCTION__);
+                  XLOGD_WARN("Controller with valid IEEE address but mismatched controller id! Reimporting...");
                   // Remove old entry for this IEEE address
                   controller_remove(controller_id, true);
                   // Import controller
@@ -849,16 +849,16 @@ void ctrlm_obj_network_rf4ce_t::hal_init_complete() {
             }
          }
          if(!found) {
-            LOG_INFO("%s: removing bound controller %u\n", __FUNCTION__, controller_id);
+            XLOGD_INFO("removing bound controller %u", controller_id);
             controller_remove(controller_id, true);
          } else {
-            LOG_INFO("%s: keeping bound controller %u\n", __FUNCTION__, controller_id);
+            XLOGD_INFO("keeping bound controller %u", controller_id);
          }
       }
 
       for(index = 0; index < list->quantity; index++) {
          bool found = false;
-         LOG_INFO("%s: check controller from HAL %u 0x%016llX\n", __FUNCTION__, list->controller_ids[index], list->ieee_addresses[index]);
+         XLOGD_INFO("check controller from HAL %u 0x%016llX", list->controller_ids[index], list->ieee_addresses[index]);
          for(map<ctrlm_controller_id_t, ctrlm_obj_controller_rf4ce_t *>::iterator it = controllers_.begin(); it != controllers_.end(); it++) {
             if(list->ieee_addresses[index] == it->second->ieee_address_get()) {
                found = true;
@@ -866,7 +866,7 @@ void ctrlm_obj_network_rf4ce_t::hal_init_complete() {
             }
          }
          if(!found) {
-            LOG_INFO("%s: Controller from HAL not found in ctrlm controller list! Checking if it was validated...\n", __FUNCTION__);
+            XLOGD_INFO("Controller from HAL not found in ctrlm controller list! Checking if it was validated...");
             // Set import flag so we do not export default values
             is_import_ = TRUE;
             // Assign a controller id to the entry
@@ -879,10 +879,10 @@ void ctrlm_obj_network_rf4ce_t::hal_init_complete() {
             is_import_ = FALSE;
             // Check if remote was properly validated
             if(controllers_[controller_id]->import_check_validation()) {
-               LOG_INFO("%s: Controller from HAL was bound. Possibly from rollback\n", __FUNCTION__);
+               XLOGD_INFO("Controller from HAL was bound. Possibly from rollback");
                controllers_[controller_id]->validation_result_set(CTRLM_RCU_BINDING_TYPE_INTERACTIVE, CTRLM_RCU_VALIDATION_TYPE_INTERNAL,CTRLM_RF4CE_RESULT_VALIDATION_SUCCESS);
             } else {
-               LOG_WARN("%s: Controller from HAL wasn't properly validated! Removing controller...\n", __FUNCTION__);
+               XLOGD_WARN("Controller from HAL wasn't properly validated! Removing controller...");
                controller_unbind(controller_id, CTRLM_UNBIND_REASON_INVALID_VALIDATION);
             }
          }
@@ -907,12 +907,12 @@ void ctrlm_obj_network_rf4ce_t::indirect_tx_interval_set() {
    unsigned int indirect_timeout_msec = controller_polling_configuration_mac_[RF4CE_CONTROLLER_TYPE_XR15V2].time_interval * 3; // actual value is aligned to 15 msec
    ctrlm_hal_result_t property_set_result = property_set(CTRLM_HAL_NETWORK_PROPERTY_INDIRECT_TX_TIMEOUT, &indirect_timeout_msec);
    if (property_set_result != CTRLM_HAL_RESULT_SUCCESS) {
-      LOG_ERROR("%s: Setting Indirect TX timeout returned %s.\n", __FUNCTION__, ctrlm_hal_result_str(property_set_result));
+      XLOGD_ERROR("Setting Indirect TX timeout returned %s.", ctrlm_hal_result_str(property_set_result));
    } 
    // read back actual Indirect TX timeout value
    unsigned int actual_indirect_timeout_msec = 0;
    property_get(CTRLM_HAL_NETWORK_PROPERTY_INDIRECT_TX_TIMEOUT, (void**)&actual_indirect_timeout_msec);
-   LOG_INFO("%s: Setting Indirect TX timeout to %u msec; Actual %u msec\n", __FUNCTION__, indirect_timeout_msec, actual_indirect_timeout_msec);
+   XLOGD_INFO("Setting Indirect TX timeout to %u msec; Actual %u msec", indirect_timeout_msec, actual_indirect_timeout_msec);
 #endif
 }
 
@@ -927,7 +927,7 @@ void ctrlm_obj_network_rf4ce_t::configure_rib() {
 void ctrlm_obj_network_rf4ce_t::discovery_config_get(ctrlm_controller_discovery_config_t *config) {
    THREAD_ID_VALIDATE();
    if(config == NULL) {
-      LOG_ERROR("%s: NULL config pointer.\n", __FUNCTION__);
+      XLOGD_ERROR("NULL config pointer.");
    } else {
       config->enabled = discovery_config_normal_.enabled;
       config->require_line_of_sight = discovery_config_normal_.require_line_of_sight;
@@ -947,7 +947,7 @@ void ctrlm_obj_network_rf4ce_t::controller_import(ctrlm_controller_id_t controll
    const char *                             attribute_name;
    unsigned char                            audio_profiles[CTRLM_HAL_RF4CE_RIB_ATTR_LEN_VOICE_CTRL_AUDIO_PROFILES] = {0};     // Needed for determining product name
    unsigned char                            voice_remote_audio_profiles[CTRLM_HAL_RF4CE_RIB_ATTR_LEN_VOICE_CTRL_AUDIO_PROFILES] = {0x01, 0x00}; // Needed for determining product name
-   LOG_INFO("%s: controller id %u ieee address 0x%016llX\n", __FUNCTION__, controller_id, ieee_address);
+   XLOGD_INFO("controller id %u ieee address 0x%016llX", controller_id, ieee_address);
    // Set binding type and validation type
    ctrlm_rcu_binding_type_t    binding_type    = CTRLM_RCU_BINDING_TYPE_INTERACTIVE;
    ctrlm_rcu_validation_type_t validation_type = CTRLM_RCU_VALIDATION_TYPE_INTERNAL;
@@ -963,7 +963,7 @@ void ctrlm_obj_network_rf4ce_t::controller_import(ctrlm_controller_id_t controll
    controller_import.time_last_key = 0;
 
    if(CTRLM_HAL_RESULT_SUCCESS != property_get(CTRLM_HAL_NETWORK_PROPERTY_CONTROLLER_IMPORT, (void **)&controller_import)) {
-      LOG_ERROR("%s: Unable to import controller\n", __FUNCTION__);
+      XLOGD_ERROR("Unable to import controller");
       // Set validation result which will create the DB and store it
       controllers_[controller_id]->validation_result_set(binding_type, validation_type, ( validated ? CTRLM_RF4CE_RESULT_VALIDATION_SUCCESS : CTRLM_RF4CE_RESULT_VALIDATION_PENDING ));
    } else {
@@ -977,7 +977,7 @@ void ctrlm_obj_network_rf4ce_t::controller_import(ctrlm_controller_id_t controll
 
    params.ieee_address = ieee_address;
    if(hal_api_rib_data_import_ == NULL) {
-      LOG_ERROR("%s: NULL HAL API\n", __FUNCTION__);
+      XLOGD_ERROR("NULL HAL API");
       return;
    }
 
@@ -989,9 +989,9 @@ void ctrlm_obj_network_rf4ce_t::controller_import(ctrlm_controller_id_t controll
    ERR_CHK(safec_rc);
    attribute_name = "Version Software";
    if(CTRLM_HAL_RESULT_SUCCESS != (*hal_api_rib_data_import_)(&params)) {
-      LOG_ERROR("%s: Unable to import <%s>\n", __FUNCTION__, attribute_name);
+      XLOGD_ERROR("Unable to import <%s>", attribute_name);
    } else if(params.length != CTRLM_RF4CE_RIB_ATTR_LEN_VERSIONING) {
-      LOG_WARN("%s: Invalid size <%u> importing <%s>\n", __FUNCTION__, params.length, attribute_name);
+      XLOGD_WARN("Invalid size <%u> importing <%s>", params.length, attribute_name);
    } else {
       controllers_[controller_id]->rf4ce_rib_set_target((ctrlm_rf4ce_rib_attr_id_t)params.identifier, params.index, params.length, params.data);
    }
@@ -1001,9 +1001,9 @@ void ctrlm_obj_network_rf4ce_t::controller_import(ctrlm_controller_id_t controll
    ERR_CHK(safec_rc);
    attribute_name = "Version Hardware";
    if(CTRLM_HAL_RESULT_SUCCESS != (*hal_api_rib_data_import_)(&params)) {
-      LOG_ERROR("%s: Unable to import <%s>\n", __FUNCTION__, attribute_name);
+      XLOGD_ERROR("Unable to import <%s>", attribute_name);
    } else if(params.length != CTRLM_RF4CE_RIB_ATTR_LEN_VERSIONING) {
-      LOG_WARN("%s: Invalid size <%u> importing <%s>\n", __FUNCTION__, params.length, attribute_name);
+      XLOGD_WARN("Invalid size <%u> importing <%s>", params.length, attribute_name);
    } else {
       controllers_[controller_id]->rf4ce_rib_set_target((ctrlm_rf4ce_rib_attr_id_t)params.identifier, params.index, params.length, params.data);
    }
@@ -1013,9 +1013,9 @@ void ctrlm_obj_network_rf4ce_t::controller_import(ctrlm_controller_id_t controll
    ERR_CHK(safec_rc);
    attribute_name = "Version IR DB";
    if(CTRLM_HAL_RESULT_SUCCESS != (*hal_api_rib_data_import_)(&params)) {
-      LOG_ERROR("%s: Unable to import <%s>\n", __FUNCTION__, attribute_name);
+      XLOGD_ERROR("Unable to import <%s>", attribute_name);
    } else if(params.length != CTRLM_RF4CE_RIB_ATTR_LEN_VERSIONING) {
-      LOG_WARN("%s: Invalid size <%u> importing <%s>\n", __FUNCTION__, params.length, attribute_name);
+      XLOGD_WARN("Invalid size <%u> importing <%s>", params.length, attribute_name);
    } else {
       controllers_[controller_id]->rf4ce_rib_set_target((ctrlm_rf4ce_rib_attr_id_t)params.identifier, params.index, params.length, params.data);
    }
@@ -1029,9 +1029,9 @@ void ctrlm_obj_network_rf4ce_t::controller_import(ctrlm_controller_id_t controll
    ERR_CHK(safec_rc);
    attribute_name = "Audio Profiles Controller";
    if(CTRLM_HAL_RESULT_SUCCESS != (*hal_api_rib_data_import_)(&params)) {
-      LOG_ERROR("%s: Unable to import <%s>\n", __FUNCTION__, attribute_name);
+      XLOGD_ERROR("Unable to import <%s>", attribute_name);
    } else if(params.length != CTRLM_RF4CE_RIB_ATTR_LEN_VOICE_CTRL_AUDIO_PROFILES) {
-      LOG_WARN("%s: Invalid size <%u> importing <%s>\n", __FUNCTION__, params.length, attribute_name);
+      XLOGD_WARN("Invalid size <%u> importing <%s>", params.length, attribute_name);
    } else {
       safec_rc = memcpy_s(audio_profiles, sizeof(audio_profiles), params.data, CTRLM_HAL_RF4CE_RIB_ATTR_LEN_VOICE_CTRL_AUDIO_PROFILES);
       ERR_CHK(safec_rc);
@@ -1059,7 +1059,7 @@ void ctrlm_obj_network_rf4ce_t::controller_import(ctrlm_controller_id_t controll
       safec_rc = strcpy_s((char *)params.data, sizeof(params.data), RF4CE_PRODUCT_NAME_XR5);
       ERR_CHK(safec_rc);
    }
-   LOG_INFO("%s: For <%s>, using <%s>\n", __FUNCTION__, attribute_name, (char *)params.data);
+   XLOGD_INFO("For <%s>, using <%s>", attribute_name, (char *)params.data);
    controllers_[controller_id]->rf4ce_rib_set_target((ctrlm_rf4ce_rib_attr_id_t)params.identifier, params.index, params.length, params.data);
 
    // Battery Status
@@ -1070,9 +1070,9 @@ void ctrlm_obj_network_rf4ce_t::controller_import(ctrlm_controller_id_t controll
    ERR_CHK(safec_rc);
    attribute_name = "Battery Status";
    if(CTRLM_HAL_RESULT_SUCCESS != (*hal_api_rib_data_import_)(&params)) {
-      LOG_ERROR("%s: Unable to import <%s>\n", __FUNCTION__, attribute_name);
+      XLOGD_ERROR("Unable to import <%s>", attribute_name);
    } else if(params.length != CTRLM_RF4CE_RIB_ATTR_LEN_BATTERY_STATUS) {
-      LOG_WARN("%s: Invalid size <%u> importing <%s>\n", __FUNCTION__, params.length, attribute_name);
+      XLOGD_WARN("Invalid size <%u> importing <%s>", params.length, attribute_name);
    } else {
       controllers_[controller_id]->rf4ce_rib_set_target((ctrlm_rf4ce_rib_attr_id_t)params.identifier, params.index, params.length, params.data);
    }
@@ -1085,9 +1085,9 @@ void ctrlm_obj_network_rf4ce_t::controller_import(ctrlm_controller_id_t controll
    ERR_CHK(safec_rc);
    attribute_name = "Voice Statistics";
    if(CTRLM_HAL_RESULT_SUCCESS != (*hal_api_rib_data_import_)(&params)) {
-      LOG_ERROR("%s: Unable to import <%s>\n", __FUNCTION__, attribute_name);
+      XLOGD_ERROR("Unable to import <%s>", attribute_name);
    } else if(params.length != CTRLM_RF4CE_RIB_ATTR_LEN_VOICE_STATISTICS) {
-      LOG_WARN("%s: Invalid size <%u> importing <%s>\n", __FUNCTION__, params.length, attribute_name);
+      XLOGD_WARN("Invalid size <%u> importing <%s>", params.length, attribute_name);
    } else {
       controllers_[controller_id]->rf4ce_rib_set_target((ctrlm_rf4ce_rib_attr_id_t)params.identifier, params.index, params.length, params.data);
    }
@@ -1100,9 +1100,9 @@ void ctrlm_obj_network_rf4ce_t::controller_import(ctrlm_controller_id_t controll
    ERR_CHK(safec_rc);
    attribute_name = "Version Bootloader";
    if(CTRLM_HAL_RESULT_SUCCESS != (*hal_api_rib_data_import_)(&params)) {
-      LOG_ERROR("%s: Unable to import <%s>\n", __FUNCTION__, attribute_name);
+      XLOGD_ERROR("Unable to import <%s>", attribute_name);
    } else if(params.length != CTRLM_RF4CE_RIB_ATTR_LEN_UPDATE_VERSIONING) {
-      LOG_WARN("%s: Invalid size <%u> importing <%s>\n", __FUNCTION__, params.length, attribute_name);
+      XLOGD_WARN("Invalid size <%u> importing <%s>", params.length, attribute_name);
    } else {
       controllers_[controller_id]->rf4ce_rib_set_target((ctrlm_rf4ce_rib_attr_id_t)params.identifier, params.index, params.length, params.data);
    }
@@ -1112,9 +1112,9 @@ void ctrlm_obj_network_rf4ce_t::controller_import(ctrlm_controller_id_t controll
    ERR_CHK(safec_rc);
    attribute_name = "Version Golden";
    if(CTRLM_HAL_RESULT_SUCCESS != (*hal_api_rib_data_import_)(&params)) {
-      LOG_ERROR("%s: Unable to import <%s>\n", __FUNCTION__, attribute_name);
+      XLOGD_ERROR("Unable to import <%s>", attribute_name);
    } else if(params.length != CTRLM_RF4CE_RIB_ATTR_LEN_UPDATE_VERSIONING) {
-      LOG_WARN("%s: Invalid size <%u> importing <%s>\n", __FUNCTION__, params.length, attribute_name);
+      XLOGD_WARN("Invalid size <%u> importing <%s>", params.length, attribute_name);
    } else {
       controllers_[controller_id]->rf4ce_rib_set_target((ctrlm_rf4ce_rib_attr_id_t)params.identifier, params.index, params.length, params.data);
    }
@@ -1124,9 +1124,9 @@ void ctrlm_obj_network_rf4ce_t::controller_import(ctrlm_controller_id_t controll
    ERR_CHK(safec_rc);
    attribute_name = "Version Audio Data";
    if(CTRLM_HAL_RESULT_SUCCESS != (*hal_api_rib_data_import_)(&params)) {
-      LOG_ERROR("%s: Unable to import <%s>\n", __FUNCTION__, attribute_name);
+      XLOGD_ERROR("Unable to import <%s>", attribute_name);
    } else if(params.length != CTRLM_RF4CE_RIB_ATTR_LEN_UPDATE_VERSIONING) {
-      LOG_WARN("%s: Invalid size <%u> importing <%s>\n", __FUNCTION__, params.length, attribute_name);
+      XLOGD_WARN("Invalid size <%u> importing <%s>", params.length, attribute_name);
    } else {
       controllers_[controller_id]->rf4ce_rib_set_target((ctrlm_rf4ce_rib_attr_id_t)params.identifier, params.index, params.length, params.data);
    }
@@ -1139,9 +1139,9 @@ void ctrlm_obj_network_rf4ce_t::controller_import(ctrlm_controller_id_t controll
    ERR_CHK(safec_rc);
    attribute_name = "IR RF Database Status";
    if(CTRLM_HAL_RESULT_SUCCESS != (*hal_api_rib_data_import_)(&params)) {
-      LOG_ERROR("%s: Unable to import <%s>\n", __FUNCTION__, attribute_name);
+      XLOGD_ERROR("Unable to import <%s>", attribute_name);
    } else if(params.length != CTRLM_RF4CE_RIB_ATTR_LEN_IR_RF_DATABASE_STATUS) {
-      LOG_WARN("%s: Invalid size <%u> importing <%s>\n", __FUNCTION__, params.length, attribute_name);
+      XLOGD_WARN("Invalid size <%u> importing <%s>", params.length, attribute_name);
    } else {
       controllers_[controller_id]->rf4ce_rib_set_target((ctrlm_rf4ce_rib_attr_id_t)params.identifier, params.index, params.length, params.data);
    }
@@ -1165,21 +1165,21 @@ ctrlm_controller_id_t ctrlm_obj_network_rf4ce_t::controller_id_assign(void) {
    // Get the next available controller id
    for(ctrlm_controller_id_t index = 1; index < 255; index++) {
       if(!controller_exists(index)) {
-         LOG_INFO("%s: controller id %u\n", __FUNCTION__, index);
+         XLOGD_INFO("controller id %u", index);
          return(index);
       }
    }
 
-   LOG_ERROR("%s: Unable to assign a controller id!\n", __FUNCTION__);
+   XLOGD_ERROR("Unable to assign a controller id!");
    return(0);
 }
 
 void ctrlm_obj_network_rf4ce_t::controller_insert(ctrlm_controller_id_t controller_id, unsigned long long ieee_address, bool db_create) {
 
-   LOG_INFO("%s: controller id %u ieee address 0x%016llX\n", __FUNCTION__, controller_id, ieee_address);
+   XLOGD_INFO("controller id %u ieee address 0x%016llX", controller_id, ieee_address);
 
    if(controller_exists(controller_id)) {
-      LOG_WARN("%s: Controller %u already present.\n", __FUNCTION__, controller_id);
+      XLOGD_WARN("Controller %u already present.", controller_id);
       return;
    }
 
@@ -1198,7 +1198,7 @@ void ctrlm_obj_network_rf4ce_t::controller_insert(ctrlm_controller_id_t controll
 
 void ctrlm_obj_network_rf4ce_t::controller_user_string_set(ctrlm_controller_id_t controller_id, guchar *user_string) {
    if(!controller_exists(controller_id)) {
-      LOG_WARN("%s: Controller %u doesn't exist.\n", __FUNCTION__, controller_id);
+      XLOGD_WARN("Controller %u doesn't exist.", controller_id);
       return;
    }
    controllers_[controller_id]->user_string_set(user_string);
@@ -1206,7 +1206,7 @@ void ctrlm_obj_network_rf4ce_t::controller_user_string_set(ctrlm_controller_id_t
 
 void ctrlm_obj_network_rf4ce_t::controller_autobind_in_progress_set(ctrlm_controller_id_t controller_id, bool in_progress) {
    if(!controller_exists(controller_id)) {
-      LOG_WARN("%s: Controller %u doesn't exist.\n", __FUNCTION__, controller_id);
+      XLOGD_WARN("Controller %u doesn't exist.", controller_id);
       return;
    }
    controllers_[controller_id]->autobind_in_progress_set(in_progress);
@@ -1214,7 +1214,7 @@ void ctrlm_obj_network_rf4ce_t::controller_autobind_in_progress_set(ctrlm_contro
 
 bool ctrlm_obj_network_rf4ce_t::controller_autobind_in_progress_get(ctrlm_controller_id_t controller_id) {
    if(!controller_exists(controller_id)) {
-      LOG_WARN("%s: Controller %u doesn't exist.\n", __FUNCTION__, controller_id);
+      XLOGD_WARN("Controller %u doesn't exist.", controller_id);
       return(false);
    }
    return(controllers_[controller_id]->autobind_in_progress_get());
@@ -1222,7 +1222,7 @@ bool ctrlm_obj_network_rf4ce_t::controller_autobind_in_progress_get(ctrlm_contro
 
 void ctrlm_obj_network_rf4ce_t::controller_binding_button_in_progress_set(ctrlm_controller_id_t controller_id, bool in_progress) {
    if(!controller_exists(controller_id)) {
-      LOG_WARN("%s: Controller %u doesn't exist.\n", __FUNCTION__, controller_id);
+      XLOGD_WARN("Controller %u doesn't exist.", controller_id);
       return;
    }
    controllers_[controller_id]->binding_button_in_progress_set(in_progress);
@@ -1230,7 +1230,7 @@ void ctrlm_obj_network_rf4ce_t::controller_binding_button_in_progress_set(ctrlm_
 
 bool ctrlm_obj_network_rf4ce_t::controller_binding_button_in_progress_get(ctrlm_controller_id_t controller_id) {
    if(!controller_exists(controller_id)) {
-      LOG_WARN("%s: Controller %u doesn't exist.\n", __FUNCTION__, controller_id);
+      XLOGD_WARN("Controller %u doesn't exist.", controller_id);
       return(false);
    }
    return(controllers_[controller_id]->binding_button_in_progress_get());
@@ -1238,7 +1238,7 @@ bool ctrlm_obj_network_rf4ce_t::controller_binding_button_in_progress_get(ctrlm_
 
 void ctrlm_obj_network_rf4ce_t::controller_screen_bind_in_progress_set(ctrlm_controller_id_t controller_id, bool in_progress) {
    if(!controller_exists(controller_id)) {
-      LOG_WARN("%s: Controller %u doesn't exist.\n", __FUNCTION__, controller_id);
+      XLOGD_WARN("Controller %u doesn't exist.", controller_id);
       return;
    }
    controllers_[controller_id]->screen_bind_in_progress_set(in_progress);
@@ -1246,7 +1246,7 @@ void ctrlm_obj_network_rf4ce_t::controller_screen_bind_in_progress_set(ctrlm_con
 
 bool ctrlm_obj_network_rf4ce_t::controller_screen_bind_in_progress_get(ctrlm_controller_id_t controller_id) {
    if(!controller_exists(controller_id)) {
-      LOG_WARN("%s: Controller %u doesn't exist.\n", __FUNCTION__, controller_id);
+      XLOGD_WARN("Controller %u doesn't exist.", controller_id);
       return(false);
    }
    return(controllers_[controller_id]->screen_bind_in_progress_get());
@@ -1254,7 +1254,7 @@ bool ctrlm_obj_network_rf4ce_t::controller_screen_bind_in_progress_get(ctrlm_con
 
 void ctrlm_obj_network_rf4ce_t::controller_stats_update(ctrlm_controller_id_t controller_id) {
    if(!controller_exists(controller_id)) {
-      LOG_WARN("%s: Controller %u doesn't exist.\n", __FUNCTION__, controller_id);
+      XLOGD_WARN("Controller %u doesn't exist.", controller_id);
       return;
    }
    controllers_[controller_id]->stats_update();
@@ -1262,10 +1262,10 @@ void ctrlm_obj_network_rf4ce_t::controller_stats_update(ctrlm_controller_id_t co
 
 void ctrlm_obj_network_rf4ce_t::controller_remove(ctrlm_controller_id_t controller_id, bool db_destroy) {
 
-   LOG_INFO("%s: controller id %u\n", __FUNCTION__, controller_id);
+   XLOGD_INFO("controller id %u", controller_id);
 
    if(!controller_exists(controller_id)) {
-      LOG_WARN("%s: Controller %u NOT present.\n", __FUNCTION__, controller_id);
+      XLOGD_WARN("Controller %u NOT present.", controller_id);
       return;
    }
 
@@ -1278,10 +1278,10 @@ void ctrlm_obj_network_rf4ce_t::controller_remove(ctrlm_controller_id_t controll
 }
 
 void ctrlm_obj_network_rf4ce_t::controller_backup(ctrlm_controller_id_t controller_id, void *data) {
-   LOG_INFO("%s: controller id %u\n", __FUNCTION__, controller_id);
+   XLOGD_INFO("controller id %u", controller_id);
 
    if(!controller_exists(controller_id)) {
-      LOG_WARN("%s: Controller %u NOT present.\n", __FUNCTION__, controller_id);
+      XLOGD_WARN("Controller %u NOT present.", controller_id);
       return;
    }
 
@@ -1289,10 +1289,10 @@ void ctrlm_obj_network_rf4ce_t::controller_backup(ctrlm_controller_id_t controll
 }
 
 void ctrlm_obj_network_rf4ce_t::controller_restore(ctrlm_controller_id_t controller_id) {
-   LOG_INFO("%s: controller id %u\n", __FUNCTION__, controller_id);
+   XLOGD_INFO("controller id %u", controller_id);
 
    if(!controller_exists(controller_id)) {
-      LOG_WARN("%s: Controller %u NOT present.\n", __FUNCTION__, controller_id);
+      XLOGD_WARN("Controller %u NOT present.", controller_id);
       return;
    }
 
@@ -1302,7 +1302,7 @@ void ctrlm_obj_network_rf4ce_t::controller_restore(ctrlm_controller_id_t control
 void ctrlm_obj_network_rf4ce_t::controller_list_get(vector<ctrlm_controller_id_t>& list) const {
    THREAD_ID_VALIDATE();
    if(!list.empty()) {
-      LOG_WARN("%s: Invalid list.\n", __FUNCTION__);
+      XLOGD_WARN("Invalid list.");
       return;
    }
    vector<ctrlm_controller_id_t>::iterator it_vector = list.begin();
@@ -1313,7 +1313,7 @@ void ctrlm_obj_network_rf4ce_t::controller_list_get(vector<ctrlm_controller_id_t
          it_vector = list.insert(it_vector, it_map->first);
       }
       else {
-         LOG_WARN("%s: Controller %u NOT bound.\n", __FUNCTION__, it_map->first);
+         XLOGD_WARN("Controller %u NOT bound.", it_map->first);
       }
    }
 }
@@ -1321,7 +1321,7 @@ void ctrlm_obj_network_rf4ce_t::controller_list_get(vector<ctrlm_controller_id_t
 void ctrlm_obj_network_rf4ce_t::pan_id_get(guint16 *pan_id) {
    THREAD_ID_VALIDATE();
    if(pan_id == NULL) {
-      LOG_WARN("%s: NULL pan_id.\n", __FUNCTION__);
+      XLOGD_WARN("NULL pan_id.");
       return;
    }
    *pan_id = pan_id_;
@@ -1330,7 +1330,7 @@ void ctrlm_obj_network_rf4ce_t::pan_id_get(guint16 *pan_id) {
 void ctrlm_obj_network_rf4ce_t::ieee_address_get(unsigned long long *ieee_address) {
    THREAD_ID_VALIDATE();
    if(ieee_address == NULL) {
-      LOG_WARN("%s: NULL ieee_address.\n", __FUNCTION__);
+      XLOGD_WARN("NULL ieee_address.");
       return;
    }
    *ieee_address = ieee_address_;
@@ -1339,7 +1339,7 @@ void ctrlm_obj_network_rf4ce_t::ieee_address_get(unsigned long long *ieee_addres
 void ctrlm_obj_network_rf4ce_t::short_address_get(ctrlm_hal_rf4ce_short_address_t *short_address) {
    THREAD_ID_VALIDATE();
    if(short_address == NULL) {
-      LOG_WARN("%s: NULL short_address.\n", __FUNCTION__);
+      XLOGD_WARN("NULL short_address.");
       return;
    }
    *short_address = short_address_;
@@ -1353,7 +1353,7 @@ const char * ctrlm_obj_network_rf4ce_t::chipset_get(void) {
 void ctrlm_obj_network_rf4ce_t::rf_channel_info_get(ctrlm_rf4ce_rf_channel_info_t *rf_channel_info) {
    THREAD_ID_VALIDATE();
    if(rf_channel_info == NULL) {
-      LOG_WARN("%s: NULL rf_channel_info.\n", __FUNCTION__);
+      XLOGD_WARN("NULL rf_channel_info.");
       return;
    }
 
@@ -1392,15 +1392,15 @@ bool ctrlm_obj_network_rf4ce_t::binding_config_set(ctrlm_controller_bind_config_
          uint8_t threshold_fail = conf.data.autobind.fail_threshold;
          bool    enable         = conf.data.autobind.enable;
          if(threshold_pass < CTRLM_AUTOBIND_THRESHOLD_MIN || threshold_pass > CTRLM_AUTOBIND_THRESHOLD_MAX) {
-            LOG_WARN("%s: Invalid threshold pair.\n", __FUNCTION__);
+            XLOGD_WARN("Invalid threshold pair.");
          } else if(threshold_fail < CTRLM_AUTOBIND_THRESHOLD_MIN || threshold_fail > CTRLM_AUTOBIND_THRESHOLD_MAX) {
-            LOG_WARN("%s: Invalid threshold fail.\n", __FUNCTION__);
+            XLOGD_WARN("Invalid threshold fail.");
          } else {
             autobind_config_normal_.enabled        = enable;
             autobind_config_normal_.threshold_pass = threshold_pass;
             autobind_config_normal_.threshold_fail = threshold_fail;
             autobind_config_normal_.octet          = ((threshold_fail << 3) | threshold_pass);
-            LOG_INFO("%s: Threshold Pass %u fail %u.\n", __FUNCTION__, threshold_pass, threshold_fail);
+            XLOGD_INFO("Threshold Pass %u fail %u.", threshold_pass, threshold_fail);
             ret = true;
          }
          break;
@@ -1415,7 +1415,7 @@ bool ctrlm_obj_network_rf4ce_t::binding_config_set(ctrlm_controller_bind_config_
 void ctrlm_obj_network_rf4ce_t::factory_reset(void) {
    THREAD_ID_VALIDATE();
 
-   LOG_INFO("%s: Unbind controllers\n", __FUNCTION__);
+   XLOGD_INFO("Unbind controllers");
    // Unbind all the controllers
    map<ctrlm_controller_id_t, ctrlm_obj_controller_rf4ce_t *>::iterator it = controllers_.begin();
    while(it != controllers_.end()) {
@@ -1424,10 +1424,10 @@ void ctrlm_obj_network_rf4ce_t::factory_reset(void) {
       controller_unbind(temp->first, CTRLM_UNBIND_REASON_FACTORY_RESET);
    }
 
-   LOG_INFO("%s: Reset HAL persistent data\n", __FUNCTION__);
+   XLOGD_INFO("Reset HAL persistent data");
    property_set(CTRLM_HAL_NETWORK_PROPERTY_FACTORY_RESET, NULL);
 
-   LOG_INFO("%s: Reset Control Manager persistent data\n", __FUNCTION__);
+   XLOGD_INFO("Reset Control Manager persistent data");
    // Delete control manager persistent data
    // TODO
 
@@ -1473,7 +1473,7 @@ ctrlm_controller_id_t ctrlm_obj_network_rf4ce_t::controller_id_get_last_recently
 void ctrlm_obj_network_rf4ce_t::process_event_key(ctrlm_controller_id_t controller_id, ctrlm_key_status_t key_status, ctrlm_key_code_t key_code) {
    THREAD_ID_VALIDATE();
    if(!controller_exists(controller_id)) {
-      LOG_ERROR("%s: Controller %u NOT present.\n", __FUNCTION__, controller_id);
+      XLOGD_ERROR("Controller %u NOT present.", controller_id);
       return;
    }
    // Inform the controller about the key event
@@ -1510,7 +1510,7 @@ void ctrlm_obj_network_rf4ce_t::req_process_rib_set(void *data, int size) {
       }
    } else { // set for specific controller
       if(!controller_exists(controller_id)) {
-         LOG_WARN("%s: Controller %u NOT present.\n", __FUNCTION__, controller_id);
+         XLOGD_WARN("Controller %u NOT present.", controller_id);
          *dqm->cmd_result = CTRLM_RIB_REQUEST_ERROR;
       } else {
          controllers_[controller_id]->rf4ce_rib_set_target((ctrlm_rf4ce_rib_attr_id_t)dqm->attribute_id, dqm->attribute_index, dqm->length, dqm->data);
@@ -1546,16 +1546,16 @@ gboolean ctrlm_obj_network_rf4ce_t::rf4ce_rib_set_target(ctrlm_rf4ce_rib_attr_id
    switch(attribute_id) {
       case CTRLM_RF4CE_RIB_ATTR_ID_SHORT_RF_RETRY_PERIOD: {
          if(length != CTRLM_RF4CE_RIB_ATTR_LEN_SHORT_RF_RETRY_PERIOD || index > 0) {
-            LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+            XLOGD_ERROR("INVALID PARAMETERS");
             return(false);
          }
          short_rf_retry_period_ = (data[3] << 24) | (data[2] << 16) | (data[1] << 8) | (data[0]);
-         LOG_INFO("%s: %u us\n", __FUNCTION__, short_rf_retry_period_);
+         XLOGD_INFO("%u us", short_rf_retry_period_);
          return(true);
       }
       case CTRLM_RF4CE_RIB_ATTR_ID_MAXIMUM_UTTERANCE_LENGTH: {
          if(length != CTRLM_RF4CE_RIB_ATTR_LEN_MAXIMUM_UTTERANCE_LENGTH || index > 0) {
-            LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+            XLOGD_ERROR("INVALID PARAMETERS");
             return(false);
          }
          utterance_duration_max_ = (data[1] << 8) | (data[0]);
@@ -1563,7 +1563,7 @@ gboolean ctrlm_obj_network_rf4ce_t::rf4ce_rib_set_target(ctrlm_rf4ce_rib_attr_id
       }
       case CTRLM_RF4CE_RIB_ATTR_ID_MAX_VOICE_DATA_RETRY: {
          if(length != CTRLM_RF4CE_RIB_ATTR_LEN_MAX_VOICE_DATA_RETRY || index > 0) {
-            LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+            XLOGD_ERROR("INVALID PARAMETERS");
             return(false);
          }
          if(voice_data_retry_max_ != data[0]) {
@@ -1571,17 +1571,17 @@ gboolean ctrlm_obj_network_rf4ce_t::rf4ce_rib_set_target(ctrlm_rf4ce_rib_attr_id
          }
 
          voice_data_retry_max_ = data[0];
-         LOG_INFO("%s: %u attempts\n", __FUNCTION__, voice_data_retry_max_);
+         XLOGD_INFO("%u attempts", voice_data_retry_max_);
          return(true);
       }
       case CTRLM_RF4CE_RIB_ATTR_ID_MAX_VOICE_CSMA_BACKOFF: {
          if(length != CTRLM_RF4CE_RIB_ATTR_LEN_MAX_VOICE_CSMA_BACKOFF || index > 0) {
-            LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+            XLOGD_ERROR("INVALID PARAMETERS");
             return(false);
          }
          guchar voice_csma_backoff_max = data[0];
          if(voice_csma_backoff_max > 5) {
-            LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+            XLOGD_ERROR("INVALID PARAMETERS");
             return(false);
          }
          if(voice_csma_backoff_max_ != voice_csma_backoff_max) {
@@ -1589,12 +1589,12 @@ gboolean ctrlm_obj_network_rf4ce_t::rf4ce_rib_set_target(ctrlm_rf4ce_rib_attr_id
          }
          voice_csma_backoff_max_ = voice_csma_backoff_max;
 
-         LOG_INFO("%s: %u backoffs\n", __FUNCTION__, voice_csma_backoff_max_);
+         XLOGD_INFO("%u backoffs", voice_csma_backoff_max_);
          return(true);
       }
       case CTRLM_RF4CE_RIB_ATTR_ID_MIN_VOICE_DATA_BACKOFF: {
          if(length != CTRLM_RF4CE_RIB_ATTR_LEN_MIN_VOICE_DATA_BACKOFF || index > 0) {
-            LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+            XLOGD_ERROR("INVALID PARAMETERS");
             return(false);
          }
          guchar voice_data_backoff_exp_min = data[0];
@@ -1603,26 +1603,26 @@ gboolean ctrlm_obj_network_rf4ce_t::rf4ce_rib_set_target(ctrlm_rf4ce_rib_attr_id
          }
          voice_data_backoff_exp_min_ = voice_data_backoff_exp_min;
 
-         LOG_INFO("%s: backoff exponent %u\n", __FUNCTION__, voice_data_backoff_exp_min_);
+         XLOGD_INFO("backoff exponent %u", voice_data_backoff_exp_min_);
          return(true);
       }
       case CTRLM_RF4CE_RIB_ATTR_ID_VOICE_TARG_AUDIO_PROFILES: {
          if(length != CTRLM_RF4CE_RIB_ATTR_LEN_VOICE_TARG_AUDIO_PROFILES || index > 0) {
-            LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+            XLOGD_ERROR("INVALID PARAMETERS");
             return(false);
          } else {
-            LOG_ERROR("%s: VOICE TARG AUDIO PROFILES - NOT SUPPORTED\n", __FUNCTION__);
+            XLOGD_ERROR("VOICE TARG AUDIO PROFILES - NOT SUPPORTED");
             return(false);
          }
       }
       case CTRLM_RF4CE_RIB_ATTR_ID_RIB_UPDATE_CHECK_INTERVAL: {
          if(length != CTRLM_RF4CE_RIB_ATTR_LEN_RIB_UPDATE_CHECK_INTERVAL || index > 0) {
-            LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+            XLOGD_ERROR("INVALID PARAMETERS");
             return(false);
          }
          guint16 rib_update_check_interval = (data[1] << 8) | data[0];
          if(rib_update_check_interval > 8760) {
-            LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+            XLOGD_ERROR("INVALID PARAMETERS");
             return(false);
          }
          if(rib_update_check_interval_ != rib_update_check_interval) {
@@ -1630,57 +1630,57 @@ gboolean ctrlm_obj_network_rf4ce_t::rf4ce_rib_set_target(ctrlm_rf4ce_rib_attr_id
          }
          rib_update_check_interval_ = rib_update_check_interval;
 
-         LOG_INFO("%s: %u hours\n", __FUNCTION__, rib_update_check_interval_);
+         XLOGD_INFO("%u hours", rib_update_check_interval_);
          return(true);
       }
       case CTRLM_RF4CE_RIB_ATTR_ID_UPDATE_POLLING_PERIOD: {
          if(length != CTRLM_RF4CE_RIB_ATTR_LEN_UPDATE_POLLING_PERIOD || index > 0) {
-            LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+            XLOGD_ERROR("INVALID PARAMETERS");
             return(false);
          }
          update_polling_period_ = (data[1] << 8) | (data[0]);
 
-         LOG_INFO("%s: %u hours\n", __FUNCTION__, update_polling_period_);
+         XLOGD_INFO("%u hours", update_polling_period_);
          return(true);
       }
       case CTRLM_RF4CE_RIB_ATTR_ID_DATA_REQUEST_WAIT_TIME: {
          if(length != CTRLM_RF4CE_RIB_ATTR_LEN_DATA_REQUEST_WAIT_TIME || index > 0) {
-            LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+            XLOGD_ERROR("INVALID PARAMETERS");
             return(false);
          }
          data_request_wait_time_ = (data[1] << 8) | (data[0]);
 
-         LOG_INFO("%s: %u ms\n", __FUNCTION__, data_request_wait_time_);
+         XLOGD_INFO("%u ms", data_request_wait_time_);
          return(true);
       }
       case CTRLM_RF4CE_RIB_ATTR_ID_VALIDATION_CONFIGURATION: {
          if(length != CTRLM_RF4CE_RIB_ATTR_LEN_VALIDATION_CONFIGURATION || index > 0) {
-            LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+            XLOGD_ERROR("INVALID PARAMETERS");
             return(false);
          }
          auto_check_validation_period_ = (data[1] << 8) | (data[0]);
          link_lost_wait_time_          = (data[3] << 8) | (data[2]);
 
-         LOG_INFO("%s: auto check validation period %u ms\n", __FUNCTION__, auto_check_validation_period_);
-         LOG_INFO("%s: link lost wait time %u ms\n", __FUNCTION__, link_lost_wait_time_);
+         XLOGD_INFO("auto check validation period %u ms", auto_check_validation_period_);
+         XLOGD_INFO("link lost wait time %u ms", link_lost_wait_time_);
          return(true);
       }
       case CTRLM_RF4CE_RIB_ATTR_ID_VOICE_COMMAND_ENCRYPTION: {
          if(length != CTRLM_RF4CE_RIB_ATTR_LEN_VOICE_COMMAND_ENCRYPTION || index > 0) {
-            LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+            XLOGD_ERROR("INVALID PARAMETERS");
             return(false);
          }
          voice_command_encryption_t voice_command_encryption = (voice_command_encryption_t)data[0];
 
          if(voice_command_encryption > VOICE_COMMAND_ENCRYPTION_DEFAULT) {
-            LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+            XLOGD_ERROR("INVALID PARAMETERS");
             return(false);
          }
          if(voice_command_encryption_ != voice_command_encryption) {
             *rib_entries_updated = true;
          }
          voice_command_encryption_ = voice_command_encryption;
-         LOG_INFO("%s: <%s>\n", __FUNCTION__, ctrlm_rf4ce_voice_command_encryption_str(voice_command_encryption));
+         XLOGD_INFO("<%s>", ctrlm_rf4ce_voice_command_encryption_str(voice_command_encryption));
          return(true);
       }
       default: break;
@@ -1701,7 +1701,7 @@ void ctrlm_obj_network_rf4ce_t::req_process_rib_get(void *data, int size) {
 
    ctrlm_controller_id_t controller_id = dqm->controller_id;
    if(!controller_exists(controller_id)) {
-      LOG_WARN("%s: Controller %u NOT present.\n", __FUNCTION__, controller_id);
+      XLOGD_WARN("Controller %u NOT present.", controller_id);
       *dqm->cmd_result = CTRLM_RIB_REQUEST_ERROR;
    } else {
       controllers_[controller_id]->rf4ce_rib_get_target((ctrlm_rf4ce_rib_attr_id_t)dqm->attribute_id, dqm->attribute_index, dqm->length, dqm->length_out, dqm->data);
@@ -1720,7 +1720,7 @@ void ctrlm_obj_network_rf4ce_t::req_process_controller_status(void *data, int si
 
    ctrlm_controller_id_t controller_id = dqm->controller_id;
    if(!controller_exists(controller_id)) {
-      LOG_WARN("%s: Controller %u NOT present.\n", __FUNCTION__, controller_id);
+      XLOGD_WARN("Controller %u NOT present.", controller_id);
       *dqm->cmd_result = CTRLM_CONTROLLER_STATUS_REQUEST_ERROR;
    } else {
       controllers_[controller_id]->rf4ce_controller_status(dqm->status);
@@ -1744,7 +1744,7 @@ void ctrlm_obj_network_rf4ce_t::req_process_controller_product_name(void *data, 
       ERR_CHK(safec_rc);
       *dqm->cmd_result = CTRLM_MAIN_STATUS_REQUEST_SUCCESS;
    } else {
-      LOG_WARN("%s: controller doesn't exist\n", __FUNCTION__);
+      XLOGD_WARN("controller doesn't exist");
       *dqm->cmd_result = CTRLM_MAIN_STATUS_REQUEST_ERROR;
    }
 
@@ -1762,18 +1762,18 @@ void ctrlm_obj_network_rf4ce_t::req_process_controller_link_key(void *data, int 
    ctrlm_hal_network_property_encryption_key_t property = {0};
 
    if(!controller_exists(dqm->controller_id)) {
-      LOG_WARN("%s: Controller %u NOT present.\n", __FUNCTION__, dqm->controller_id);
+      XLOGD_WARN("Controller %u NOT present.", dqm->controller_id);
       *dqm->cmd_result = CTRLM_CONTROLLER_STATUS_REQUEST_ERROR;
       ctrlm_obj_network_t::req_process_controller_link_key(data, size);
       return;
    }
 
-   LOG_INFO("%s: Getting Link Key for Controller %u\n", __FUNCTION__, dqm->controller_id);
+   XLOGD_INFO("Getting Link Key for Controller %u", dqm->controller_id);
 
    // Get Link key
    property.controller_id = dqm->controller_id;
    if(CTRLM_HAL_RESULT_SUCCESS != property_get(CTRLM_HAL_NETWORK_PROPERTY_ENCRYPTION_KEY, (void **)&property)) {
-      LOG_ERROR("%s: Failed to get Link Key from HAL\n", __FUNCTION__);
+      XLOGD_ERROR("Failed to get Link Key from HAL");
       *dqm->cmd_result = CTRLM_CONTROLLER_STATUS_REQUEST_ERROR;
       ctrlm_obj_network_t::req_process_controller_link_key(data, size);
       return;
@@ -1791,11 +1791,11 @@ ctrlm_rib_request_cmd_result_t ctrlm_obj_network_rf4ce_t::req_process_rib_export
    ctrlm_hal_rf4ce_rib_data_export_params_t params = {0};
 
    if(NULL == hal_api_rib_data_export_) {
-      LOG_WARN("%s: data export api is null\n", __FUNCTION__);
+      XLOGD_WARN("data export api is null");
       ret = CTRLM_RIB_REQUEST_ERROR;
    }
    else if(TRUE == is_import_) {
-      LOG_INFO("%s: Currently importing a controller from HAL, do not export\n", __FUNCTION__);
+      XLOGD_INFO("Currently importing a controller from HAL, do not export");
    }
    else {
       params.controller_id = controller_id;
@@ -1857,7 +1857,7 @@ ctrlm_recovery_type_t ctrlm_obj_network_rf4ce_t::recovery_get() {
 
 bool ctrlm_obj_network_rf4ce_t::backup_hal_nvm() {
    THREAD_ID_VALIDATE();
-   LOG_INFO("%s: Backing up HAL NVM data to \"%s\"\n", __FUNCTION__, HAL_NVM_BACKUP);
+   XLOGD_INFO("Backing up HAL NVM data to \"%s\"", HAL_NVM_BACKUP);
    
    GFile    *g_file   = g_file_new_for_path(HAL_NVM_BACKUP);
    char     *contents = NULL;
@@ -1868,9 +1868,9 @@ bool ctrlm_obj_network_rf4ce_t::backup_hal_nvm() {
    // Compare current NVM data with backup
       if(FALSE == g_file_load_contents(g_file, NULL, &contents, &length, NULL, &error)) {
          if( (error != NULL) && (G_FILE_ERROR_NOENT == error->code)) {
-            LOG_INFO("%s: HAL NVM backup not found for comparison\n", __FUNCTION__);
+            XLOGD_INFO("HAL NVM backup not found for comparison");
          } else {
-            LOG_ERROR("%s: HAL NVM exists but failed to get contents\n", __FUNCTION__);
+            XLOGD_ERROR("HAL NVM exists but failed to get contents");
          }   //CID:85557 - Reverse_inull
          if(error) {
             g_error_free(error);
@@ -1879,7 +1879,7 @@ bool ctrlm_obj_network_rf4ce_t::backup_hal_nvm() {
       } else {
          if(length == nvm_backup_len_) {
             if(contents && !memcmp(contents, nvm_backup_data_, nvm_backup_len_)) {
-               LOG_INFO("%s: Backup of HAL NVM matches current NVM. No need to backup.\n", __FUNCTION__);
+               XLOGD_INFO("Backup of HAL NVM matches current NVM. No need to backup.");
                g_free(contents);
                g_object_unref(g_file);
                return(TRUE);
@@ -1890,7 +1890,7 @@ bool ctrlm_obj_network_rf4ce_t::backup_hal_nvm() {
 
    // Backup NVM is different from current, or doesn't exist. Dump to file.
       if(FALSE == g_file_replace_contents(g_file, (char *)nvm_backup_data_, nvm_backup_len_, NULL, FALSE, G_FILE_CREATE_NONE, NULL, NULL, &error)) {
-         LOG_ERROR("%s: Failed to make backup of HAL NVM due to %s\n", __FUNCTION__, (error != NULL ? error->message : "unknown reason"));
+         XLOGD_ERROR("Failed to make backup of HAL NVM due to %s", (error != NULL ? error->message : "unknown reason"));
          if(error) {
             g_error_free(error);
          }
@@ -1898,7 +1898,7 @@ bool ctrlm_obj_network_rf4ce_t::backup_hal_nvm() {
       g_object_unref(g_file);
       return(FALSE);
    } else {
-      LOG_INFO("%s: Backup of HAL NVM successful\n", __FUNCTION__);
+      XLOGD_INFO("Backup of HAL NVM successful");
       // Free backup data
       if(nvm_backup_data_) {
          free(nvm_backup_data_);
@@ -1914,7 +1914,7 @@ return(TRUE);
 }
 
 unsigned int ctrlm_obj_network_rf4ce_t::restore_hal_nvm(unsigned char **nvm_backup_data) {
-   LOG_INFO("%s: Restoring HAL NVM from \"%s\"", __FUNCTION__, HAL_NVM_BACKUP);
+   XLOGD_INFO("Restoring HAL NVM from \"%s\"", HAL_NVM_BACKUP);
 
    // Initialize return
    unsigned int   ret = 0;
@@ -1923,7 +1923,7 @@ unsigned int ctrlm_obj_network_rf4ce_t::restore_hal_nvm(unsigned char **nvm_back
    GError   *error    = NULL;
 
    if(FALSE == g_file_load_contents(g_file, NULL, (char **)&contents, &ret, NULL, &error)) {
-      LOG_INFO("%s: Could not open HAL NVM backup due to %s\n", __FUNCTION__, (error != NULL ? error->message : "unknown reason"));
+      XLOGD_INFO("Could not open HAL NVM backup due to %s", (error != NULL ? error->message : "unknown reason"));
       if(error) {
          g_error_free(error);
       }
@@ -1933,7 +1933,7 @@ unsigned int ctrlm_obj_network_rf4ce_t::restore_hal_nvm(unsigned char **nvm_back
    }
 
    if(!contents) {
-      LOG_ERROR("%s: Contents of backup NVM file is NULL\n", __FUNCTION__);
+      XLOGD_ERROR("Contents of backup NVM file is NULL");
       g_object_unref(g_file);
       ret = 0;
       return ret;
@@ -1946,7 +1946,7 @@ unsigned int ctrlm_obj_network_rf4ce_t::restore_hal_nvm(unsigned char **nvm_back
 }
 
 void ctrlm_obj_network_rf4ce_t::disable_hal_calls() {
-    LOG_INFO("%s: from ctrlm_obj_network_rf4ce_t\n", __FUNCTION__);
+    XLOGD_INFO("from ctrlm_obj_network_rf4ce_t");
     ctrlm_obj_network_t::disable_hal_calls();
     hal_api_pair_                   = NULL;
     hal_api_unpair_                 = NULL;
@@ -1958,7 +1958,7 @@ void ctrlm_obj_network_rf4ce_t::disable_hal_calls() {
 // Bastille 37 function implementations
 
 static gboolean blackout_timeout(gpointer data) {
-   LOG_INFO("%s\n", __FUNCTION__);
+   XLOGD_INFO("");
    ctrlm_obj_network_rf4ce_t *rf4ce_net = (ctrlm_obj_network_rf4ce_t *)data;
    ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_rf4ce_t::blackout_reset, NULL, 0, rf4ce_net);
    rf4ce_net->blackout_tag_reset();
@@ -1967,18 +1967,18 @@ static gboolean blackout_timeout(gpointer data) {
 
 void ctrlm_obj_network_rf4ce_t::blackout_bind_success() {
    THREAD_ID_VALIDATE();
-   LOG_INFO("%s\n", __FUNCTION__);
+   XLOGD_INFO("");
    blackout_.pairing_fail_count      = 0;
    blackout_.blackout_time_increment = 1;
 }
 
 void ctrlm_obj_network_rf4ce_t::blackout_bind_fail() {
    THREAD_ID_VALIDATE();
-   LOG_INFO("%s\n", __FUNCTION__);
+   XLOGD_INFO("");
    blackout_.pairing_fail_count += 1;
    // Check against failed pairing threshold
    if(blackout_.pairing_fail_count < blackout_.pairing_fail_threshold) {
-      LOG_INFO("%s: Current Count <%u>, Threshold <%u>\n", __FUNCTION__, blackout_.pairing_fail_count, blackout_.pairing_fail_threshold);
+      XLOGD_INFO("Current Count <%u>, Threshold <%u>", blackout_.pairing_fail_count, blackout_.pairing_fail_threshold);
       return;
    }
    // Surpassed threshold, start blackout
@@ -1994,13 +1994,13 @@ void ctrlm_obj_network_rf4ce_t::blackout_reset(void *data, int size) {
    blackout_.pairing_fail_count = 0;
    // Check if reboot is nessessary
    if(blackout_.blackout_count >= blackout_.blackout_reboot_threshold) {
-      LOG_WARN("%s: blackout_reboot_threshold has been reached.. System reboot required to pair new remotes..\n", __FUNCTION__);
+      XLOGD_WARN("blackout_reboot_threshold has been reached.. System reboot required to pair new remotes..");
       return;
    }
    // Increment blackout time for next blackout
    blackout_.blackout_time_increment += 1;
    blackout_.is_blackout              = FALSE;
-   LOG_INFO("%s: New time interval for blackout is %u seconds\n", __FUNCTION__, blackout_.blackout_time * blackout_.blackout_time_increment);
+   XLOGD_INFO("New time interval for blackout is %u seconds", blackout_.blackout_time * blackout_.blackout_time_increment);
 }
 
 gboolean ctrlm_obj_network_rf4ce_t::blackout_settings_get_rfc() {
@@ -2013,7 +2013,7 @@ gboolean ctrlm_obj_network_rf4ce_t::blackout_settings_get_rfc() {
 
    if(FALSE == g_file_get_contents(CTRLM_RF4CE_BLACKOUT_RFC_FILE, &contents, &len, &err)) {
       if(err != NULL) { 
-         LOG_INFO("%s: Failed to open RFC file <%s>\n", __FUNCTION__, err->message);
+         XLOGD_INFO("Failed to open RFC file <%s>", err->message);
          g_error_free(err);
       }   //CID:127763 - Forward null
       return FALSE;
@@ -2028,11 +2028,11 @@ gboolean ctrlm_obj_network_rf4ce_t::blackout_settings_get_rfc() {
          blackout_.is_blackout_enabled = false;
       } else {
          if(safec_rc != EOK) {
-            LOG_WARN("%s: Defaulting to Blackout Enabled due to error in safec %s\n,", __FUNCTION__, strerror(safec_rc));
+            XLOGD_WARN("Defaulting to Blackout Enabled due to error in safec %s", strerror(safec_rc));
          }
          blackout_.is_blackout_enabled = true;
       }
-      LOG_INFO("%s: Blackout Enabled <%s> from RFC\n", __FUNCTION__, blackout_.is_blackout_enabled ? "YES" : "NO");
+      XLOGD_INFO("Blackout Enabled <%s> from RFC", blackout_.is_blackout_enabled ? "YES" : "NO");
       g_free(result);
       result = NULL;
    }
@@ -2042,7 +2042,7 @@ gboolean ctrlm_obj_network_rf4ce_t::blackout_settings_get_rfc() {
       guint temp = atoi(result);
       if(temp > 1) {
          blackout_.pairing_fail_threshold = temp;
-         LOG_INFO("%s: Blackout Fail Threshold <%u> from RFC\n", __FUNCTION__, blackout_.pairing_fail_threshold);
+         XLOGD_INFO("Blackout Fail Threshold <%u> from RFC", blackout_.pairing_fail_threshold);
       }
       g_free(result);
       result = NULL;
@@ -2053,7 +2053,7 @@ gboolean ctrlm_obj_network_rf4ce_t::blackout_settings_get_rfc() {
       guint temp = atoi(result);
       if(temp > 1) {
          blackout_.blackout_reboot_threshold = temp;
-         LOG_INFO("%s: Blackout Reboot Threshold <%u> from RFC\n", __FUNCTION__, blackout_.blackout_reboot_threshold);
+         XLOGD_INFO("Blackout Reboot Threshold <%u> from RFC", blackout_.blackout_reboot_threshold);
       }
       g_free(result);
       result = NULL;
@@ -2064,7 +2064,7 @@ gboolean ctrlm_obj_network_rf4ce_t::blackout_settings_get_rfc() {
       guint temp = atoi(result);
       if(temp > 1) {
          blackout_.blackout_time = temp;
-         LOG_INFO("%s: Blackout Time <%u> from RFC\n", __FUNCTION__, blackout_.blackout_time);
+         XLOGD_INFO("Blackout Time <%u> from RFC", blackout_.blackout_time);
       }
       g_free(result);
       result = NULL;
@@ -2075,7 +2075,7 @@ gboolean ctrlm_obj_network_rf4ce_t::blackout_settings_get_rfc() {
 
 json_t *ctrlm_obj_network_rf4ce_t::xconf_export_controllers() {
    THREAD_ID_VALIDATE();
-   LOG_INFO("%s: entering\n", __FUNCTION__);
+   XLOGD_INFO("entering");
    json_t *ret = json_array();
    errno_t safec_rc = -1;
 
@@ -2091,7 +2091,7 @@ json_t *ctrlm_obj_network_rf4ce_t::xconf_export_controllers() {
    time_t shutdown_time    = ctrlm_shutdown_time_get();
    //If today's time is before that last shutdown time, then this time is wrong, so use the shutdown time
    if(stale_entry_time < shutdown_time) {
-      LOG_WARN("%s: Current Time <%ld> is less than the last shutdown time <%ld>\n", __FUNCTION__, stale_entry_time, shutdown_time);
+      XLOGD_WARN("Current Time <%ld> is less than the last shutdown time <%ld>", stale_entry_time, shutdown_time);
       stale_entry_time = shutdown_time;
    }
    stale_entry_time -= (604800); // One week from now
@@ -2100,9 +2100,9 @@ json_t *ctrlm_obj_network_rf4ce_t::xconf_export_controllers() {
    time_t last_check_in    = 0;
    time_t last_heartbeat   = 0;
 
-   LOG_DEBUG("%s: doing xconf json create RF4CE network\n", __FUNCTION__);
+   XLOGD_DEBUG("doing xconf json create RF4CE network");
 
-   LOG_INFO("%s: iterating controllers\n", __FUNCTION__);
+   XLOGD_INFO("iterating controllers");
    for(auto it_map = controllers_.begin(); it_map != controllers_.end(); it_map++) {
       ctrlm_obj_controller_rf4ce_t *obj_controller_rf4ce = it_map->second;
       ctrlm_sw_version_t version_new = obj_controller_rf4ce->version_software_get();
@@ -2145,7 +2145,7 @@ json_t *ctrlm_obj_network_rf4ce_t::xconf_export_controllers() {
             break;
          default:
             // currently no other remotes are downloadable so dont include them in xconf export
-            LOG_INFO("%s: controller of type %d ignored\n", __FUNCTION__, obj_controller_rf4ce->controller_type_get());
+            XLOGD_INFO("controller of type %d ignored", obj_controller_rf4ce->controller_type_get());
             continue;
       }
       // Check to see if the controller was used / checked in within the last week. If not, do not report..
@@ -2153,10 +2153,10 @@ json_t *ctrlm_obj_network_rf4ce_t::xconf_export_controllers() {
       obj_controller_rf4ce->time_last_checkin_for_device_update_get(&last_check_in);
       obj_controller_rf4ce->time_last_heartbeat_get(&last_heartbeat);
       if(last_key < stale_entry_time && last_check_in < stale_entry_time && last_heartbeat < stale_entry_time) {
-         LOG_INFO("%s: controller %s <stale entry: YES> <software version: %s> <controller id: %u> <last keypress: %ld> <last check-in: %ld>\n", __FUNCTION__, product_name, version_new.to_string().c_str(), it_map->first, (long)last_key, (long)last_check_in);
+         XLOGD_INFO("controller %s <stale entry: YES> <software version: %s> <controller id: %u> <last keypress: %ld> <last check-in: %ld>", product_name, version_new.to_string().c_str(), it_map->first, (long)last_key, (long)last_check_in);
          continue;
       }
-      LOG_INFO("%s: controller %s <stale entry: NO> <software version: %s> <controller id: %u> <last keypress: %ld> <last check-in: %ld>\n", __FUNCTION__, product_name, version_new.to_string().c_str(), it_map->first, (long)last_key, (long)last_check_in);
+      XLOGD_INFO("controller %s <stale entry: NO> <software version: %s> <controller id: %u> <last keypress: %ld> <last check-in: %ld>", product_name, version_new.to_string().c_str(), it_map->first, (long)last_key, (long)last_check_in);
 
       // checking to see if we have already dont this type of controller as we only want to do a type once
       // and send one line for each type with min version
@@ -2197,7 +2197,7 @@ json_t *ctrlm_obj_network_rf4ce_t::xconf_export_controllers() {
          // we dont have type in map so add it;
          controller_type_details_t *new_type = new controller_type_details_t();
          if(new_type==NULL){
-            LOG_ERROR("%s: error on allocating.. aborting\n", __FUNCTION__ );
+            XLOGD_ERROR("error on allocating.. aborting" );
             // if we could not malloc memory then we need to free our current mallocs and get out
             for (type_it = controller_types.begin(); type_it != controller_types.end(); type_it++) {
                g_free(type_it->second);
@@ -2237,7 +2237,7 @@ json_t *ctrlm_obj_network_rf4ce_t::xconf_export_controllers() {
       delete type_it->second;
       type_it->second = NULL;
    }
-   LOG_DEBUG("%s: exiting\n", __FUNCTION__);
+   XLOGD_DEBUG("exiting");
 
    return ret;
 }
@@ -2245,29 +2245,29 @@ json_t *ctrlm_obj_network_rf4ce_t::xconf_export_controllers() {
 void ctrlm_obj_network_rf4ce_t::check_if_update_file_still_needed(ctrlm_main_queue_msg_update_file_check_t *msg){
    THREAD_ID_VALIDATE();
    gboolean file_is_needed=false;
-   LOG_INFO("%s: iterating controlers\n", __FUNCTION__);
+   XLOGD_INFO("iterating controlers");
    map<ctrlm_controller_id_t, ctrlm_obj_controller_rf4ce_t *>::iterator it_map;
    for(it_map = controllers_.begin(); it_map != controllers_.end(); it_map++) {
       ctrlm_obj_controller_rf4ce_t *obj_controller_rf4ce = it_map->second;
       ctrlm_rf4ce_controller_type_t controller_type;
       controller_type=obj_controller_rf4ce->controller_type_get();
-      LOG_INFO("%s: checking controller %d\n", __FUNCTION__,obj_controller_rf4ce->controller_id_get());
+      XLOGD_INFO("checking controller %d",obj_controller_rf4ce->controller_id_get());
 
       // check to see if this is the controller that just finished and if so
       // check that the firmware is recorded as updated
       if(msg->controller_id==obj_controller_rf4ce->controller_id_get()){
-         LOG_INFO("%s: this is current contoller, continue\n", __FUNCTION__);
+         XLOGD_INFO("this is current contoller, continue");
          // do we need this check since this only gets called when update is successful?
          if(obj_controller_rf4ce->is_firmeware_updated()){
              continue;
          }
          else{
-            LOG_INFO("%s: current controller has not been updated\n", __FUNCTION__);
+            XLOGD_INFO("current controller has not been updated");
          }
       }
 
       if(controller_type!=msg->controller_type){
-         LOG_INFO("%s: Not controller type, continue\n", __FUNCTION__);
+         XLOGD_INFO("Not controller type, continue");
          continue;
       }
       if(msg->update_type==RF4CE_DEVICE_UPDATE_IMAGE_TYPE_FIRMWARE){
@@ -2277,7 +2277,7 @@ void ctrlm_obj_network_rf4ce_t::check_if_update_file_still_needed(ctrlm_main_que
             file_is_needed=true;
             break;
          }
-         LOG_INFO("%s: not newer software version\n", __FUNCTION__);
+         XLOGD_INFO("not newer software version");
       }else if(msg->update_type==RF4CE_DEVICE_UPDATE_IMAGE_TYPE_AUDIO_DATA_1){
          ctrlm_sw_version_t audio_version = obj_controller_rf4ce->version_audio_data_get();
          ctrlm_sw_version_t update_version(msg->update_version.major, msg->update_version.minor, msg->update_version.revision, msg->update_version.patch); 
@@ -2285,20 +2285,20 @@ void ctrlm_obj_network_rf4ce_t::check_if_update_file_still_needed(ctrlm_main_que
             file_is_needed=true;
             break;
          }
-         LOG_INFO("%s: not newer audio version\n", __FUNCTION__);
+         XLOGD_INFO("not newer audio version");
       }else{
-         LOG_ERROR("%s: invalid update type %d\n", __FUNCTION__,msg->update_type);
+         XLOGD_ERROR("invalid update type %d",msg->update_type);
          // TODO should we delete the file here or not?
          return;
       }
    }
    if(file_is_needed==false){
-      LOG_INFO("%s: update file not needed so deleting %s\n", __FUNCTION__,msg->file_path_archive);
+      XLOGD_INFO("update file not needed so deleting %s",msg->file_path_archive);
       if(!remove((const char *)msg->file_path_archive)) {
-          LOG_INFO("%s: file path archieve not removed \n", __FUNCTION__);
+          XLOGD_INFO("file path archieve not removed ");
       }  //CID:84920 - Checked return
    }else{
-      LOG_INFO("%s: update file needed keeping %s\n", __FUNCTION__,msg->file_path_archive);
+      XLOGD_INFO("update file needed keeping %s",msg->file_path_archive);
    }
 
 }
@@ -2306,20 +2306,20 @@ void ctrlm_obj_network_rf4ce_t::check_if_update_file_still_needed(ctrlm_main_que
 guchar ctrlm_obj_network_rf4ce_t::property_write_ir_rf_database(guchar index, guchar *data, guchar length) {
    THREAD_ID_VALIDATE();
    if(length > CTRLM_HAL_RF4CE_CONST_MAX_RIB_ATTRIBUTE_SIZE || data == NULL) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
    ctrlm_ir_rf_db_entry_t *entry = ctrlm_ir_rf_db_entry_t::from_rib_binary(data, length);
    if(entry) {
-      LOG_INFO("%s: %s\n", __FUNCTION__, entry->to_string(true).c_str());
+      XLOGD_INFO("%s", entry->to_string(true).c_str());
       this->ir_rf_database_.add_ir_code_entry(entry, (ctrlm_key_code_t)index);
    } else {
       if(length > 0 && data[0] == 0xC0) {
-         LOG_WARN("%s: Index <%s> set to default\n", __FUNCTION__, ctrlm_key_code_str((ctrlm_key_code_t)index));
+         XLOGD_WARN("Index <%s> set to default", ctrlm_key_code_str((ctrlm_key_code_t)index));
          this->ir_rf_database_.remove_entry((ctrlm_key_code_t)index);
       } else {
-         LOG_ERROR("%s: Invalid ir rf data\n", __FUNCTION__);
+         XLOGD_ERROR("Invalid ir rf data");
          ctrlm_print_data_hex(__FUNCTION__, data, length, 32);
       }
    }
@@ -2330,7 +2330,7 @@ guchar ctrlm_obj_network_rf4ce_t::property_read_ir_rf_database(guchar index, guc
    THREAD_ID_VALIDATE();
    uint16_t ret = 0;
    if(length != CTRLM_HAL_RF4CE_CONST_MAX_RIB_ATTRIBUTE_SIZE) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return((guchar)ret);
    }
 
@@ -2342,25 +2342,25 @@ guchar ctrlm_obj_network_rf4ce_t::property_read_ir_rf_database(guchar index, guc
             errno_t safec_rc = -1;
             safec_rc = memcpy_s(data, length, ir_data, ret);
             ERR_CHK(safec_rc);
-            LOG_INFO("%s: Key Code <%s>, %s\n", __FUNCTION__, ctrlm_key_code_str((ctrlm_key_code_t)index), entry->to_string(true).c_str());
+            XLOGD_INFO("Key Code <%s>, %s", ctrlm_key_code_str((ctrlm_key_code_t)index), entry->to_string(true).c_str());
             free(ir_data);
             ir_data = NULL;
          } else {
-            LOG_ERROR("%s: Key Code <%s> - ir_data is NULL\n", __FUNCTION__, ctrlm_key_code_str((ctrlm_key_code_t)index));
+            XLOGD_ERROR("Key Code <%s> - ir_data is NULL", ctrlm_key_code_str((ctrlm_key_code_t)index));
          }
       } else {
-         LOG_ERROR("%s: Key Code <%s> - to_binary failed\n", __FUNCTION__, ctrlm_key_code_str((ctrlm_key_code_t)index));
+         XLOGD_ERROR("Key Code <%s> - to_binary failed", ctrlm_key_code_str((ctrlm_key_code_t)index));
       }
    } else {
       if(length >= 83) { // This is what legacy code would return
          errno_t safec_rc = -1;
-         LOG_INFO("%s: Key Code <%s> - DEFAULT - Returning default 83 byte payload\n", __FUNCTION__, ctrlm_key_code_str((ctrlm_key_code_t)index));
+         XLOGD_INFO("Key Code <%s> - DEFAULT - Returning default 83 byte payload", ctrlm_key_code_str((ctrlm_key_code_t)index));
          safec_rc = memset_s(data, length, 0, 83 * sizeof(guchar));
          if(safec_rc < 0) ERR_CHK(safec_rc);
          data[0] = 0xC0;
          ret     = 83;
       } else { // Just for sanity
-         LOG_WARN("%s: Key Code <%s> - DEFAULT - Length is not as expected, return default 1 byte payload\n", __FUNCTION__, ctrlm_key_code_str((ctrlm_key_code_t)index));
+         XLOGD_WARN("Key Code <%s> - DEFAULT - Length is not as expected, return default 1 byte payload", ctrlm_key_code_str((ctrlm_key_code_t)index));
          data[0] = 0xC0;
          ret     = 1;
       }
@@ -2370,7 +2370,7 @@ guchar ctrlm_obj_network_rf4ce_t::property_read_ir_rf_database(guchar index, guc
 
 void ctrlm_obj_network_rf4ce_t::ir_rf_database_read_from_db() {
    this->ir_rf_database_.load_db();
-   LOG_INFO("%s:\n%s\n", __FUNCTION__, this->ir_rf_database_.to_string(true).c_str());
+   XLOGD_INFO("\n%s", this->ir_rf_database_.to_string(true).c_str());
 }
 
 guchar ctrlm_obj_network_rf4ce_t::property_write_target_irdb_status(guchar *data, guchar length) {
@@ -2386,7 +2386,7 @@ guchar ctrlm_obj_network_rf4ce_t::property_write_target_irdb_status(guchar *data
 guchar ctrlm_obj_network_rf4ce_t::write_target_irdb_status(guchar *data, guchar length) {
    THREAD_ID_VALIDATE();
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_TARGET_IRDB_STATUS) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    target_irdb_status_t target_irdb_status;
@@ -2396,7 +2396,7 @@ guchar ctrlm_obj_network_rf4ce_t::write_target_irdb_status(guchar *data, guchar 
    //Then write it back to the correct location.
    if((data[0] & TARGET_IRDB_STATUS_FLAGS_IR_DB_CODE_AVR) && (data[7] == 0)) {
       guchar target_irdb_status[CTRLM_RF4CE_RIB_ATTR_LEN_TARGET_IRDB_STATUS];
-      LOG_WARN("%s: There is an avr code but it is stored in the wrong location.  Get it from the correct location and store in the correct location.\n", __FUNCTION__);
+      XLOGD_WARN("There is an avr code but it is stored in the wrong location.  Get it from the correct location and store in the correct location.");
       data[7]  = data[8];
       data[8]  = data[9];
       data[9]  = data[10];
@@ -2435,7 +2435,7 @@ guchar ctrlm_obj_network_rf4ce_t::write_target_irdb_status(guchar *data, guchar 
       push_ir_codes_to_voice_assistants_from_target_irdb_status();
    }
 
-   LOG_INFO("%s: Flags 0x%02X TV %s AVR %s\n", __FUNCTION__, target_irdb_status_.flags, target_irdb_status_.irdb_string_tv, target_irdb_status_.irdb_string_avr);
+   XLOGD_INFO("Flags 0x%02X TV %s AVR %s", target_irdb_status_.flags, target_irdb_status_.irdb_string_tv, target_irdb_status_.irdb_string_avr);
    return(length);
 }
 
@@ -2464,7 +2464,7 @@ void ctrlm_obj_network_rf4ce_t::push_ir_codes_to_voice_assistants_from_target_ir
 guchar ctrlm_obj_network_rf4ce_t::property_read_target_irdb_status(guchar *data, guchar length) {
    THREAD_ID_VALIDATE();
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_TARGET_IRDB_STATUS) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    // Load the data from the target object
@@ -2482,7 +2482,7 @@ guchar ctrlm_obj_network_rf4ce_t::property_read_target_irdb_status(guchar *data,
    data[11] = target_irdb_status_.irdb_string_avr[4];
    data[12] = target_irdb_status_.irdb_string_avr[5];
 
-   LOG_INFO("%s: Flags 0x%02X TV %s AVR %s\n", __FUNCTION__, target_irdb_status_.flags, target_irdb_status_.irdb_string_tv, target_irdb_status_.irdb_string_avr);
+   XLOGD_INFO("Flags 0x%02X TV %s AVR %s", target_irdb_status_.flags, target_irdb_status_.irdb_string_tv, target_irdb_status_.irdb_string_avr);
    return(CTRLM_RF4CE_RIB_ATTR_LEN_TARGET_IRDB_STATUS);
 }
 
@@ -2495,13 +2495,13 @@ gboolean ctrlm_obj_network_rf4ce_t::target_irdb_status_read_from_db() {
    ctrlm_db_target_irdb_status_read((guchar **)&data, &length);
 
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_TARGET_IRDB_STATUS) {
-      XLOGD_TELEMETRY("%s: Length of DB entry invalid, either doesn't exist or is corrupt\n", __FUNCTION__);
+      XLOGD_TELEMETRY("Length of DB entry invalid, either doesn't exist or is corrupt");
       return(false);
    }
    //Write to the cached database
    write_target_irdb_status(data, length);
    g_free(data);
-   LOG_INFO("%s: Flags 0x%02X TV %s AVR %s\n", __FUNCTION__, target_irdb_status_.flags, target_irdb_status_.irdb_string_tv, target_irdb_status_.irdb_string_avr);
+   XLOGD_INFO("Flags 0x%02X TV %s AVR %s", target_irdb_status_.flags, target_irdb_status_.irdb_string_tv, target_irdb_status_.irdb_string_avr);
    return(true);
 }
 
@@ -2552,7 +2552,7 @@ void ctrlm_obj_network_rf4ce_t::target_irdb_status_set(ctrlm_rf4ce_controller_ir
    if(target_irdb_status_.flags != TARGET_IRDB_STATUS_DEFAULT) {
       push_ir_codes_to_voice_assistants_from_target_irdb_status();
    }
-   LOG_INFO("%s: Flags 0x%02X TV %s AVR %s\n", __FUNCTION__, target_irdb_status_.flags, target_irdb_status_.irdb_string_tv, target_irdb_status_.irdb_string_avr);
+   XLOGD_INFO("Flags 0x%02X TV %s AVR %s", target_irdb_status_.flags, target_irdb_status_.irdb_string_tv, target_irdb_status_.irdb_string_avr);
    ctrlm_db_target_irdb_status_write(data, CTRLM_RF4CE_RIB_ATTR_LEN_TARGET_IRDB_STATUS);
    ir_rf_database_new_ = false;
 }
@@ -2611,7 +2611,7 @@ void ctrlm_obj_network_rf4ce_t::req_process_polling_action_push(void *data, int 
          attr_data[13] = (uint8_t)most_recent_controller_irdb_status.get_tv_load_status();
          attr_data[14] = (uint8_t)most_recent_controller_irdb_status.get_avr_load_status();
       } else {
-         LOG_INFO("%s: No controller with IR programming found. Flags <0x%02X>\n", __FUNCTION__, most_recent_controller_irdb_status.get_flags());
+         XLOGD_INFO("No controller with IR programming found. Flags <0x%02X>", most_recent_controller_irdb_status.get_flags());
          *dqm->cmd_result = CTRLM_CONTROLLER_STATUS_REQUEST_ERROR;
          ctrlm_obj_network_t::req_process_polling_action_push(data, size);
          return;
@@ -2621,7 +2621,7 @@ void ctrlm_obj_network_rf4ce_t::req_process_polling_action_push(void *data, int 
    for(auto itr = controllers_.begin(); itr != controllers_.end(); itr++) {
       if (controller_id == CTRLM_MAIN_CONTROLLER_ID_ALL || controller_id == itr->first) {
 
-         LOG_INFO("%s: Adding polling action for controller id %u \n", __FUNCTION__, itr->first);
+         XLOGD_INFO("Adding polling action for controller id %u ", itr->first);
          switch(dqm->action) {
             case RF4CE_POLLING_ACTION_IRRF_STATUS: {
                ctrlm_timestamp_t timestamp;
@@ -2646,12 +2646,12 @@ void ctrlm_obj_network_rf4ce_t::req_process_polling_action_push(void *data, int 
 guchar ctrlm_obj_network_rf4ce_t::property_read_mfg_test(guchar *data, guchar length) {
    THREAD_ID_VALIDATE();
    if((length != CTRLM_RF4CE_RIB_ATTR_LEN_MFG_TEST) && (length != CTRLM_RF4CE_RIB_ATTR_LEN_MFG_TEST_HAPTICS)) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
    if(!mfg_test_enabled()) {
-    LOG_ERROR("%s: Manufacturing testing is disabled\n", __FUNCTION__);
+    XLOGD_ERROR("Manufacturing testing is disabled");
     return 0;
    }
 
@@ -2669,7 +2669,7 @@ guchar ctrlm_obj_network_rf4ce_t::property_read_mfg_test(guchar *data, guchar le
       data[9]  = (mfg_test_.haptic_duration >> 8) & 0xFF;
       data[10] =  mfg_test_.reset_delay           & 0xFF;
       data[11] = (mfg_test_.reset_delay >> 8)     & 0xFF;
-      LOG_INFO("%s: Mic Delay <%u>/Duration <%u>, Sweep Delay <%u>, Haptics Delay <%u>/Duration <%u>, Reset Delay <%u>\n", __FUNCTION__, mfg_test_.mic_delay, mfg_test_.mic_duration, mfg_test_.sweep_delay, mfg_test_.haptic_delay, mfg_test_.haptic_duration, mfg_test_.reset_delay);
+      XLOGD_INFO("Mic Delay <%u>/Duration <%u>, Sweep Delay <%u>, Haptics Delay <%u>/Duration <%u>, Reset Delay <%u>", mfg_test_.mic_delay, mfg_test_.mic_duration, mfg_test_.sweep_delay, mfg_test_.haptic_delay, mfg_test_.haptic_duration, mfg_test_.reset_delay);
    } else {
       data[0]  =  mfg_test_.mic_delay          & 0xFF;
       data[1]  = (mfg_test_.mic_delay >> 8)    & 0xFF;
@@ -2679,7 +2679,7 @@ guchar ctrlm_obj_network_rf4ce_t::property_read_mfg_test(guchar *data, guchar le
       data[5]  = (mfg_test_.sweep_delay >> 8)  & 0xFF;
       data[6]  =  mfg_test_.reset_delay        & 0xFF;
       data[7]  = (mfg_test_.reset_delay >> 8)  & 0xFF;
-      LOG_INFO("%s: Mic Delay <%u>, Mic Duration <%u>, Sweep Delay <%u>, Reset Delay <%u>\n", __FUNCTION__, mfg_test_.mic_delay, mfg_test_.mic_duration, mfg_test_.sweep_delay, mfg_test_.reset_delay);
+      XLOGD_INFO("Mic Delay <%u>, Mic Duration <%u>, Sweep Delay <%u>, Reset Delay <%u>", mfg_test_.mic_delay, mfg_test_.mic_duration, mfg_test_.sweep_delay, mfg_test_.reset_delay);
    }
 
    return(length);
@@ -2688,12 +2688,12 @@ guchar ctrlm_obj_network_rf4ce_t::property_read_mfg_test(guchar *data, guchar le
 guchar ctrlm_obj_network_rf4ce_t::property_write_mfg_test(guchar *data, guchar length) {
    THREAD_ID_VALIDATE();
    if((length != CTRLM_RF4CE_RIB_ATTR_LEN_MFG_TEST) && (length != CTRLM_RF4CE_RIB_ATTR_LEN_MFG_TEST_HAPTICS)) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
    if(!mfg_test_enabled()) {
-    LOG_ERROR("%s: Manufacturing testing is disabled\n", __FUNCTION__);
+    XLOGD_ERROR("Manufacturing testing is disabled");
     return 0;
    }
 
@@ -2704,13 +2704,13 @@ guchar ctrlm_obj_network_rf4ce_t::property_write_mfg_test(guchar *data, guchar l
       mfg_test_.haptic_delay    = data[6]  + (data[7]  << 8);
       mfg_test_.haptic_duration = data[8]  + (data[9]  << 8);
       mfg_test_.reset_delay     = data[10] + (data[11] << 8);
-      LOG_INFO("%s: Mic Delay <%u>/Duration <%u>, Sweep Delay <%u>, Haptics Delay <%u>/Duration <%u>, Reset Delay <%u>\n", __FUNCTION__, mfg_test_.mic_delay, mfg_test_.mic_duration, mfg_test_.sweep_delay, mfg_test_.haptic_delay, mfg_test_.haptic_duration, mfg_test_.reset_delay);
+      XLOGD_INFO("Mic Delay <%u>/Duration <%u>, Sweep Delay <%u>, Haptics Delay <%u>/Duration <%u>, Reset Delay <%u>", mfg_test_.mic_delay, mfg_test_.mic_duration, mfg_test_.sweep_delay, mfg_test_.haptic_delay, mfg_test_.haptic_duration, mfg_test_.reset_delay);
    } else {
       mfg_test_.mic_delay    = data[0] + (data[1] << 8);
       mfg_test_.mic_duration = data[2] + (data[3] << 8);
       mfg_test_.sweep_delay  = data[4] + (data[5] << 8);
       mfg_test_.reset_delay  = data[6] + (data[7] << 8);
-      LOG_INFO("%s: Mic Delay <%u>, Mic Duration <%u>, Sweep Delay <%u>, Reset Delay <%u>\n", __FUNCTION__, mfg_test_.mic_delay, mfg_test_.mic_duration, mfg_test_.sweep_delay, mfg_test_.reset_delay);
+      XLOGD_INFO("Mic Delay <%u>, Mic Duration <%u>, Sweep Delay <%u>, Reset Delay <%u>", mfg_test_.mic_delay, mfg_test_.mic_duration, mfg_test_.sweep_delay, mfg_test_.reset_delay);
    }
 
    return(length);
@@ -2732,10 +2732,10 @@ void ctrlm_obj_network_rf4ce_t::voice_command_status_set(void *data, int size){
    ctrlm_main_queue_msg_voice_command_status_t *dqm = (ctrlm_main_queue_msg_voice_command_status_t *)data;
 
    if(size != sizeof(ctrlm_main_queue_msg_voice_command_status_t) || NULL == data) {
-      LOG_ERROR("%s: Incorrect parameters\n", __FUNCTION__);
+      XLOGD_ERROR("Incorrect parameters");
       return;
    } else if(!controller_exists(dqm->controller_id)) {
-      LOG_WARN("%s: Controller %u NOT present.\n", __FUNCTION__, dqm->controller_id);
+      XLOGD_WARN("Controller %u NOT present.", dqm->controller_id);
       return;
    }
    guchar status_data[CTRLM_RF4CE_RIB_ATTR_LEN_VOICE_COMMAND_STATUS] = {0};
@@ -2883,7 +2883,7 @@ void ctrlm_obj_network_rf4ce_t::polling_config_tr181_read() {
    char tr181_buf[1024] = {0};
    if(CTRLM_TR181_RESULT_SUCCESS == ctrlm_tr181_string_get(CTRLM_RF4CE_TR181_POLLING_CONFIGURATION_DEFAULT, tr181_buf, sizeof(tr181_buf))) {
      if(4 == sscanf(tr181_buf, "%hhu:%hu:%hhu:%u:", &default_polling_methods, &default_polling_config_hb.trigger, &default_polling_config_hb.kp_counter, &default_polling_config_hb.time_interval)) {
-        LOG_INFO("%s: Default HB Polling Configuration from TR181\n", __FUNCTION__);
+        XLOGD_INFO("Default HB Polling Configuration from TR181");
         b_has_default_config = true;
      }
    }
@@ -2893,7 +2893,7 @@ void ctrlm_obj_network_rf4ce_t::polling_config_tr181_read() {
 #ifdef MAC_POLLING
    bool mac_polling_enabled = false;
    if(CTRLM_TR181_RESULT_SUCCESS == ctrlm_tr181_bool_get(CTRLM_RF4CE_TR181_MAC_POLLING_CONFIGURATION_ENABLE, &mac_polling_enabled)) {
-      LOG_INFO("%s: Default Mac Polling Configuration from TR181\n", __FUNCTION__);
+      XLOGD_INFO("Default Mac Polling Configuration from TR181");
       b_has_default_mac_config = mac_polling_enabled;
       ctrlm_tr181_int_get(CTRLM_RF4CE_TR181_MAC_POLLING_CONFIGURATION_INTERVAL, (int*)&default_polling_config_mac.time_interval, 1000, 60000);
 
@@ -2906,7 +2906,7 @@ void ctrlm_obj_network_rf4ce_t::polling_config_tr181_read() {
    }
 #endif
    for(int i = 0; i < RF4CE_CONTROLLER_TYPE_INVALID; i++) {
-     LOG_INFO("%s: Polling Configuration Remote Type <%s>\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str((ctrlm_rf4ce_controller_type_t)i));
+     XLOGD_INFO("Polling Configuration Remote Type <%s>", ctrlm_rf4ce_controller_type_str((ctrlm_rf4ce_controller_type_t)i));
      const char *controller_tr181_str = 0;
 
      switch((ctrlm_rf4ce_controller_type_t)i) {
@@ -2966,7 +2966,7 @@ void ctrlm_obj_network_rf4ce_t::polling_config_tr181_read() {
               if(controller_polling_methods_[i] & POLLING_METHODS_FLAG_HEARTBEAT) {
                  controller_polling_configuration_heartbeat_[i] = controller_polling_configuration;
               }
-              LOG_INFO("%s: Controller Polling Configuration Read from TR181 <%s><%s>\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str((ctrlm_rf4ce_controller_type_t)i),ctrlm_rf4ce_controller_polling_methods_str(controller_polling_methods_[i]));
+              XLOGD_INFO("Controller Polling Configuration Read from TR181 <%s><%s>", ctrlm_rf4ce_controller_type_str((ctrlm_rf4ce_controller_type_t)i),ctrlm_rf4ce_controller_polling_methods_str(controller_polling_methods_[i]));
            }
         }
      }
@@ -2976,7 +2976,7 @@ void ctrlm_obj_network_rf4ce_t::polling_config_tr181_read() {
 
 void ctrlm_obj_network_rf4ce_t::polling_config_read(json_config *conf) {
    if(NULL == conf) {
-      LOG_ERROR("%s: json config is NULL!\n", __FUNCTION__);
+      XLOGD_ERROR("json config is NULL!");
       return;
    }
 
@@ -2999,7 +2999,7 @@ void ctrlm_obj_network_rf4ce_t::polling_config_read(json_config *conf) {
    if(conf->config_object_get(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_HB_GENERIC_CONFIG, generic_polling_obj)) { // has heartbeat generic config object
       generic_polling_obj.config_value_get(JSON_INT_NAME_NETWORK_RF4CE_POLLING_HB_GENERIC_CONFIG_UPTIME_MULTIPLIER, controller_generic_polling_configuration_.uptime_multiplier);
       generic_polling_obj.config_value_get(JSON_INT_NAME_NETWORK_RF4CE_POLLING_HB_GENERIC_CONFIG_HB_TIME_TO_SAVE, controller_generic_polling_configuration_.hb_time_to_save);
-      LOG_INFO("%s: Generic Polling Configuration from JSON: uptime_multiplier <%u>, hb_time_to_save <%u>\n", __FUNCTION__, controller_generic_polling_configuration_.uptime_multiplier, controller_generic_polling_configuration_.hb_time_to_save);
+      XLOGD_INFO("Generic Polling Configuration from JSON: uptime_multiplier <%u>, hb_time_to_save <%u>", controller_generic_polling_configuration_.uptime_multiplier, controller_generic_polling_configuration_.hb_time_to_save);
    }
 
    json_config polling_obj;
@@ -3016,11 +3016,11 @@ void ctrlm_obj_network_rf4ce_t::polling_config_read(json_config *conf) {
       if(polling_obj.config_object_get(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_MAC, polling_obj_mac)) {
          polling_obj_mac.config_value_get(JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_MAC_TIME_INTERVAL, default_polling_config_mac.time_interval);
       }
-      LOG_INFO("%s: Default Polling Configuration from JSON\n", __FUNCTION__);
+      XLOGD_INFO("Default Polling Configuration from JSON");
    }
 
    for(int i = 0; i < RF4CE_CONTROLLER_TYPE_INVALID; i++) {
-      LOG_INFO("%s: Polling Configuration Remote Type <%s>\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str((ctrlm_rf4ce_controller_type_t)i));
+      XLOGD_INFO("Polling Configuration Remote Type <%s>", ctrlm_rf4ce_controller_type_str((ctrlm_rf4ce_controller_type_t)i));
       const char *controller_json_str  = ctrlm_rf4ce_controller_polling_configuration_str((ctrlm_rf4ce_controller_type_t)i);
       if(controller_json_str) {
          if(conf->config_object_get(controller_json_str,polling_obj)) {
@@ -3040,7 +3040,7 @@ void ctrlm_obj_network_rf4ce_t::polling_config_read(json_config *conf) {
             if(polling_obj.config_object_get(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_MAC, polling_obj_mac)) {
                polling_obj_mac.config_value_get(JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_MAC_TIME_INTERVAL, controller_polling_configuration_mac_[i].time_interval);
             }
-            LOG_INFO("%s: Controller Polling Configuration from JSON\n", __FUNCTION__);
+            XLOGD_INFO("Controller Polling Configuration from JSON");
          }
       }
    }
@@ -3051,14 +3051,14 @@ gboolean ctrlm_obj_network_rf4ce_t::polling_configuration_by_controller_type(ctr
    errno_t safec_rc = -1;
    int ind = -1;
    if(polling_methods == NULL || configurations == NULL || controller_type == RF4CE_CONTROLLER_TYPE_INVALID) {
-      LOG_ERROR("%s: Invalid Parameters!\n", __FUNCTION__);
+      XLOGD_ERROR("Invalid Parameters!");
       return(false);
    }
 
    // Polling Methods
    guint8 methods = (controller_polling_methods_[controller_type]);
 
-   LOG_DEBUG("%s: polling methods current <%s> new <%s>\n", __FUNCTION__, ctrlm_rf4ce_controller_polling_methods_str(*polling_methods), ctrlm_rf4ce_controller_polling_methods_str(methods));
+   XLOGD_DEBUG("polling methods current <%s> new <%s>", ctrlm_rf4ce_controller_polling_methods_str(*polling_methods), ctrlm_rf4ce_controller_polling_methods_str(methods));
    if(*polling_methods != methods) {
       *polling_methods = methods;
       changed = true;
@@ -3090,11 +3090,11 @@ gboolean ctrlm_obj_network_rf4ce_t::polling_configuration_by_controller_type(ctr
 }
 
 void ctrlm_obj_network_rf4ce_t::notify_firmware(ctrlm_rf4ce_controller_type_t controller_type, ctrlm_rf4ce_device_update_image_type_t image_type, bool force_update, version_software_t version_software, version_hardware_t version_hardware_min, version_software_t version_bootloader_min) {
-   LOG_INFO("%s: Notified of new image type %s for %s: v%u.%u.%u.%u\n", __FUNCTION__, ctrlm_rf4ce_device_update_image_type_str(image_type), ctrlm_rf4ce_controller_type_str(controller_type), version_software.major, version_software.minor, version_software.revision, version_software.patch);
+   XLOGD_INFO("Notified of new image type %s for %s: v%u.%u.%u.%u", ctrlm_rf4ce_device_update_image_type_str(image_type), ctrlm_rf4ce_controller_type_str(controller_type), version_software.major, version_software.minor, version_software.revision, version_software.patch);
    char data[1] = {(char)(image_type & 0xFF)};
    for (const auto& kv : controllers_) {
       if(controller_type == kv.second->controller_type_get() && ctrlm_device_update_rf4ce_is_hardware_version_min_met(kv.second->version_hardware_get().to_versiont(), version_hardware_min)) {
-         LOG_INFO("%s: Controller %u is compatiable, checking versions and force flag\n", __FUNCTION__, kv.first);
+         XLOGD_INFO("Controller %u is compatiable, checking versions and force flag", kv.first);
          ctrlm_sw_version_t version;
 
          switch(image_type) {
@@ -3106,7 +3106,7 @@ void ctrlm_obj_network_rf4ce_t::notify_firmware(ctrlm_rf4ce_controller_type_t co
             default: continue;
          }
          if(force_update || ctrlm_device_update_rf4ce_is_software_version_higher(version.to_versiont(), version_software)) {
-            LOG_INFO("%s: Controller %u has new firmware image available!\n", __FUNCTION__, kv.first);
+            XLOGD_INFO("Controller %u has new firmware image available!", kv.first);
             ctrlm_rf4ce_polling_action_push(network_id_get(), kv.first, RF4CE_POLLING_ACTION_OTA, data, sizeof(data));
          }
       }
@@ -3115,7 +3115,7 @@ void ctrlm_obj_network_rf4ce_t::notify_firmware(ctrlm_rf4ce_controller_type_t co
 
 template<bool (ctrlm_obj_network_rf4ce_t::*event_func)(void*,int)>
 gboolean ctrlm_obj_network_rf4ce_t::reverse_cmd_event_timer_proc(gpointer user_data) {
-   LOG_INFO("%s\n", __FUNCTION__);
+   XLOGD_INFO("");
    ctrlm_obj_network_rf4ce_t *This = (ctrlm_obj_network_rf4ce_t *)user_data;
    ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)event_func, (void *)0, 0, This);
    return FALSE;
@@ -3123,13 +3123,13 @@ gboolean ctrlm_obj_network_rf4ce_t::reverse_cmd_event_timer_proc(gpointer user_d
 
 ctrlm_controller_status_cmd_result_t  ctrlm_obj_network_rf4ce_t::req_process_reverse_cmd(ctrlm_main_queue_msg_rcu_reverse_cmd_t *dqm) {
    if(0 == (polling_methods_ & POLLING_METHODS_FLAG_MAC)) {
-      LOG_INFO("%s : Mac polling is disabled\n", __FUNCTION__);
+      XLOGD_INFO(": Mac polling is disabled");
       dqm->reverse_command.cmd_result = CTRLM_RCU_REVERSE_CMD_DISABLED;
       return CTRLM_CONTROLLER_STATUS_REQUEST_ERROR;
    }
 
    if (!reverse_cmd_end_event_pending_.empty()) {
-      LOG_INFO("%s : Previous reverse cmd pending\n", __FUNCTION__);
+      XLOGD_INFO(": Previous reverse cmd pending");
       dqm->reverse_command.cmd_result = CTRLM_RCU_REVERSE_CMD_FAILURE;
       return CTRLM_CONTROLLER_STATUS_REQUEST_ERROR;
    }
@@ -3137,13 +3137,13 @@ ctrlm_controller_status_cmd_result_t  ctrlm_obj_network_rf4ce_t::req_process_rev
    ctrlm_main_iarm_call_rcu_reverse_cmd_t& reverse_command = dqm->reverse_command;
 
    if (reverse_command.cmd != CTRLM_RCU_REVERSE_CMD_FIND_MY_REMOTE) {
-      LOG_INFO("%s : Only Find My Remote command is supported\n", __FUNCTION__);
+      XLOGD_INFO(": Only Find My Remote command is supported");
       reverse_command.cmd_result = CTRLM_RCU_REVERSE_CMD_FAILURE;
       return CTRLM_CONTROLLER_STATUS_REQUEST_ERROR;
    }
 
    if (reverse_command.num_params != 2) {
-      LOG_INFO("%s : Find My Remote expected 2 parameters; %d is provided\n", __FUNCTION__, reverse_command.num_params);
+      XLOGD_INFO(": Find My Remote expected 2 parameters; %d is provided", reverse_command.num_params);
       reverse_command.cmd_result = CTRLM_RCU_REVERSE_CMD_FAILURE;
       return CTRLM_CONTROLLER_STATUS_REQUEST_ERROR;
    }
@@ -3169,11 +3169,11 @@ ctrlm_controller_status_cmd_result_t  ctrlm_obj_network_rf4ce_t::req_process_rev
        ctrlm_obj_controller_rf4ce_t* controller_obj = controller.second;
        guchar methods = controller_obj->polling_methods_get();
        ctrlm_controller_capabilities_t capabilities = controller_obj->get_capabilities();
-       LOG_DEBUG("%s : type <%s> methods <%s>\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_obj->controller_type_get()), ctrlm_rf4ce_controller_polling_methods_str(methods));
+       XLOGD_DEBUG(": type <%s> methods <%s>", ctrlm_rf4ce_controller_type_str(controller_obj->controller_type_get()), ctrlm_rf4ce_controller_polling_methods_str(methods));
        if (methods & POLLING_METHODS_FLAG_MAC) {
           // make sure if Reverse command is FMR, controller supports it
           if (dqm->reverse_command.cmd == CTRLM_RCU_REVERSE_CMD_FIND_MY_REMOTE && !capabilities.has_capability(ctrlm_controller_capabilities_t::capability::FMR)) {
-             LOG_DEBUG("%s : FMR not supported\n", __FUNCTION__);
+             XLOGD_DEBUG(": FMR not supported");
              continue;
           }
           last_used_sorted.insert(controller_obj);
@@ -3181,7 +3181,7 @@ ctrlm_controller_status_cmd_result_t  ctrlm_obj_network_rf4ce_t::req_process_rev
     }
 
    if (last_used_sorted.empty()) {
-      LOG_INFO("%s : No controllers supporting MAC polling found\n", __FUNCTION__);
+      XLOGD_INFO(": No controllers supporting MAC polling found");
       dqm->reverse_command.cmd_result = CTRLM_RCU_REVERSE_CMD_CONTROLLER_NOT_CAPABLE;
       return CTRLM_CONTROLLER_STATUS_REQUEST_ERROR;
    }
@@ -3209,12 +3209,12 @@ ctrlm_controller_status_cmd_result_t  ctrlm_obj_network_rf4ce_t::req_process_rev
    reverse_cmd_end_event_pending_.clear();
    // fill up reverse_cmd_begin_event_pending_ vector with controller ID reverse command will be triggered for
    if (dqm->controller_id == CTRLM_MAIN_CONTROLLER_ID_LAST_USED) { // last used supporting MAC polling
-      LOG_INFO("%s : LAST USED CONTROLLER\n", __FUNCTION__);
+      XLOGD_INFO(": LAST USED CONTROLLER");
       ctrlm_controller_id_t controller_id = (*last_used_sorted.begin())->controller_id_get(); // last used RC is in the top of the RC supporting mac polling set container
       reverse_cmd_end_event_pending_.push_back(controller_id);
    } else if (dqm->controller_id == CTRLM_MAIN_CONTROLLER_ID_ALL) {
       int num_controllers = (last_used_sorted.size() < max_fmr_controllers_ ? last_used_sorted.size() : max_fmr_controllers_);
-      LOG_INFO("%s : ALL CONTROLLERS qty <%d> max <%d>\n", __FUNCTION__, num_controllers, max_fmr_controllers_);
+      XLOGD_INFO(": ALL CONTROLLERS qty <%d> max <%d>", num_controllers, max_fmr_controllers_);
       reverse_cmd_end_event_pending_.resize(num_controllers);
       // last used num_RCs is in the top of the RC supporting mac polling set container
       // extract controller IDs from controllers objects, preserving the sorted order
@@ -3223,12 +3223,12 @@ ctrlm_controller_status_cmd_result_t  ctrlm_obj_network_rf4ce_t::req_process_rev
       std::advance(last_used_sorted_new_end,num_controllers);
       std::transform(last_used_sorted.begin(), last_used_sorted_new_end, reverse_cmd_end_event_pending_.begin(), controller_id_transform_func);
    } else {
-      LOG_INFO("%s : SPECIFIC CONTROLLER id <%u>\n", __FUNCTION__, dqm->controller_id);
+      XLOGD_INFO(": SPECIFIC CONTROLLER id <%u>", dqm->controller_id);
       // (C++11) [&] --> lambda capture syntax. means: capture everything by reference to lambda function
       auto find_controller_id_func = [&](const ctrlm_obj_controller_rf4ce_t * controller) { return dqm->controller_id == controller->controller_id_get();};
       if (last_used_sorted.end() == std::find_if(last_used_sorted.begin(), last_used_sorted.end(), find_controller_id_func)) {
          dqm->reverse_command.cmd_result = CTRLM_RCU_REVERSE_CMD_CONTROLLER_NOT_FOUND;
-         LOG_INFO("%s : Controller <%u> not found or does not support FMR\n", __FUNCTION__, dqm->controller_id);
+         XLOGD_INFO(": Controller <%u> not found or does not support FMR", dqm->controller_id);
          return CTRLM_CONTROLLER_STATUS_REQUEST_ERROR;
       }
       reverse_cmd_end_event_pending_.push_back(dqm->controller_id);
@@ -3323,7 +3323,7 @@ void ctrlm_obj_network_rf4ce_t::polling_action_push(void *data, int size) {
       if(controller_id == CTRLM_MAIN_CONTROLLER_ID_ALL || controller_id == kv.first) {
          ctrlm_rf4ce_polling_action_msg_t *msg = (ctrlm_rf4ce_polling_action_msg_t *)malloc(sizeof(ctrlm_rf4ce_polling_action_msg_t));
          if(NULL == msg) {
-            LOG_ERROR("%s: Failed to allocate memory for polling action\n", __FUNCTION__);
+            XLOGD_ERROR("Failed to allocate memory for polling action");
             return;
          }
          msg->action = action;
@@ -3343,7 +3343,7 @@ void ctrlm_obj_network_rf4ce_t::polling_action_push(void *data, int size) {
             response[0] = 0x55; // value is for debugging purpose only. RCU doesn't read it, it checks size only
             ctrlm_hal_result_t result = req_data(CTRLM_RF4CE_PROFILE_ID_COMCAST_RCU, kv.first, timestamp, 1, response, NULL, NULL, true);
             if (result != CTRLM_HAL_RESULT_SUCCESS) {
-               LOG_ERROR("%s: result %s\n", __FUNCTION__, ctrlm_hal_result_str(result));
+               XLOGD_ERROR("result %s", ctrlm_hal_result_str(result));
             }
          }
       }
@@ -3356,31 +3356,31 @@ void ctrlm_obj_network_rf4ce_t::process_xconf() {
    bool b_value = true;
    result = ctrlm_tr181_int_get(CTRLM_RF4CE_TR181_RF4CE_AUDIO_PROFILE_TARGET, &value, 1, 7);
    if(result != CTRLM_TR181_RESULT_SUCCESS) {
-      LOG_INFO("%s: audio profile target not present\n", __FUNCTION__);
+      XLOGD_INFO("audio profile target not present");
    } else {
       audio_profiles_targ_ = value;
-      LOG_INFO("%s: audio profile target 0x%04X\n", __FUNCTION__, audio_profiles_targ_);
+      XLOGD_INFO("audio profile target 0x%04X", audio_profiles_targ_);
    }
 
    result = ctrlm_tr181_int_get(CTRLM_RF4CE_TR181_RF4CE_RSP_IDLE_FF, &value, 0, 1000);
    if(result != CTRLM_TR181_RESULT_SUCCESS) {
-      LOG_INFO("%s: FF Rsp Idle time not present\n", __FUNCTION__);
+      XLOGD_INFO("FF Rsp Idle time not present");
    } else {
       response_idle_time_ff_ = value;
-      LOG_INFO("%s: FF Rsp Idle time %u\n", __FUNCTION__, response_idle_time_ff_);
+      XLOGD_INFO("FF Rsp Idle time %u", response_idle_time_ff_);
    }
 
    if(CTRLM_TR181_RESULT_SUCCESS != ctrlm_tr181_bool_get(CTRLM_RF4CE_TR181_RF4CE_VOICE_ENCRYPTION, &b_value)) {
-      LOG_INFO("%s: TR181 RF4CE Voice Encryption not present\n", __FUNCTION__);
+      XLOGD_INFO("TR181 RF4CE Voice Encryption not present");
    } else {
-      XLOGD_TELEMETRY("%s: TR181 RF4CE Voice Encryption set to %s\n", __FUNCTION__, (b_value ? "TRUE" : "FALSE"));
+      XLOGD_TELEMETRY("TR181 RF4CE Voice Encryption set to %s", (b_value ? "TRUE" : "FALSE"));
       voice_command_encryption_ = (b_value ? VOICE_COMMAND_ENCRYPTION_ENABLED : VOICE_COMMAND_ENCRYPTION_DISABLED);
    }
 
    if(CTRLM_TR181_RESULT_SUCCESS != ctrlm_tr181_bool_get(CTRLM_RF4CE_TR181_RF4CE_HOST_PACKET_DECRYPTION, &host_decryption_)) {
-      LOG_INFO("%s: TR181 RF4CE Host Packet Decryption not present\n", __FUNCTION__);
+      XLOGD_INFO("TR181 RF4CE Host Packet Decryption not present");
    } else {
-      LOG_INFO("%s: TR181 RF4CE Host Packet Decryption set to %s\n", __FUNCTION__, (host_decryption_ ? "TRUE" : "FALSE"));
+      XLOGD_INFO("TR181 RF4CE Host Packet Decryption set to %s", (host_decryption_ ? "TRUE" : "FALSE"));
    }
 
    rsp_time_.legacy_rfc();
@@ -3390,7 +3390,7 @@ void ctrlm_obj_network_rf4ce_t::process_xconf() {
 #ifdef ASB
 bool ctrlm_obj_network_rf4ce_t::rf4ce_asb_init(void *data, int size) {
    if(asb_init()) {
-      LOG_ERROR("%s: Failed to init ASB\n", __FUNCTION__);
+      XLOGD_ERROR("Failed to init ASB");
       return false;
    }
    return true;   
@@ -3472,16 +3472,16 @@ void ctrlm_obj_network_rf4ce_t::asb_configuration(json_config *conf) {
    // Now check TR181
    if(CTRLM_TR181_RESULT_SUCCESS == ctrlm_tr181_bool_get(CTRLM_RF4CE_TR181_ASB_ENABLED, &temp_b)) {
       asb_enabled_ = temp_b;
-      LOG_INFO("%s: TR181 ASB Enable set to %s\n", __FUNCTION__, (asb_enabled_ ? "TRUE" : "FALSE"));
+      XLOGD_INFO("TR181 ASB Enable set to %s", (asb_enabled_ ? "TRUE" : "FALSE"));
    }
    if(asb_enabled_) {
       if(CTRLM_TR181_RESULT_SUCCESS == ctrlm_tr181_int_get(CTRLM_RF4CE_TR181_ASB_DERIVATION_METHOD, &temp_i, 0x01, 0xFF)) {
          asb_key_derivation_methods_ = temp_i;
-         LOG_INFO("%s: TR181 ASB Key Derivation Method set to %d\n", __FUNCTION__, asb_key_derivation_methods_);
+         XLOGD_INFO("TR181 ASB Key Derivation Method set to %d", asb_key_derivation_methods_);
       }
       if(CTRLM_TR181_RESULT_SUCCESS == ctrlm_tr181_int_get(CTRLM_RF4CE_TR181_ASB_FAIL_THRESHOLD, &temp_i, 0x01, 0xFF)) {
          asb_fallback_count_threshold_ = temp_i;
-         LOG_INFO("%s: TR181 ASB Fallback Threshold set to %d\n", __FUNCTION__, asb_fallback_count_threshold_);
+         XLOGD_INFO("TR181 ASB Fallback Threshold set to %d", asb_fallback_count_threshold_);
       }
    }
    
@@ -3584,7 +3584,7 @@ void ctrlm_obj_network_rf4ce_t::process_voice_controller_metrics(void *data, int
    ctrlm_controller_id_t controller_id = dqm->controller_id;
 
    if(!controller_exists(controller_id)) {
-      LOG_ERROR("%s: Controller object doesn't exist for controller id %u!\n", __FUNCTION__, controller_id);
+      XLOGD_ERROR("Controller object doesn't exist for controller id %u!", controller_id);
       return;
    }
    controllers_[controller_id]->update_voice_metrics(dqm->short_utterance ? true : false, dqm->packets_total, dqm->packets_lost);
@@ -3603,7 +3603,7 @@ void ctrlm_obj_network_rf4ce_t::ind_process_voice_session_request(void *data, in
    THREAD_ID_VALIDATE();
 
    if(!controller_exists(dqm->controller_id)) {
-      LOG_INFO("%s: invalid controller id (%u)\n", __FUNCTION__, dqm->controller_id);
+      XLOGD_INFO("invalid controller id (%u)", dqm->controller_id);
 
       // There will be no response so re-enable frequency agility as needed
       if(voice_session_active_count_ == 0) {
@@ -3677,7 +3677,7 @@ void ctrlm_obj_network_rf4ce_t::ind_process_voice_session_request(void *data, in
          stream_params.push_to_talk = false;
       }
       // TODO Handle beam fields
-      LOG_INFO("%s: processing session request - type <%s> voice format <%s> pksq <%u> ksq <%u> doa <%u> sp <%f> sp triggered <%s> hsp <%f> hsp triggered <%s>\n", __FUNCTION__, ctrlm_voice_device_str(device_type), ctrlm_voice_format_str(voice_format), stream_params.pre_keyword_sample_qty, stream_params.keyword_sample_qty, stream_params.doa, stream_params.standard_search_pt, (stream_params.standard_search_pt_triggered ? "YES" : "NO"), (stream_params.high_search_pt_support ? stream_params.high_search_pt : 0), (stream_params.high_search_pt_support ? (stream_params.high_search_pt_triggered ? "YES" : "NO") : "N/A"));
+      XLOGD_INFO("processing session request - type <%s> voice format <%s> pksq <%u> ksq <%u> doa <%u> sp <%f> sp triggered <%s> hsp <%f> hsp triggered <%s>", ctrlm_voice_device_str(device_type), ctrlm_voice_format_str(voice_format), stream_params.pre_keyword_sample_qty, stream_params.keyword_sample_qty, stream_params.doa, stream_params.standard_search_pt, (stream_params.standard_search_pt_triggered ? "YES" : "NO"), (stream_params.high_search_pt_support ? stream_params.high_search_pt : 0), (stream_params.high_search_pt_support ? (stream_params.high_search_pt_triggered ? "YES" : "NO") : "N/A"));
       switch(stream_begin_) {
          case VOICE_SESSION_RESPONSE_STREAM_KEYWORD_BEGIN: {
             if((int32_t)stream_params.pre_keyword_sample_qty + stream_offset_ < 0) {
@@ -3705,9 +3705,9 @@ void ctrlm_obj_network_rf4ce_t::ind_process_voice_session_request(void *data, in
             break;
          }
       }
-      LOG_INFO("%s: processing session request - type <%s> voice format <%s> pksq <%u> ksq <%u> doa <%u> sp <%f> sp triggered <%s> hsp <%f> hsp triggered <%s>\n", __FUNCTION__, ctrlm_voice_device_str(device_type), ctrlm_voice_format_str(voice_format), stream_params.pre_keyword_sample_qty, stream_params.keyword_sample_qty, stream_params.doa, stream_params.standard_search_pt, (stream_params.standard_search_pt_triggered ? "YES" : "NO"), (stream_params.high_search_pt_support ? stream_params.high_search_pt : 0), (stream_params.high_search_pt_support ? (stream_params.high_search_pt_triggered ? "YES" : "NO") : "N/A"));
+      XLOGD_INFO("processing session request - type <%s> voice format <%s> pksq <%u> ksq <%u> doa <%u> sp <%f> sp triggered <%s> hsp <%f> hsp triggered <%s>", ctrlm_voice_device_str(device_type), ctrlm_voice_format_str(voice_format), stream_params.pre_keyword_sample_qty, stream_params.keyword_sample_qty, stream_params.doa, stream_params.standard_search_pt, (stream_params.standard_search_pt_triggered ? "YES" : "NO"), (stream_params.high_search_pt_support ? stream_params.high_search_pt : 0), (stream_params.high_search_pt_support ? (stream_params.high_search_pt_triggered ? "YES" : "NO") : "N/A"));
    } else {
-      LOG_INFO("%s: processing session request - type <%s> voice format <%s>\n", __FUNCTION__, ctrlm_voice_device_str(device_type), ctrlm_voice_format_str(voice_format));
+      XLOGD_INFO("processing session request - type <%s> voice format <%s>", ctrlm_voice_device_str(device_type), ctrlm_voice_format_str(voice_format));
    }
 
    std::string controller_name =     controllers_[dqm->controller_id]->product_name_get();
@@ -3733,7 +3733,7 @@ void ctrlm_obj_network_rf4ce_t::ind_process_voice_session_request(void *data, in
       session = VOICE_SESSION_RESPONSE_AVAILABLE_SKIP_CHAN_CHECK;
    }
 
-   LOG_INFO("%s: Voice Session Response Status <%#x>\n", __FUNCTION__, session);
+   XLOGD_INFO("Voice Session Response Status <%#x>", session);
 
    // Send the response back to the HAL device
    guchar response[5];
@@ -3753,7 +3753,7 @@ void ctrlm_obj_network_rf4ce_t::ind_process_voice_session_request(void *data, in
       voice_params_par_t params;
       ctrlm_get_voice_obj()->voice_params_par_get(&params);
 
-      LOG_INFO("%s: PAR Voice EOS data bytes timeout <%d> method <%d>\n", __FUNCTION__, params.par_voice_eos_timeout, params.par_voice_eos_method);
+      XLOGD_INFO("PAR Voice EOS data bytes timeout <%d> method <%d>", params.par_voice_eos_timeout, params.par_voice_eos_method);
       response[2] = params.par_voice_eos_method;
       response[3] = (params.par_voice_eos_timeout & 0xFF);
       response[4] = (params.par_voice_eos_timeout >> 8);
@@ -3793,7 +3793,7 @@ void ctrlm_obj_network_rf4ce_t::ind_process_voice_session_request(void *data, in
 
    req_data(CTRLM_RF4CE_PROFILE_ID_VOICE, dqm->controller_id, dqm->timestamp, response_len, response, NULL, NULL, false, single_channel_rsp_, cb_confirm_rf4ce, cb_confirm_param);
 
-   LOG_INFO("%s: session response delivered\n", __FUNCTION__);
+   XLOGD_INFO("session response delivered");
 
    if(session != VOICE_SESSION_RESPONSE_AVAILABLE_SKIP_CHAN_CHECK           && session != VOICE_SESSION_RESPONSE_AVAILABLE &&
       session != VOICE_SESSION_RESPONSE_AVAILABLE_SKIP_CHAN_CHECK_PAR_VOICE && session != VOICE_SESSION_RESPONSE_AVAILABLE_PAR_VOICE) {
@@ -3806,7 +3806,7 @@ void ctrlm_obj_network_rf4ce_t::ind_process_voice_session_request(void *data, in
    }
 
    if(dqm->status != VOICE_SESSION_RESPONSE_AVAILABLE && dqm->status != VOICE_SESSION_RESPONSE_AVAILABLE_SKIP_CHAN_CHECK) { // Session was aborted
-      LOG_INFO("%s: voice session abort\n", __FUNCTION__);
+      XLOGD_INFO("voice session abort");
 
       // // Broadcast the event over the iarm bus
       // ctrlm_voice_iarm_event_session_abort_t event;
@@ -3847,7 +3847,7 @@ void ctrlm_obj_network_rf4ce_t::cfm_voice_session_rsp(void *data, int size) {
        if(ctrlm_timestamp_until_ms(voice_session_rsp_params_.timestamp_end) > 0) { // Still within transmission window.  Retransmit the packet.
           voice_session_rsp_params_.retries++;
           req_data(CTRLM_RF4CE_PROFILE_ID_VOICE, voice_session_rsp_params_.controller_id, voice_session_rsp_params_.timestamp_begin, voice_session_rsp_params_.response_len, voice_session_rsp_params_.response, NULL, NULL, false, single_channel_rsp_, ctrlm_network_rf4ce_cfm_voice_session_rsp, voice_session_rsp_params_.network_id);
-          LOG_ERROR("%s: result <%s> session response retransmitted\n", __FUNCTION__, ctrlm_hal_rf4ce_result_str(dqm->result));
+          XLOGD_ERROR("result <%s> session response retransmitted", ctrlm_hal_rf4ce_result_str(dqm->result));
           return;
        }
        ctrlm_timestamp_t now;
@@ -3868,8 +3868,8 @@ void ctrlm_obj_network_rf4ce_t::cfm_voice_session_rsp(void *data, int size) {
            voltage_unloaded = VOLTAGE_CALC(battery_status.get_voltage_unloaded());
        }
        unsigned long session_id = ctrlm_get_voice_obj()->voice_session_id_get();
-       XLOGD_TELEMETRY("%s: result <%s> session response transmission failure\n", __FUNCTION__, ctrlm_hal_rf4ce_result_str(dqm->result));
-       LOG_ERROR("%s: packet recv to data_req <%ums>, packet recv to now <%lldms>, retries <%u> load avg <%5.2f, %5.2f, %5.2f> type <%s> voltage <%4.2f, %4.2f> uptime <%lu> session id <%u>\n", __FUNCTION__, rsp_time, ctrlm_timestamp_subtract_ms(voice_session_rsp_params_.timestamp_hal, now), voice_session_rsp_params_.retries, loadavg[0], loadavg[1], loadavg[2], ctrlm_rf4ce_controller_type_str(controller_type_get(controller_id)), voltage_loaded, voltage_unloaded, s_info.uptime, session_id);
+       XLOGD_TELEMETRY("result <%s> session response transmission failure", ctrlm_hal_rf4ce_result_str(dqm->result));
+       XLOGD_ERROR("packet recv to data_req <%ums>, packet recv to now <%lldms>, retries <%u> load avg <%5.2f, %5.2f, %5.2f> type <%s> voltage <%4.2f, %4.2f> uptime <%lu> session id <%u>", rsp_time, ctrlm_timestamp_subtract_ms(voice_session_rsp_params_.timestamp_hal, now), voice_session_rsp_params_.retries, loadavg[0], loadavg[1], loadavg[2], ctrlm_rf4ce_controller_type_str(controller_type_get(controller_id)), voltage_loaded, voltage_unloaded, s_info.uptime, session_id);
        b_result = false;
    }
 
@@ -3891,7 +3891,7 @@ void ctrlm_obj_network_rf4ce_t::ind_process_voice_session_stop(void *data, int s
    // Check adjacent key press
    if(CTRLM_VOICE_SESSION_END_REASON_OTHER_KEY_PRESSED == dqm->session_end_reason && true == is_key_adjacent(dqm->controller_id, dqm->key_code)) {
       dqm->session_end_reason = CTRLM_VOICE_SESSION_END_REASON_ADJACENT_KEY_PRESSED;
-      LOG_INFO("%s: Adjacent key press.  Modifying end reason.\n", __FUNCTION__);
+      XLOGD_INFO("Adjacent key press.  Modifying end reason.");
    }
 
    ctrlm_hal_network_property_network_stats_t network_stats = { 0 };
@@ -3913,7 +3913,7 @@ void ctrlm_obj_network_rf4ce_t::ind_process_voice_session_end(void *data, int si
    
    ctrlm_controller_id_t controller_id = dqm->controller_id;
    if(!controller_exists(controller_id)) {
-      LOG_ERROR("%s: Controller object doesn't exist for controller id %u!\n", __FUNCTION__, controller_id);
+      XLOGD_ERROR("Controller object doesn't exist for controller id %u!", controller_id);
    } else {
       //Voice command will update the last key info
       ctrlm_update_last_key_info(controller_id, IARM_BUS_IRMGR_KEYSRC_RF, KED_PUSH_TO_TALK, controllers_[controller_id]->product_name_get().c_str(), false, true);
@@ -3943,14 +3943,14 @@ void ctrlm_obj_network_rf4ce_t::xconf_configuration() {
    if(FALSE == force_dsp_configuration_) {
       dsp_configuration_xconf();
    } else {
-      LOG_WARN("%s: force dsp configuration is true, tell device(s) to read it\n", __FUNCTION__);
+      XLOGD_WARN("force dsp configuration is true, tell device(s) to read it");
       update_far_field_configuration(RF4CE_POLLING_ACTION_DSP_CONFIGURATION);
    }
 }
 
 guchar ctrlm_obj_network_rf4ce_t::property_read_far_field_configuration(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_FAR_FIELD_CONFIGURATION) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
@@ -3961,14 +3961,14 @@ guchar ctrlm_obj_network_rf4ce_t::property_read_far_field_configuration(guchar *
    data[1] = ff_configuration_.chime_volume;
    data[2] = ff_configuration_.volume_ir_repeats;
 
-   LOG_INFO("%s: Flags <%02X>, Chime Volume <%ddB>, IR Repeats <%u>\n", __FUNCTION__, ff_configuration_.flags, ff_configuration_.chime_volume, ff_configuration_.volume_ir_repeats);
+   XLOGD_INFO("Flags <%02X>, Chime Volume <%ddB>, IR Repeats <%u>", ff_configuration_.flags, ff_configuration_.chime_volume, ff_configuration_.volume_ir_repeats);
 
    return(CTRLM_RF4CE_RIB_ATTR_LEN_FAR_FIELD_CONFIGURATION);
 }
 
 guchar ctrlm_obj_network_rf4ce_t::property_write_far_field_configuration(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_FAR_FIELD_CONFIGURATION) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
@@ -3979,7 +3979,7 @@ guchar ctrlm_obj_network_rf4ce_t::property_write_far_field_configuration(guchar 
    ff_configuration_.chime_volume      = data[1];
    ff_configuration_.volume_ir_repeats = data[2];
 
-   LOG_INFO("%s: Flags <%02X>, Chime Volume <%ddB>, IR Repeats <%u>\n", __FUNCTION__, ff_configuration_.flags, ff_configuration_.chime_volume, ff_configuration_.volume_ir_repeats);
+   XLOGD_INFO("Flags <%02X>, Chime Volume <%ddB>, IR Repeats <%u>", ff_configuration_.flags, ff_configuration_.chime_volume, ff_configuration_.volume_ir_repeats);
 
    return(CTRLM_RF4CE_RIB_ATTR_LEN_FAR_FIELD_CONFIGURATION);
 }
@@ -3987,7 +3987,7 @@ guchar ctrlm_obj_network_rf4ce_t::property_write_far_field_configuration(guchar 
 guchar ctrlm_obj_network_rf4ce_t::property_read_dsp_configuration(guchar *data, guchar length) {
    stringstream ss;
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_DSP_CONFIGURATION) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
@@ -4014,8 +4014,8 @@ guchar ctrlm_obj_network_rf4ce_t::property_read_dsp_configuration(guchar *data, 
    ss << "IC Update Threshold <";          if(RF4CE_DSP_CONFIGURATION_UPDATE_THRESHOLD_IS_DEFAULT(dsp_configuration_.ic_config_atten_update)) { ss << "DEFAULT"; } else { ss << RF4CE_DSP_CONFIGURATION_UPDATE_THRESHOLD_PRINT(dsp_configuration_.ic_config_atten_update); } ss << ">, ";
    ss << "IC TV Beam Detect Threshold <";  if(RF4CE_DSP_CONFIGURATION_DETECT_THRESHOLD_IS_DEFAULT(dsp_configuration_.ic_config_detect))       { ss << "DEFAULT"; } else { ss << RF4CE_DSP_CONFIGURATION_DETECT_THRESHOLD_PRINT(dsp_configuration_.ic_config_detect);       } ss << ">";
 
-   LOG_INFO("%s: Flags <%02X>, VAD Threshold <%.04f>, No VAD Threshold <%.04f>, VAD Hang Time <%u>, Initial EOS Timeout <%u>, EOS Timeout <%u>, Initial Speech Delay <%u>, Primary KW Sensitvity <%u>, Secondary KW Sensitivity <%u>, Beamformer Type <%u>, Noise Reduction Aggressiveness <%u>, Dynamic Gain Target <%d>, %s\n", 
-           __FUNCTION__, dsp_configuration_.flags, Q_NOTATION_TO_DOUBLE(dsp_configuration_.vad_threshold, 8), Q_NOTATION_TO_DOUBLE(dsp_configuration_.no_vad_threshold, 8), dsp_configuration_.vad_hang_time,
+   XLOGD_INFO("Flags <%02X>, VAD Threshold <%.04f>, No VAD Threshold <%.04f>, VAD Hang Time <%u>, Initial EOS Timeout <%u>, EOS Timeout <%u>, Initial Speech Delay <%u>, Primary KW Sensitvity <%u>, Secondary KW Sensitivity <%u>, Beamformer Type <%u>, Noise Reduction Aggressiveness <%u>, Dynamic Gain Target <%d>, %s",
+           dsp_configuration_.flags, Q_NOTATION_TO_DOUBLE(dsp_configuration_.vad_threshold, 8), Q_NOTATION_TO_DOUBLE(dsp_configuration_.no_vad_threshold, 8), dsp_configuration_.vad_hang_time,
            dsp_configuration_.initial_eos_timeout, dsp_configuration_.eos_timeout, dsp_configuration_.initial_speech_delay, dsp_configuration_.primary_keyword_sensitivity, dsp_configuration_.secondary_keyword_sensitivity,
            dsp_configuration_.beamformer_type, dsp_configuration_.noise_reduction_aggressiveness, dsp_configuration_.dynamic_gain_target_level,
            ss.str().c_str());
@@ -4025,7 +4025,7 @@ guchar ctrlm_obj_network_rf4ce_t::property_read_dsp_configuration(guchar *data, 
 guchar ctrlm_obj_network_rf4ce_t::property_write_dsp_configuration(guchar *data, guchar length) {
    stringstream ss;
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_DSP_CONFIGURATION) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
@@ -4055,8 +4055,8 @@ guchar ctrlm_obj_network_rf4ce_t::property_write_dsp_configuration(guchar *data,
    ss << "IC Update Threshold <";          if(RF4CE_DSP_CONFIGURATION_UPDATE_THRESHOLD_IS_DEFAULT(dsp_configuration_.ic_config_atten_update)) { ss << "DEFAULT"; } else { ss << RF4CE_DSP_CONFIGURATION_UPDATE_THRESHOLD_PRINT(dsp_configuration_.ic_config_atten_update); } ss << ">, ";
    ss << "IC TV Beam Detect Threshold <";  if(RF4CE_DSP_CONFIGURATION_DETECT_THRESHOLD_IS_DEFAULT(dsp_configuration_.ic_config_detect))       { ss << "DEFAULT"; } else { ss << RF4CE_DSP_CONFIGURATION_DETECT_THRESHOLD_PRINT(dsp_configuration_.ic_config_detect);       } ss << ">";
 
-   LOG_INFO("%s: Flags <%02X>, VAD Threshold <%.04f>, No VAD Threshold <%.04f>, VAD Hang Time <%u>, Initial EOS Timeout <%u>, EOS Timeout <%u>, Initial Speech Delay <%u>, Primary KW Sensitvity <%u>, Secondary KW Sensitivity <%u>, Beamformer Type <%u>, Noise Reduction Aggressiveness <%u>, Dynamic Gain Target <%d>, %s\n", 
-           __FUNCTION__, dsp_configuration_.flags, Q_NOTATION_TO_DOUBLE(dsp_configuration_.vad_threshold, 8), Q_NOTATION_TO_DOUBLE(dsp_configuration_.no_vad_threshold, 8), dsp_configuration_.vad_hang_time,
+   XLOGD_INFO("Flags <%02X>, VAD Threshold <%.04f>, No VAD Threshold <%.04f>, VAD Hang Time <%u>, Initial EOS Timeout <%u>, EOS Timeout <%u>, Initial Speech Delay <%u>, Primary KW Sensitvity <%u>, Secondary KW Sensitivity <%u>, Beamformer Type <%u>, Noise Reduction Aggressiveness <%u>, Dynamic Gain Target <%d>, %s",
+           dsp_configuration_.flags, Q_NOTATION_TO_DOUBLE(dsp_configuration_.vad_threshold, 8), Q_NOTATION_TO_DOUBLE(dsp_configuration_.no_vad_threshold, 8), dsp_configuration_.vad_hang_time,
            dsp_configuration_.initial_eos_timeout, dsp_configuration_.eos_timeout, dsp_configuration_.initial_speech_delay, dsp_configuration_.primary_keyword_sensitivity, dsp_configuration_.secondary_keyword_sensitivity,
            dsp_configuration_.beamformer_type, dsp_configuration_.noise_reduction_aggressiveness, dsp_configuration_.dynamic_gain_target_level,
            ss.str().c_str());
@@ -4082,24 +4082,24 @@ void ctrlm_obj_network_rf4ce_t::dsp_configuration_xconf() {
    unsigned char *decoded_buf     = NULL;
    size_t decoded_buf_len = 0;
    if(force_dsp_configuration_) {
-      LOG_WARN("%s: not going to xconf for DSP configuration\n", __FUNCTION__);
+      XLOGD_WARN("not going to xconf for DSP configuration");
       return;
    }
    if(CTRLM_TR181_RESULT_SUCCESS == ctrlm_tr181_string_get(CTRLM_RF4CE_TR181_XR19_DSP_CONFIGURATION, rfc_val, sizeof(rfc_val))) {
       decoded_buf = g_base64_decode(rfc_val, &decoded_buf_len);
       if(decoded_buf) {
          if(decoded_buf_len == CTRLM_RF4CE_RIB_ATTR_LEN_DSP_CONFIGURATION) {
-            LOG_INFO("%s: DSP configuration taken from XCONF\n", __FUNCTION__);
+            XLOGD_INFO("DSP configuration taken from XCONF");
             property_write_dsp_configuration(decoded_buf, (uint8_t)decoded_buf_len);
          } else {
-            LOG_WARN("%s: incorrect length\n", __FUNCTION__);
+            XLOGD_WARN("incorrect length");
          }
          free(decoded_buf);
       } else {
-         LOG_WARN("%s: failed to decode base64\n", __FUNCTION__);
+         XLOGD_WARN("failed to decode base64");
       }
    } else {
-      LOG_INFO("%s: no rfc value\n", __FUNCTION__);
+      XLOGD_INFO("no rfc value");
    }
 }
 
@@ -4115,7 +4115,7 @@ void ctrlm_obj_network_rf4ce_t::attributes_from_db() {
          ctrlm_db_free(data);
       }
    } else {
-      LOG_WARN("%s: not reading dsp configuration from DB\n", __FUNCTION__);
+      XLOGD_WARN("not reading dsp configuration from DB");
    }
 }
 
@@ -4131,7 +4131,7 @@ vector<rf4ce_device_update_session_resume_info_t> *ctrlm_obj_network_rf4ce_t::de
       if(sessions == NULL) {
          sessions = new vector<rf4ce_device_update_session_resume_info_t>;
          if(sessions == NULL) {
-            LOG_ERROR("%s: out of memory\n", __FUNCTION__);
+            XLOGD_ERROR("out of memory");
             break;
          }
       }
@@ -4191,11 +4191,11 @@ std::string ctrlm_obj_network_rf4ce_t::db_name_get() const {
 
 ctrlm_hal_result_t ctrlm_hal_rf4ce_cfm_init(ctrlm_network_id_t network_id, ctrlm_hal_rf4ce_cfm_init_params_t params) {
    if(!ctrlm_network_id_is_valid(network_id)) {
-      LOG_ERROR("%s: Invalid network id %u\n", __FUNCTION__, network_id);
+      XLOGD_ERROR("Invalid network id %u", network_id);
       g_assert(0);
       return(CTRLM_HAL_RESULT_ERROR_NETWORK_ID);
    }
-   LOG_INFO("%s: result %s\n", __FUNCTION__, ctrlm_hal_result_str(params.result));
+   XLOGD_INFO("result %s", ctrlm_hal_result_str(params.result));
    // Signal completion of the operation
    sem_t semaphore;
    sem_init(&semaphore, 0, 0);
@@ -4256,11 +4256,11 @@ void ctrlm_obj_network_rf4ce_t::req_process_network_status(void *data, int size)
             break;
          }
       } else {
-         LOG_WARN("%s: Controller <%u> is pending.  Ignoring.\n", __FUNCTION__, itr.first);
+         XLOGD_WARN("Controller <%u> is pending.  Ignoring.", itr.first);
       }
    }
    status_rf4ce->controller_qty = index;
-   LOG_INFO("%s: HAL Version <%s> Controller Qty %u\n", __FUNCTION__, status_rf4ce->version_hal, status_rf4ce->controller_qty);
+   XLOGD_INFO("HAL Version <%s> Controller Qty %u", status_rf4ce->version_hal, status_rf4ce->controller_qty);
    pan_id_get(&status_rf4ce->pan_id);
    ieee_address_get(&status_rf4ce->ieee_address);
    short_address_get(&status_rf4ce->short_address);
@@ -4292,19 +4292,19 @@ void ctrlm_obj_network_rf4ce_t::req_process_chip_status(void *data, int size) {
       // 0xA5 is default value read by SPI FIFO so that will indicate an invalid address if the serial communication is broken with the chip.
          if (network_stats.ieee_address == CTRLM_RF4CE_QORVO_BAD_MAC_ADDRESS) {
             dqm->status->chip_connected = 0;
-            LOG_ERROR("%s: RF4CE Chip is not connected!\n", __FUNCTION__);
+            XLOGD_ERROR("RF4CE Chip is not connected!");
          } else if ((network_stats.ieee_address & CTRLM_RF4CE_QORVO_MAC_ADDRESS_PATTERN) != CTRLM_RF4CE_QORVO_MAC_ADDRESS_PATTERN) {
             dqm->status->chip_connected = 0;
-            LOG_ERROR("%s: Bad Chip MAC address %llu!\n", __FUNCTION__, network_stats.ieee_address);
+            XLOGD_ERROR("Bad Chip MAC address %llu!", network_stats.ieee_address);
          } else {
-            LOG_INFO("%s: RF4CE Chip is connected!\n", __FUNCTION__);
+            XLOGD_INFO("RF4CE Chip is connected!");
             dqm->status->chip_connected = 1;
          }
       dqm->status->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
       }
 #else
       dqm->status->chip_connected = 1;
-      LOG_ERROR("%s: RF4CE Chip Connectivity is not supported on this platform!\n", __FUNCTION__);
+      XLOGD_ERROR("RF4CE Chip Connectivity is not supported on this platform!");
       dqm->status->result = CTRLM_IARM_CALL_RESULT_ERROR_NOT_SUPPORTED;
 #endif
       if(dqm->semaphore) {
@@ -4318,7 +4318,7 @@ void ctrlm_obj_network_rf4ce_t::req_process_chip_status(void *data, int size) {
 
 void ctrlm_obj_network_rf4ce_t::cs_values_set(const ctrlm_cs_values_t *values, bool db_load) {
    if(values == NULL) {
-      LOG_ERROR("%s: values are NULL\n", __FUNCTION__);
+      XLOGD_ERROR("values are NULL");
       return;
    }
 
@@ -4327,7 +4327,7 @@ void ctrlm_obj_network_rf4ce_t::cs_values_set(const ctrlm_cs_values_t *values, b
    if(!is_asb_force_settings()) {
       asb_enabled_ = values->asb_enable;
    } else {
-      LOG_WARN("%s: %s network not using ASB cs_value due to force settings set to TRUE\n", __FUNCTION__, name_get());
+      XLOGD_WARN("%s network not using ASB cs_value due to force settings set to TRUE", name_get());
    }
 #endif
 
@@ -4389,20 +4389,20 @@ void ctrlm_obj_network_rf4ce_t::req_process_ir_set_code(void *data, int size) {
 
    if(controller_exists(dqm->controller_id)) {
       if(dqm->ir_codes->get_key_map()) {
-         LOG_INFO("%s: Setting IR Codes on Controller %u\n", __FUNCTION__, dqm->controller_id);
+         XLOGD_INFO("Setting IR Codes on Controller %u", dqm->controller_id);
          unsigned char status[1] = {IR_RF_DATABASE_STATUS_DB_DOWNLOAD_YES | IR_RF_DATABASE_STATUS_FORCE_DOWNLOAD};
          ir_rf_database_.add_irdb_codes(dqm->ir_codes);
-         LOG_INFO("%s:\n%s\n", __FUNCTION__, this->ir_rf_database_.to_string(true).c_str());
+         XLOGD_INFO("\n%s", this->ir_rf_database_.to_string(true).c_str());
          controllers_[dqm->controller_id]->rf4ce_rib_set_target(CTRLM_RF4CE_RIB_ATTR_ID_IR_RF_DATABASE_STATUS, CTRLM_RF4CE_RIB_ATTR_INDEX_GENERAL, CTRLM_RF4CE_RIB_ATTR_LEN_IR_RF_DATABASE_STATUS, status);
          controllers_[dqm->controller_id]->irdb_entry_id_name_set(dqm->ir_codes->get_type(), dqm->ir_codes->get_id());
          this->ir_rf_database_.store_db();
          if(dqm->success) *dqm->success = true;
       } else {
-         LOG_ERROR("%s: Invalid IR Codes\n", __FUNCTION__);
+         XLOGD_ERROR("Invalid IR Codes");
          if(dqm->success) *dqm->success = false;
       }
    } else {
-      LOG_ERROR("%s: Controller %u doesn't exist\n", __FUNCTION__, dqm->controller_id);
+      XLOGD_ERROR("Controller %u doesn't exist", dqm->controller_id);
       if(dqm->success) *dqm->success = false;
    }
 
@@ -4418,17 +4418,17 @@ void ctrlm_obj_network_rf4ce_t::req_process_ir_clear_codes(void *data, int size)
    g_assert(size == sizeof(ctrlm_main_queue_msg_ir_clear_t));
 
    if(controller_exists(dqm->controller_id)) {
-      LOG_INFO("%s: Clearing IR Codes on Controller %u\n", __FUNCTION__, dqm->controller_id);
+      XLOGD_INFO("Clearing IR Codes on Controller %u", dqm->controller_id);
       unsigned char status[1] = {IR_RF_DATABASE_STATUS_DB_DOWNLOAD_YES | IR_RF_DATABASE_STATUS_FORCE_DOWNLOAD};
       this->ir_rf_database_.clear_ir_codes();
       this->ir_rf_database_.store_db();
-      LOG_INFO("%s:\n%s\n", __FUNCTION__, this->ir_rf_database_.to_string(true).c_str());
+      XLOGD_INFO("\n%s", this->ir_rf_database_.to_string(true).c_str());
       controllers_[dqm->controller_id]->irdb_entry_id_name_set(CTRLM_IRDB_DEV_TYPE_TV, "0");
       controllers_[dqm->controller_id]->irdb_entry_id_name_set(CTRLM_IRDB_DEV_TYPE_AVR, "0");
       controllers_[dqm->controller_id]->rf4ce_rib_set_target(CTRLM_RF4CE_RIB_ATTR_ID_IR_RF_DATABASE_STATUS, CTRLM_RF4CE_RIB_ATTR_INDEX_GENERAL, CTRLM_RF4CE_RIB_ATTR_LEN_IR_RF_DATABASE_STATUS, status);
       if(dqm->success) *dqm->success = true;
    } else {
-      LOG_ERROR("%s: Controller %u doesn't exist\n", __FUNCTION__, dqm->controller_id);
+      XLOGD_ERROR("Controller %u doesn't exist", dqm->controller_id);
       if(dqm->success) *dqm->success = false;
    }
 
@@ -4460,7 +4460,7 @@ bool ctrlm_obj_network_rf4ce_t::analyze_assert_reason(const char *assert_info ) 
    std::smatch m;
    if (std::regex_search (s,m,e)) {
       failed_state_ = true;
-      LOG_ERROR("%s: RF4CE chip malfunction. RF4CE is in failed state\n", __FUNCTION__);
+      XLOGD_ERROR("RF4CE chip malfunction. RF4CE is in failed state");
       return (true);
    }
    return false;
@@ -4469,7 +4469,7 @@ bool ctrlm_obj_network_rf4ce_t::analyze_assert_reason(const char *assert_info ) 
 bool ctrlm_obj_network_rf4ce_t::sec_init()
 {
    if (ctx_ != NULL) {
-      LOG_ERROR("%s: open ssl was already initialized\n", __FUNCTION__);
+      XLOGD_ERROR("open ssl was already initialized");
       return false;
    }
     // Initialise the library
@@ -4482,20 +4482,20 @@ bool ctrlm_obj_network_rf4ce_t::sec_init()
 #endif
 
     if((ctx_ = EVP_CIPHER_CTX_new()) == NULL) {
-        LOG_ERROR("%s: EVP_CIPHER_CTX_new()) failed\n", __FUNCTION__);
+        XLOGD_ERROR("EVP_CIPHER_CTX_new()) failed");
         return false;
     }
 
     // First initialize with correct algorithm
     if( 1 != EVP_DecryptInit_ex(ctx_, EVP_aes_128_ccm(), 0, 0, 0)) {
-        LOG_ERROR("%s: EVP_DecryptInit_ex() failed\n", __FUNCTION__);
+        XLOGD_ERROR("EVP_DecryptInit_ex() failed");
         sec_deinit();
         return false;
     }
 
     // Set nonce size
     if( 1 != EVP_CIPHER_CTX_ctrl(ctx_, EVP_CTRL_CCM_SET_IVLEN, 13, 0)) {
-        LOG_ERROR("%s: EVP_CIPHER_CTX_ctrl() : EVP_CTRL_CCM_SET_IVLEN failed\n", __FUNCTION__);
+        XLOGD_ERROR("EVP_CIPHER_CTX_ctrl() : EVP_CTRL_CCM_SET_IVLEN failed");
         sec_deinit();
         return false;
     }
@@ -4505,7 +4505,7 @@ bool ctrlm_obj_network_rf4ce_t::sec_init()
 void ctrlm_obj_network_rf4ce_t::sec_deinit() {
    // Clean up
    if (ctx_ == NULL) {
-      LOG_ERROR("%s: open ssl was not initialized\n", __FUNCTION__);
+      XLOGD_ERROR("open ssl was not initialized");
       return;
    }
    EVP_CIPHER_CTX_free(ctx_);
@@ -4523,43 +4523,43 @@ ctrlm_hal_result_t ctrlm_obj_network_rf4ce_t::hal_rf4ce_decrypt_callback(ctrlm_h
 
 ctrlm_hal_result_t ctrlm_obj_network_rf4ce_t::hal_rf4ce_decrypt(ctrlm_hal_rf4ce_decrypt_params_t* param) {
    if (ctx_ == NULL) {
-      LOG_ERROR("%s: open ssl was not initialized\n", __FUNCTION__);
+      XLOGD_ERROR("open ssl was not initialized");
       return CTRLM_HAL_RESULT_ERROR;
    }
 
    // Set MIC length
    if(1 != EVP_CIPHER_CTX_ctrl(ctx_, EVP_CTRL_CCM_SET_TAG, param->tag_length, param->tag)) {
-      LOG_ERROR("%s: EVP_CIPHER_CTX_ctrl() : EVP_CTRL_CCM_SET_TAG failed\n", __FUNCTION__);
+      XLOGD_ERROR("EVP_CIPHER_CTX_ctrl() : EVP_CTRL_CCM_SET_TAG failed");
       return CTRLM_HAL_RESULT_ERROR;
    }
 
    // Set key and nonce
    if(1 != EVP_DecryptInit_ex(ctx_, 0, 0, param->key, param->nonce)) {
-      LOG_ERROR("%s: EVP_DecryptInit_ex() : set key and nonce failed\n", __FUNCTION__);
+      XLOGD_ERROR("EVP_DecryptInit_ex() : set key and nonce failed");
       return CTRLM_HAL_RESULT_ERROR;
    }
 
    // We will encrypt data_len bytes
    int outl = 0;
    if(1 != EVP_DecryptUpdate(ctx_, 0, &outl, 0, param->data_length)) {
-      LOG_ERROR("%s: EVP_DecryptUpdate() : set encrypt data_len bytes failed\n", __FUNCTION__);
+      XLOGD_ERROR("EVP_DecryptUpdate() : set encrypt data_len bytes failed");
       return CTRLM_HAL_RESULT_ERROR;
    }
 
    // Add aux data
    if(1 != EVP_DecryptUpdate(ctx_, 0, &outl, param->auth, param->auth_length)) {
-      LOG_ERROR("%s: EVP_DecryptUpdate() : add aux data failed\n", __FUNCTION__);
+      XLOGD_ERROR("EVP_DecryptUpdate() : add aux data failed");
       return CTRLM_HAL_RESULT_ERROR;
    }
 
    // Decrypt
    if(1 != EVP_DecryptUpdate(ctx_, param->cipher_text, &outl, param->plain_text, param->data_length)) {
-      LOG_ERROR("%s: EVP_DecryptUpdate() : decrypt failed\n", __FUNCTION__);
+      XLOGD_ERROR("EVP_DecryptUpdate() : decrypt failed");
       return CTRLM_HAL_RESULT_ERROR;
    }
 
    if(!EVP_DecryptFinal_ex(ctx_, &param->cipher_text[outl], &outl)) {
-       LOG_DEBUG("%s: EVP_DecryptFinal_ex() : decrypt finalization is not successful\n", __FUNCTION__);
+       XLOGD_DEBUG("EVP_DecryptFinal_ex() : decrypt finalization is not successful");
    }  //cID:160255 - checked return
 
    return CTRLM_HAL_RESULT_SUCCESS;
@@ -4602,7 +4602,7 @@ bool ctrlm_obj_network_rf4ce_t::is_key_adjacent(ctrlm_controller_id_t controller
    bool ret = false;
    ctrlm_rf4ce_controller_type_t controller_type = controller_type_get(controller_id);
    if(RF4CE_CONTROLLER_TYPE_INVALID != controller_type) {
-      LOG_INFO("%s: Remote Type <%s> key 0x%08lx\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type), key_code);
+      XLOGD_INFO("Remote Type <%s> key 0x%08lx", ctrlm_rf4ce_controller_type_str(controller_type), key_code);
       switch(controller_type) {
          case RF4CE_CONTROLLER_TYPE_XR11:
             if(key_code == CTRLM_KEY_CODE_RECORD || key_code == CTRLM_KEY_CODE_EXIT) {
@@ -4626,7 +4626,7 @@ void ctrlm_obj_network_rf4ce_t::rfc_retrieved_handler(const ctrlm_rfc_attr_t& at
    attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_VOICE_DATA_BACKOFF_EXP_MIN,voice_data_backoff_exp_min_,0);
 
    if(attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_VOICE_COMMAND_ENCRYPTION,voice_command_encryption_,VOICE_COMMAND_ENCRYPTION_DISABLED,VOICE_COMMAND_ENCRYPTION_DEFAULT)) {
-      XLOGD_TELEMETRY("%s: TR181 RF4CE Voice Encryption set to %s\n", __FUNCTION__, (voice_command_encryption_ ? "TRUE" : "FALSE"));
+      XLOGD_TELEMETRY("TR181 RF4CE Voice Encryption set to %s", (voice_command_encryption_ ? "TRUE" : "FALSE"));
    }
 
    attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_RIB_UPDATE_CHECK_INTERVAL,rib_update_check_interval_,0);
@@ -4634,18 +4634,18 @@ void ctrlm_obj_network_rf4ce_t::rfc_retrieved_handler(const ctrlm_rfc_attr_t& at
    attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_LINK_LOST_WAIT_TIME,link_lost_wait_time_,0);
    attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_UPDATE_POLLING_PERIOD,update_polling_period_,0);
    if(attr.get_rfc_value(JSON_BOOL_NAME_NETWORK_RF4CE_HOST_DECRYPTION,host_decryption_)) {
-      LOG_INFO("%s: TR181 RF4CE Host Packet Decryption set to %s\n", __FUNCTION__, (host_decryption_ ? "TRUE" : "FALSE"));
+      XLOGD_INFO("TR181 RF4CE Host Packet Decryption set to %s", (host_decryption_ ? "TRUE" : "FALSE"));
    }
 
    attr.get_rfc_value(JSON_BOOL_NAME_NETWORK_RF4CE_SINGLE_CHANNEL_RSP,single_channel_rsp_);
 
    if(attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_FF_RSP_IDLE_TIME,response_idle_time_ff_,0)) {
-      LOG_INFO("%s: FF Rsp Idle time %u\n", __FUNCTION__, response_idle_time_ff_);
+      XLOGD_INFO("FF Rsp Idle time %u", response_idle_time_ff_);
    }
 
    attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_DATA_REQUEST_WAIT_TIME,data_request_wait_time_, 0);
    if(attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_AUDIO_PROFILES_TARGET,audio_profiles_targ_,0,7)) {
-      LOG_INFO("%s: audio profile target 0x%04X\n", __FUNCTION__, audio_profiles_targ_);
+      XLOGD_INFO("audio profile target 0x%04X", audio_profiles_targ_);
    }
 
    attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_CLASS_INC_LINE_OF_SIGHT,class_inc_line_of_sight_,0,15);
@@ -4714,22 +4714,22 @@ void ctrlm_obj_network_rf4ce_t::rfc_retrieved_handler(const ctrlm_rfc_attr_t& at
    if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_TARGET JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_TARGET_METHODS, polling_methods_)) {
       #ifndef MAC_POLLING
       if(polling_methods_ & POLLING_METHODS_FLAG_MAC) {
-         LOG_ERROR("%s: mac polling is disabled\n", __FUNCTION__);
+         XLOGD_ERROR("mac polling is disabled");
          polling_methods_ &= ~POLLING_METHODS_FLAG_MAC;
       }
       #endif
-      LOG_INFO("%s: target polling methods <%s>\n", __FUNCTION__, ctrlm_rf4ce_controller_polling_methods_str(polling_methods_));
+      XLOGD_INFO("target polling methods <%s>", ctrlm_rf4ce_controller_polling_methods_str(polling_methods_));
    }
    #ifdef MAC_POLLING
    if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_TARGET JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_TARGET_FMR_CONTROLLERS_MAX, max_fmr_controllers_)) {
-      LOG_INFO("%s: target fmr controllers max <%u>\n", __FUNCTION__, max_fmr_controllers_);
+      XLOGD_INFO("target fmr controllers max <%u>", max_fmr_controllers_);
    }
    #endif
    if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_HB_GENERIC_CONFIG JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_HB_GENERIC_CONFIG_UPTIME_MULTIPLIER, controller_generic_polling_configuration_.uptime_multiplier)) {
-      LOG_INFO("%s: polling hb generic config - uptime multiplier <%u>\n", __FUNCTION__, controller_generic_polling_configuration_.uptime_multiplier);
+      XLOGD_INFO("polling hb generic config - uptime multiplier <%u>", controller_generic_polling_configuration_.uptime_multiplier);
    }
    if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_HB_GENERIC_CONFIG JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_HB_GENERIC_CONFIG_HB_TIME_TO_SAVE, controller_generic_polling_configuration_.hb_time_to_save)) {
-      LOG_INFO("%s: polling hb generic config - time to save <%u>\n", __FUNCTION__, controller_generic_polling_configuration_.hb_time_to_save);
+      XLOGD_INFO("polling hb generic config - time to save <%u>", controller_generic_polling_configuration_.hb_time_to_save);
    }
 
    // Default Polling
@@ -4741,22 +4741,22 @@ void ctrlm_obj_network_rf4ce_t::rfc_retrieved_handler(const ctrlm_rfc_attr_t& at
    bool has_default_mac = false;
 
    if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_METHODS, default_polling_methods)) {
-      LOG_INFO("%s: controller polling methods default <%s>\n", __FUNCTION__, ctrlm_rf4ce_controller_polling_methods_str(default_polling_methods));
+      XLOGD_INFO("controller polling methods default <%s>", ctrlm_rf4ce_controller_polling_methods_str(default_polling_methods));
    }
    if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT_TRIGGER, default_polling_config_hb.trigger)) {
-      LOG_INFO("%s: controller polling default heartbeat - trigger <%u>\n", __FUNCTION__, default_polling_config_hb.trigger);
+      XLOGD_INFO("controller polling default heartbeat - trigger <%u>", default_polling_config_hb.trigger);
       has_default_hb = true;
    }
    if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT_KP_COUNTER, default_polling_config_hb.kp_counter)) {
-      LOG_INFO("%s: controller polling default heartbeat - kp counter <%u>\n", __FUNCTION__, default_polling_config_hb.kp_counter);
+      XLOGD_INFO("controller polling default heartbeat - kp counter <%u>", default_polling_config_hb.kp_counter);
       has_default_hb = true;
    }
    if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT_TIME_INTERVAL, default_polling_config_hb.time_interval)) {
-      LOG_INFO("%s: controller polling default heartbeat - time interval <%u>\n", __FUNCTION__, default_polling_config_hb.time_interval);
+      XLOGD_INFO("controller polling default heartbeat - time interval <%u>", default_polling_config_hb.time_interval);
       has_default_hb = true;
    }
    if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT JSON_PATH_SEPERATOR JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_MAC JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_MAC_TIME_INTERVAL, default_polling_config_mac.time_interval)) {
-      LOG_INFO("%s: contoller polling default MAC - time interval <%u>\n", __FUNCTION__, default_polling_config_mac.time_interval);
+      XLOGD_INFO("contoller polling default MAC - time interval <%u>", default_polling_config_mac.time_interval);
       has_default_mac = true;
    }
    // End Default Polling
@@ -4774,19 +4774,19 @@ void ctrlm_obj_network_rf4ce_t::rfc_retrieved_handler(const ctrlm_rfc_attr_t& at
       if(controller_json_str) {
          std::string temp = std::string(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING JSON_PATH_SEPERATOR) + std::string(controller_json_str) + std::string(JSON_PATH_SEPERATOR);
          if(attr.get_rfc_value(temp + std::string(JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_METHODS), controller_polling_methods_[i])) {
-            LOG_INFO("%s: contoller polling config - methods <%s>\n", __FUNCTION__, ctrlm_rf4ce_controller_polling_methods_str(controller_polling_methods_[i]));
+            XLOGD_INFO("contoller polling config - methods <%s>", ctrlm_rf4ce_controller_polling_methods_str(controller_polling_methods_[i]));
          }
          if(attr.get_rfc_value(temp + std::string(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT_TRIGGER),       controller_polling_configuration_heartbeat_[i].trigger)) {
-            LOG_INFO("%s: contoller polling config heartbeat - trigger <%u>\n", __FUNCTION__, controller_polling_configuration_heartbeat_[i].trigger);
+            XLOGD_INFO("contoller polling config heartbeat - trigger <%u>", controller_polling_configuration_heartbeat_[i].trigger);
          }
          if(attr.get_rfc_value(temp + std::string(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT_KP_COUNTER),    controller_polling_configuration_heartbeat_[i].kp_counter)) {
-            LOG_INFO("%s: contoller polling config heartbeat - kp counter <%u>\n", __FUNCTION__, controller_polling_configuration_heartbeat_[i].kp_counter);
+            XLOGD_INFO("contoller polling config heartbeat - kp counter <%u>", controller_polling_configuration_heartbeat_[i].kp_counter);
          }
          if(attr.get_rfc_value(temp + std::string(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_HEARTBEAT_TIME_INTERVAL), controller_polling_configuration_heartbeat_[i].time_interval)) {
-            LOG_INFO("%s: contoller polling config heartbeat - time interval <%u>\n", __FUNCTION__, controller_polling_configuration_heartbeat_[i].time_interval);
+            XLOGD_INFO("contoller polling config heartbeat - time interval <%u>", controller_polling_configuration_heartbeat_[i].time_interval);
          }
          if(attr.get_rfc_value(temp + std::string(JSON_OBJ_NAME_NETWORK_RF4CE_POLLING_DEFAULT_MAC JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_POLLING_DEFAULT_MAC_TIME_INTERVAL), controller_polling_configuration_mac_[i].time_interval)) {
-            LOG_INFO("%s: contoller polling config MAC - time interval <%u>\n", __FUNCTION__, controller_polling_configuration_mac_[i].time_interval);
+            XLOGD_INFO("contoller polling config MAC - time interval <%u>", controller_polling_configuration_mac_[i].time_interval);
          }
       }
       controller_polling_methods_[i] &= polling_methods_; // The controller polling_methods should only contain methods currently supported by target
@@ -4798,17 +4798,17 @@ void ctrlm_obj_network_rf4ce_t::rfc_retrieved_handler(const ctrlm_rfc_attr_t& at
    // ASB
 #ifdef ASB
    if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_ASB JSON_PATH_SEPERATOR JSON_BOOL_NAME_NETWORK_RF4CE_ASB_ENABLE, asb_enabled_)) {
-      LOG_INFO("%s: TR181 ASB Enable set to %s\n", __FUNCTION__, (asb_enabled_ ? "TRUE" : "FALSE"));
+      XLOGD_INFO("TR181 ASB Enable set to %s", (asb_enabled_ ? "TRUE" : "FALSE"));
    }
    if(asb_enabled_) {
       if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_ASB JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_ASB_DERIVATION_METHODS, asb_key_derivation_methods_, 0x01, 0xFF)) {
-         LOG_INFO("%s: TR181 ASB Key Derivation Method set to %d\n", __FUNCTION__, asb_key_derivation_methods_);
+         XLOGD_INFO("TR181 ASB Key Derivation Method set to %d", asb_key_derivation_methods_);
       }
       if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_ASB JSON_PATH_SEPERATOR JSON_INT_NAME_NETWORK_RF4CE_ASB_FALLBACK_THRESHOLD, asb_fallback_count_threshold_, 0x01, 0xFF)) {
-         LOG_INFO("%s: TR181 ASB Fallback Threshold set to %d\n", __FUNCTION__, asb_fallback_count_threshold_);
+         XLOGD_INFO("TR181 ASB Fallback Threshold set to %d", asb_fallback_count_threshold_);
       }
       if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_ASB JSON_PATH_SEPERATOR JSON_BOOL_NAME_NETWORK_RF4CE_ASB_FORCE_SETTINGS, asb_force_settings_)) {
-         LOG_INFO("%s: TR181 ASB Force Settings set to %s\n", __FUNCTION__, (asb_force_settings_ ? "TRUE" : "FALSE"));
+         XLOGD_INFO("TR181 ASB Force Settings set to %s", (asb_force_settings_ ? "TRUE" : "FALSE"));
       }
    }
 #endif
@@ -4843,7 +4843,7 @@ void ctrlm_obj_network_rf4ce_t::rfc_retrieved_handler(const ctrlm_rfc_attr_t& at
 }
 
 void ctrlm_obj_network_rf4ce_t::rsp_time_updated_handler(const ctrlm_rf4ce_rsp_time_t& attr) {
-   LOG_INFO("%s: rsp times have changed.. notify remotes via heartbeat action\n", __FUNCTION__);
+   XLOGD_INFO("rsp times have changed.. notify remotes via heartbeat action");
    ctrlm_rf4ce_polling_action_push(network_id_get(), CTRLM_MAIN_CONTROLLER_ID_ALL, RF4CE_POLLING_ACTION_PROFILE_CONFIGURATION, NULL, 0);
 }
 

@@ -33,11 +33,11 @@ static int _on_hotplug_thread(void *data) {
         if(params->first) {
             params->first->on_hotplug(params->second);
         } else {
-            THUNDER_LOG_ERROR("%s: Plugin NULL\n", __FUNCTION__);
+            XLOGD_ERROR("Plugin NULL");
         }
         delete params;
     } else {
-        THUNDER_LOG_ERROR("%s: Params NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Params NULL");
     }
     return(0);
 }
@@ -55,7 +55,7 @@ static void _on_hotplug(ctrlm_thunder_plugin_display_settings_t *plugin, JsonObj
         }
         g_idle_add(_on_hotplug_thread, new std::pair<ctrlm_thunder_plugin_display_settings_t *, bool>(plugin, connected));
     } else {
-        THUNDER_LOG_ERROR("%s: Malformed hotplug event <%s>\n", __FUNCTION__, param_str.c_str());
+        XLOGD_ERROR("Malformed hotplug event <%s>", param_str.c_str());
     }
 }
 
@@ -82,7 +82,7 @@ bool ctrlm_thunder_plugin_display_settings_t::_get_edid() {
     bool ret = false;
     JsonObject params, response;
 
-    THUNDER_LOG_INFO("%s: Calling DisplaySettings for EDID data\n", __FUNCTION__);
+    XLOGD_INFO("Calling DisplaySettings for EDID data");
 
     // Lock sempahore as we are touching EDID cache
     sem_wait(&this->semaphore);
@@ -103,18 +103,18 @@ bool ctrlm_thunder_plugin_display_settings_t::_get_edid() {
                     }
                     ret = true;
                 } else {
-                    THUNDER_LOG_ERROR("%s: Failed to decode EDID base64!\n", __FUNCTION__);
+                    XLOGD_ERROR("Failed to decode EDID base64!");
                 }
             } else {
-                THUNDER_LOG_ERROR("%s: EDID string is empty!\n", __FUNCTION__);
+                XLOGD_ERROR("EDID string is empty!");
             }
         } else {
             std::string response_str;
             response.ToString(response_str);
-            THUNDER_LOG_ERROR("%s: DisplaySettings readEDID response malformed: <%s>\n", __FUNCTION__, response_str.c_str());
+            XLOGD_ERROR("DisplaySettings readEDID response malformed: <%s>", response_str.c_str());
         }
     } else {
-        THUNDER_LOG_ERROR("%s: DisplaySettings readEDID call failed!\n", __FUNCTION__);
+        XLOGD_ERROR("DisplaySettings readEDID call failed!");
     }
 
     // Unlock semaphore as we are done touching the EDID cache
@@ -123,7 +123,7 @@ bool ctrlm_thunder_plugin_display_settings_t::_get_edid() {
 }
 
 void ctrlm_thunder_plugin_display_settings_t::_clear_edid() {
-    THUNDER_LOG_INFO("%s: Clearing EDID data from cache\n", __FUNCTION__);
+    XLOGD_INFO("Clearing EDID data from cache");
     // Lock sempahore as we are touching EDID cache
     sem_wait(&this->semaphore);
     this->edid.clear();
@@ -132,12 +132,12 @@ void ctrlm_thunder_plugin_display_settings_t::_clear_edid() {
 }
 
 void ctrlm_thunder_plugin_display_settings_t::on_hotplug(bool connected) {
-    THUNDER_LOG_INFO("%s: Hotplug Event <%s>\n", __FUNCTION__, (connected ? "CONNECTED" : "DISCONNECTED"));
+    XLOGD_INFO("Hotplug Event <%s>", (connected ? "CONNECTED" : "DISCONNECTED"));
     if(connected) {
-        THUNDER_LOG_INFO("%s: Acquiring new EDID data\n", __FUNCTION__);
+        XLOGD_INFO("Acquiring new EDID data");
         this->_get_edid();
     } else {
-        THUNDER_LOG_INFO("%s: Removing old EDID data\n", __FUNCTION__);
+        XLOGD_INFO("Removing old EDID data");
         this->_clear_edid();
     }
 }
@@ -150,7 +150,7 @@ bool ctrlm_thunder_plugin_display_settings_t::register_events() {
             ret = true;
             uint32_t thunderRet = clientObject->Subscribe<JsonObject>(CALL_TIMEOUT, _T("connectedVideoDisplaysUpdated"), &_on_hotplug, this);
             if(thunderRet != Core::ERROR_NONE) {
-                THUNDER_LOG_ERROR("%s: Thunder subscribe failed <connectedVideoDisplaysUpdated>\n", __FUNCTION__);
+                XLOGD_ERROR("Thunder subscribe failed <connectedVideoDisplaysUpdated>");
                 ret = false;
             }
             if(ret) {

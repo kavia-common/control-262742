@@ -48,11 +48,11 @@ static void _on_activation_change(ctrlm_thunder_controller_t *controller, JsonOb
                 state = PLUGIN_DEACTIVATING;
             }
         } else {
-            THUNDER_LOG_WARN("%s: state field doesn't exist\n", __FUNCTION__);
+            XLOGD_WARN("state field doesn't exist");
         }
         controller->on_activation_change(params["callsign"].String(), state);
     } else {
-        THUNDER_LOG_WARN("%s: callsign field doesn't exist\n", __FUNCTION__);
+        XLOGD_WARN("callsign field doesn't exist");
     }
 }
 
@@ -97,13 +97,13 @@ bool ctrlm_thunder_controller_t::call(std::string method, void *params, void *re
             if(thunderRet == Core::ERROR_NONE) {
                 ret = true;
             } else {
-                THUNDER_LOG_ERROR("%s: Thunder call failed <%s> <%d>\n", __FUNCTION__, method.c_str(), thunderRet);
+                XLOGD_ERROR("Thunder call failed <%s> <%d>", method.c_str(), thunderRet);
             }
         } else {
-            THUNDER_LOG_ERROR("%s: Invalid parameters\n", __FUNCTION__);
+            XLOGD_ERROR("Invalid parameters");
         }
     } else {
-        THUNDER_LOG_ERROR("%s: Client is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Client is NULL");
     }
     return(ret);
 }
@@ -125,10 +125,10 @@ plugin_state_t ctrlm_thunder_controller_t::get_plugin_state(std::string callsign
                 ret = PLUGIN_DEACTIVATED;
             }
         } else {
-            THUNDER_LOG_ERROR("%s: Thunder call failed <%u>\n", __FUNCTION__, thunderRet);
+            XLOGD_ERROR("Thunder call failed <%u>", thunderRet);
         }
     } else {
-        THUNDER_LOG_ERROR("%s: Controller client is NULL!\n", __FUNCTION__);
+        XLOGD_ERROR("Controller client is NULL!");
     }
     return(ret);
 }
@@ -149,7 +149,7 @@ bool ctrlm_thunder_controller_t::add_activation_handler(std::string callsign, pl
         this->activation_callbacks[callsign].push_back(std::make_pair(handler, user_data));
         ret = true;
     } else {
-        THUNDER_LOG_WARN("%s: Handler is NULL\n", __FUNCTION__);
+        XLOGD_WARN("Handler is NULL");
     }
     return(ret);
 }
@@ -175,7 +175,7 @@ bool ctrlm_thunder_controller_t::add_ready_handler(thunder_ready_handler_t handl
         this->ready_callbacks.push_back(std::make_pair(handler, user_data));
         ret = true;
     } else {
-        THUNDER_LOG_WARN("%s: Handler is NULL\n", __FUNCTION__);
+        XLOGD_WARN("Handler is NULL");
     }
     return(ret);
 }
@@ -206,13 +206,13 @@ std::string ctrlm_thunder_controller_t::get_security_token() {
         v_secure_pclose(pSecurity);
         pSecurityJson.FromString(pSecurityOutput);
         if(pSecurityJson["success"].Boolean() == true) {
-            THUNDER_LOG_INFO("%s: Security Token retrieved successfully\n", __FUNCTION__);
+            XLOGD_INFO("Security Token retrieved successfully");
             sToken = "token=" + pSecurityJson["token"].String();
         } else {
-            THUNDER_LOG_ERROR("%s: Security Token retrieval failed!\n", __FUNCTION__);
+            XLOGD_ERROR("Security Token retrieval failed!");
         }
     } else {
-        THUNDER_LOG_ERROR("%s: Failed to open security utility\n", __FUNCTION__);
+        XLOGD_ERROR("Failed to open security utility");
     }
 #endif
    return sToken;
@@ -227,16 +227,16 @@ bool ctrlm_thunder_controller_t::open_controller() {
     if(ctrlm_thunder_controller_t::is_thunder_active()) {
         std::string sToken = ctrlm_thunder_controller_t::get_security_token();
         if(sToken.empty()) {
-            THUNDER_LOG_WARN("%s: Thunder security token is empty..\n", __FUNCTION__);
+            XLOGD_WARN("Thunder security token is empty..");
         }
         auto controllerClient = new JSONRPC::LinkType<Core::JSON::IElement>(_T(""), _T(""), false, sToken);
         this->controller_client = controllerClient;
         if(controllerClient == NULL) {
-            THUNDER_LOG_ERROR("%s: Controller creation failed...\n", __FUNCTION__);
+            XLOGD_ERROR("Controller creation failed...");
         } else {
             uint32_t thunderRet = controllerClient->Subscribe<JsonObject>(CALL_TIMEOUT, _T("statechange"), &_on_activation_change, this);
             if(thunderRet != Core::ERROR_NONE) {
-                THUNDER_LOG_ERROR("%s: Thunder subscribe failed <statechange> <%u>\n", __FUNCTION__, thunderRet);
+                XLOGD_ERROR("Thunder subscribe failed <statechange> <%u>", thunderRet);
             } else {
                 ret = true;
             }
@@ -260,7 +260,7 @@ int ctrlm_thunder_controller_t::open_controller_retry(void *data) {
         if(!controller->open_controller()) {
             controller->open_controller_retry_count++;
             if(controller->open_controller_retry_count > THUNDER_CONTROLLER_OPEN_RETRY_MAX) {
-                THUNDER_LOG_FATAL("%s: Retried %d times and still failing, giving up\n", __FUNCTION__, THUNDER_CONTROLLER_OPEN_RETRY_MAX);
+                XLOGD_FATAL("Retried %d times and still failing, giving up", THUNDER_CONTROLLER_OPEN_RETRY_MAX);
                 return(0);
             }
             return(1);

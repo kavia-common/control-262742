@@ -84,7 +84,7 @@ static int _on_thunder_ready_thread(void *data) {
     if(irdb) {
         irdb->on_thunder_ready();
     } else {
-        LOG_ERROR("%s: irdb is null\n", __FUNCTION__);
+        XLOGD_ERROR("irdb is null");
     }
     return(0);
 } 
@@ -108,14 +108,14 @@ ctrlm_irdb_t::ctrlm_irdb_t(ctrlm_irdb_mode_t mode, bool platform_tv) {
             controller->add_ready_handler(_on_thunder_ready, (void *)this);
         }
     } else {
-        LOG_ERROR("%s: Thunder controller is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Thunder controller is NULL");
     }
 #endif
     #if defined(IRDB_HDMI_DISCOVERY)
-    LOG_INFO("%s: HDMI Support Enabled\n", __FUNCTION__);
+    XLOGD_INFO("HDMI Support Enabled");
     #endif
     #if defined(IRDB_CEC_DISCOVERY)
-    LOG_INFO("%s: CEC Support Enabled\n", __FUNCTION__);
+    XLOGD_INFO("CEC Support Enabled");
     #endif
 }
 
@@ -134,7 +134,7 @@ bool comp_autolookup_ranked_list (ctrlm_irdb_autolookup_entry_ranked_t i,ctrlm_i
 
 bool ctrlm_irdb_t::get_ir_codes_by_autolookup(ctrlm_irdb_autolookup_ranked_list_by_type_t &codes) {
     bool ret = false;
-    LOG_INFO("%s: \n", __FUNCTION__);
+    XLOGD_INFO("");
 
 #if defined(PLATFORM_STB) && defined(CTRLM_THUNDER)
 #if defined(IRDB_HDMI_DISCOVERY)
@@ -149,17 +149,17 @@ bool ctrlm_irdb_t::get_ir_codes_by_autolookup(ctrlm_irdb_autolookup_ranked_list_
                 if(ir_codes.size() > 0) {
                     codes[type].insert(codes[type].end(), ir_codes.begin(), ir_codes.end());
                 } else {
-                    LOG_WARN("%s: no codes for edid data\n", __FUNCTION__);
+                    XLOGD_WARN("no codes for edid data");
                 }
                 ret = true;
             } else {
-                LOG_ERROR("%s: edid dev type invalid\n", __FUNCTION__);
+                XLOGD_ERROR("edid dev type invalid");
             }
         } else {
-            LOG_ERROR("%s: Failed getting codes by edid\n", __FUNCTION__);
+            XLOGD_ERROR("Failed getting codes by edid");
         }
     } else {
-        LOG_INFO("%s: No EDID data\n", __FUNCTION__);
+        XLOGD_INFO("No EDID data");
     }
 #endif
 #if defined(IRDB_CEC_DISCOVERY)
@@ -175,18 +175,18 @@ bool ctrlm_irdb_t::get_ir_codes_by_autolookup(ctrlm_irdb_autolookup_ranked_list_
                     if(ir_codes.size() > 0) {
                         codes[type].insert(codes[type].end(), ir_codes.begin(), ir_codes.end());
                     } else {
-                        LOG_WARN("%s: no code for cec device <%s>\n", __FUNCTION__, itr.osd.c_str());
+                        XLOGD_WARN("no code for cec device <%s>", itr.osd.c_str());
                     }
                     ret = true;
                 } else {
-                    LOG_WARN("%s: cec dev type invalid\n", __FUNCTION__);
+                    XLOGD_WARN("cec dev type invalid");
                 }
             } else {
-                LOG_WARN("%s: Failed to get codes for cec device <%s>\n", __FUNCTION__, itr.osd.c_str());
+                XLOGD_WARN("Failed to get codes for cec device <%s>", itr.osd.c_str());
             }
         }
     } else {
-        LOG_INFO("%s: No CEC device data\n", __FUNCTION__);
+        XLOGD_INFO("No CEC device data");
     }
 #endif
 #elif defined(PLATFORM_TV) && defined(CTRLM_THUNDER)
@@ -203,17 +203,17 @@ bool ctrlm_irdb_t::get_ir_codes_by_autolookup(ctrlm_irdb_autolookup_ranked_list_
                     if(ir_codes.size() > 0) {
                         codes[type].insert(codes[type].end(), ir_codes.begin(), ir_codes.end());
                     } else {
-                        LOG_WARN("%s: no code for port %d infoframe\n", __FUNCTION__, itr.first);
+                        XLOGD_WARN("no code for port %d infoframe", itr.first);
                     }
                     ret = true;
                 } else {
-                    LOG_WARN("%s: port %d infoframe dev type invalid\n", __FUNCTION__, itr.first);
+                    XLOGD_WARN("port %d infoframe dev type invalid", itr.first);
                 }
             } else {
-                LOG_WARN("%s: Failed to get codes for port %d infoframe\n", __FUNCTION__, itr.first);
+                XLOGD_WARN("Failed to get codes for port %d infoframe", itr.first);
             }
         } else {
-            LOG_INFO("%s: no infoframe for port %d\n", __FUNCTION__, itr.first);
+            XLOGD_INFO("no infoframe for port %d", itr.first);
         }
     }
 #endif
@@ -230,17 +230,17 @@ bool ctrlm_irdb_t::get_ir_codes_by_autolookup(ctrlm_irdb_autolookup_ranked_list_
                     if(ir_codes.size() > 0) {
                         codes[type].insert(codes[type].end(), ir_codes.begin(), ir_codes.end());
                     } else {
-                        LOG_WARN("%s: no code for cec device <%s>\n", __FUNCTION__, itr.osd.c_str());
+                        XLOGD_WARN("no code for cec device <%s>", itr.osd.c_str());
                     }
                 } else {
-                    LOG_WARN("%s: cec dev type invalid\n", __FUNCTION__);
+                    XLOGD_WARN("cec dev type invalid");
                 }
             } else {
-                LOG_WARN("%s: Failed to get codes for cec device <%s>\n", __FUNCTION__, itr.osd.c_str());
+                XLOGD_WARN("Failed to get codes for cec device <%s>", itr.osd.c_str());
             }
         }
     } else {
-        LOG_INFO("%s: No CEC device data\n", __FUNCTION__);
+        XLOGD_INFO("No CEC device data");
     }
 #endif
 #endif
@@ -277,15 +277,15 @@ bool ctrlm_irdb_t::get_initialized() {
 void ctrlm_irdb_t::on_thunder_ready() {
     #if defined(PLATFORM_STB) && defined(CTRLM_THUNDER) && defined(IRDB_CEC_DISCOVERY)
     if(!g_irdb.cec.is_activated()) {
-        LOG_INFO("%s: CEC Thunder Plugin not activated.. Activating..\n", __FUNCTION__);
+        XLOGD_INFO("CEC Thunder Plugin not activated.. Activating..");
         if(g_irdb.cec.activate()) {
             if(g_irdb.cec.enable(true)) {
-                LOG_INFO("%s: CEC enabled\n", __FUNCTION__);
+                XLOGD_INFO("CEC enabled");
             } else {
-                LOG_WARN("%s: CEC failed to enable\n", __FUNCTION__);
+                XLOGD_WARN("CEC failed to enable");
             }
         } else {
-            XLOGD_TELEMETRY("%s: failed to activate CEC Plugin\n", __FUNCTION__);
+            XLOGD_TELEMETRY("failed to activate CEC Plugin");
         }
     }
     #endif
@@ -295,7 +295,7 @@ bool ctrlm_irdb_t::_set_ir_codes(ctrlm_network_id_t network_id, ctrlm_controller
     bool ret = false;
     sem_t semaphore;
 
-    LOG_INFO("%s: Setting IR codes for (%u, %u)\n", __FUNCTION__, network_id, controller_id);
+    XLOGD_INFO("Setting IR codes for (%u, %u)", network_id, controller_id);
 
     ctrlm_main_queue_msg_ir_set_code_t msg = {0};
 
@@ -320,7 +320,7 @@ bool ctrlm_irdb_t::_clear_ir_codes(ctrlm_network_id_t network_id, ctrlm_controll
     bool ret = false;
     sem_t semaphore;
 
-    LOG_INFO("%s: Clearing IR codes for (%u, %u)\n", __FUNCTION__, network_id, controller_id);
+    XLOGD_INFO("Clearing IR codes for (%u, %u)", network_id, controller_id);
 
     ctrlm_main_queue_msg_ir_clear_t msg = {0};
 

@@ -41,11 +41,11 @@ ctrlm_thunder_plugin_system_t::~ctrlm_thunder_plugin_system_t() {
 bool ctrlm_thunder_plugin_system_t::add_event_handler(system_event_handler_t handler, void *user_data) {
     bool ret = false;
     if(handler != NULL) {
-        THUNDER_LOG_INFO("%s: %s Event handler added\n", __FUNCTION__, this->name.c_str());
+        XLOGD_INFO("%s Event handler added", this->name.c_str());
         this->event_callbacks.push_back(std::make_pair(handler, user_data));
         ret = true;
     } else {
-        THUNDER_LOG_INFO("%s: %s Event handler is NULL\n", __FUNCTION__, this->name.c_str());
+        XLOGD_INFO("%s Event handler is NULL", this->name.c_str());
     }
     return(ret);
 }
@@ -54,7 +54,7 @@ void ctrlm_thunder_plugin_system_t::remove_event_handler(system_event_handler_t 
     auto itr = this->event_callbacks.begin();
     while(itr != this->event_callbacks.end()) {
         if(itr->first == handler) {
-            THUNDER_LOG_INFO("%s: %s Event handler removed\n", __FUNCTION__, this->name.c_str());
+            XLOGD_INFO("%s Event handler removed", this->name.c_str());
             itr = this->event_callbacks.erase(itr);
         } else {
             ++itr;
@@ -64,7 +64,7 @@ void ctrlm_thunder_plugin_system_t::remove_event_handler(system_event_handler_t 
 
 
 void ctrlm_thunder_plugin_system_t::on_firmware_update_state_change(firmware_update_state_t state) {
-    THUNDER_LOG_INFO("%s: state: %s\n", __FUNCTION__, system_firmware_update_state_str(state));
+    XLOGD_INFO("state: %s", system_firmware_update_state_str(state));
     for(auto itr : this->event_callbacks) {
         itr.first(EVENT_FIRMWARE_UPDATE_STATE_CHANGED, (void *)state, itr.second);
     }
@@ -78,7 +78,7 @@ bool ctrlm_thunder_plugin_system_t::register_events() {
             ret = true;
             uint32_t thunderRet = clientObject->Subscribe<JsonObject>(CALL_TIMEOUT, _T("onFirmwareUpdateStateChange"), &_on_firmware_update_state_change, this);
             if(thunderRet != Core::ERROR_NONE) {
-                THUNDER_LOG_ERROR("%s: Thunder subscribe failed <onFirmwareUpdateStateChange>\n", __FUNCTION__);
+                XLOGD_ERROR("Thunder subscribe failed <onFirmwareUpdateStateChange>");
                 ret = false;
             }
 

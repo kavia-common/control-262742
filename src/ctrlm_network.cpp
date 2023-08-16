@@ -33,7 +33,7 @@ void ctrlm_network_property_set(ctrlm_network_id_t network_id, ctrlm_hal_network
    ctrlm_main_queue_msg_network_property_set_t *msg = (ctrlm_main_queue_msg_network_property_set_t *)g_malloc(sizeof(ctrlm_main_queue_msg_network_property_set_t) + length);
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return;
    }
@@ -64,7 +64,7 @@ ctrlm_obj_network_t::ctrlm_obj_network_t(ctrlm_network_type_t type, ctrlm_networ
    hal_api_property_set_(NULL),
    hal_api_term_(NULL)
 {
-   LOG_INFO("ctrlm_obj_network_t constructor - Type (%u) Id (%u) Name (%s)\n", type_, id_, name_.c_str());
+   XLOGD_INFO("constructor - Type (%u) Id (%u) Name (%s)", type_, id_, name_.c_str());
    version_         = "unknown";
    init_result_     = CTRLM_HAL_RESULT_ERROR;
    ready_           = false;
@@ -75,7 +75,7 @@ ctrlm_obj_network_t::ctrlm_obj_network_t(ctrlm_network_type_t type, ctrlm_networ
 }
 
 ctrlm_obj_network_t::ctrlm_obj_network_t() {
-   LOG_INFO("ctrlm_obj_network_t constructor - default\n");
+   XLOGD_INFO("constructor - default");
    init_result_     = CTRLM_HAL_RESULT_ERROR;
    ready_           = false;
    hal_thread_      = NULL;
@@ -88,12 +88,12 @@ ctrlm_obj_network_t::ctrlm_obj_network_t() {
 }
 
 ctrlm_obj_network_t::~ctrlm_obj_network_t() {
-   LOG_INFO("ctrlm_obj_network_t deconstructor - Type (%u) Id (%u) Name (%s)\n", type_, id_, name_.c_str());
+   XLOGD_INFO("deconstructor - Type (%u) Id (%u) Name (%s)", type_, id_, name_.c_str());
    if(NULL != hal_api_term_) {
       ctrlm_network_term_hal_t *term_data;
 
       if(NULL == (term_data = (ctrlm_network_term_hal_t *)g_malloc(sizeof(ctrlm_network_term_hal_t)))) {
-         LOG_ERROR("%s: Failed to allocate ctrlm_network_term_hal_t\n", __FUNCTION__);
+         XLOGD_ERROR("Failed to allocate ctrlm_network_term_hal_t");
          return;
       }
       sem_t semaphore;
@@ -108,14 +108,14 @@ ctrlm_obj_network_t::~ctrlm_obj_network_t() {
       struct timespec end_time;
       int rc = -1;
       if(clock_gettime(CLOCK_REALTIME, &end_time) != 0) {
-         LOG_ERROR("%s: unable to get time\n", __FUNCTION__);
+         XLOGD_ERROR("unable to get time");
       } else {
          end_time.tv_sec += 5;
          do {
             errno = 0;
             rc = sem_timedwait(&semaphore, &end_time);
             if(rc == -1 && errno == EINTR) {
-               LOG_INFO("%s: interrupted\n", __FUNCTION__);
+               XLOGD_INFO("interrupted");
             } else {
                break;
             }
@@ -123,13 +123,13 @@ ctrlm_obj_network_t::~ctrlm_obj_network_t() {
       }
 
       if(rc != 0) { // no response received
-         LOG_INFO("%s: Do NOT wait for thread to exit\n", __FUNCTION__);
+         XLOGD_INFO("Do NOT wait for thread to exit");
       } else {
          sem_destroy(&semaphore);
          // Wait for thread to exit
-         LOG_INFO("%s: Waiting for thread to exit\n", __FUNCTION__);
+         XLOGD_INFO("Waiting for thread to exit");
          g_thread_join(thread_id);
-         LOG_INFO("%s: thread exited.\n", __FUNCTION__);
+         XLOGD_INFO("thread exited.");
       }
    }
 }
@@ -220,7 +220,7 @@ string ctrlm_obj_network_t::experience_get() const {
 
 void ctrlm_obj_network_t::stb_name_set(const string& stb_name) {
    THREAD_ID_VALIDATE();
-   LOG_INFO("%s: STB Name <%s>\n", __FUNCTION__, stb_name.c_str());
+   XLOGD_INFO("STB Name <%s>", stb_name.c_str());
    stb_name_ = stb_name;
 }
 
@@ -241,7 +241,7 @@ void ctrlm_obj_network_t::hal_api_main_set(ctrlm_hal_network_main_t main) {
 
 void ctrlm_obj_network_t::hal_api_set(ctrlm_hal_req_property_get_t property_get, ctrlm_hal_req_property_set_t property_set, ctrlm_hal_req_term_t term) {
    THREAD_ID_VALIDATE();
-   LOG_INFO("%s: %s property get %p set %p term %p.\n", __FUNCTION__, name_.c_str(), property_get, property_set, term);
+   XLOGD_INFO("%s property get %p set %p term %p.", name_.c_str(), property_get, property_set, term);
    hal_api_property_get_ = property_get;
    hal_api_property_set_ = property_set;
    hal_api_term_         = term;
@@ -260,7 +260,7 @@ ctrlm_hal_result_t ctrlm_obj_network_t::hal_init_request(GThread *ctrlm_main_thr
    g_thread_new(name_.c_str(), (void* (*)(void*))hal_api_main_, &main_init);
 
    // Block until initialization is complete or a timeout occurs
-   LOG_INFO("%s: Waiting for %s initialization...\n", __FUNCTION__, name_.c_str());
+   XLOGD_INFO("Waiting for %s initialization...", name_.c_str());
    sem_wait(&semaphore_);
    sem_destroy(&semaphore_);
    
@@ -279,7 +279,7 @@ void ctrlm_obj_network_t::hal_init_confirm(ctrlm_hal_result_t result, const char
    if(NULL != version)   {
       version_ = version;
    }
-   LOG_INFO("%s: %s initialization complete.\n", __FUNCTION__, name_.c_str());
+   XLOGD_INFO("%s initialization complete.", name_.c_str());
    // Unblock the caller of hal_init
    sem_post(&semaphore_);
 }
@@ -287,16 +287,16 @@ void ctrlm_obj_network_t::hal_init_confirm(ctrlm_hal_result_t result, const char
 void ctrlm_obj_network_t::thread_monitor_poll(ctrlm_thread_monitor_response_t *response) {
    THREAD_ID_VALIDATE();
    ctrlm_hal_network_property_thread_monitor_t thread_monitor;
-   LOG_DEBUG("%s: %s enter\n", __FUNCTION__, name_.c_str());
+   XLOGD_DEBUG("%s enter", name_.c_str());
    thread_monitor.response = (ctrlm_hal_thread_monitor_response_t *)response;
    property_set(CTRLM_HAL_NETWORK_PROPERTY_THREAD_MONITOR, (void *)&thread_monitor);
-   LOG_DEBUG("%s: %s exit\n", __FUNCTION__, name_.c_str());
+   XLOGD_DEBUG("%s exit", name_.c_str());
 }
 
 ctrlm_hal_result_t ctrlm_obj_network_t::property_get(ctrlm_hal_network_property_t property, void **value) {
    THREAD_ID_VALIDATE();
    if(hal_api_property_get_ == NULL) {
-      LOG_ERROR("%s: NULL HAL API\n", __FUNCTION__);
+      XLOGD_ERROR("NULL HAL API");
       return(CTRLM_HAL_RESULT_ERROR);
    }
    return(hal_api_property_get_(property, value));
@@ -305,14 +305,14 @@ ctrlm_hal_result_t ctrlm_obj_network_t::property_get(ctrlm_hal_network_property_
 ctrlm_hal_result_t ctrlm_obj_network_t::property_set(ctrlm_hal_network_property_t property, void *value) {
    THREAD_ID_VALIDATE();
    if(hal_api_property_set_ == NULL) {
-      LOG_ERROR("%s: NULL HAL API\n", __FUNCTION__);
+      XLOGD_ERROR("NULL HAL API");
       return(CTRLM_HAL_RESULT_ERROR);
    }
    return(hal_api_property_set_(property, value));
 }
 
 void ctrlm_obj_network_t::disable_hal_calls() {
-   LOG_INFO("%s: from ctrlm_obj_network_t\n", __FUNCTION__);
+   XLOGD_INFO("from ctrlm_obj_network_t");
    hal_api_property_get_ = NULL;
    hal_api_property_set_ = NULL;
    hal_api_term_ = NULL;
@@ -322,20 +322,20 @@ gpointer ctrlm_obj_network_t::terminate_hal(gpointer data) {
    ctrlm_network_term_hal_t *term_data = (ctrlm_network_term_hal_t *)data;
 
    if(NULL == term_data) {
-      LOG_ERROR("%s: Termination data is null\n", __FUNCTION__);
+      XLOGD_ERROR("Termination data is null");
       return NULL;
    }
 
    if(NULL == term_data->term) {
-      LOG_INFO("%s: hal_api_term_ is NULL\n", __FUNCTION__);
+      XLOGD_INFO("hal_api_term_ is NULL");
       return NULL;
    }
 
    ctrlm_hal_result_t res = term_data->term();
    if(CTRLM_HAL_RESULT_SUCCESS != res) {
-      LOG_ERROR("%s: HAL req term failed with code <%d>\n", __FUNCTION__, (int)res);
+      XLOGD_ERROR("HAL req term failed with code <%d>", (int)res);
    } else {
-      LOG_INFO("%s: HAL terminated successfully\n", __FUNCTION__);
+      XLOGD_INFO("HAL terminated successfully");
    }
 
    if(CTRLM_HAL_RESULT_SUCCESS == res && term_data->hal_thread) {
@@ -366,13 +366,13 @@ void ctrlm_obj_network_t::thread_id_validate(const char *pCallingFunction) const
       //Check for original thread until ctrlm_main_thread is created
       if(!ctrlm_main_successful_init_get()) {
          if(thread_self != original_thread_) {
-            LOG_INFO("%s: Method <%s>: called from <%s> <%p>, not original_thread<%p> or ctrlm_main_thread<%p>!!!!!\n", __FUNCTION__, pCallingFunction, get_thread_name(thread_self), thread_self, original_thread_, ctrlm_main_thread_);
+            XLOGD_INFO("Method <%s>: called from <%s> <%p>, not original_thread<%p> or ctrlm_main_thread<%p>!!!!!", pCallingFunction, get_thread_name(thread_self), thread_self, original_thread_, ctrlm_main_thread_);
             if(!ctrlm_is_production_build()) {
                g_assert(0);
             }
          }
       } else {
-         LOG_INFO("%s: Method <%s>: called from <%s> <%p>, not ctrlm_main_thread<%p>!!!!!\n", __FUNCTION__, pCallingFunction, get_thread_name(thread_self), thread_self, ctrlm_main_thread_);
+         XLOGD_INFO("Method <%s>: called from <%s> <%p>, not ctrlm_main_thread<%p>!!!!!", pCallingFunction, get_thread_name(thread_self), thread_self, ctrlm_main_thread_);
          if(!ctrlm_is_production_build()) {
             g_assert(0);
          }
@@ -382,7 +382,7 @@ void ctrlm_obj_network_t::thread_id_validate(const char *pCallingFunction) const
 
 bool ctrlm_obj_network_t::message_dispatch(gpointer msg){
    ctrlm_main_queue_msg_header_t *hdr = (ctrlm_main_queue_msg_header_t *)msg;
-   LOG_INFO("ctrlm_obj_network_t::message_dispatch:  message type %u\n",  hdr->type);
+   XLOGD_INFO("message_dispatch:  message type %u",  hdr->type);
    return false;
 }
 
@@ -402,39 +402,39 @@ ctrlm_rcu_binding_type_t ctrlm_obj_network_t::ctrlm_binding_type_get(ctrlm_contr
 }
 
 void ctrlm_obj_network_t::ctrlm_controller_status_get(ctrlm_controller_id_t controller_id, void *status) {
-  LOG_WARN("%s: request is not valid for %s network\n", __FUNCTION__, name_get());
+  XLOGD_WARN("request is not valid for %s network", name_get());
 }
 
 void ctrlm_obj_network_t::ind_process_voice_session_request(void *data, int size){
-  LOG_WARN("%s: request is not valid for %s network\n", __FUNCTION__, name_get());
+  XLOGD_WARN("request is not valid for %s network", name_get());
 }
 
 void ctrlm_obj_network_t::ind_process_voice_session_stop(void *data, int size){
-  LOG_WARN("%s: request is not valid for %s network\n", __FUNCTION__, name_get());
+  XLOGD_WARN("request is not valid for %s network", name_get());
 }
 
 void ctrlm_obj_network_t::ind_process_voice_session_begin(void *data, int size){
-  LOG_WARN("%s: request is not valid for %s network\n", __FUNCTION__, name_get());
+  XLOGD_WARN("request is not valid for %s network", name_get());
 }
 
 void ctrlm_obj_network_t::ind_process_voice_session_end(void *data, int size){
-  LOG_WARN("%s: request is not valid for %s network\n", __FUNCTION__, name_get());
+  XLOGD_WARN("request is not valid for %s network", name_get());
 }
 
 void ctrlm_obj_network_t::ind_process_voice_session_result(void *data, int size) {
-   LOG_WARN("%s: request is not valid for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("request is not valid for %s network", name_get());
 }
 
 void ctrlm_obj_network_t::process_voice_controller_metrics(void *data, int size) {
-   LOG_WARN("%s: request is not valid for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("request is not valid for %s network", name_get());
 }
 
 void ctrlm_obj_network_t::voice_command_status_set(void *data, int size){
-  LOG_WARN("%s: request is not valid for %s network\n", __FUNCTION__, name_get());
+  XLOGD_WARN("request is not valid for %s network", name_get());
 }
 
 gboolean ctrlm_obj_network_t::key_event_hook(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, ctrlm_key_status_t key_status, ctrlm_key_code_t key_code) {
-   LOG_WARN("%s: request is not valid for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("request is not valid for %s network", name_get());
    return true;
 }
 
@@ -444,25 +444,25 @@ gboolean ctrlm_obj_network_t::terminate_voice_session(ctrlm_voice_session_termin
 
 
 void ctrlm_obj_network_t::set_timers() {
-   LOG_INFO("%s\n", __FUNCTION__);
+   XLOGD_INFO("");
 }
 
 void ctrlm_obj_network_t::xconf_configuration() {
-   LOG_INFO("%s\n", __FUNCTION__);
+   XLOGD_INFO("");
 }
  
 bool ctrlm_obj_network_t::is_fmr_supported() const {
-   LOG_ERROR("%s: request is not valid for %s network\n", __FUNCTION__, name_get());
+   XLOGD_ERROR("request is not valid for %s network", name_get());
    return false;
 }
 
 ctrlm_controller_status_cmd_result_t ctrlm_obj_network_t::req_process_reverse_cmd(ctrlm_main_queue_msg_rcu_reverse_cmd_t *dqm) {
-   LOG_ERROR("%s: request is not valid for %s network\n", __FUNCTION__, name_get());
+   XLOGD_ERROR("request is not valid for %s network", name_get());
    return CTRLM_CONTROLLER_STATUS_REQUEST_ERROR;
 }
 
 bool ctrlm_obj_network_t::controller_exists(ctrlm_controller_id_t controller_id) {
-   LOG_WARN("%s: not implemented for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("not implemented for %s network", name_get());
    return false;
 }
 
@@ -479,14 +479,14 @@ void ctrlm_obj_network_t::controller_exists(void *data, int size) {
 }
 
 json_t *ctrlm_obj_network_t::xconf_export_controllers() {
-   LOG_WARN("%s: not implemented for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("not implemented for %s network", name_get());
    return NULL;
 }
 
 ctrlm_hal_result_t ctrlm_obj_network_t::network_init(GThread *ctrlm_main_thread) {
    ctrlm_hal_result_t result = CTRLM_HAL_RESULT_SUCCESS;
 
-   LOG_INFO("%s: Initializing %s network\n", __FUNCTION__, name_get());
+   XLOGD_INFO("Initializing %s network", name_get());
 
    result = hal_init_request(ctrlm_main_thread);
 #if CTRLM_HAL_RF4CE_API_VERSION >= 9
@@ -498,9 +498,9 @@ ctrlm_hal_result_t ctrlm_obj_network_t::network_init(GThread *ctrlm_main_thread)
 #endif
 
    if(CTRLM_HAL_RESULT_SUCCESS != result) { // Error occurred
-      LOG_FATAL("%s: Failed to initialize %s network\n", __FUNCTION__, name_get());
+      XLOGD_FATAL("Failed to initialize %s network", name_get());
    } else {
-      LOG_INFO("%s: Initialized %s network version %s\n", __FUNCTION__, name_get(), version_get());
+      XLOGD_INFO("Initialized %s network version %s", name_get(), version_get());
       // Post HAL initialization
       hal_init_complete();
       // Xconf
@@ -511,7 +511,7 @@ ctrlm_hal_result_t ctrlm_obj_network_t::network_init(GThread *ctrlm_main_thread)
 }
  
 void ctrlm_obj_network_t::network_destroy() {
-   LOG_INFO("%s: Destroying %s network\n", __FUNCTION__, name_get());
+   XLOGD_INFO("Destroying %s network", name_get());
 }
 
 void ctrlm_obj_network_t::req_process_controller_link_key(void *data, int size) {
@@ -521,7 +521,7 @@ void ctrlm_obj_network_t::req_process_controller_link_key(void *data, int size) 
    g_assert(size == sizeof(ctrlm_main_queue_msg_controller_link_key_t));
 
    if(dqm->cmd_result && *dqm->cmd_result == CTRLM_CONTROLLER_STATUS_REQUEST_PENDING) {
-      LOG_WARN("%s: not implemented for %s network\n", __FUNCTION__, name_get());
+      XLOGD_WARN("not implemented for %s network", name_get());
       *dqm->cmd_result = CTRLM_CONTROLLER_STATUS_REQUEST_ERROR;
    }
    if(dqm->semaphore) {
@@ -536,7 +536,7 @@ void ctrlm_obj_network_t::req_process_controller_status(void *data, int size) {
    g_assert(size == sizeof(ctrlm_main_queue_msg_controller_status_t));
 
    if(dqm->cmd_result && *dqm->cmd_result == CTRLM_CONTROLLER_STATUS_REQUEST_PENDING) {
-      LOG_WARN("%s: not implemented for %s network\n", __FUNCTION__, name_get());
+      XLOGD_WARN("not implemented for %s network", name_get());
       *dqm->cmd_result = CTRLM_CONTROLLER_STATUS_REQUEST_ERROR;
    }
    if(dqm->semaphore) {
@@ -551,7 +551,7 @@ void ctrlm_obj_network_t::req_process_controller_product_name(void *data, int si
    g_assert(size == sizeof(ctrlm_main_queue_msg_product_name_t));
 
    if(dqm->cmd_result && *dqm->cmd_result == CTRLM_MAIN_STATUS_REQUEST_PENDING) {
-      LOG_WARN("%s: not implemented for %s network\n", __FUNCTION__, name_get());
+      XLOGD_WARN("not implemented for %s network", name_get());
       *dqm->cmd_result = CTRLM_MAIN_STATUS_REQUEST_ERROR;
    }
 
@@ -581,7 +581,7 @@ void ctrlm_obj_network_t::req_process_rib_set(void *data, int size) {
    g_assert(size == sizeof(ctrlm_main_queue_msg_rib_t));
 
    if(dqm->cmd_result && *dqm->cmd_result == CTRLM_RIB_REQUEST_PENDING) {
-      LOG_WARN("%s: not implemented for %s network\n", __FUNCTION__, name_get());
+      XLOGD_WARN("not implemented for %s network", name_get());
       *dqm->cmd_result = CTRLM_RIB_REQUEST_ERROR;
    }
 
@@ -597,7 +597,7 @@ void ctrlm_obj_network_t::req_process_rib_get(void *data, int size) {
    g_assert(size == sizeof(ctrlm_main_queue_msg_rib_t));
 
    if(dqm->cmd_result && *dqm->cmd_result == CTRLM_RIB_REQUEST_PENDING) {
-      LOG_WARN("%s: not implemented for %s network\n", __FUNCTION__, name_get());
+      XLOGD_WARN("not implemented for %s network", name_get());
       *dqm->cmd_result = CTRLM_RIB_REQUEST_ERROR;
    }
 
@@ -613,7 +613,7 @@ void ctrlm_obj_network_t::req_process_network_status(void *data, int size) {
    g_assert(size == sizeof(ctrlm_main_queue_msg_main_network_status_t));
 
    if(dqm->cmd_result && *dqm->cmd_result == CTRLM_MAIN_STATUS_REQUEST_PENDING) {
-      LOG_WARN("%s: not implemented for %s network\n", __FUNCTION__, name_get());
+      XLOGD_WARN("not implemented for %s network", name_get());
       dqm->status->result = CTRLM_IARM_CALL_RESULT_ERROR_NOT_SUPPORTED;
       *dqm->cmd_result = CTRLM_MAIN_STATUS_REQUEST_ERROR;
    }
@@ -624,7 +624,7 @@ void ctrlm_obj_network_t::req_process_network_status(void *data, int size) {
 }
 
 void ctrlm_obj_network_t::req_process_voice_session_begin(void *data, int size){
-   LOG_WARN("%s: request is not valid for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("request is not valid for %s network", name_get());
    ctrlm_main_queue_msg_voice_session_t *dqm = (ctrlm_main_queue_msg_voice_session_t *)data;
    g_assert(dqm);
    g_assert(size == sizeof(ctrlm_main_queue_msg_voice_session_t));
@@ -636,7 +636,7 @@ void ctrlm_obj_network_t::req_process_voice_session_begin(void *data, int size){
 }
 
 void ctrlm_obj_network_t::req_process_voice_session_end(void *data, int size){
-   LOG_WARN("%s: request is not valid for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("request is not valid for %s network", name_get());
    ctrlm_main_queue_msg_voice_session_t *dqm = (ctrlm_main_queue_msg_voice_session_t *)data;
    g_assert(dqm);
    g_assert(size == sizeof(ctrlm_main_queue_msg_voice_session_t));
@@ -648,7 +648,7 @@ void ctrlm_obj_network_t::req_process_voice_session_end(void *data, int size){
 }
 
 void ctrlm_obj_network_t::req_process_start_pairing(void *data, int size){
-   LOG_WARN("%s: request is not valid for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("request is not valid for %s network", name_get());
    ctrlm_main_queue_msg_start_pairing_t *dqm = (ctrlm_main_queue_msg_start_pairing_t *)data;
    g_assert(dqm);
    g_assert(size == sizeof(ctrlm_main_queue_msg_start_pairing_t));
@@ -660,7 +660,7 @@ void ctrlm_obj_network_t::req_process_start_pairing(void *data, int size){
 }
 
 void ctrlm_obj_network_t::req_process_pair_with_code(void *data, int size){
-   LOG_WARN("%s: request is not valid for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("request is not valid for %s network", name_get());
    ctrlm_main_queue_msg_pair_with_code_t *dqm = (ctrlm_main_queue_msg_pair_with_code_t *)data;
    g_assert(dqm);
    g_assert(size == sizeof(ctrlm_main_queue_msg_pair_with_code_t));
@@ -672,7 +672,7 @@ void ctrlm_obj_network_t::req_process_pair_with_code(void *data, int size){
 }
 
 void ctrlm_obj_network_t::req_process_ir_set_code(void *data, int size){
-   LOG_WARN("%s: request is not valid for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("request is not valid for %s network", name_get());
    ctrlm_main_queue_msg_ir_set_code_t *dqm = (ctrlm_main_queue_msg_ir_set_code_t *)data;
    g_assert(dqm);
    g_assert(size == sizeof(ctrlm_main_queue_msg_ir_set_code_t));
@@ -684,7 +684,7 @@ void ctrlm_obj_network_t::req_process_ir_set_code(void *data, int size){
 }
 
 void ctrlm_obj_network_t::req_process_ir_clear_codes(void *data, int size){
-   LOG_WARN("%s: request is not valid for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("request is not valid for %s network", name_get());
    ctrlm_main_queue_msg_ir_clear_t *dqm = (ctrlm_main_queue_msg_ir_clear_t *)data;
    g_assert(dqm);
    g_assert(size == sizeof(ctrlm_main_queue_msg_ir_clear_t));
@@ -696,7 +696,7 @@ void ctrlm_obj_network_t::req_process_ir_clear_codes(void *data, int size){
 }
 
 void ctrlm_obj_network_t::req_process_find_my_remote(void *data, int size){
-   LOG_WARN("%s: request is not valid for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("request is not valid for %s network", name_get());
    ctrlm_main_queue_msg_find_my_remote_t *dqm = (ctrlm_main_queue_msg_find_my_remote_t *)data;
    g_assert(dqm);
    g_assert(size == sizeof(ctrlm_main_queue_msg_find_my_remote_t));
@@ -708,7 +708,7 @@ void ctrlm_obj_network_t::req_process_find_my_remote(void *data, int size){
 }
 
 void ctrlm_obj_network_t::req_process_get_rcu_status(void *data, int size){
-   LOG_WARN("%s: request is not valid for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("request is not valid for %s network", name_get());
    ctrlm_main_queue_msg_get_rcu_status_t *dqm = (ctrlm_main_queue_msg_get_rcu_status_t *)data;
    g_assert(dqm);
    g_assert(size == sizeof(ctrlm_main_queue_msg_get_rcu_status_t));
@@ -720,7 +720,7 @@ void ctrlm_obj_network_t::req_process_get_rcu_status(void *data, int size){
 }
 
 void ctrlm_obj_network_t::req_process_get_last_keypress(void *data, int size){
-   LOG_WARN("%s: request is not valid for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("request is not valid for %s network", name_get());
    ctrlm_main_queue_msg_get_last_keypress_t *dqm = (ctrlm_main_queue_msg_get_last_keypress_t *)data;
    g_assert(dqm);
    g_assert(size == sizeof(ctrlm_main_queue_msg_get_last_keypress_t));
@@ -737,7 +737,7 @@ void ctrlm_obj_network_t::req_process_polling_action_push(void *data, int size) 
    g_assert(size == sizeof(ctrlm_main_queue_msg_rcu_polling_action_t));
 
    if(dqm->cmd_result && *dqm->cmd_result == CTRLM_CONTROLLER_STATUS_REQUEST_PENDING) {
-      LOG_WARN("%s: not implemented for %s network\n", __FUNCTION__, name_get());
+      XLOGD_WARN("not implemented for %s network", name_get());
       *dqm->cmd_result = CTRLM_CONTROLLER_STATUS_REQUEST_ERROR;
    }
 
@@ -754,7 +754,7 @@ void ctrlm_obj_network_t::req_process_chip_status(void *data, int size) {
    g_assert(size == sizeof(ctrlm_main_queue_msg_main_chip_status_t));
    g_assert(dqm->status != NULL);
 
-   LOG_WARN("%s: not implemented for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("not implemented for %s network", name_get());
    dqm->status->result = CTRLM_IARM_CALL_RESULT_ERROR_NOT_SUPPORTED;
 
    if(dqm->semaphore) {
@@ -769,7 +769,7 @@ void ctrlm_obj_network_t::req_process_network_managed_upgrade(void *data, int si
    g_assert(size == sizeof(ctrlm_main_queue_msg_network_fw_upgrade_t));
    g_assert(dqm->network_managing_upgrade != NULL);
 
-   LOG_INFO("%s: not implemented for %s network\n", __FUNCTION__, name_get());
+   XLOGD_INFO("not implemented for %s network", name_get());
    *dqm->network_managing_upgrade = false;
 
    if(dqm->semaphore) {
@@ -778,50 +778,50 @@ void ctrlm_obj_network_t::req_process_network_managed_upgrade(void *data, int si
 }
 
 void ctrlm_obj_network_t::req_process_upgrade_controllers(void *data, int size) {
-   LOG_WARN("%s: not implemented for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("not implemented for %s network", name_get());
 }
 
 void ctrlm_obj_network_t::factory_reset() {
-   LOG_WARN("%s: not implemented for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("not implemented for %s network", name_get());
 }
 
 void ctrlm_obj_network_t::controller_unbind(ctrlm_controller_id_t controller_id, ctrlm_unbind_reason_t reason) {
-   LOG_WARN("%s: not implemented for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("not implemented for %s network", name_get());
 }
 
 bool ctrlm_obj_network_t::binding_config_set(ctrlm_controller_bind_config_t conf) {
-   LOG_WARN("%s: not implemented for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("not implemented for %s network", name_get());
    return false;
 }
 
 bool ctrlm_obj_network_t::discovery_config_set(ctrlm_controller_discovery_config_t conf) {
-   LOG_WARN("%s: not implemented for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("not implemented for %s network", name_get());
    return false;
 }
 
 void ctrlm_obj_network_t::cs_values_set(const ctrlm_cs_values_t *values, bool db_load) {
-   LOG_WARN("%s: not implemented for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("not implemented for %s network", name_get());
 }
 
 void ctrlm_obj_network_t::recovery_set(ctrlm_recovery_type_t recovery) {
-   LOG_WARN("%s: not implemented for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("not implemented for %s network", name_get());
 }
 
 bool ctrlm_obj_network_t::backup_hal_nvm() {
-   LOG_WARN("%s: not implemented for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("not implemented for %s network", name_get());
    return false;
 }
 
 void ctrlm_obj_network_t::bind_validation_begin(ctrlm_main_queue_msg_bind_validation_begin_t *dqm) {
-   LOG_WARN("%s: not implemented for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("not implemented for %s network", name_get());
 }
 
 void ctrlm_obj_network_t::bind_validation_end(ctrlm_main_queue_msg_bind_validation_end_t *dqm) {
-   LOG_WARN("%s: not implemented for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("not implemented for %s network", name_get());
 }
 
 bool ctrlm_obj_network_t::bind_validation_timeout(ctrlm_controller_id_t controller_id) {
-   LOG_WARN("%s: not implemented for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("not implemented for %s network", name_get());
    return false;
 }
 
@@ -830,12 +830,12 @@ bool ctrlm_obj_network_t::is_failed_state() const {
 }
 
 bool ctrlm_obj_network_t::analyze_assert_reason(const char *assert_info ) {
-   LOG_WARN("%s: not implemented for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("not implemented for %s network", name_get());
    return (false);
 }
 
 void ctrlm_obj_network_t::power_state_change(ctrlm_main_queue_power_state_change_t *dqm) {
-   LOG_WARN("%s: not implemented for %s network\n", __FUNCTION__, name_get());
+   XLOGD_WARN("not implemented for %s network", name_get());
 }
 
 time_t ctrlm_obj_network_t::stale_remote_time_threshold_get() {
@@ -844,7 +844,7 @@ time_t ctrlm_obj_network_t::stale_remote_time_threshold_get() {
    
    //If today's time is before that last shutdown time, then this time is wrong, so use the shutdown time
    if(stale_entry_time < shutdown_time) {
-      LOG_WARN("%s: Current Time <%ld> is incorrect because its less than the last shutdown time <%ld>, so using shutdown time.\n", __FUNCTION__, stale_entry_time, shutdown_time);
+      XLOGD_WARN("Current Time <%ld> is incorrect because its less than the last shutdown time <%ld>, so using shutdown time.", stale_entry_time, shutdown_time);
       stale_entry_time = shutdown_time;
    }
    // The time elapsed for a remote to be denoted as stale is 1 week

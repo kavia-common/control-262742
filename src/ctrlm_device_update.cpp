@@ -47,8 +47,8 @@ using namespace std;
 #define DEVICE_UPDATE_MUTEX_LOCK()   g_rec_mutex_lock(&g_ctrlm_device_update.mutex_recursive)
 #define DEVICE_UPDATE_MUTEX_UNLOCK() g_rec_mutex_unlock(&g_ctrlm_device_update.mutex_recursive)
 #else
-#define DEVICE_UPDATE_MUTEX_LOCK()   LOG_INFO("%s: LOCK\n", __FUNCTION__);  g_rec_mutex_lock(&g_ctrlm_device_update.mutex_recursive)
-#define DEVICE_UPDATE_MUTEX_UNLOCK() LOG_INFO("%s: UNLOCK\n", __FUNCTION__);g_rec_mutex_unlock(&g_ctrlm_device_update.mutex_recursive)
+#define DEVICE_UPDATE_MUTEX_LOCK()   XLOGD_INFO("LOCK");  g_rec_mutex_lock(&g_ctrlm_device_update.mutex_recursive)
+#define DEVICE_UPDATE_MUTEX_UNLOCK() XLOGD_INFO("UNLOCK");g_rec_mutex_unlock(&g_ctrlm_device_update.mutex_recursive)
 //#define DEVICE_UPDATE_MUTEX_LOCK()
 //#define DEVICE_UPDATE_MUTEX_UNLOCK()
 #endif
@@ -239,7 +239,7 @@ static void     ctrlm_device_update_rf4ce_session_resume_check(vector<rf4ce_devi
 static ctrlm_device_update_session_id_t ctrlm_device_update_new_session_id();
 
 void ctrlm_device_update_init(json_t *json_obj_device_update) {
-   LOG_INFO("%s\n", __FUNCTION__);
+   XLOGD_INFO("");
 
    // Initialize state
    g_ctrlm_device_update.running                          = false;
@@ -289,7 +289,7 @@ void ctrlm_device_update_init(json_t *json_obj_device_update) {
    g_rec_mutex_init(&g_ctrlm_device_update.mutex_recursive);
    sem_init(&g_ctrlm_device_update.semaphore, 0, 0);
 
-   LOG_INFO("%s: Waiting for device update thread initialization...\n", __FUNCTION__);
+   XLOGD_INFO("Waiting for device update thread initialization...");
    g_ctrlm_device_update.main_thread = g_thread_new("ctrlm_device_update", ctrlm_device_update_thread, NULL);
 
    // Block until initialization is complete or a timeout occurs
@@ -331,26 +331,26 @@ void ctrlm_device_update_terminate(void) {
    if(g_ctrlm_device_update.main_thread != NULL) {
       device_update_queue_msg_header_t *msg = (device_update_queue_msg_header_t *)g_malloc(sizeof(device_update_queue_msg_header_t));
       if(msg == NULL) {
-         LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+         XLOGD_ERROR("Out of memory");
       } else {
          struct timespec end_time;
          clock_gettime(CLOCK_REALTIME, &end_time);
          end_time.tv_sec += 5;
          msg->type = DEVICE_UPDATE_QUEUE_MSG_TYPE_TERMINATE;
 
-         LOG_INFO("%s: Waiting for device update thread termination...\n", __FUNCTION__);
+         XLOGD_INFO("Waiting for device update thread termination...");
          ctrlm_device_update_queue_msg_push((gpointer)msg);
 
          // Block until termination is acknowledged or a timeout occurs
          int acknowledged = sem_timedwait(&g_ctrlm_device_update.semaphore, &end_time); 
 
          if(acknowledged==-1) { // no response received
-            LOG_INFO("%s: Do NOT wait for thread to exit\n", __FUNCTION__);
+            XLOGD_INFO("Do NOT wait for thread to exit");
          } else {
             // Wait for thread to exit
-            LOG_INFO("%s: Waiting for thread to exit\n", __FUNCTION__);
+            XLOGD_INFO("Waiting for thread to exit");
             g_thread_join(g_ctrlm_device_update.main_thread);
-            LOG_INFO("%s: thread exited.\n", __FUNCTION__);
+            XLOGD_INFO("thread exited.");
          }
       }
    }
@@ -368,7 +368,7 @@ void ctrlm_device_update_queue_msg_push(gpointer msg) {
 
 void ctrlm_device_update_queue_msg_destroy(gpointer msg) {
    if(msg) {
-      LOG_DEBUG("%s: Free %p\n", __FUNCTION__, msg);
+      XLOGD_DEBUG("Free %p", msg);
       g_free(msg);
    }
 }
@@ -381,27 +381,27 @@ gboolean ctrlm_device_update_is_image_id_valid(ctrlm_device_update_image_id_t im
 }
 
 gboolean ctrlm_device_update_load_config(json_t *json_obj_device_update) {
-   LOG_INFO("%s\n", __FUNCTION__);
+   XLOGD_INFO("");
 
    DEVICE_UPDATE_MUTEX_LOCK();
    if(json_obj_device_update == NULL || !json_is_object(json_obj_device_update)) {
-      LOG_INFO("%s: use default configuration\n", __FUNCTION__);
+      XLOGD_INFO("use default configuration");
    } else {
       json_t *json_obj = json_object_get(json_obj_device_update, JSON_STR_NAME_DEVICE_UPDATE_DIR_ROOT);
       const char *text = "Server Update Path";
       if(json_obj != NULL && json_is_string(json_obj)) {
-         LOG_INFO("%s: %-28s - PRESENT <%s>\n", __FUNCTION__, text, json_string_value(json_obj));
+         XLOGD_INFO("%-28s - PRESENT <%s>", text, json_string_value(json_obj));
          g_ctrlm_device_update.prefs.server_update_path = json_string_value(json_obj);
       } else {
-         LOG_INFO("%s: %-28s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-28s - ABSENT", text);
       }
       json_obj = json_object_get(json_obj_device_update, JSON_STR_NAME_DEVICE_UPDATE_DIR_TEMP);
       text     = "Temp File Path";
       if(json_obj != NULL && json_is_string(json_obj)) {
-         LOG_INFO("%s: %-28s - PRESENT <%s>\n", __FUNCTION__, text, json_string_value(json_obj));
+         XLOGD_INFO("%-28s - PRESENT <%s>", text, json_string_value(json_obj));
          g_ctrlm_device_update.prefs.temp_file_path = json_string_value(json_obj);
       } else {
-         LOG_INFO("%s: %-28s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-28s - ABSENT", text);
       }
 
 
@@ -409,19 +409,19 @@ gboolean ctrlm_device_update_load_config(json_t *json_obj_device_update) {
       text     = "update locations";
       if(json_obj != NULL && json_is_integer(json_obj)) {
          json_int_t update_locations = json_integer_value(json_obj);
-         LOG_INFO("%s: %-28s - PRESENT <%lld>\n", __FUNCTION__, text, update_locations);
+         XLOGD_INFO("%-28s - PRESENT <%lld>", text, update_locations);
          g_ctrlm_device_update.prefs.update_locations_valid = (device_update_check_locations_t)update_locations;
       } else {
-         LOG_INFO("%s: %-28s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-28s - ABSENT", text);
       }
 
       json_obj = json_object_get(json_obj_device_update, JSON_STR_NAME_DEVICE_UPDATE_XCONF_JSON_FILE_PATH);
       text     = "Xconf File Path";
       if(json_obj != NULL && json_is_string(json_obj)) {
-         LOG_INFO("%s: %-28s - PRESENT <%s>\n", __FUNCTION__, text, json_string_value(json_obj));
+         XLOGD_INFO("%-28s - PRESENT <%s>", text, json_string_value(json_obj));
          g_ctrlm_device_update.prefs.xconf_json_file_path = json_string_value(json_obj);
       } else {
-         LOG_INFO("%s: %-28s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-28s - ABSENT", text);
       }
 
 
@@ -430,152 +430,152 @@ gboolean ctrlm_device_update_load_config(json_t *json_obj_device_update) {
       text     = "Check Poll Time - Image";
       if(json_obj != NULL && json_is_integer(json_obj)) {
          json_int_t poll_time = json_integer_value(json_obj);
-         LOG_INFO("%s: %-28s - PRESENT <%lld>\n", __FUNCTION__, text, poll_time);
+         XLOGD_INFO("%-28s - PRESENT <%lld>", text, poll_time);
          if(poll_time <= 0 || poll_time > 24 * 60 * 60) {
-            LOG_INFO("%s: %-28s - OUT OF RANGE %lld\n", __FUNCTION__, text, poll_time);
+            XLOGD_INFO("%-28s - OUT OF RANGE %lld", text, poll_time);
          } else {
             g_ctrlm_device_update.prefs.check_poll_time_image = poll_time;
          }
       } else {
-         LOG_INFO("%s: %-28s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-28s - ABSENT", text);
       }
       json_obj = json_object_get(json_obj_device_update, JSON_INT_NAME_DEVICE_UPDATE_CHECK_POLL_TIME_DOWNLOAD);
       text     = "Check Poll Time - Download";
       if(json_obj != NULL && json_is_integer(json_obj)) {
          json_int_t poll_time = json_integer_value(json_obj);
-         LOG_INFO("%s: %-28s - PRESENT <%lld>\n", __FUNCTION__, text, poll_time);
+         XLOGD_INFO("%-28s - PRESENT <%lld>", text, poll_time);
          if(poll_time <= 0 || poll_time > 30 * 60) {
-            LOG_INFO("%s: %-28s - OUT OF RANGE %lld\n", __FUNCTION__, text, poll_time);
+            XLOGD_INFO("%-28s - OUT OF RANGE %lld", text, poll_time);
          } else {
             g_ctrlm_device_update.prefs.check_poll_time_download = poll_time;
          }
       } else {
-         LOG_INFO("%s: %-28s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-28s - ABSENT", text);
       }
       json_obj = json_object_get(json_obj_device_update, JSON_INT_NAME_DEVICE_UPDATE_CHECK_POLL_TIME_LOAD);
       text     = "Check Poll Time - Load";
       if(json_obj != NULL && json_is_integer(json_obj)) {
          json_int_t poll_time = json_integer_value(json_obj);
-         LOG_INFO("%s: %-28s - PRESENT <%lld>\n", __FUNCTION__, text, poll_time);
+         XLOGD_INFO("%-28s - PRESENT <%lld>", text, poll_time);
          if(poll_time <= 0 || poll_time > 30 * 60) {
-            LOG_INFO("%s: %-28s - OUT OF RANGE %lld\n", __FUNCTION__, text, poll_time);
+            XLOGD_INFO("%-28s - OUT OF RANGE %lld", text, poll_time);
          } else {
             g_ctrlm_device_update.prefs.check_poll_time_load = poll_time;
          }
       } else {
-         LOG_INFO("%s: %-28s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-28s - ABSENT", text);
       }
       json_obj = json_object_get(json_obj_device_update, JSON_BOOL_NAME_DEVICE_UPDATE_INTERACTIVE_DOWNLOAD);
       text     = "Download - Interactive";
       if(json_obj != NULL && json_is_boolean(json_obj)) {
-         LOG_INFO("%s: %-28s - PRESENT <%s>\n", __FUNCTION__, text, json_is_true(json_obj) ? "true" : "false");
+         XLOGD_INFO("%-28s - PRESENT <%s>", text, json_is_true(json_obj) ? "true" : "false");
          if(json_is_true(json_obj)) {
             g_ctrlm_device_update.prefs.download.interactive = true;
          } else {
             g_ctrlm_device_update.prefs.download.interactive = false;
          }
       } else {
-         LOG_INFO("%s: %-28s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-28s - ABSENT", text);
       }
       json_obj = json_object_get(json_obj_device_update, JSON_BOOL_NAME_DEVICE_UPDATE_INTERACTIVE_LOAD);
       text     = "Load - Interactive";
       if(json_obj != NULL && json_is_boolean(json_obj)) {
-         LOG_INFO("%s: %-28s - PRESENT <%s>\n", __FUNCTION__, text, json_is_true(json_obj) ? "true" : "false");
+         XLOGD_INFO("%-28s - PRESENT <%s>", text, json_is_true(json_obj) ? "true" : "false");
          if(json_is_true(json_obj)) {
             g_ctrlm_device_update.prefs.load.interactive = true;
          } else {
             g_ctrlm_device_update.prefs.load.interactive = false;
          }
       } else {
-         LOG_INFO("%s: %-28s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-28s - ABSENT", text);
       }
 
       json_obj = json_object_get(json_obj_device_update, JSON_INT_NAME_NETWORK_RF4CE_DATA_REQUEST_TIMEOUT);
       text     = "Data request timeout";
       if(json_obj != NULL && json_is_integer(json_obj)) {
          json_int_t req_timeout = json_integer_value(json_obj);
-         LOG_INFO("%s: %-28s - PRESENT <%lld>\n", __FUNCTION__, text, req_timeout);
+         XLOGD_INFO("%-28s - PRESENT <%lld>", text, req_timeout);
          g_ctrlm_device_update.prefs.download.request_timeout = req_timeout;
       } else {
-         LOG_INFO("%s: %-28s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-28s - ABSENT", text);
       }
 
       json_t *json_obj_non_interactive = json_object_get(json_obj_device_update, JSON_OBJ_NAME_DEVICE_UPDATE_NON_INTERACTIVE);
       if(json_obj_non_interactive == NULL || !json_is_object(json_obj_non_interactive)) {
-         LOG_INFO("%s: %s object not found\n", __FUNCTION__, JSON_OBJ_NAME_DEVICE_UPDATE_NON_INTERACTIVE);
+         XLOGD_INFO("%s object not found", JSON_OBJ_NAME_DEVICE_UPDATE_NON_INTERACTIVE);
       } else {
          json_t *json_obj_download = json_object_get(json_obj_non_interactive, JSON_OBJ_NAME_DEVICE_UPDATE_NON_INTERACTIVE_DOWNLOAD);
          if(json_obj_download == NULL || !json_is_object(json_obj_download)) {
-            LOG_INFO("%s: %s object not found\n", __FUNCTION__, JSON_OBJ_NAME_DEVICE_UPDATE_NON_INTERACTIVE_DOWNLOAD);
+            XLOGD_INFO("%s object not found", JSON_OBJ_NAME_DEVICE_UPDATE_NON_INTERACTIVE_DOWNLOAD);
          } else {
             json_obj = json_object_get(json_obj_download, JSON_BOOL_NAME_DEVICE_UPDATE_NON_INTERACTIVE_DOWNLOAD_BACKGROUND_DOWNLOAD);
             text     = "Download - Background";
             if(json_obj != NULL && json_is_boolean(json_obj)) {
-               LOG_INFO("%s: %-28s - PRESENT <%s>\n", __FUNCTION__, text, json_is_true(json_obj) ? "true" : "false");
+               XLOGD_INFO("%-28s - PRESENT <%s>", text, json_is_true(json_obj) ? "true" : "false");
                if(json_is_true(json_obj)) {
                   g_ctrlm_device_update.prefs.download.background = true;
                } else {
                   g_ctrlm_device_update.prefs.download.background = false;
                }
             } else {
-               LOG_INFO("%s: %-28s - ABSENT\n", __FUNCTION__, text);
+               XLOGD_INFO("%-28s - ABSENT", text);
             }
             json_obj = json_object_get(json_obj_download, JSON_BOOL_NAME_DEVICE_UPDATE_NON_INTERACTIVE_DOWNLOAD_LOAD_IMMEDIATELY);
             text     = "Download - Load Immediately";
             if(json_obj != NULL && json_is_boolean(json_obj)) {
-               LOG_INFO("%s: %-28s - PRESENT <%s>\n", __FUNCTION__, text, json_is_true(json_obj) ? "true" : "false");
+               XLOGD_INFO("%-28s - PRESENT <%s>", text, json_is_true(json_obj) ? "true" : "false");
                if(json_is_true(json_obj)) {
                   g_ctrlm_device_update.prefs.download.load_immediately = true;
                } else {
                   g_ctrlm_device_update.prefs.download.load_immediately = false;
                }
             } else {
-               LOG_INFO("%s: %-28s - ABSENT\n", __FUNCTION__, text);
+               XLOGD_INFO("%-28s - ABSENT", text);
             }
             json_obj = json_object_get(json_obj_download, JSON_INT_NAME_DEVICE_UPDATE_NON_INTERACTIVE_DOWNLOAD_PERCENT_INCREMENT);
             text     = "Download - Percent Inc";
             if(json_obj != NULL && json_is_integer(json_obj)) {
                json_int_t increment = json_integer_value(json_obj);
-               LOG_INFO("%s: %-28s - PRESENT <%lld>\n", __FUNCTION__, text, increment);
+               XLOGD_INFO("%-28s - PRESENT <%lld>", text, increment);
                if(increment <= 0 || increment > 50) {
-                  LOG_INFO("%s: %-28s - OUT OF RANGE %lld\n", __FUNCTION__, text, increment);
+                  XLOGD_INFO("%-28s - OUT OF RANGE %lld", text, increment);
                } else {
                   g_ctrlm_device_update.prefs.download.percent_increment = increment;
                }
             } else {
-               LOG_INFO("%s: %-28s - ABSENT\n", __FUNCTION__, text);
+               XLOGD_INFO("%-28s - ABSENT", text);
             }
          }
          json_t *json_obj_load = json_object_get(json_obj_non_interactive, JSON_OBJ_NAME_DEVICE_UPDATE_NON_INTERACTIVE_LOAD);
          if(json_obj_load == NULL || !json_is_object(json_obj_load)) {
-            LOG_INFO("%s: %s object not found\n", __FUNCTION__, JSON_OBJ_NAME_DEVICE_UPDATE_NON_INTERACTIVE_LOAD);
+            XLOGD_INFO("%s object not found", JSON_OBJ_NAME_DEVICE_UPDATE_NON_INTERACTIVE_LOAD);
          } else {
             json_obj = json_object_get(json_obj_load, JSON_INT_NAME_DEVICE_UPDATE_NON_INTERACTIVE_LOAD_TIME_AFTER_INACTIVE);
             text     = "Load - Time After Inactive";
             if(json_obj != NULL && json_is_integer(json_obj)) {
                json_int_t time = json_integer_value(json_obj);
-               LOG_INFO("%s: %-28s - PRESENT <%lld>\n", __FUNCTION__, text, time);
+               XLOGD_INFO("%-28s - PRESENT <%lld>", text, time);
                if(time < 0) {
-                  LOG_INFO("%s: %-28s - OUT OF RANGE %lld\n", __FUNCTION__, text, time);
+                  XLOGD_INFO("%-28s - OUT OF RANGE %lld", text, time);
                } else {
                   g_ctrlm_device_update.prefs.load.time_after_inactive = time;
                }
             } else {
-               LOG_INFO("%s: %-28s - ABSENT\n", __FUNCTION__, text);
+               XLOGD_INFO("%-28s - ABSENT", text);
             }
 
             json_obj = json_object_get(json_obj_load, JSON_INT_NAME_DEVICE_UPDATE_NON_INTERACTIVE_LOAD_LOAD_BEFORE_HOUR);
             text     = "Load - Before Hour";
             if(json_obj != NULL && json_is_integer(json_obj)) {
                json_int_t hour = json_integer_value(json_obj);
-               LOG_INFO("%s: %-28s - PRESENT <%lld>\n", __FUNCTION__, text, hour);
+               XLOGD_INFO("%-28s - PRESENT <%lld>", text, hour);
                if(hour < 2 || hour >= 24) {
-                  LOG_INFO("%s: %-28s - OUT OF RANGE %lld\n", __FUNCTION__, text, hour);
+                  XLOGD_INFO("%-28s - OUT OF RANGE %lld", text, hour);
                } else {
                   g_ctrlm_device_update.prefs.load.before_hour = hour;
                }
             } else {
-               LOG_INFO("%s: %-28s - ABSENT\n", __FUNCTION__, text);
+               XLOGD_INFO("%-28s - ABSENT", text);
             }
          }
       }
@@ -583,7 +583,7 @@ gboolean ctrlm_device_update_load_config(json_t *json_obj_device_update) {
       json_obj = json_object_get(json_obj_device_update, JSON_ARRAY_NAME_DEVICE_UPDATE_DEVICE_UPDATE_DIRS);
       text     = "Device Update Dirs";
       if(json_obj == NULL || !json_is_array(json_obj)) {
-         LOG_ERROR("%s: %-28s - ABSENT!\n", __FUNCTION__, text);
+         XLOGD_ERROR("%-28s - ABSENT!", text);
       } else {
          size_t  index;
          size_t array_size = json_array_size(json_obj);
@@ -594,10 +594,10 @@ gboolean ctrlm_device_update_load_config(json_t *json_obj_device_update) {
          for(index = 0; index < array_size; index++) {
             json_t *dir_name = json_array_get(json_obj, index);
             if(dir_name == NULL || !json_is_string(dir_name)) {
-               LOG_WARN("%s: Ignoring invalid directory entry!\n", __FUNCTION__);
+               XLOGD_WARN("Ignoring invalid directory entry!");
             } else {
                g_ctrlm_device_update.prefs.update_dirs.push_back(json_string_value(dir_name));
-               LOG_INFO("%s: %-28s - PRESENT <%s>\n", __FUNCTION__, text, json_string_value(dir_name));
+               XLOGD_INFO("%-28s - PRESENT <%s>", text, json_string_value(dir_name));
             }
          }
       }
@@ -605,22 +605,22 @@ gboolean ctrlm_device_update_load_config(json_t *json_obj_device_update) {
 
    DEVICE_UPDATE_MUTEX_UNLOCK();
 
-   LOG_INFO("%s: Server Update Path           <%s>\n",    __FUNCTION__, g_ctrlm_device_update.prefs.server_update_path.c_str());
-   LOG_INFO("%s: Temp File Path               <%s>\n",    __FUNCTION__, g_ctrlm_device_update.prefs.temp_file_path.c_str());
-   LOG_INFO("%s: Check Poll Time - Image      %d secs\n", __FUNCTION__, g_ctrlm_device_update.prefs.check_poll_time_image);
-   LOG_INFO("%s: Check Poll Time - Download   %d secs\n", __FUNCTION__, g_ctrlm_device_update.prefs.check_poll_time_download);
-   LOG_INFO("%s: Check Poll Time - Load       %d secs\n", __FUNCTION__, g_ctrlm_device_update.prefs.check_poll_time_load);
-   LOG_INFO("%s: Download - Interactive       <%s>\n",    __FUNCTION__, g_ctrlm_device_update.prefs.download.interactive ? "true" : "false");
-   LOG_INFO("%s: Download - Background        <%s>\n",    __FUNCTION__, g_ctrlm_device_update.prefs.download.background ? "true" : "false");
-   LOG_INFO("%s: Download - Load Immediately  <%s>\n",    __FUNCTION__, g_ctrlm_device_update.prefs.download.load_immediately ? "true" : "false");
-   LOG_INFO("%s: Download - Percent Increment %d\n",      __FUNCTION__, g_ctrlm_device_update.prefs.download.percent_increment);
-   LOG_INFO("%s: Load - Interactive           <%s>\n",    __FUNCTION__, g_ctrlm_device_update.prefs.load.interactive ? "true" : "false");
-   LOG_INFO("%s: Load - Time After Inactive   %d\n",      __FUNCTION__, g_ctrlm_device_update.prefs.load.time_after_inactive);
-   LOG_INFO("%s: Load - Before Hour           %d\n",      __FUNCTION__, g_ctrlm_device_update.prefs.load.before_hour);
-   LOG_INFO("%s: Xconf file path              %s\n",      __FUNCTION__, g_ctrlm_device_update.prefs.xconf_json_file_path.c_str());
-   LOG_INFO("%s: Xconf location checks        %d\n",      __FUNCTION__, g_ctrlm_device_update.prefs.update_locations_valid);
+   XLOGD_INFO("Server Update Path           <%s>",    g_ctrlm_device_update.prefs.server_update_path.c_str());
+   XLOGD_INFO("Temp File Path               <%s>",    g_ctrlm_device_update.prefs.temp_file_path.c_str());
+   XLOGD_INFO("Check Poll Time - Image      %d secs", g_ctrlm_device_update.prefs.check_poll_time_image);
+   XLOGD_INFO("Check Poll Time - Download   %d secs", g_ctrlm_device_update.prefs.check_poll_time_download);
+   XLOGD_INFO("Check Poll Time - Load       %d secs", g_ctrlm_device_update.prefs.check_poll_time_load);
+   XLOGD_INFO("Download - Interactive       <%s>",    g_ctrlm_device_update.prefs.download.interactive ? "true" : "false");
+   XLOGD_INFO("Download - Background        <%s>",    g_ctrlm_device_update.prefs.download.background ? "true" : "false");
+   XLOGD_INFO("Download - Load Immediately  <%s>",    g_ctrlm_device_update.prefs.download.load_immediately ? "true" : "false");
+   XLOGD_INFO("Download - Percent Increment %d",      g_ctrlm_device_update.prefs.download.percent_increment);
+   XLOGD_INFO("Load - Interactive           <%s>",    g_ctrlm_device_update.prefs.load.interactive ? "true" : "false");
+   XLOGD_INFO("Load - Time After Inactive   %d",      g_ctrlm_device_update.prefs.load.time_after_inactive);
+   XLOGD_INFO("Load - Before Hour           %d",      g_ctrlm_device_update.prefs.load.before_hour);
+   XLOGD_INFO("Xconf file path              %s",      g_ctrlm_device_update.prefs.xconf_json_file_path.c_str());
+   XLOGD_INFO("Xconf location checks        %d",      g_ctrlm_device_update.prefs.update_locations_valid);
    for(vector<string>::iterator it = g_ctrlm_device_update.prefs.update_dirs.begin(); it != g_ctrlm_device_update.prefs.update_dirs.end(); it++) {
-      LOG_INFO("%s: Device Update Dirs           <%s>\n", __FUNCTION__, it->c_str());
+      XLOGD_INFO("Device Update Dirs           <%s>", it->c_str());
    }
 
    return true;
@@ -663,7 +663,7 @@ void ctrlm_device_update_rfc_values_retrieved(const ctrlm_rfc_attr_t& attr) {
    //    json_obj = json_object_get(json_obj_device_update, JSON_ARRAY_NAME_DEVICE_UPDATE_DEVICE_UPDATE_DIRS);
    //    text     = "Device Update Dirs";
    //    if(json_obj == NULL || !json_is_array(json_obj)) {
-   //       LOG_ERROR("%s: %-28s - ABSENT!\n", __FUNCTION__, text);
+   //       XLOGD_ERROR("%-28s - ABSENT!", text);
    //    } else {
    //       size_t  index;
    //       size_t array_size = json_array_size(json_obj);
@@ -674,10 +674,10 @@ void ctrlm_device_update_rfc_values_retrieved(const ctrlm_rfc_attr_t& attr) {
    //       for(index = 0; index < array_size; index++) {
    //          json_t *dir_name = json_array_get(json_obj, index);
    //          if(dir_name == NULL || !json_is_string(dir_name)) {
-   //             LOG_WARN("%s: Ignoring invalid directory entry!\n", __FUNCTION__);
+   //             XLOGD_WARN("Ignoring invalid directory entry!");
    //          } else {
    //             g_ctrlm_device_update.prefs.update_dirs.push_back(json_string_value(dir_name));
-   //             LOG_INFO("%s: %-28s - PRESENT <%s>\n", __FUNCTION__, text, json_string_value(dir_name));
+   //             XLOGD_INFO("%-28s - PRESENT <%s>", text, json_string_value(dir_name));
    //          }
    //       }
    //    }
@@ -693,9 +693,9 @@ void ctrlm_device_update_process_dirs(void) {
       string update_path = g_ctrlm_device_update.prefs.server_update_path + *it;
 
       if(update_path.length() <= 0 || !g_file_test(update_path.c_str(), G_FILE_TEST_IS_DIR)) {
-         LOG_ERROR("%s: Dir not found <%s>\n", __FUNCTION__, update_path.c_str());
+         XLOGD_ERROR("Dir not found <%s>", update_path.c_str());
       } else {
-         LOG_INFO("%s: Processing dir <%s>\n", __FUNCTION__, update_path.c_str());
+         XLOGD_INFO("Processing dir <%s>", update_path.c_str());
          ctrlm_device_update_process_device_dir(update_path, *it);
       }
    }
@@ -704,14 +704,14 @@ void ctrlm_device_update_process_dirs(void) {
 void ctrlm_device_update_process_device_dir(string update_path, string device_name) {
    GDir *  gdir  = NULL;
    GError *error = NULL;
-   LOG_INFO("%s: <%s> <%s>\n", __FUNCTION__, device_name.c_str(), update_path.c_str());
+   XLOGD_INFO("<%s> <%s>", device_name.c_str(), update_path.c_str());
 
    gdir = g_dir_open(update_path.c_str(), 0, &error);
    if(gdir == NULL) {
       if(error) {
-         LOG_ERROR("%s: Dir Open error code %d <%s>\n", __FUNCTION__, error->code, error->message ? error->message : "");
+         XLOGD_ERROR("Dir Open error code %d <%s>", error->code, error->message ? error->message : "");
       } else {
-         LOG_ERROR("%s: Dir Open error\n", __FUNCTION__);
+         XLOGD_ERROR("Dir Open error");
       }
       return;
    }
@@ -725,10 +725,10 @@ void ctrlm_device_update_process_device_dir(string update_path, string device_na
    while((dir_entry = g_dir_read_name(gdir)) != NULL) {
       string filename   = dir_entry;
       string path_entry = update_path + "/" + filename;
-      LOG_INFO("%s: Entry <%s>\n", __FUNCTION__, dir_entry);
+      XLOGD_INFO("Entry <%s>", dir_entry);
 
       if(!g_file_test(path_entry.c_str(), G_FILE_TEST_IS_REGULAR)) { // Only process regular files
-         LOG_INFO("%s: Entry <%s> is not a regular file\n", __FUNCTION__, dir_entry);
+         XLOGD_INFO("Entry <%s> is not a regular file", dir_entry);
       } else {
          // check for it being either a tgz or tar.gz file
          size_t idx = filename.rfind('.');
@@ -761,14 +761,14 @@ void ctrlm_device_update_process_device_dir(string update_path, string device_na
 void ctrlm_device_update_process_device_file(string file_path_archive, string device_name, guint16 *image_id) {
    GDir *  gdir  = NULL;
    GError *error = NULL;
-   LOG_INFO("%s: <%s> <%s>\n", __FUNCTION__, device_name.c_str(), file_path_archive.c_str());
+   XLOGD_INFO("<%s> <%s>", device_name.c_str(), file_path_archive.c_str());
 
    size_t idx = file_path_archive.rfind('/');
    string file_name_archive = file_path_archive.substr(idx + 1);
 
    // lets make sure this file exists before we try to process it.
    if(ctrlm_file_exists(file_path_archive.c_str())==false){
-      LOG_ERROR("%s: incoming file does not exist \n", __FUNCTION__);
+      XLOGD_ERROR("incoming file does not exist ");
       return;
    }
 
@@ -779,9 +779,9 @@ void ctrlm_device_update_process_device_file(string file_path_archive, string de
    gdir = g_dir_open(dir.c_str(), 0, &error);
    if(gdir == NULL) {
       if(error) {
-         LOG_ERROR("%s: Dir open error code %d <%s>\n", __FUNCTION__, error->code, error->message ? error->message : "");
+         XLOGD_ERROR("Dir open error code %d <%s>", error->code, error->message ? error->message : "");
       } else {
-         LOG_ERROR("%s: Dir open error\n", __FUNCTION__);
+         XLOGD_ERROR("Dir open error");
       }
       ctrlm_device_update_rf4ce_archive_remove(file_name_archive);
       return;
@@ -792,14 +792,14 @@ void ctrlm_device_update_process_device_file(string file_path_archive, string de
 
    while((dir_entry = g_dir_read_name(gdir)) != NULL) {
       string filename = dir_entry;
-      //LOG_INFO("%s: dumMgr:found file:%s\n", __FUNCTION__, filename.c_str());
+      //XLOGD_INFO("dumMgr:found file:%s", filename.c_str());
 
       size_t idx = filename.rfind('.');
       if(idx == string::npos) {
          continue;
       }
       string ext = filename.substr(idx + 1);
-      //LOG_INFO("%s: extension:%s\n", __FUNCTION__, ext.c_str());
+      //XLOGD_INFO("extension:%s", ext.c_str());
 
       if(ext == "xml") {
          ctrlm_device_update_rf4ce_image_info_t image_info;
@@ -809,7 +809,7 @@ void ctrlm_device_update_process_device_file(string file_path_archive, string de
          string file_name_xml = g_ctrlm_device_update.prefs.temp_file_path + "rf4ce/" + file_name_archive + "/" + filename;
 
          if(!ctrlm_device_update_image_info_get(file_name_xml, &image_info)) {
-            LOG_INFO("%s: unable to get image info <%s>\n", __FUNCTION__, dir_entry);
+            XLOGD_INFO("unable to get image info <%s>", dir_entry);
          } else {
             ctrlm_rf4ce_controller_type_t controller_type;
             if(image_info.device_name == "XR11-20") {
@@ -825,21 +825,21 @@ void ctrlm_device_update_process_device_file(string file_path_archive, string de
             } else if(image_info.device_name == "XRA-10") {
                controller_type = RF4CE_CONTROLLER_TYPE_XRA;
             }  else {
-               LOG_ERROR("%s: Unsupported device <%s>\n", __FUNCTION__, device_name.c_str());
+               XLOGD_ERROR("Unsupported device <%s>", device_name.c_str());
                break;
             }
             image_info.controller_type = controller_type;
             image_info.reader_count    = 0;
 
-            //LOG_INFO("%s: sending announce event\n", __FUNCTION__);
+            //XLOGD_INFO("sending announce event");
             //IARM_Result_t retval = IARM_Bus_BroadcastEvent(IARM_BUS_DEVICE_UPDATE_NAME, (IARM_EventId_t) IARM_BUS_DEVICE_UPDATE_EVENT_ANNOUNCE, (void *) &myData, sizeof(_IARM_Bus_DeviceUpdate_Announce_t));
             //if(retval == IARM_RESULT_SUCCESS) {
-            //   //LOG_INFO("%s: Announce Event sent successfully\n", __FUNCTION__);
+            //   //XLOGD_INFO("Announce Event sent successfully");
             //} else {
-            //   LOG_INFO("%s: Announce Event problem, %i\n", __FUNCTION__, retval);
+            //   XLOGD_INFO("Announce Event problem, %i", retval);
             //}
 
-            LOG_INFO("%s: Storing image info\n", __FUNCTION__);
+            XLOGD_INFO("Storing image info");
 
             if(image_id == NULL) {
                image_info.id = g_ctrlm_device_update.rf4ce_images->size();
@@ -858,7 +858,7 @@ void ctrlm_device_update_process_device_file(string file_path_archive, string de
 #ifdef XR15_704
             version_software_t version_bug = {XR15_DEVICE_UPDATE_BUG_FIRMWARE_MAJOR, XR15_DEVICE_UPDATE_BUG_FIRMWARE_MINOR, XR15_DEVICE_UPDATE_BUG_FIRMWARE_REVISION, XR15_DEVICE_UPDATE_BUG_FIRMWARE_PATCH};
             if(RF4CE_CONTROLLER_TYPE_XR15 == controller_type && ctrlm_device_update_rf4ce_is_software_version_min_met(image_info.version_software, version_bug)) {
-               LOG_INFO("%s: XR15v1 image >= 2.0.0.0 available, enabling crash code for XR15v1s running < 2.0.0.0\n", __FUNCTION__);
+               XLOGD_INFO("XR15v1 image >= 2.0.0.0 available, enabling crash code for XR15v1s running < 2.0.0.0");
                g_ctrlm_device_update.xr15_crash_update = true;
             }
 #endif
@@ -868,7 +868,7 @@ void ctrlm_device_update_process_device_file(string file_path_archive, string de
 	    errno_t safec_rc = -1;
             ctrlm_main_queue_msg_notify_firmware_t *msg = (ctrlm_main_queue_msg_notify_firmware_t *)g_malloc(sizeof(ctrlm_main_queue_msg_notify_firmware_t));
             if(NULL == msg) {
-               LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+               XLOGD_ERROR("Out of memory");
                g_assert(0);
             }
 	    else {
@@ -901,10 +901,10 @@ gboolean ctrlm_device_update_image_info_get(string filename, ctrlm_device_update
       return false;
    }
 
-   LOG_INFO("%s: File <%s>\n", __FUNCTION__, filename.c_str());
+   XLOGD_INFO("File <%s>", filename.c_str());
 
    if(!g_file_test(filename.c_str(), G_FILE_TEST_EXISTS) || !g_file_get_contents(filename.c_str(), &contents, NULL, NULL)) {
-      LOG_INFO("%s: unable to get file contents <%s>\n", __FUNCTION__, filename.c_str());
+      XLOGD_INFO("unable to get file contents <%s>", filename.c_str());
       return false;
    }
    xml = contents;
@@ -912,15 +912,15 @@ gboolean ctrlm_device_update_image_info_get(string filename, ctrlm_device_update
 
    string version_string = ctrlm_xml_tag_text_get(xml, "image:softwareVersion");
    if(version_string.length() == 0) {
-      LOG_ERROR("%s: Missing Software Version\n", __FUNCTION__);
+      XLOGD_ERROR("Missing Software Version");
       return false;
    }
    unsigned int ver[4];
       if(4 != sscanf(version_string.c_str(), "%u.%u.%u.%u", &ver[0], &ver[1], &ver[2], &ver[3])) {
-         LOG_ERROR("%s: Error converting software version\n", __FUNCTION__);
+         XLOGD_ERROR("Error converting software version");
          return false;
       } else if(ver[0] > 255 || ver[1] > 255 || ver[2] > 255 || ver[3] > 255) {
-         LOG_ERROR("%s: Error software version out of range\n", __FUNCTION__);
+         XLOGD_ERROR("Error software version out of range");
          return false;
       }
       image_info->version_software.major    = (guchar)ver[0];
@@ -930,15 +930,15 @@ gboolean ctrlm_device_update_image_info_get(string filename, ctrlm_device_update
 
    version_string = ctrlm_xml_tag_text_get(xml, "image:bootLoaderVersionMin");
    if(version_string.length() == 0) {
-      LOG_ERROR("%s: Missing Bootloader Version Min\n", __FUNCTION__);
+      XLOGD_ERROR("Missing Bootloader Version Min");
       return false;
    }
 
    if(4 != sscanf(version_string.c_str(), "%u.%u.%u.%u", &ver[0], &ver[1], &ver[2], &ver[3])) {
-      LOG_ERROR("%s: Error converting bootloader version min\n", __FUNCTION__);
+      XLOGD_ERROR("Error converting bootloader version min");
       return false;
    } else if(ver[0] > 255 || ver[1] > 255 || ver[2] > 255 || ver[3] > 255) {
-      LOG_ERROR("%s: Error Bootloader version min out of range\n", __FUNCTION__);
+      XLOGD_ERROR("Error Bootloader version min out of range");
       return false;
    }
    image_info->version_bootloader_min.major    = (guchar)ver[0];
@@ -948,30 +948,30 @@ gboolean ctrlm_device_update_image_info_get(string filename, ctrlm_device_update
 
    version_string = ctrlm_xml_tag_text_get(xml, "image:hardwareManufacturer");
    if(version_string.length() == 0) {
-      LOG_ERROR("%s: Missing Hardware Manufacturer\n", __FUNCTION__);
+      XLOGD_ERROR("Missing Hardware Manufacturer");
       return false;
    }
 
    if(1 != sscanf(version_string.c_str(), "%u", &ver[0])) {
-      LOG_ERROR("%s: Error converting hardware manufacturer\n", __FUNCTION__);
+      XLOGD_ERROR("Error converting hardware manufacturer");
       return false;
    } else if(ver[0] > 15) {
-      LOG_ERROR("%s: Error Hardware manufacturer out of range\n", __FUNCTION__);
+      XLOGD_ERROR("Error Hardware manufacturer out of range");
       return false;
    }
    image_info->version_hardware_min.manufacturer       = (guchar)ver[0];
 
    version_string = ctrlm_xml_tag_text_get(xml, "image:hardwareVersionMin");
    if(version_string.length() == 0) {
-      LOG_ERROR("%s: Missing Hardware Version Min\n", __FUNCTION__);
+      XLOGD_ERROR("Missing Hardware Version Min");
       return false;
    }
 
    if(2 != sscanf(version_string.c_str(), "%u.%u", &ver[0], &ver[1])) {
-      LOG_ERROR("%s: Error converting hardware version min\n", __FUNCTION__);
+      XLOGD_ERROR("Error converting hardware version min");
       return false;
    } else if(ver[0] > 15 || ver[1] > 255) {
-      LOG_ERROR("%s: Error hardware version min out of range\n", __FUNCTION__);
+      XLOGD_ERROR("Error hardware version min out of range");
       return false;
    }
    image_info->version_hardware_min.model       = (guchar)ver[0];
@@ -980,14 +980,14 @@ gboolean ctrlm_device_update_image_info_get(string filename, ctrlm_device_update
 
    string type = ctrlm_xml_tag_text_get(xml, "image:type");
    if(type.length() == 0) {
-      LOG_ERROR("%s: Missing Type\n", __FUNCTION__);
+      XLOGD_ERROR("Missing Type");
       return false;
    }
    image_info->image_type = (ctrlm_rf4ce_device_update_image_type_t)atol(type.c_str());
    if(image_info->image_type != RF4CE_DEVICE_UPDATE_IMAGE_TYPE_FIRMWARE && image_info->image_type != RF4CE_DEVICE_UPDATE_IMAGE_TYPE_AUDIO_DATA_1
       && image_info->image_type != RF4CE_DEVICE_UPDATE_IMAGE_TYPE_DSP && image_info->image_type != RF4CE_DEVICE_UPDATE_IMAGE_TYPE_AUDIO_DATA_2
       && image_info->image_type != RF4CE_DEVICE_UPDATE_IMAGE_TYPE_KEYWORD_MODEL) {
-      LOG_ERROR("%s: Unsupported Type %u\n", __FUNCTION__, image_info->image_type);
+      XLOGD_ERROR("Unsupported Type %u", image_info->image_type);
       return false;
    }
    if(image_info->image_type == RF4CE_DEVICE_UPDATE_IMAGE_TYPE_FIRMWARE) {
@@ -1006,7 +1006,7 @@ gboolean ctrlm_device_update_image_info_get(string filename, ctrlm_device_update
 
    image_info->device_name  = ctrlm_xml_tag_text_get(xml, "image:productName");
    if(image_info->device_name.length() == 0) {
-      LOG_ERROR("%s: Missing Device Name\n", __FUNCTION__);
+      XLOGD_ERROR("Missing Device Name");
       return false;
    }
 
@@ -1015,7 +1015,7 @@ gboolean ctrlm_device_update_image_info_get(string filename, ctrlm_device_update
 
    image_info->file_name_image  = ctrlm_xml_tag_text_get(xml, "image:fileName");
    if(image_info->file_name_image.length() == 0) {
-      LOG_ERROR("%s: Missing File Name\n", __FUNCTION__);
+      XLOGD_ERROR("Missing File Name");
       return false;
    }
 
@@ -1023,83 +1023,83 @@ gboolean ctrlm_device_update_image_info_get(string filename, ctrlm_device_update
 
    string size  = ctrlm_xml_tag_text_get(xml, "image:size");
    if(size.length() == 0) {
-      LOG_ERROR("%s: Missing Size\n", __FUNCTION__);
+      XLOGD_ERROR("Missing Size");
       return false;
    }
    image_info->size = atol(size.c_str());
 
    string crc  = ctrlm_xml_tag_text_get(xml, "image:CRC");
    if(crc.length() == 0) {
-      LOG_ERROR("%s: Missing CRC\n", __FUNCTION__);
+      XLOGD_ERROR("Missing CRC");
       return false;
    }
    image_info->crc = strtoul(crc.c_str(), NULL, 16);
 
    string force_update = ctrlm_xml_tag_text_get(xml, "image:force_update");
    if(force_update.length() == 0) {
-      LOG_INFO("%s: Missing force update flag\n", __FUNCTION__);
+      XLOGD_INFO("Missing force update flag");
       image_info->force_update = false;
    } else if(force_update == "1"){
       image_info->force_update = true;
    } else {
-      LOG_ERROR("%s: Invalid force update flag <%s>\n", __FUNCTION__, force_update.c_str());
+      XLOGD_ERROR("Invalid force update flag <%s>", force_update.c_str());
       image_info->force_update = false;
    }
 #ifdef CTRLM_NETWORK_RF4CE
-   LOG_INFO("%s: device <%s> type <%s> size %u crc 0x%08X\n", __FUNCTION__, image_info->device_name.c_str(), ctrlm_rf4ce_device_update_image_type_str(image_info->image_type), image_info->size, image_info->crc);
-   LOG_INFO("%s: sw version <%u.%u.%u.%u> force update <%s> image file name <%s> audio theme <%s> type z <%s>\n", __FUNCTION__, image_info->version_software.major, image_info->version_software.minor, image_info->version_software.revision, image_info->version_software.patch, image_info->force_update ? "YES" : "NO", image_info->file_name_image.c_str(), ctrlm_rf4ce_device_update_audio_theme_str(image_info->audio_theme), image_info->type_z ? "YES" : "NO");
-   LOG_INFO("%s: hw version min <%u.%u.%u>\n", __FUNCTION__, image_info->version_hardware_min.manufacturer, image_info->version_hardware_min.model, image_info->version_hardware_min.hw_revision);
-   LOG_INFO("%s: bldr version min <%u.%u.%u.%u>\n", __FUNCTION__, image_info->version_bootloader_min.major, image_info->version_bootloader_min.minor, image_info->version_bootloader_min.revision, image_info->version_bootloader_min.patch);
+   XLOGD_INFO("device <%s> type <%s> size %u crc 0x%08X", image_info->device_name.c_str(), ctrlm_rf4ce_device_update_image_type_str(image_info->image_type), image_info->size, image_info->crc);
+   XLOGD_INFO("sw version <%u.%u.%u.%u> force update <%s> image file name <%s> audio theme <%s> type z <%s>", image_info->version_software.major, image_info->version_software.minor, image_info->version_software.revision, image_info->version_software.patch, image_info->force_update ? "YES" : "NO", image_info->file_name_image.c_str(), ctrlm_rf4ce_device_update_audio_theme_str(image_info->audio_theme), image_info->type_z ? "YES" : "NO");
+   XLOGD_INFO("hw version min <%u.%u.%u>", image_info->version_hardware_min.manufacturer, image_info->version_hardware_min.model, image_info->version_hardware_min.hw_revision);
+   XLOGD_INFO("bldr version min <%u.%u.%u.%u>", image_info->version_bootloader_min.major, image_info->version_bootloader_min.minor, image_info->version_bootloader_min.revision, image_info->version_bootloader_min.patch);
 #endif
    return true;
 }
 
 void ctrlm_device_update_tmp_dir_make() {
-   LOG_INFO("%s: <%s>\n", __FUNCTION__, g_ctrlm_device_update.prefs.temp_file_path.c_str());
+   XLOGD_INFO("<%s>", g_ctrlm_device_update.prefs.temp_file_path.c_str());
    errno = 0;
    if(0 != mkdir(g_ctrlm_device_update.prefs.temp_file_path.c_str(), S_IRWXU | S_IRWXG)){
       int errsv = errno;
-      LOG_ERROR("%s: Failed to mkdir, mkdir error (%s)\n", __FUNCTION__, strerror(errsv));
+      XLOGD_ERROR("Failed to mkdir, mkdir error (%s)", strerror(errsv));
       return;
    }
 }
 
 void ctrlm_device_update_tmp_dir_remove() {
-   LOG_INFO("%s: <%s>\n", __FUNCTION__, g_ctrlm_device_update.prefs.temp_file_path.c_str());
+   XLOGD_INFO("<%s>", g_ctrlm_device_update.prefs.temp_file_path.c_str());
    if( true != ctrlm_utils_rm_rf(g_ctrlm_device_update.prefs.temp_file_path) ) {
-      LOG_WARN("%s: Failed to remove \"%s\" due to ctrlm_utils_rm_rf call error\n", __FUNCTION__, g_ctrlm_device_update.prefs.temp_file_path.c_str());
+      XLOGD_WARN("Failed to remove \"%s\" due to ctrlm_utils_rm_rf call error", g_ctrlm_device_update.prefs.temp_file_path.c_str());
    }
 }
 
 void ctrlm_device_update_rf4ce_tmp_dir_make() {
    string dir = g_ctrlm_device_update.prefs.temp_file_path + "rf4ce/";
-   LOG_INFO("%s: <%s>\n", __FUNCTION__, dir.c_str());
+   XLOGD_INFO("<%s>", dir.c_str());
    errno = 0;
    if(0 != mkdir(dir.c_str(), S_IRWXU | S_IRWXG)){
       int errsv = errno;
-      LOG_ERROR("%s: Failed to mkdir, mkdir error (%s)\n", __FUNCTION__, strerror(errsv));
+      XLOGD_ERROR("Failed to mkdir, mkdir error (%s)", strerror(errsv));
       return;
    }
 }
 
 void ctrlm_device_update_rf4ce_tmp_dir_remove() {
    string dir = g_ctrlm_device_update.prefs.temp_file_path + "rf4ce/";
-   LOG_INFO("%s: <%s>\n", __FUNCTION__, dir.c_str());
+   XLOGD_INFO("<%s>", dir.c_str());
    if( true != ctrlm_utils_rm_rf(dir) ) {
-      LOG_WARN("%s: Failed to remove \"%s\" due to ctrlm_utils_rm_rf call error\n", __FUNCTION__, dir.c_str());
+      XLOGD_WARN("Failed to remove \"%s\" due to ctrlm_utils_rm_rf call error", dir.c_str());
    }
 }
 
 gboolean ctrlm_device_update_rf4ce_check_dir_exists(string path){
    struct stat st;
-   LOG_INFO("%s: test for dir <%s>\n", __FUNCTION__, path.c_str());
+   XLOGD_INFO("test for dir <%s>", path.c_str());
 
    if(stat(path.c_str(),&st) == 0){
        if((st.st_mode & S_IFDIR) != 0){
            return true;
        }
    }
-   LOG_INFO("%s: dir not found <%s>\n", __FUNCTION__, path.c_str());
+   XLOGD_INFO("dir not found <%s>", path.c_str());
    return false;
 }
 
@@ -1113,25 +1113,25 @@ void ctrlm_device_update_rf4ce_archive_extract(string file_path_archive, string 
       ctrlm_device_update_tmp_dir_make();
       ctrlm_device_update_rf4ce_tmp_dir_make();
    }
-   LOG_INFO("%s: <%s> <%s>\n", __FUNCTION__, file_name_archive.c_str(), dir.c_str());
+   XLOGD_INFO("<%s> <%s>", file_name_archive.c_str(), dir.c_str());
    errno = 0;
    if(0 != mkdir(dir.c_str(), S_IRWXU | S_IRWXG)){
       int errsv = errno;
-      LOG_ERROR("%s: Failed to mkdir, mkdir error (%s)\n", __FUNCTION__, strerror(errsv));
+      XLOGD_ERROR("Failed to mkdir, mkdir error (%s)", strerror(errsv));
       return;
    }
 
    if( true != ctrlm_tar_archive_extract(file_path_archive, dir) ) {
-      LOG_WARN("%s: Failed to extract the archive due to ctrlm_tar_archive_extract call error\n", __FUNCTION__);
+      XLOGD_WARN("Failed to extract the archive due to ctrlm_tar_archive_extract call error");
       return;
    }
 }
 
 void ctrlm_device_update_rf4ce_archive_remove(string file_name_archive) {
    string dir = g_ctrlm_device_update.prefs.temp_file_path + "rf4ce/" + file_name_archive + "/";
-   LOG_INFO("%s: <%s> <%s>\n", __FUNCTION__, file_name_archive.c_str(), dir.c_str());
+   XLOGD_INFO("<%s> <%s>", file_name_archive.c_str(), dir.c_str());
    if( true != ctrlm_utils_rm_rf(dir) ) {
-      LOG_WARN("%s: Failed to remove \"%s\" due to ctrlm_utils_rm_rf call error\n", __FUNCTION__, dir.c_str());
+      XLOGD_WARN("Failed to remove \"%s\" due to ctrlm_utils_rm_rf call error", dir.c_str());
    }
 }
 
@@ -1148,7 +1148,7 @@ gboolean ctrlm_device_update_rf4ce_is_image_available(ctrlm_rf4ce_device_update_
    upgrade.version = version_software;
 
 #ifdef CTRLM_NETWORK_RF4CE
-   LOG_INFO("%s: Controller type <%s> Current  image type <%s> theme <%s> hw ver <%u.%u.%u.%u> bldr ver <%u.%u.%u.%u> sw ver <%u.%u.%u.%u> type Z <%s>\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(type), ctrlm_rf4ce_device_update_image_type_str(image_type), ctrlm_rf4ce_device_update_audio_theme_str(audio_theme), version_hardware.manufacturer, version_hardware.model, version_hardware.hw_revision, version_hardware.lot_code, version_bootloader.major, version_bootloader.minor, version_bootloader.revision, version_bootloader.patch, version_software.major, version_software.minor, version_software.revision, version_software.patch, type_z ? "YES":"NO");
+   XLOGD_INFO("Controller type <%s> Current  image type <%s> theme <%s> hw ver <%u.%u.%u.%u> bldr ver <%u.%u.%u.%u> sw ver <%u.%u.%u.%u> type Z <%s>", ctrlm_rf4ce_controller_type_str(type), ctrlm_rf4ce_device_update_image_type_str(image_type), ctrlm_rf4ce_device_update_audio_theme_str(audio_theme), version_hardware.manufacturer, version_hardware.model, version_hardware.hw_revision, version_hardware.lot_code, version_bootloader.major, version_bootloader.minor, version_bootloader.revision, version_bootloader.patch, version_software.major, version_software.minor, version_software.revision, version_software.patch, type_z ? "YES":"NO");
 #endif
 
    DEVICE_UPDATE_MUTEX_LOCK();
@@ -1157,7 +1157,7 @@ gboolean ctrlm_device_update_rf4ce_is_image_available(ctrlm_rf4ce_device_update_
       // User has set an audio theme.  Find the image and set a force update
       for(vector<ctrlm_device_update_rf4ce_image_info_t>::iterator it = g_ctrlm_device_update.rf4ce_images->begin(); it < g_ctrlm_device_update.rf4ce_images->end(); it++) {
 #ifdef CTRLM_NETWORK_RF4CE
-         LOG_INFO("%s: Checking for audio theme image type <%s> controller_type <%s>  hw ver min <%u.%u.%u.%u> bldr ver min <%u.%u.%u.%u> sw ver <%u.%u.%u.%u>\n", __FUNCTION__, ctrlm_rf4ce_device_update_image_type_str(it->image_type), ctrlm_rf4ce_controller_type_str(it->controller_type), it->version_hardware_min.manufacturer, it->version_hardware_min.model, it->version_hardware_min.hw_revision, it->version_hardware_min.lot_code,
+         XLOGD_INFO("Checking for audio theme image type <%s> controller_type <%s>  hw ver min <%u.%u.%u.%u> bldr ver min <%u.%u.%u.%u> sw ver <%u.%u.%u.%u>", ctrlm_rf4ce_device_update_image_type_str(it->image_type), ctrlm_rf4ce_controller_type_str(it->controller_type), it->version_hardware_min.manufacturer, it->version_hardware_min.model, it->version_hardware_min.hw_revision, it->version_hardware_min.lot_code,
                it->version_bootloader_min.major, it->version_bootloader_min.minor, it->version_bootloader_min.revision, it->version_bootloader_min.patch, it->version_software.major, it->version_software.minor, it->version_software.revision, it->version_software.patch);
 #endif
          if(it->image_type == image_type && it->controller_type == type && ctrlm_device_update_rf4ce_is_hardware_version_min_met(version_hardware, it->version_hardware_min)
@@ -1175,7 +1175,7 @@ gboolean ctrlm_device_update_rf4ce_is_image_available(ctrlm_rf4ce_device_update_
                ERR_CHK(safec_rc);
                found = true;
 #ifdef CTRLM_NETWORK_RF4CE
-               LOG_INFO("%s: Found AUDIO THEME <%s> sw version <%u.%u.%u.%u> id %u size %u crc 0x%08X\n", __FUNCTION__, ctrlm_rf4ce_device_update_audio_theme_str(audio_theme), it->version_software.major, it->version_software.minor, it->version_software.revision, it->version_software.patch, it->id, it->size, it->crc);
+               XLOGD_INFO("Found AUDIO THEME <%s> sw version <%u.%u.%u.%u> id %u size %u crc 0x%08X", ctrlm_rf4ce_device_update_audio_theme_str(audio_theme), it->version_software.major, it->version_software.minor, it->version_software.revision, it->version_software.patch, it->id, it->size, it->crc);
 #endif
                break;
             }
@@ -1187,14 +1187,14 @@ gboolean ctrlm_device_update_rf4ce_is_image_available(ctrlm_rf4ce_device_update_
    // Check for a newer version of image for this controller type
    for(vector<ctrlm_device_update_rf4ce_image_info_t>::iterator it = g_ctrlm_device_update.rf4ce_images->begin(); it < g_ctrlm_device_update.rf4ce_images->end(); it++) {
 #ifdef CTRLM_NETWORK_RF4CE
-      LOG_INFO("%s: Checking image type <%s> theme <%s> controller_type <%s>  hw ver min <%u.%u.%u.%u> bldr ver min <%u.%u.%u.%u> sw ver <%u.%u.%u.%u> force <%s> type z <%s>\n", __FUNCTION__, ctrlm_rf4ce_device_update_image_type_str(it->image_type), ctrlm_rf4ce_device_update_audio_theme_str(it->audio_theme), ctrlm_rf4ce_controller_type_str(it->controller_type), it->version_hardware_min.manufacturer, it->version_hardware_min.model, it->version_hardware_min.hw_revision, it->version_hardware_min.lot_code, it->version_bootloader_min.major, it->version_bootloader_min.minor, it->version_bootloader_min.revision, it->version_bootloader_min.patch, it->version_software.major, it->version_software.minor, it->version_software.revision, it->version_software.patch, it->force_update ? "YES" : "NO", it->type_z ? "YES" : "NO");
+      XLOGD_INFO("Checking image type <%s> theme <%s> controller_type <%s>  hw ver min <%u.%u.%u.%u> bldr ver min <%u.%u.%u.%u> sw ver <%u.%u.%u.%u> force <%s> type z <%s>", ctrlm_rf4ce_device_update_image_type_str(it->image_type), ctrlm_rf4ce_device_update_audio_theme_str(it->audio_theme), ctrlm_rf4ce_controller_type_str(it->controller_type), it->version_hardware_min.manufacturer, it->version_hardware_min.model, it->version_hardware_min.hw_revision, it->version_hardware_min.lot_code, it->version_bootloader_min.major, it->version_bootloader_min.minor, it->version_bootloader_min.revision, it->version_bootloader_min.patch, it->version_software.major, it->version_software.minor, it->version_software.revision, it->version_software.patch, it->force_update ? "YES" : "NO", it->type_z ? "YES" : "NO");
 #endif
       if((it->image_type == image_type) && (it->controller_type == type) && ((it->audio_theme == RF4CE_DEVICE_UPDATE_AUDIO_THEME_DEFAULT) || (it->audio_theme >= RF4CE_DEVICE_UPDATE_AUDIO_THEME_INVALID))
                                                                          && ctrlm_device_update_rf4ce_is_hardware_version_min_met(version_hardware, it->version_hardware_min)
                                                                          && ctrlm_device_update_rf4ce_is_software_version_min_met(version_bootloader, it->version_bootloader_min)
                                                                          && (it->type_z == type_z)) {
          // Image is for this device.  Check for force update or newer image
-         LOG_INFO("%s: Image is compatible with the hardware\n", __FUNCTION__);
+         XLOGD_INFO("Image is compatible with the hardware");
 
          // Force update version is compared against actual remote software version in version_software variable instead of the highest upgrade file found so far in upgrade.version
          if(it->force_update && ctrlm_device_update_rf4ce_is_software_version_not_equal(version_software, it->version_software)) {
@@ -1210,9 +1210,9 @@ gboolean ctrlm_device_update_rf4ce_is_image_available(ctrlm_rf4ce_device_update_
                safec_rc = strncpy_s(upgrade.file_name, sizeof(upgrade.file_name), it->file_path_archive.c_str(), sizeof(upgrade.file_name) - 1);
                ERR_CHK(safec_rc);
                found = true;
-               LOG_INFO("%s: Found FORCE UPDATE sw version <%u.%u.%u.%u> id %u size %u crc 0x%08X\n", __FUNCTION__, it->version_software.major, it->version_software.minor, it->version_software.revision, it->version_software.patch, it->id, it->size, it->crc);
+               XLOGD_INFO("Found FORCE UPDATE sw version <%u.%u.%u.%u> id %u size %u crc 0x%08X", it->version_software.major, it->version_software.minor, it->version_software.revision, it->version_software.patch, it->id, it->size, it->crc);
             } else {
-               LOG_INFO("%s: Ignoring FORCE UPDATE sw version <%u.%u.%u.%u> id %u size %u crc 0x%08X\n", __FUNCTION__, it->version_software.major, it->version_software.minor, it->version_software.revision, it->version_software.patch, it->id, it->size, it->crc);
+               XLOGD_INFO("Ignoring FORCE UPDATE sw version <%u.%u.%u.%u> id %u size %u crc 0x%08X", it->version_software.major, it->version_software.minor, it->version_software.revision, it->version_software.patch, it->id, it->size, it->crc);
             }
          } else if(ctrlm_device_update_rf4ce_is_software_version_higher(version_software, it->version_software)) {
             // Now check to make sure the version is higher than any previous versions found
@@ -1227,9 +1227,9 @@ gboolean ctrlm_device_update_rf4ce_is_image_available(ctrlm_rf4ce_device_update_
                safec_rc = strncpy_s(upgrade.file_name, sizeof(upgrade.file_name), it->file_path_archive.c_str(), sizeof(upgrade.file_name) - 1);
                ERR_CHK(safec_rc);
                found = true;
-               LOG_INFO("%s: Found sw version <%u.%u.%u.%u> id %u size %u crc 0x%08X\n", __FUNCTION__, it->version_software.major, it->version_software.minor, it->version_software.revision, it->version_software.patch, it->id, it->size, it->crc);
+               XLOGD_INFO("Found sw version <%u.%u.%u.%u> id %u size %u crc 0x%08X", it->version_software.major, it->version_software.minor, it->version_software.revision, it->version_software.patch, it->id, it->size, it->crc);
             } else {
-               LOG_INFO("%s: Ignoring NORMAL UPDATE sw version <%u.%u.%u.%u> id %u size %u crc 0x%08X\n", __FUNCTION__, it->version_software.major, it->version_software.minor, it->version_software.revision, it->version_software.patch, it->id, it->size, it->crc);
+               XLOGD_INFO("Ignoring NORMAL UPDATE sw version <%u.%u.%u.%u> id %u size %u crc 0x%08X", it->version_software.major, it->version_software.minor, it->version_software.revision, it->version_software.patch, it->id, it->size, it->crc);
             }
          }
          // The highest software version will always win regardless of the mix of force update and non-force update images
@@ -1242,15 +1242,15 @@ gboolean ctrlm_device_update_rf4ce_is_image_available(ctrlm_rf4ce_device_update_
    if(!found) {
       switch(image_type) {
          case RF4CE_DEVICE_UPDATE_IMAGE_TYPE_FIRMWARE: {
-            LOG_INFO("%s: No firmware image found.\n", __FUNCTION__);
+            XLOGD_INFO("No firmware image found.");
             break;
          }
          case RF4CE_DEVICE_UPDATE_IMAGE_TYPE_AUDIO_DATA_1: {
-            LOG_INFO("%s: No audio data image found.\n", __FUNCTION__);
+            XLOGD_INFO("No audio data image found.");
             break;
          }
          default: {
-            LOG_INFO("%s: No other image found.\n", __FUNCTION__);
+            XLOGD_INFO("No other image found.");
          }
       }
       return(false);
@@ -1317,7 +1317,7 @@ gboolean ctrlm_device_update_process_xconf_update(string fileLocation) {
    //we need to process the information in the xml part of the tar just like we would for a tar built in file system.
    device_update_queue_msg_process_update_t *data = (device_update_queue_msg_process_update_t *)g_malloc(sizeof(device_update_queue_msg_process_update_t));
    if(data == NULL) {
-      LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_ERROR("Out of memory");
       return(false);
    }
 
@@ -1334,13 +1334,13 @@ gboolean ctrlm_device_update_process_xconf_update(string fileLocation) {
 gboolean ctrlm_device_update_rf4ce_image_stage(ctrlm_controller_id_t controller_id, guint16 image_id, guint32 session_count, guint32 rf4ce_session_count, guint32 reader_count) {
 
    if(image_id >= g_ctrlm_device_update.rf4ce_images->size()) {
-      LOG_WARN("%s: Image not found %u\n", __FUNCTION__, image_id);
+      XLOGD_WARN("Image not found %u", image_id);
       return(false);
    }
 
    device_update_queue_msg_stage_t *stage = (device_update_queue_msg_stage_t *)g_malloc(sizeof(device_update_queue_msg_stage_t));
    if(stage == NULL) {
-      LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_ERROR("Out of memory");
       return(false);
    }
 
@@ -1359,13 +1359,13 @@ gboolean ctrlm_device_update_rf4ce_image_stage(ctrlm_controller_id_t controller_
 gboolean ctrlm_device_update_rf4ce_image_unstage(ctrlm_controller_id_t controller_id, guint16 image_id, guint32 session_count, guint32 rf4ce_session_count, guint32 reader_count) {
 
    if(image_id >= g_ctrlm_device_update.rf4ce_images->size()) {
-      LOG_WARN("%s: Image not found %u\n", __FUNCTION__, image_id);
+      XLOGD_WARN("Image not found %u", image_id);
       return(false);
    }
 
    device_update_queue_msg_unstage_t *unstage = (device_update_queue_msg_unstage_t *)g_malloc(sizeof(device_update_queue_msg_unstage_t));
    if(unstage == NULL) {
-      LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_ERROR("Out of memory");
       return(false);
    }
 
@@ -1384,13 +1384,13 @@ gboolean ctrlm_device_update_rf4ce_image_unstage(ctrlm_controller_id_t controlle
 gboolean ctrlm_device_update_rf4ce_image_read_next_chunk(ctrlm_controller_id_t controller_id, guint16 image_id, guint32 *offset) {
 
    if(image_id >= g_ctrlm_device_update.rf4ce_images->size()) {
-      LOG_WARN("%s: Image not found %u\n", __FUNCTION__, image_id);
+      XLOGD_WARN("Image not found %u", image_id);
       return(false);
    }
 
    device_update_queue_msg_read_t *read = (device_update_queue_msg_read_t *)g_malloc(sizeof(device_update_queue_msg_read_t));
    if(read == NULL) {
-      LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_ERROR("Out of memory");
       return(false);
    }
 
@@ -1413,36 +1413,36 @@ gboolean ctrlm_device_update_rf4ce_image_read_next_chunk(ctrlm_controller_id_t c
 
 gpointer ctrlm_device_update_thread(gpointer param) {
    bool running = true;
-   LOG_INFO("%s: Started\n", __FUNCTION__);
+   XLOGD_INFO("Started");
 
    // Unblock the caller that launched this thread
    sem_post(&g_ctrlm_device_update.semaphore);
 
-   LOG_INFO("%s: Enter main loop\n", __FUNCTION__);
+   XLOGD_INFO("Enter main loop");
    do {
       gpointer msg = g_async_queue_pop(g_ctrlm_device_update.queue);
       if(msg == NULL) {
-         LOG_ERROR("%s: NULL message received\n", __FUNCTION__);
+         XLOGD_ERROR("NULL message received");
          continue;
       }
 
       device_update_queue_msg_header_t *header = (device_update_queue_msg_header_t *)msg;
       switch(header->type) {
          case DEVICE_UPDATE_QUEUE_MSG_TYPE_TERMINATE: {
-            LOG_INFO("%s: DEVICE_UPDATE_QUEUE_MSG_TYPE_TERMINATE\n", __FUNCTION__);
+            XLOGD_INFO("DEVICE_UPDATE_QUEUE_MSG_TYPE_TERMINATE");
             sem_post(&g_ctrlm_device_update.semaphore);
             running = false;
             break;
          }
          case CTRLM_DEVICE_UPDATE_QUEUE_MSG_TYPE_TICKLE: {
-            LOG_DEBUG("%s: TICKLE\n", __FUNCTION__);
+            XLOGD_DEBUG("TICKLE");
             ctrlm_thread_monitor_msg_t *thread_monitor_msg = (ctrlm_thread_monitor_msg_t *) msg;
             *thread_monitor_msg->response = CTRLM_THREAD_MONITOR_RESPONSE_ALIVE;
             break;
          }
          case DEVICE_UPDATE_QUEUE_MSG_TYPE_PROCESS_XCONF: {
             device_update_queue_msg_process_update_t* xconf_msg = (device_update_queue_msg_process_update_t *)msg;
-            LOG_INFO("%s: DEVICE_UPDATE_QUEUE_MSG_TYPE_PROCESS_XCONF file %s\n", __FUNCTION__,xconf_msg->update_file_name);
+            XLOGD_INFO("DEVICE_UPDATE_QUEUE_MSG_TYPE_PROCESS_XCONF file %s",xconf_msg->update_file_name);
 
             sem_t semaphore;
             sem_init(&semaphore, 0, 0);
@@ -1475,13 +1475,13 @@ gpointer ctrlm_device_update_thread(gpointer param) {
          }
          case DEVICE_UPDATE_QUEUE_MSG_TYPE_IMAGE_STAGE: {
             device_update_queue_msg_stage_t *stage = (device_update_queue_msg_stage_t *)msg;
-            LOG_INFO("%s: LOAD image id %u\n", __FUNCTION__, stage->image_id);
+            XLOGD_INFO("LOAD image id %u", stage->image_id);
 
             ctrlm_device_update_rf4ce_image_info_t *image_info = &(*g_ctrlm_device_update.rf4ce_images)[stage->image_id];
             ctrlm_device_update_rf4ce_session_t    *session_info;
 
             if(g_ctrlm_device_update.rf4ce_sessions.count(stage->controller_id) == 0) {
-               LOG_ERROR("%s: STAGE session not found %u\n", __FUNCTION__, stage->controller_id);
+               XLOGD_ERROR("STAGE session not found %u", stage->controller_id);
                break;
             }
             session_info = &g_ctrlm_device_update.rf4ce_sessions[stage->controller_id];
@@ -1502,23 +1502,23 @@ gpointer ctrlm_device_update_thread(gpointer param) {
             // Open the file with read access
             string file_path_image = g_ctrlm_device_update.prefs.temp_file_path + "rf4ce/" + image_info->file_name_archive + "/" + image_info->file_name_image;
 
-            LOG_INFO("%s: Opening image file <%s>\n", __FUNCTION__, file_path_image.c_str());
+            XLOGD_INFO("Opening image file <%s>", file_path_image.c_str());
 
             session_info->fd = fopen(file_path_image.c_str(), "r");
             if(session_info->fd == NULL) {
-               XLOGD_TELEMETRY("%s: Unable to open image file <%s>\n", __FUNCTION__, file_path_image.c_str());
+               XLOGD_TELEMETRY("Unable to open image file <%s>", file_path_image.c_str());
                break;
             }
 
             // Allocate two chunk buffers
             char *chunks = (char *) g_malloc(DEVICE_UPDATE_IMAGE_CHUNK_SIZE * 2);
             if(chunks == NULL) {
-               LOG_INFO("%s: Out of memory\n", __FUNCTION__);
+               XLOGD_INFO("Out of memory");
             } else {
                size_t size = fread(chunks, 1, DEVICE_UPDATE_IMAGE_CHUNK_SIZE * 2, session_info->fd);
 
                if(size != DEVICE_UPDATE_IMAGE_CHUNK_SIZE * 2) {
-                  LOG_INFO("%s: Unable to read first two chunks %u\n", __FUNCTION__, size);
+                  XLOGD_INFO("Unable to read first two chunks %u", size);
                } else {
                   DEVICE_UPDATE_MUTEX_LOCK();
 
@@ -1540,27 +1540,27 @@ gpointer ctrlm_device_update_thread(gpointer param) {
             ctrlm_device_update_rf4ce_session_t    *session_info;
 
             if(g_ctrlm_device_update.rf4ce_sessions.count(read->controller_id) == 0) {
-               LOG_ERROR("%s: READ session not found %u\n", __FUNCTION__, read->controller_id);
+               XLOGD_ERROR("READ session not found %u", read->controller_id);
                break;
             }
             session_info = &g_ctrlm_device_update.rf4ce_sessions[read->controller_id];
 
             if(read->use_offset) { // Controller has resumed download from a different point in the file
-               LOG_INFO("%s: RESET Image id %u Offset %u\n", __FUNCTION__, read->image_id, read->offset);
+               XLOGD_INFO("RESET Image id %u Offset %u", read->image_id, read->offset);
 
                guint32 offset = read->offset & ~(DEVICE_UPDATE_IMAGE_CHUNK_SIZE - 1);
 
                int rc = fseek(session_info->fd, offset, SEEK_SET);
                if(rc != 0) {
                   int errsv = errno;
-                  LOG_ERROR("%s: %u fseek failed  <%s>\n", __FUNCTION__, read->controller_id, strerror(errsv));
+                  XLOGD_ERROR("%u fseek failed  <%s>", read->controller_id, strerror(errsv));
                   break;
                }
 
                size_t size = fread(session_info->chunk_even, 1, DEVICE_UPDATE_IMAGE_CHUNK_SIZE * 2, session_info->fd);
 
                if(size != DEVICE_UPDATE_IMAGE_CHUNK_SIZE * 2) {
-                  LOG_INFO("%s: Unable to read two chunks %u\n", __FUNCTION__, size);
+                  XLOGD_INFO("Unable to read two chunks %u", size);
                } else {
                   DEVICE_UPDATE_MUTEX_LOCK();
 
@@ -1574,13 +1574,13 @@ gpointer ctrlm_device_update_thread(gpointer param) {
             } else {
                guint32 chunk_size = DEVICE_UPDATE_IMAGE_CHUNK_SIZE;
 
-               LOG_INFO("%s: READ Image id %u Offset %u\n", __FUNCTION__, read->image_id, session_info->bytes_read_file);
+               XLOGD_INFO("READ Image id %u Offset %u", read->image_id, session_info->bytes_read_file);
 
                // This section does not use a mutex to avoid blocking the controller image read which is time sensitive.
 
                if(session_info->offset_even > session_info->offset_odd) {
                   if(session_info->offset_odd + DEVICE_UPDATE_IMAGE_CHUNK_SIZE * 3 >= image_info->size) {
-                     LOG_INFO("%s: End of file reached %u\n", __FUNCTION__, image_info->size);
+                     XLOGD_INFO("End of file reached %u", image_info->size);
                      chunk_size = image_info->size - (session_info->offset_odd + DEVICE_UPDATE_IMAGE_CHUNK_SIZE * 2);
                   }
                   size_t size = fread(session_info->chunk_odd, 1, chunk_size, session_info->fd);
@@ -1588,11 +1588,11 @@ gpointer ctrlm_device_update_thread(gpointer param) {
                      session_info->offset_odd      += DEVICE_UPDATE_IMAGE_CHUNK_SIZE * 2;
                      session_info->bytes_read_file += size;
                   } else {
-                     LOG_INFO("%s: Unable to read next chunk. req %u got %u\n", __FUNCTION__, chunk_size, size);
+                     XLOGD_INFO("Unable to read next chunk. req %u got %u", chunk_size, size);
                   }
                } else {
                   if(session_info->offset_even + DEVICE_UPDATE_IMAGE_CHUNK_SIZE * 3 >= image_info->size) {
-                     LOG_INFO("%s: End of file reached %u\n", __FUNCTION__, image_info->size);
+                     XLOGD_INFO("End of file reached %u", image_info->size);
                      chunk_size = image_info->size - (session_info->offset_even + DEVICE_UPDATE_IMAGE_CHUNK_SIZE * 2);
                   }
                   size_t size = fread(session_info->chunk_even, 1, chunk_size, session_info->fd);
@@ -1600,7 +1600,7 @@ gpointer ctrlm_device_update_thread(gpointer param) {
                      session_info->offset_even     += DEVICE_UPDATE_IMAGE_CHUNK_SIZE * 2;
                      session_info->bytes_read_file += size;
                   } else {
-                     LOG_INFO("%s: Unable to read next chunk. req %u got %u\n", __FUNCTION__, chunk_size, size);
+                     XLOGD_INFO("Unable to read next chunk. req %u got %u", chunk_size, size);
                   }
                }
             }
@@ -1608,12 +1608,12 @@ gpointer ctrlm_device_update_thread(gpointer param) {
          }
          case DEVICE_UPDATE_QUEUE_MSG_TYPE_IMAGE_UNSTAGE: {
             device_update_queue_msg_unstage_t *unstage = (device_update_queue_msg_unstage_t *)msg;
-            LOG_INFO("%s: UNLOAD image id %u\n", __FUNCTION__, unstage->image_id);
+            XLOGD_INFO("UNLOAD image id %u", unstage->image_id);
             ctrlm_device_update_rf4ce_image_info_t *image_info = &(*g_ctrlm_device_update.rf4ce_images)[unstage->image_id];
             ctrlm_device_update_rf4ce_session_t    *session_info;
 
             if(g_ctrlm_device_update.rf4ce_sessions.count(unstage->controller_id) == 0) {
-               LOG_ERROR("%s: UNSTAGE session not found %u\n", __FUNCTION__, unstage->controller_id);
+               XLOGD_ERROR("UNSTAGE session not found %u", unstage->controller_id);
             }
 
             DEVICE_UPDATE_MUTEX_LOCK();
@@ -1673,7 +1673,7 @@ guint16 ctrlm_device_update_rf4ce_image_data_read(ctrlm_network_id_t network_id,
 
    // is image id valid?
    if(image_id >= g_ctrlm_device_update.rf4ce_images->size()) {
-      LOG_ERROR("%s: Controller id %u Image not found %u\n", __FUNCTION__, controller_id, image_id);
+      XLOGD_ERROR("Controller id %u Image not found %u", controller_id, image_id);
       return(qty_read);
    }
    ctrlm_device_update_rf4ce_image_info_t *image_info = &(*g_ctrlm_device_update.rf4ce_images)[image_id];
@@ -1682,7 +1682,7 @@ guint16 ctrlm_device_update_rf4ce_image_data_read(ctrlm_network_id_t network_id,
    DEVICE_UPDATE_MUTEX_LOCK();
 
    if(g_ctrlm_device_update.rf4ce_sessions.count(controller_id) == 0) {
-      LOG_ERROR("%s: Controller id %u: session not found\n", __FUNCTION__, controller_id);
+      XLOGD_ERROR("Controller id %u: session not found", controller_id);
       DEVICE_UPDATE_MUTEX_UNLOCK();
       return(qty_read);
    }
@@ -1690,7 +1690,7 @@ guint16 ctrlm_device_update_rf4ce_image_data_read(ctrlm_network_id_t network_id,
 
    // are offset and length valid?
    if(offset > image_info->size || offset + length > image_info->size) {
-      LOG_ERROR("%s: Controller id %u: Attempt to read past EOF. offset %u length %u size %u\n", __FUNCTION__, controller_id, offset, length, image_info->size);
+      XLOGD_ERROR("Controller id %u: Attempt to read past EOF. offset %u length %u size %u", controller_id, offset, length, image_info->size);
       DEVICE_UPDATE_MUTEX_UNLOCK();
       return(qty_read);
    }
@@ -1699,11 +1699,11 @@ guint16 ctrlm_device_update_rf4ce_image_data_read(ctrlm_network_id_t network_id,
    ctrlm_device_update_timeout_session_update(&session_info->timeout_source_id, g_ctrlm_device_update.rf4ce_sessions[controller_id].timeout_value, session_info->timeout_params);
 
    if(session_info->chunk_even == NULL) {
-      LOG_INFO("%s: Controller id %u: : No data yet\n", __FUNCTION__, controller_id);
+      XLOGD_INFO("Controller id %u: : No data yet", controller_id);
       DEVICE_UPDATE_MUTEX_UNLOCK();
       return(qty_read);
    }
-   LOG_INFO("%s: Controller id %u: Image id %u Offset %u Length %u\n", __FUNCTION__, controller_id, image_id, offset, length);
+   XLOGD_INFO("Controller id %u: Image id %u Offset %u Length %u", controller_id, image_id, offset, length);
 
    // Read the data
    if(offset >= session_info->offset_even && (offset + length) <= (session_info->offset_even + DEVICE_UPDATE_IMAGE_CHUNK_SIZE)) { // Data is in even chunk
@@ -1722,14 +1722,14 @@ guint16 ctrlm_device_update_rf4ce_image_data_read(ctrlm_network_id_t network_id,
       guint16 length_odd, length_even;
       length_odd  = session_info->offset_even - offset;
       length_even = length - length_odd;
-      //LOG_INFO("%s: Odd to even crossing. length odd %u even %u\n", __FUNCTION__, length_odd, length_even);
+      //XLOGD_INFO("Odd to even crossing. length odd %u even %u", length_odd, length_even);
       safec_rc = memcpy_s(data, length, &session_info->chunk_odd[offset - session_info->offset_odd], length_odd);
       ERR_CHK(safec_rc);
       safec_rc = memcpy_s(&data[length_odd], length, &session_info->chunk_even[0], length_even);
       ERR_CHK(safec_rc);
       qty_read = length;
    } else {
-      LOG_INFO("%s: Controller id %u: Data not found. offset odd <%u> even <%u> chunk size <%u> resume pending <%s>\n", __FUNCTION__, controller_id, session_info->offset_odd, session_info->offset_even, DEVICE_UPDATE_IMAGE_CHUNK_SIZE, session_info->resume_pending ? "YES" : "NO");
+      XLOGD_INFO("Controller id %u: Data not found. offset odd <%u> even <%u> chunk size <%u> resume pending <%s>", controller_id, session_info->offset_odd, session_info->offset_even, DEVICE_UPDATE_IMAGE_CHUNK_SIZE, session_info->resume_pending ? "YES" : "NO");
 
       // Controller is resuming download
       if(!session_info->resume_pending) {
@@ -1761,7 +1761,7 @@ guint16 ctrlm_device_update_rf4ce_image_data_read(ctrlm_network_id_t network_id,
       if(g_ctrlm_device_update.rf4ce_session_active_count > 0) {
          g_ctrlm_device_update.rf4ce_session_active_count--;
       }
-      LOG_INFO("%s: Data Download Complete, RF4CE Active Download Session Count %u\n", __FUNCTION__, g_ctrlm_device_update.rf4ce_session_active_count);
+      XLOGD_INFO("Data Download Complete, RF4CE Active Download Session Count %u", g_ctrlm_device_update.rf4ce_session_active_count);
    }
 
    DEVICE_UPDATE_MUTEX_UNLOCK();
@@ -1780,26 +1780,26 @@ guint16 ctrlm_device_update_rf4ce_image_data_read(ctrlm_network_id_t network_id,
 //}
 
 //gboolean ctrlm_device_update_on_this_network(ctrlm_network_id_t network_id) {
-   //LOG_DEBUG("%s: 0x%X 0x%X\n", __FUNCTION__, g_ctrlm_validation.network_id, network_id);
+   //XLOGD_DEBUG("0x%X 0x%X", g_ctrlm_validation.network_id, network_id);
    //return(g_ctrlm_validation.network_id == network_id);
 //   return(false);
 //}
 
 //gboolean ctrlm_device_update_on_this_controller(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id) {
-   //LOG_DEBUG("%s: 0x%X 0x%X\n", __FUNCTION__, g_ctrlm_validation.controller_id, controller_id);
+   //XLOGD_DEBUG("0x%X 0x%X", g_ctrlm_validation.controller_id, controller_id);
    //return(g_ctrlm_validation.controller_id == controller_id);
 //   return(false);
 //}
 
 gboolean ctrlm_device_update_rf4ce_begin(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, version_hardware_t version_hardware, version_software_t version_bootloader, version_software_t version_software, guint16 image_id, guint32 timeout, gboolean manual_poll, rf4ce_device_update_begin_info_t *begin_info, ctrlm_device_update_session_id_t *session_id_in, ctrlm_device_update_session_id_t *session_id_out, gboolean session_resume) {
-   LOG_INFO("%s: (%u, %u) image id %u\n", __FUNCTION__, network_id, controller_id, image_id);
+   XLOGD_INFO("(%u, %u) image id %u", network_id, controller_id, image_id);
 
    if(image_id >= g_ctrlm_device_update.rf4ce_images->size()) {
-      LOG_ERROR("%s: Invalid Image id (%u)\n", __FUNCTION__, image_id);
+      XLOGD_ERROR("Invalid Image id (%u)", image_id);
       return(false);
    }
    if(begin_info == NULL) {
-      LOG_ERROR("%s: Invalid parameters\n", __FUNCTION__);
+      XLOGD_ERROR("Invalid parameters");
       return(false);
    }
 
@@ -1812,14 +1812,14 @@ gboolean ctrlm_device_update_rf4ce_begin(ctrlm_network_id_t network_id, ctrlm_co
    // check if the CFIResponse failed to transmit on time
    if(g_ctrlm_device_update.rf4ce_sessions.count(controller_id) > 0           &&
       g_ctrlm_device_update.rf4ce_sessions[controller_id].image_id == image_id ) {
-      LOG_WARN("%s: Controller %d already has a session active for image %d\n", __FUNCTION__, controller_id, image_id);
+      XLOGD_WARN("Controller %d already has a session active for image %d", controller_id, image_id);
       begin_info->background_download = g_ctrlm_device_update.rf4ce_sessions[controller_id].background_download;
       DEVICE_UPDATE_MUTEX_UNLOCK();
       return(true);
    } else if(g_ctrlm_device_update.rf4ce_sessions.count(controller_id) == 0) {
       // Attempt to acquire a session
       if(g_ctrlm_device_update.rf4ce_session_active_count >= RF4CE_SIMULTANEOUS_SESSION_QTY) {
-         LOG_INFO("%s: Too many sessions are in progress (%u)\n", __FUNCTION__, g_ctrlm_device_update.rf4ce_session_active_count);
+         XLOGD_INFO("Too many sessions are in progress (%u)", g_ctrlm_device_update.rf4ce_session_active_count);
          DEVICE_UPDATE_MUTEX_UNLOCK();
          return(false);
       }
@@ -1828,7 +1828,7 @@ gboolean ctrlm_device_update_rf4ce_begin(ctrlm_network_id_t network_id, ctrlm_co
       g_ctrlm_device_update.rf4ce_session_count++;
       image_info->reader_count++;
 
-      LOG_INFO("%s: RF4CE Active Download Session Count %u\n", __FUNCTION__, g_ctrlm_device_update.rf4ce_session_active_count);
+      XLOGD_INFO("RF4CE Active Download Session Count %u", g_ctrlm_device_update.rf4ce_session_active_count);
 
       // Create the mapping from controller id to session
       g_ctrlm_device_update.rf4ce_sessions[controller_id].session_id            = (session_id_in == NULL) ? ctrlm_device_update_new_session_id() : *session_id_in;
@@ -1870,7 +1870,7 @@ gboolean ctrlm_device_update_rf4ce_begin(ctrlm_network_id_t network_id, ctrlm_co
       begin_info->when = RF4CE_DEVICE_UPDATE_IMAGE_CHECK_POLL_TIME;
       begin_info->time = g_ctrlm_device_update.prefs.check_poll_time_download;
 
-      LOG_INFO("%s: Interactive.  Wait for download initiate.\n", __FUNCTION__);
+      XLOGD_INFO("Interactive.  Wait for download initiate.");
 
       image_info->reader_count--;
       g_ctrlm_device_update.rf4ce_session_count--;
@@ -1935,14 +1935,14 @@ gboolean ctrlm_device_update_rf4ce_begin(ctrlm_network_id_t network_id, ctrlm_co
 
 void ctrlm_device_update_rf4ce_end(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, guint16 image_id, ctrlm_device_update_iarm_load_result_t result) {
    if(image_id >= g_ctrlm_device_update.rf4ce_images->size()) {
-      LOG_INFO("%s: Invalid Image id (%u)\n", __FUNCTION__, image_id);
+      XLOGD_INFO("Invalid Image id (%u)", image_id);
       return;
    }
 
    DEVICE_UPDATE_MUTEX_LOCK();
 
    if(g_ctrlm_device_update.rf4ce_sessions.count(controller_id) == 0) {
-      LOG_ERROR("%s: session not found %u\n", __FUNCTION__, controller_id);
+      XLOGD_ERROR("session not found %u", controller_id);
       DEVICE_UPDATE_MUTEX_UNLOCK();
       return;
    }
@@ -1959,7 +1959,7 @@ void ctrlm_device_update_rf4ce_end(ctrlm_network_id_t network_id, ctrlm_controll
        if(g_ctrlm_device_update.rf4ce_session_active_count > 0) {
           g_ctrlm_device_update.rf4ce_session_active_count--;
        }
-       LOG_INFO("%s: RF4CE Active Download Session Count %u\n", __FUNCTION__, g_ctrlm_device_update.rf4ce_session_active_count);
+       XLOGD_INFO("RF4CE Active Download Session Count %u", g_ctrlm_device_update.rf4ce_session_active_count);
    }
 
    image_info->reader_count--;
@@ -1998,16 +1998,16 @@ void ctrlm_device_update_rf4ce_download_complete(ctrlm_device_update_rf4ce_sessi
 }
 
 void ctrlm_device_update_rf4ce_load_info(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, guint16 image_id, rf4ce_device_update_load_info_t *load_info) {
-   LOG_INFO("%s: (%u, %u)\n", __FUNCTION__, network_id, controller_id);
+   XLOGD_INFO("(%u, %u)", network_id, controller_id);
    ctrlm_device_update_rf4ce_session_t    *session_info;
    if(load_info == NULL) {
-      LOG_ERROR("%s: invalid parameters\n", __FUNCTION__);
+      XLOGD_ERROR("invalid parameters");
       return;
    }
 
    DEVICE_UPDATE_MUTEX_LOCK();
    if(g_ctrlm_device_update.rf4ce_sessions.count(controller_id) == 0) {
-      LOG_ERROR("%s: session not found %u\n", __FUNCTION__, controller_id);
+      XLOGD_ERROR("session not found %u", controller_id);
       load_info->when = RF4CE_DEVICE_UPDATE_IMAGE_LOAD_WHEN_INACTIVE;
       load_info->time = g_ctrlm_device_update.prefs.load.time_after_inactive;
       DEVICE_UPDATE_MUTEX_UNLOCK();
@@ -2025,29 +2025,29 @@ void ctrlm_device_update_rf4ce_load_info(ctrlm_network_id_t network_id, ctrlm_co
       if(!session_info->load_initiated) {
          load_info->when = RF4CE_DEVICE_UPDATE_IMAGE_LOAD_POLL_AGAIN;
          load_info->time = g_ctrlm_device_update.prefs.check_poll_time_load;  // In a minute...
-         LOG_INFO("%s: <%s> Load Image Interactive. Not initiated. Wait %d seconds\n", __FUNCTION__, session_info->device_name.c_str(), load_info->time);
+         XLOGD_INFO("<%s> Load Image Interactive. Not initiated. Wait %d seconds", session_info->device_name.c_str(), load_info->time);
       } else if(ctrlm_timestamp_since_ns(session_info->timestamp_to_load) == 0){ // Time has not been reached
          load_info->when = RF4CE_DEVICE_UPDATE_IMAGE_LOAD_POLL_AGAIN;
          load_info->time = (ctrlm_timestamp_until_ms(session_info->timestamp_to_load) + 999) / 1000;  // Wait the specified time...
-         LOG_INFO("%s: <%s> Load Image Interactive. Wait %d seconds\n", __FUNCTION__, session_info->device_name.c_str(), load_info->time);
+         XLOGD_INFO("<%s> Load Image Interactive. Wait %d seconds", session_info->device_name.c_str(), load_info->time);
       } else if(session_info->time_after_inactive > 0){
          load_info->when = RF4CE_DEVICE_UPDATE_IMAGE_LOAD_WHEN_INACTIVE;
          load_info->time = session_info->time_after_inactive;
-         LOG_INFO("%s: <%s> Load Image Interactive. When inactive %d seconds\n", __FUNCTION__, session_info->device_name.c_str(), load_info->time);
+         XLOGD_INFO("<%s> Load Image Interactive. When inactive %d seconds", session_info->device_name.c_str(), load_info->time);
          ctrlm_device_update_iarm_event_load_begin(session_info->session_id);
       } else {
          load_info->when = RF4CE_DEVICE_UPDATE_IMAGE_LOAD_NOW;
-         LOG_INFO("%s: <%s> Load Image Interactive. Now.\n", __FUNCTION__, session_info->device_name.c_str());
+         XLOGD_INFO("<%s> Load Image Interactive. Now.", session_info->device_name.c_str());
          ctrlm_device_update_iarm_event_load_begin(session_info->session_id);
       }
    } else if(now_local->tm_hour < g_ctrlm_device_update.prefs.load.before_hour) { // the time is between midnight and load_before_hour
       if(session_info->time_after_inactive > 0) {
          load_info->when = RF4CE_DEVICE_UPDATE_IMAGE_LOAD_WHEN_INACTIVE;
          load_info->time = session_info->time_after_inactive;
-         LOG_INFO("%s: <%s> Load Image when inactive %d seconds\n", __FUNCTION__, session_info->device_name.c_str(), load_info->time);
+         XLOGD_INFO("<%s> Load Image when inactive %d seconds", session_info->device_name.c_str(), load_info->time);
       } else {
          load_info->when = RF4CE_DEVICE_UPDATE_IMAGE_LOAD_NOW;
-         LOG_INFO("%s: <%s> Load Image Now. Time is %02d:%02d Load before %02d:00\n", __FUNCTION__, session_info->device_name.c_str(), now_local->tm_hour, now_local->tm_min, g_ctrlm_device_update.prefs.load.before_hour);
+         XLOGD_INFO("<%s> Load Image Now. Time is %02d:%02d Load before %02d:00", session_info->device_name.c_str(), now_local->tm_hour, now_local->tm_min, g_ctrlm_device_update.prefs.load.before_hour);
       }
       ctrlm_device_update_iarm_event_load_begin(session_info->session_id);
    //} else if(0) { // Wait for inactivity period
@@ -2060,7 +2060,7 @@ void ctrlm_device_update_rf4ce_load_info(ctrlm_network_id_t network_id, ctrlm_co
    } else { // Wait until the next day
       load_info->when = RF4CE_DEVICE_UPDATE_IMAGE_LOAD_POLL_AGAIN;
       load_info->time = (24 + (g_ctrlm_device_update.prefs.load.before_hour / 2) - now_local->tm_hour) * 60 * 60;  // In the first hour after midnight...
-      LOG_INFO("%s: Load Image Tomorrow. Time is %02d:%02d Load before %02d:00.  Wait %d hours\n", __FUNCTION__, now_local->tm_hour, now_local->tm_min, g_ctrlm_device_update.prefs.load.before_hour, load_info->time / 3600);
+      XLOGD_INFO("Load Image Tomorrow. Time is %02d:%02d Load before %02d:00.  Wait %d hours", now_local->tm_hour, now_local->tm_min, g_ctrlm_device_update.prefs.load.before_hour, load_info->time / 3600);
    }
 
    // reset timeout value to expected update time
@@ -2071,16 +2071,16 @@ void ctrlm_device_update_rf4ce_load_info(ctrlm_network_id_t network_id, ctrlm_co
 
 
 gboolean ctrlm_device_update_timeout_session(gpointer user_data) {
-   LOG_INFO("%s: Session timed out.\n", __FUNCTION__);
+   XLOGD_INFO("Session timed out.");
    device_update_timeout_session_params_t *params = (device_update_timeout_session_params_t *)user_data;
    if((NULL == params)) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(false);
    }
 
    DEVICE_UPDATE_MUTEX_LOCK();
    if(g_ctrlm_device_update.rf4ce_sessions.count(params->controller_id) == 0) {
-      LOG_ERROR("%s: session not found %u\n", __FUNCTION__, params->controller_id);
+      XLOGD_ERROR("session not found %u", params->controller_id);
       DEVICE_UPDATE_MUTEX_UNLOCK();
       g_ctrlm_device_update.rf4ce_sessions[params->controller_id].timeout_source_id = 0;
       return(false);
@@ -2114,9 +2114,9 @@ void ctrlm_device_update_rf4ce_notify_reboot(ctrlm_network_id_t network_id, ctrl
    DEVICE_UPDATE_MUTEX_LOCK();
    if(g_ctrlm_device_update.rf4ce_sessions.count(controller_id) != 0) {
       if(session_resume) {
-         LOG_INFO("%s: session is in progress %u with resume support\n", __FUNCTION__, controller_id);
+         XLOGD_INFO("session is in progress %u with resume support", controller_id);
       } else {
-         LOG_ERROR("%s: session is in progress %u\n", __FUNCTION__, controller_id);
+         XLOGD_ERROR("session is in progress %u", controller_id);
          ctrlm_device_update_rf4ce_end(network_id, controller_id, g_ctrlm_device_update.rf4ce_sessions[controller_id].image_id, CTRLM_DEVICE_UPDATE_IARM_LOAD_RESULT_ERROR_TIMEOUT);
       }
    }
@@ -2262,7 +2262,7 @@ gboolean ctrlm_device_update_status_info_get(ctrlm_device_update_iarm_call_statu
 
 gboolean ctrlm_device_update_interactive_download_start(ctrlm_device_update_session_id_t session_id, gboolean background, guchar percent_increment, gboolean load_immediately) {
    if(!g_ctrlm_device_update.prefs.download.interactive) {
-      LOG_WARN("%s: Interactive Download is Disabled\n", __FUNCTION__);
+      XLOGD_WARN("Interactive Download is Disabled");
       return(false);
    }
    DEVICE_UPDATE_MUTEX_LOCK();
@@ -2303,11 +2303,11 @@ gboolean ctrlm_device_update_interactive_download_start(ctrlm_device_update_sess
 
 gboolean ctrlm_device_update_interactive_load_start(ctrlm_device_update_session_id_t session_id, ctrlm_device_update_iarm_load_type_t load_type, guint32 time_to_load, guint32 time_after_inactive) {
    if(!g_ctrlm_device_update.prefs.load.interactive) {
-      LOG_WARN("%s: Interactive Load is Disabled\n", __FUNCTION__);
+      XLOGD_WARN("Interactive Load is Disabled");
       return(false);
    }
    if(load_type >= CTRLM_DEVICE_UPDATE_IARM_LOAD_TYPE_MAX) {
-      LOG_ERROR("%s: Invalid Load Type <%s>\n", __FUNCTION__, ctrlm_device_update_iarm_load_type_str(load_type));
+      XLOGD_ERROR("Invalid Load Type <%s>", ctrlm_device_update_iarm_load_type_str(load_type));
       return(false);
    }
    DEVICE_UPDATE_MUTEX_LOCK();
@@ -2323,10 +2323,10 @@ gboolean ctrlm_device_update_interactive_load_start(ctrlm_device_update_session_
                tm *now_local = localtime(&now_gmt);
                ctrlm_timestamp_get(&it->second.timestamp_to_load);
                if(now_local->tm_hour < g_ctrlm_device_update.prefs.load.before_hour) {
-                  LOG_INFO("%s: Load Image Now. Time is %02d:%02d Load before %02d:00\n", __FUNCTION__, now_local->tm_hour, now_local->tm_min, g_ctrlm_device_update.prefs.load.before_hour);
+                  XLOGD_INFO("Load Image Now. Time is %02d:%02d Load before %02d:00", now_local->tm_hour, now_local->tm_min, g_ctrlm_device_update.prefs.load.before_hour);
                } else {
                   time_to_load = (24 + (g_ctrlm_device_update.prefs.load.before_hour / 2) - now_local->tm_hour) * 60 * 60;  // In the first hour after midnight...
-                  LOG_INFO("%s: Load Image Tomorrow. Time is %02d:%02d Load before %02d:00.  Wait %d hours\n", __FUNCTION__, now_local->tm_hour, now_local->tm_min, g_ctrlm_device_update.prefs.load.before_hour, time_to_load / 3600);
+                  XLOGD_INFO("Load Image Tomorrow. Time is %02d:%02d Load before %02d:00.  Wait %d hours", now_local->tm_hour, now_local->tm_min, g_ctrlm_device_update.prefs.load.before_hour, time_to_load / 3600);
                   ctrlm_timestamp_add_secs(&it->second.timestamp_to_load, time_to_load);
                }
                break;
@@ -2367,7 +2367,7 @@ gboolean ctrlm_device_update_is_controller_updating(ctrlm_network_id_t network_i
    if(CTRLM_NETWORK_TYPE_RF4CE == ctrlm_network_type_get(network_id)) {
       if(g_ctrlm_device_update.rf4ce_sessions.count(controller_id) > 0) {
          if(ignore_load_waiting || !g_ctrlm_device_update.rf4ce_sessions[controller_id].load_waiting) {
-            LOG_INFO("%s: < %u, %u > Download in progress\n", __FUNCTION__, network_id, controller_id);
+            XLOGD_INFO("< %u, %u > Download in progress", network_id, controller_id);
             return true;
          }
       }
@@ -2378,24 +2378,22 @@ gboolean ctrlm_device_update_is_controller_updating(ctrlm_network_id_t network_i
 
 void ctrlm_device_update_check_for_update_file_delete(ctrlm_device_update_image_id_t image_id, ctrlm_controller_id_t controller_id, ctrlm_network_id_t network_id){
    if(image_id >= g_ctrlm_device_update.rf4ce_images->size()) {
-      LOG_WARN("%s: Controller id %u Image not found %u.  Ignoring.\n", __FUNCTION__, controller_id, image_id);
+      XLOGD_WARN("Controller id %u Image not found %u.  Ignoring.", controller_id, image_id);
       return;
    }
    // download is complete so we need to check whether the current update file is still needed
    // or if it should be deleted.  Send a message to main and ask if there are other controllers of this
    // type that need the upgrade.
-   LOG_INFO("%s: download is complete checking to delete update file for image_id %d\n", __FUNCTION__,image_id);
+   XLOGD_INFO("download is complete checking to delete update file for image_id %d",image_id);
 
-   LOG_INFO("%s: checking delete line %d\n", __FUNCTION__,__LINE__);
    ctrlm_device_update_rf4ce_image_info_t *image_info   = &(*g_ctrlm_device_update.rf4ce_images)[image_id];
-   LOG_INFO("%s: checking delete file with  %d\n", __FUNCTION__,image_info->controller_type);
+   XLOGD_INFO("checking delete file with  %d",image_info->controller_type);
 
    // Allocate a message and send it to Control Manager's queue
    ctrlm_main_queue_msg_update_file_check_t *msg = (ctrlm_main_queue_msg_update_file_check_t *) g_malloc(sizeof(ctrlm_main_queue_msg_update_file_check_t));
-   LOG_INFO("%s: checking delete line %d\n", __FUNCTION__,__LINE__);
 
    if (NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return;
    }
@@ -2405,16 +2403,15 @@ void ctrlm_device_update_check_for_update_file_delete(ctrlm_device_update_image_
    // for review.
    msg->controller_id=controller_id;
    msg->header.network_id = network_id;
-   LOG_INFO("%s: checking delete controller type %d\n", __FUNCTION__,image_info->controller_type);
+   XLOGD_INFO("checking delete controller type %d",image_info->controller_type);
    msg->controller_type = image_info->controller_type;
-   LOG_INFO("%s: checking delete image type %d\n", __FUNCTION__,image_info->image_type);
+   XLOGD_INFO("checking delete image type %d",image_info->image_type);
    msg->update_type=image_info->image_type;
-   LOG_INFO("%s: checking delete file archive %s\n", __FUNCTION__,image_info->file_path_archive.c_str());
+   XLOGD_INFO("checking delete file archive %s",image_info->file_path_archive.c_str());
    errno_t safec_rc = strncpy_s(msg->file_path_archive,sizeof(msg->file_path_archive), image_info->file_path_archive.c_str(),sizeof(msg->file_path_archive) - 1);
    ERR_CHK(safec_rc);
-   LOG_INFO("%s: checking delete line %d\n", __FUNCTION__,__LINE__);
    msg->update_version=image_info->version_software;
-   LOG_INFO("%s: sending update file check msg for %s\n", __FUNCTION__,image_info->file_path_archive.c_str());
+   XLOGD_INFO("sending update file check msg for %s",image_info->file_path_archive.c_str());
 
    ctrlm_main_queue_msg_push(msg);
 
@@ -2428,7 +2425,7 @@ void ctrlm_device_update_timeout_update_activity(ctrlm_network_id_t network_id, 
       timeout_value = (timeout_value == CTRLM_DEVICE_UPDATE_USE_DEFAULT_TIMEOUT) ? (session->timeout_value) : (timeout_value);
 
       if(session->download_in_progress && !session->load_waiting) { // We want to make sure the remote is actively downloading
-         LOG_DEBUG("%s: Remote is currently updating, we will update timeout with %d seconds.\n", __FUNCTION__, timeout_value);
+         XLOGD_DEBUG("Remote is currently updating, we will update timeout with %d seconds.", timeout_value);
          ctrlm_device_update_timeout_session_update(&session->timeout_source_id, timeout_value, session->timeout_params);
       }
    }
@@ -2471,7 +2468,7 @@ void ctrlm_device_update_rf4ce_session_resume_check(vector<rf4ce_device_update_s
       gboolean ready_to_download = false;
 
       if(process_local_files) {
-         LOG_INFO("%s: process local image file <%s>\n", __FUNCTION__, it->state.file_name);
+         XLOGD_INFO("process local image file <%s>", it->state.file_name);
          ctrlm_device_update_process_device_file(it->state.file_name,"", &it->state.image_id);
       }
 
@@ -2485,7 +2482,7 @@ void ctrlm_device_update_rf4ce_session_resume_check(vector<rf4ce_device_update_s
 
          ready_to_download = ctrlm_device_update_rf4ce_begin(it->network_id, it->controller_id, it->version_hardware, it->version_bootloader, it->version_software, image_info.id, it->timeout, it->state.manual_poll, &begin_info, &it->state.session_id, NULL, true);
       }
-      LOG_INFO("%s: session id <%u> image id <%u> <%s> <%s>\n", __FUNCTION__, it->state.session_id, it->state.image_id, image_available ? "AVAILABLE" : "NOT AVAILABLE", ready_to_download ? "READY TO DOWNLOAD" : "NOT READY TO DOWNLOAD");
+      XLOGD_INFO("session id <%u> image id <%u> <%s> <%s>", it->state.session_id, it->state.image_id, image_available ? "AVAILABLE" : "NOT AVAILABLE", ready_to_download ? "READY TO DOWNLOAD" : "NOT READY TO DOWNLOAD");
 
       // Delete vector entry if download was started
       if(ready_to_download) {

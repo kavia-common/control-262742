@@ -144,7 +144,7 @@ ctrlm_obj_controller_rf4ce_t::ctrlm_obj_controller_rf4ce_t(ctrlm_controller_id_t
 #endif
    mfg_test_result_(1)
 {
-   LOG_INFO("ctrlm_obj_controller_rf4ce_t constructor - %u\n", controller_id);
+   XLOGD_INFO("constructor - %u", controller_id);
 
 #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
    short_rf_retry_period_        = JSON_INT_VALUE_SHORT_RF_RETRY_PERIOD;
@@ -213,14 +213,14 @@ ctrlm_obj_controller_rf4ce_t::ctrlm_obj_controller_rf4ce_t(ctrlm_controller_id_t
 }
 
 ctrlm_obj_controller_rf4ce_t::ctrlm_obj_controller_rf4ce_t() {
-   LOG_INFO("ctrlm_obj_controller_rf4ce_t constructor - default\n");
+   XLOGD_INFO("constructor - default");
 }
 
 ctrlm_obj_controller_rf4ce_t::~ctrlm_obj_controller_rf4ce_t() {
-   LOG_INFO("ctrlm_obj_controller_rf4ce_t deconstructor\n");
+   XLOGD_INFO("deconstructor");
 
    if (metrics_tag_ != 0) {
-      LOG_WARN("%s: metrics timer destroyed\n", __FUNCTION__);
+      XLOGD_WARN("metrics timer destroyed");
       ctrlm_timeout_destroy(&metrics_tag_);
       metrics_tag_ = 0;
    }
@@ -262,7 +262,7 @@ void ctrlm_obj_controller_rf4ce_t::stats_update(void) {
    controller_stats.short_address = 0;
 
    if(CTRLM_HAL_RESULT_SUCCESS != network_property_get(CTRLM_HAL_NETWORK_PROPERTY_CONTROLLER_STATS, (void **)&controller_stats)) {
-      LOG_ERROR("%s: Unable to update controller stats\n", __FUNCTION__);
+      XLOGD_ERROR("Unable to update controller stats");
    } else {
       short_address_ = controller_stats.short_address;
 #if CTRLM_HAL_RF4CE_API_VERSION >= 14
@@ -297,7 +297,7 @@ ctrlm_rf4ce_controller_type_t rf4ce_controller_type_from_product_name(std::strin
    } else if(product_name.find("XRA-")   != std::string::npos) {
       ret = RF4CE_CONTROLLER_TYPE_XRA;
    } else {
-      LOG_ERROR("%s: Unsupported controller type <%s>\n", __FUNCTION__, product_name.c_str());
+      XLOGD_ERROR("Unsupported controller type <%s>", product_name.c_str());
    }
    return(ret);
 }
@@ -309,10 +309,10 @@ void ctrlm_obj_controller_rf4ce_t::user_string_set(guchar *user_string) {
 
    // If string is comcast, assume XR2
    if(name.find("COMCAST") != std::string::npos) {
-      LOG_WARN("%s: Assuming XR2.\n", __FUNCTION__);
+      XLOGD_WARN("Assuming XR2.");
       name = "XR2-10";
    } else if(controller_type_ == RF4CE_CONTROLLER_TYPE_UNKNOWN) {
-      LOG_WARN("%s: Assuming XR5.\n", __FUNCTION__);
+      XLOGD_WARN("Assuming XR5.");
       name = "XR5-40";
    }
 
@@ -362,7 +362,7 @@ ctrlm_rcu_binding_type_t ctrlm_obj_controller_rf4ce_t::binding_type_get(void) {
 void ctrlm_obj_controller_rf4ce_t::last_key_time_update(void) {
    last_key_time_->set_value((uint64_t)time(NULL));
    if(validation_result_ == CTRLM_RF4CE_RESULT_VALIDATION_SUCCESS && this->last_key_time_get() > last_key_time_flush_) {
-      LOG_INFO("%s: Flush last key press to the DB\n", __FUNCTION__);
+      XLOGD_INFO("Flush last key press to the DB");
       ctrlm_db_attr_write(last_key_time_);
       ctrlm_db_attr_write(last_key_code_);
 
@@ -400,8 +400,7 @@ void ctrlm_obj_controller_rf4ce_t::time_last_heartbeat_update(void) {
                if(privacy_) {
                   uptime_privacy_info_.privacy_time_seconds += diff;
                }
-               LOG_DEBUG("%s: Uptime Start Time <%ld>, Uptime in seconds <%lu>, Privacy Time in seconds <%lu>\n", 
-               __FUNCTION__, uptime_privacy_info_.time_uptime_start, uptime_privacy_info_.uptime_seconds, uptime_privacy_info_.privacy_time_seconds);
+               XLOGD_DEBUG("Uptime Start Time <%ld>, Uptime in seconds <%lu>, Privacy Time in seconds <%lu>", uptime_privacy_info_.time_uptime_start, uptime_privacy_info_.uptime_seconds, uptime_privacy_info_.privacy_time_seconds);
             }
          }
 	  
@@ -417,11 +416,10 @@ void ctrlm_obj_controller_rf4ce_t::time_last_heartbeat_update(void) {
 
             //If this is XR19 or some other voice assistant...
             if(ctrlm_is_voice_assistant((ctrlm_rcu_controller_type_t)controller_type_)) {
-               LOG_INFO("%s: Saving to DB: Time Last Heartbeat <%ld>, Uptime Start Time <%ld>, Uptime in seconds <%lu>, Privacy Time in seconds <%lu>\n", 
-               __FUNCTION__, time_last_heartbeat_, uptime_privacy_info_.time_uptime_start, uptime_privacy_info_.uptime_seconds, uptime_privacy_info_.privacy_time_seconds);
+               XLOGD_INFO("Saving to DB: Time Last Heartbeat <%ld>, Uptime Start Time <%ld>, Uptime in seconds <%lu>, Privacy Time in seconds <%lu>", time_last_heartbeat_, uptime_privacy_info_.time_uptime_start, uptime_privacy_info_.uptime_seconds, uptime_privacy_info_.privacy_time_seconds);
                ctrlm_db_rf4ce_write_uptime_privacy_info(network_id, controller_id, (guchar *)&uptime_privacy_info_, sizeof(uptime_privacy_info_t)) ;
             } else {
-               LOG_INFO("%s: Saving to DB: Time Last Heartbeat <%ld>\n", __FUNCTION__, time_last_heartbeat_);
+               XLOGD_INFO("Saving to DB: Time Last Heartbeat <%ld>", time_last_heartbeat_);
             }
             time_since_last_saved_ = 0;
          }
@@ -439,7 +437,7 @@ void ctrlm_obj_controller_rf4ce_t::manual_poll_audio_data(void) {
 
 void ctrlm_obj_controller_rf4ce_t::audio_theme_set(ctrlm_rf4ce_device_update_audio_theme_t audio_theme) {
    if(audio_theme >= RF4CE_DEVICE_UPDATE_AUDIO_THEME_INVALID) {
-      LOG_ERROR("%s: Invalid audio theme (%u)\n", __FUNCTION__, audio_theme);
+      XLOGD_ERROR("Invalid audio theme (%u)", audio_theme);
    } else {
       audio_theme_ = audio_theme;
    }
@@ -447,7 +445,7 @@ void ctrlm_obj_controller_rf4ce_t::audio_theme_set(ctrlm_rf4ce_device_update_aud
 
 void ctrlm_obj_controller_rf4ce_t::rf4ce_controller_status(ctrlm_controller_status_t *status) {
    if(status == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return;
    }
 
@@ -717,7 +715,7 @@ void ctrlm_obj_controller_rf4ce_t::db_load() {
 
    ctrlm_db_rf4ce_read_peripheral_id(network_id, controller_id, &data, &length);
    if(data == NULL) {
-      LOG_WARN("%s: Not read from DB - Peripheral Id\n", __FUNCTION__);
+      XLOGD_WARN("Not read from DB - Peripheral Id");
    } else {
       property_write_peripheral_id(data, length);
       ctrlm_db_free(data);
@@ -726,7 +724,7 @@ void ctrlm_obj_controller_rf4ce_t::db_load() {
    
    ctrlm_db_rf4ce_read_rf_statistics(network_id, controller_id, &data, &length);
    if(data == NULL) {
-      LOG_WARN("%s: Not read from DB - RF Statistics\n", __FUNCTION__);
+      XLOGD_WARN("Not read from DB - RF Statistics");
    } else {
       property_write_rf_statistics(data, length);
       ctrlm_db_free(data);
@@ -758,7 +756,7 @@ void ctrlm_obj_controller_rf4ce_t::db_load() {
 
    ctrlm_db_rf4ce_read_firmware_updated(network_id, controller_id, &data, &length);
    if(data == NULL) {
-      LOG_WARN("%s: Not read from DB - Firmware Updated\n", __FUNCTION__);
+      XLOGD_WARN("Not read from DB - Firmware Updated");
    } else {
       property_write_firmware_updated(data, length);
       ctrlm_db_free(data);
@@ -767,7 +765,7 @@ void ctrlm_obj_controller_rf4ce_t::db_load() {
 
    ctrlm_db_rf4ce_read_reboot_diagnostics(network_id, controller_id, &data, &length);
    if(data == NULL) {
-      LOG_WARN("%s: Not read from DB - Reboot Diagnostics\n", __FUNCTION__);
+      XLOGD_WARN("Not read from DB - Reboot Diagnostics");
    } else {
       property_write_reboot_diagnostics(data, length);
       ctrlm_db_free(data);
@@ -776,7 +774,7 @@ void ctrlm_obj_controller_rf4ce_t::db_load() {
 
    ctrlm_db_rf4ce_read_memory_statistics(network_id, controller_id, &data, &length);
    if(data == NULL) {
-      LOG_WARN("%s: Not read from DB - Memory Statistics\n", __FUNCTION__);
+      XLOGD_WARN("Not read from DB - Memory Statistics");
    } else {
       property_write_memory_statistics(data, length);
       ctrlm_db_free(data);
@@ -785,7 +783,7 @@ void ctrlm_obj_controller_rf4ce_t::db_load() {
 
    ctrlm_db_rf4ce_read_time_last_checkin_for_device_update(network_id, controller_id, &data, &length);
    if(data == NULL) {
-      LOG_WARN("%s: Not read from DB - Time Last Checkin for Device Update\n", __FUNCTION__);
+      XLOGD_WARN("Not read from DB - Time Last Checkin for Device Update");
    } else {
       property_write_time_last_checkin_for_device_update(data, length);
       ctrlm_db_free(data);
@@ -794,7 +792,7 @@ void ctrlm_obj_controller_rf4ce_t::db_load() {
 
    ctrlm_db_rf4ce_read_polling_configuration_heartbeat(network_id, controller_id, &data, &length);
    if(data == NULL) {
-      LOG_WARN("%s: Not read from DB - Heartbeat Polling Configuration\n", __FUNCTION__);
+      XLOGD_WARN("Not read from DB - Heartbeat Polling Configuration");
    } else {
       property_write_polling_configuration_heartbeat(data, length);
       ctrlm_db_free(data);
@@ -803,7 +801,7 @@ void ctrlm_obj_controller_rf4ce_t::db_load() {
 
    ctrlm_db_rf4ce_read_polling_configuration_mac(network_id, controller_id, &data, &length);
    if(data == NULL) {
-      LOG_WARN("%s: Not read from DB - Mac Polling Configuration\n", __FUNCTION__);
+      XLOGD_WARN("Not read from DB - Mac Polling Configuration");
    } else {
       property_write_polling_configuration_mac(data, length);
       ctrlm_db_free(data);
@@ -812,7 +810,7 @@ void ctrlm_obj_controller_rf4ce_t::db_load() {
 
    ctrlm_db_rf4ce_read_privacy(network_id, controller_id, &data, &length);
    if(data == NULL) {
-      LOG_WARN("%s: Not read from DB - Privacy\n", __FUNCTION__);
+      XLOGD_WARN("Not read from DB - Privacy");
    } else {
       property_write_privacy(data, length);
       ctrlm_db_free(data);
@@ -821,7 +819,7 @@ void ctrlm_obj_controller_rf4ce_t::db_load() {
 
    ctrlm_db_rf4ce_read_far_field_metrics(network_id, controller_id, &data, &length);
    if(data == NULL) {
-      LOG_WARN("%s: Not read from DB - Field Metrics\n", __FUNCTION__);
+      XLOGD_WARN("Not read from DB - Field Metrics");
    } else {
       property_write_far_field_metrics(data, length);
       ctrlm_db_free(data);
@@ -830,7 +828,7 @@ void ctrlm_obj_controller_rf4ce_t::db_load() {
 
    ctrlm_db_rf4ce_read_dsp_metrics(network_id, controller_id, &data, &length);
    if(data == NULL) {
-      LOG_WARN("%s: Not read from DB - DSP Metrics\n", __FUNCTION__);
+      XLOGD_WARN("Not read from DB - DSP Metrics");
    } else {
       property_write_dsp_metrics(data, length);
       ctrlm_db_free(data);
@@ -839,7 +837,7 @@ void ctrlm_obj_controller_rf4ce_t::db_load() {
  
    ctrlm_db_rf4ce_read_uptime_privacy_info(network_id, controller_id, &data, &length);
    if(data == NULL) {
-      LOG_WARN("%s: Not read from DB - Uptime Privacy Info\n", __FUNCTION__);
+      XLOGD_WARN("Not read from DB - Uptime Privacy Info");
    } else {
       property_write_uptime_privacy_info(data, length);
       ctrlm_db_free(data);
@@ -854,7 +852,7 @@ void ctrlm_obj_controller_rf4ce_t::db_load() {
 
    ctrlm_db_rf4ce_read_mfg_test_result(network_id, controller_id, &data, &length);
    if(data == NULL) {
-      LOG_WARN("%s: Not read from DB - Mfg Test Result\n", __FUNCTION__);
+      XLOGD_WARN("Not read from DB - Mfg Test Result");
    } else {
       property_write_mfg_test_result(data, length);
       ctrlm_db_free(data);
@@ -863,7 +861,7 @@ void ctrlm_obj_controller_rf4ce_t::db_load() {
 
    ctrlm_db_rf4ce_read_ota_failures_type_z_count(network_id, controller_id, &data, &length);
    if (data == NULL) {
-      LOG_WARN("%s: Not read from DB - OTA failure count\n", __FUNCTION__);
+      XLOGD_WARN("Not read from DB - OTA failure count");
    } else {
       ota_failure_type_z_cnt_ = (uint8_t) data[0];
       ctrlm_db_free(data);
@@ -883,7 +881,7 @@ void ctrlm_obj_controller_rf4ce_t::db_store() {
    ctrlm_network_id_t    network_id    = network_id_get();
    ctrlm_controller_id_t controller_id = controller_id_get();
 
-   LOG_INFO("%s: controller id %u ieee address 0x%016llX\n", __FUNCTION__, controller_id, ieee_address_->get_value());
+   XLOGD_INFO("controller id %u ieee address 0x%016llX", controller_id, ieee_address_->get_value());
 
    ctrlm_db_attr_write(ieee_address_);
    ctrlm_db_attr_write(time_binding_);
@@ -1014,7 +1012,7 @@ void ctrlm_obj_controller_rf4ce_t::validation_result_set(ctrlm_rcu_binding_type_
 
    if(validation_result_ == CTRLM_RF4CE_RESULT_VALIDATION_PENDING && result == CTRLM_RF4CE_RESULT_VALIDATION_SUCCESS) {
       // Result changed from pending to success
-      LOG_INFO("%s: Create and store DB entries\n", __FUNCTION__);
+      XLOGD_INFO("Create and store DB entries");
 
       if(time_binding == 0) {
          time_binding_->set_value((uint64_t)time(NULL));
@@ -1083,12 +1081,12 @@ void ctrlm_obj_controller_rf4ce_t::property_write_peripheral_id() {
    //   ctrlm_db_rf4ce_write_peripheral_id(network_id_get(), controller_id_get(), data, length);
    //}
 
-   LOG_INFO("%s: NOT IMPLEMENTED\n", __FUNCTION__);
+   XLOGD_INFO("NOT IMPLEMENTED");
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_peripheral_id(guchar *data, guchar length) {
    if(data == NULL || length != CTRLM_RF4CE_RIB_ATTR_LEN_PERIPHERAL_ID) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
@@ -1099,17 +1097,17 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_peripheral_id(guchar *data, 
    //   ctrlm_db_rf4ce_write_peripheral_id(network_id_get(), controller_id_get(), data, length);
    //}
    
-   LOG_INFO("%s: NOT IMPLEMENTED\n", __FUNCTION__);
+   XLOGD_INFO("NOT IMPLEMENTED");
    return(0);
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_peripheral_id(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_PERIPHERAL_ID) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    
-   LOG_ERROR("%s: NOT IMPLEMENTED\n", __FUNCTION__);
+   XLOGD_ERROR("NOT IMPLEMENTED");
    return(0);
 }
 
@@ -1121,12 +1119,12 @@ void ctrlm_obj_controller_rf4ce_t::property_write_rf_statistics() {
    //   ctrlm_db_rf4ce_write_rf_statistics(network_id_get(), controller_id_get(), data, length);
    //}
 
-   LOG_INFO("%s: NOT IMPLEMENTED\n", __FUNCTION__);
+   XLOGD_INFO("NOT IMPLEMENTED");
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_rf_statistics(guchar *data, guchar length) {
    if(data == NULL || length != CTRLM_RF4CE_RIB_ATTR_LEN_RF_STATISTICS) {
-      LOG_ERROR("%s: RF Statistics - INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("RF Statistics - INVALID PARAMETERS");
       return(0);
    }
    
@@ -1137,26 +1135,26 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_rf_statistics(guchar *data, 
    //   ctrlm_db_rf4ce_write_rf_statistics(network_id_get(), controller_id_get(), data, length);
    //}
    
-   LOG_INFO("%s: NOT IMPLEMENTED\n", __FUNCTION__);
+   XLOGD_INFO("NOT IMPLEMENTED");
    return(0);
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_rf_statistics(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_RF_STATISTICS) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    
-   LOG_ERROR("%s: NOT IMPLEMENTED\n", __FUNCTION__);
+   XLOGD_ERROR("NOT IMPLEMENTED");
    return(0);
 }
 
 gboolean ctrlm_obj_controller_rf4ce_t::send_remote_reboot_event(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, guchar voltage, controller_reboot_reason_t reason, guint32 assert_number) {
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
    // Send message to MAIN QUEUE
    ctrlm_main_queue_msg_remote_reboot_t *msg = (ctrlm_main_queue_msg_remote_reboot_t *)g_malloc(sizeof(ctrlm_main_queue_msg_remote_reboot_t));
    if(NULL == msg) {
-      LOG_ERROR("%s: Couldn't allocate memory\n", __FUNCTION__);
+      XLOGD_ERROR("Couldn't allocate memory");
       g_assert(0);
       return(FALSE);
    }
@@ -1176,15 +1174,15 @@ void ctrlm_obj_controller_rf4ce_t::property_write_short_rf_retry_period(guint32 
    // Store the data on the controller object
    short_rf_retry_period_ = short_rf_retry_period;
 
-   LOG_INFO("%s: %u us\n", __FUNCTION__, short_rf_retry_period_);
+   XLOGD_INFO("%u us", short_rf_retry_period_);
    #else
-   LOG_WARN("%s: Can't set network attribute\n", __FUNCTION__);
+   XLOGD_WARN("Can't set network attribute");
    #endif
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_short_rf_retry_period(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_SHORT_RF_RETRY_PERIOD) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
@@ -1192,14 +1190,14 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_short_rf_retry_period(guchar
    property_write_short_rf_retry_period(short_rf_retry_period);
    return(length);
    #else
-   LOG_WARN("%s: Can't set network attribute\n", __FUNCTION__);
+   XLOGD_WARN("Can't set network attribute");
    return(0);
    #endif
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_short_rf_retry_period(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_SHORT_RF_RETRY_PERIOD) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
@@ -1213,7 +1211,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_short_rf_retry_period(guchar 
    data[2]  = (guchar) (short_rf_retry_period >> 16);
    data[3]  = (guchar) (short_rf_retry_period >> 24);
 
-   LOG_INFO("%s: %u us\n", __FUNCTION__, short_rf_retry_period);
+   XLOGD_INFO("%u us", short_rf_retry_period);
    
    return(CTRLM_RF4CE_RIB_ATTR_LEN_SHORT_RF_RETRY_PERIOD);
 }
@@ -1229,7 +1227,7 @@ void ctrlm_obj_controller_rf4ce_t::property_write_firmware_updated(void) {
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_firmware_updated(guchar *data, guchar length) {
    if(data == NULL || length != CTRLM_RF4CE_LEN_FIRMWARE_UPDATED) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    unsigned char firmware_updated = data[0];
@@ -1242,20 +1240,20 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_firmware_updated(guchar *dat
       }
    }
 
-   LOG_INFO("%s: Firmware Updated <%s>\n", __FUNCTION__, ctrlm_rf4ce_firmware_updated_str((ctrlm_rf4ce_firmware_updated_t)firmware_updated));
+   XLOGD_INFO("Firmware Updated <%s>", ctrlm_rf4ce_firmware_updated_str((ctrlm_rf4ce_firmware_updated_t)firmware_updated));
    return(length);
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_firmware_updated(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_LEN_FIRMWARE_UPDATED) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    
    // Load the data from the controller object
    data[0]  = (char)(firmware_updated_);
    
-   LOG_INFO("%s: Firmware Updated <%s>\n", __FUNCTION__, ctrlm_rf4ce_firmware_updated_str((ctrlm_rf4ce_firmware_updated_t)firmware_updated_));
+   XLOGD_INFO("Firmware Updated <%s>", ctrlm_rf4ce_firmware_updated_str((ctrlm_rf4ce_firmware_updated_t)firmware_updated_));
    
    return(CTRLM_RF4CE_LEN_FIRMWARE_UPDATED);
 }
@@ -1282,7 +1280,7 @@ void ctrlm_obj_controller_rf4ce_t::property_write_reboot_diagnostics(void) {
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_reboot_diagnostics(guchar *data, guchar length) {
    if(data == NULL || length != CTRLM_RF4CE_RIB_ATTR_LEN_REBOOT_DIAGNOSTICS) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    guchar  reboot_reason          = data[0];
@@ -1302,16 +1300,16 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_reboot_diagnostics(guchar *d
    }
 
    if(reboot_reason_ == CONTROLLER_REBOOT_ASSERT_NUMBER) {
-      LOG_INFO("%s: Reboot Reason <%s>, Reboot Voltage Level <%d>, Reboot Time <%lu>, Reboot Assert Number <%u>\n", __FUNCTION__, ctrlm_rf4ce_reboot_reason_str((controller_reboot_reason_t)reboot_reason_), reboot_voltage_level_, reboot_time_, reboot_assert_number_);
+      XLOGD_INFO("Reboot Reason <%s>, Reboot Voltage Level <%d>, Reboot Time <%lu>, Reboot Assert Number <%u>", ctrlm_rf4ce_reboot_reason_str((controller_reboot_reason_t)reboot_reason_), reboot_voltage_level_, reboot_time_, reboot_assert_number_);
    } else {
-      LOG_INFO("%s: Reboot Reason <%s>, Reboot Voltage Level <%d>, Reboot Time <%lu>\n", __FUNCTION__, ctrlm_rf4ce_reboot_reason_str((controller_reboot_reason_t)reboot_reason_), reboot_voltage_level_, reboot_time_);
+      XLOGD_INFO("Reboot Reason <%s>, Reboot Voltage Level <%d>, Reboot Time <%lu>", ctrlm_rf4ce_reboot_reason_str((controller_reboot_reason_t)reboot_reason_), reboot_voltage_level_, reboot_time_);
    }
    return(length);
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_reboot_diagnostics(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_REBOOT_DIAGNOSTICS) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    
@@ -1328,9 +1326,9 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_reboot_diagnostics(guchar *da
    data[9]  = (guchar)(reboot_time_ >> 24);
    
    if(reboot_reason_ == CONTROLLER_REBOOT_ASSERT_NUMBER) {
-      LOG_INFO("%s: Reboot Reason <%s>, Reboot Voltage Level <%d>, Reboot Assert Number <%u>\n", __FUNCTION__, ctrlm_rf4ce_reboot_reason_str((controller_reboot_reason_t)reboot_reason_), reboot_voltage_level_, reboot_assert_number_);
+      XLOGD_INFO("Reboot Reason <%s>, Reboot Voltage Level <%d>, Reboot Assert Number <%u>", ctrlm_rf4ce_reboot_reason_str((controller_reboot_reason_t)reboot_reason_), reboot_voltage_level_, reboot_assert_number_);
    } else {
-      LOG_INFO("%s: Reboot Reason <%s>, Reboot Voltage Level <%d>\n", __FUNCTION__, ctrlm_rf4ce_reboot_reason_str((controller_reboot_reason_t)reboot_reason_), reboot_voltage_level_);
+      XLOGD_INFO("Reboot Reason <%s>, Reboot Voltage Level <%d>", ctrlm_rf4ce_reboot_reason_str((controller_reboot_reason_t)reboot_reason_), reboot_voltage_level_);
    }
    
    return(CTRLM_RF4CE_RIB_ATTR_LEN_REBOOT_DIAGNOSTICS);
@@ -1350,7 +1348,7 @@ void ctrlm_obj_controller_rf4ce_t::property_write_memory_statistics(void) {
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_memory_statistics(guchar *data, guchar length) {
    if(data == NULL || length != CTRLM_RF4CE_RIB_ATTR_LEN_MEMORY_STATISTICS) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    guint16 memory_available = (data[1] << 8) | data[0];
@@ -1365,13 +1363,13 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_memory_statistics(guchar *da
       }
    }
 
-   LOG_INFO("%s: Memory Available <%u> Largest <%u>\n", __FUNCTION__, memory_available_, memory_largest_);
+   XLOGD_INFO("Memory Available <%u> Largest <%u>", memory_available_, memory_largest_);
    return(length);
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_memory_statistics(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_MEMORY_STATISTICS) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    
@@ -1381,7 +1379,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_memory_statistics(guchar *dat
    data[2]  = (guchar)(memory_largest_);
    data[3]  = (guchar)(memory_largest_ >> 8);
    
-   LOG_INFO("%s: Memory Available <%u> Largest <%u>\n", __FUNCTION__, memory_available_, memory_largest_);
+   XLOGD_INFO("Memory Available <%u> Largest <%u>", memory_available_, memory_largest_);
    
    return(CTRLM_RF4CE_RIB_ATTR_LEN_MEMORY_STATISTICS);
 }
@@ -1400,7 +1398,7 @@ void ctrlm_obj_controller_rf4ce_t::property_write_time_last_checkin_for_device_u
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_time_last_checkin_for_device_update(guchar *data, guchar length) {
    if(data == NULL || length != CTRLM_RF4CE_LEN_TIME_LAST_CHECKIN_FOR_DEVICE_UPDATE) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    time_t time_last_checkin_for_device_update = ((data[3]  << 24) | (data[2]  << 16) | (data[1]  << 8) | data[0]);
@@ -1419,7 +1417,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_time_last_checkin_for_device
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_time_last_checkin_for_device_update(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_LEN_TIME_LAST_CHECKIN_FOR_DEVICE_UPDATE) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    
@@ -1429,14 +1427,14 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_time_last_checkin_for_device_
    data[2]  = (guchar)(time_last_checkin_for_device_update_ >> 16);
    data[3]  = (guchar)(time_last_checkin_for_device_update_ >> 24);
    
-   LOG_INFO("%s: Time Last Checkin For Device Update <%ld>\n", __FUNCTION__, time_last_checkin_for_device_update_);
+   XLOGD_INFO("Time Last Checkin For Device Update <%ld>", time_last_checkin_for_device_update_);
 
    return(CTRLM_RF4CE_LEN_TIME_LAST_CHECKIN_FOR_DEVICE_UPDATE);
 }
 
 void ctrlm_obj_controller_rf4ce_t::property_write_maximum_utterance_length(guint16 maximum_utterance_length) {
    if(maximum_utterance_length > 0 && maximum_utterance_length < 100) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return;
    }
    #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
@@ -1447,15 +1445,15 @@ void ctrlm_obj_controller_rf4ce_t::property_write_maximum_utterance_length(guint
       rib_entries_updated_ = true;
    }
 
-   LOG_INFO("%s: %u ms\n", __FUNCTION__, utterance_duration_max_);
+   XLOGD_INFO("%u ms", utterance_duration_max_);
    #else
-   LOG_WARN("%s: Can't set network attribute\n", __FUNCTION__);
+   XLOGD_WARN("Can't set network attribute");
    #endif
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_maximum_utterance_length(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_MAXIMUM_UTTERANCE_LENGTH) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
@@ -1464,14 +1462,14 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_maximum_utterance_length(guc
    property_write_maximum_utterance_length(maximum_utterance_length);
    return(length);
    #else
-   LOG_WARN("%s: Can't set network attribute\n", __FUNCTION__);
+   XLOGD_WARN("Can't set network attribute");
    return(0);
    #endif
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_maximum_utterance_length(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_MAXIMUM_UTTERANCE_LENGTH) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
@@ -1483,14 +1481,14 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_maximum_utterance_length(guch
    data[0]  = (guchar) (utterance_duration_max);
    data[1]  = (guchar) (utterance_duration_max >> 8);
 
-   LOG_INFO("%s: %u ms\n", __FUNCTION__, utterance_duration_max);
+   XLOGD_INFO("%u ms", utterance_duration_max);
 
    return(CTRLM_RF4CE_RIB_ATTR_LEN_MAXIMUM_UTTERANCE_LENGTH);
 }
 
 void ctrlm_obj_controller_rf4ce_t::property_write_voice_command_encryption(voice_command_encryption_t voice_command_encryption) {
    if(voice_command_encryption > VOICE_COMMAND_ENCRYPTION_DEFAULT) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return;
    }
    #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
@@ -1500,15 +1498,15 @@ void ctrlm_obj_controller_rf4ce_t::property_write_voice_command_encryption(voice
    
    // Store the data on the controller object
    voice_command_encryption_ = voice_command_encryption;
-   LOG_INFO("%s: <%s>\n", __FUNCTION__, ctrlm_rf4ce_voice_command_encryption_str(voice_command_encryption));
+   XLOGD_INFO("<%s>", ctrlm_rf4ce_voice_command_encryption_str(voice_command_encryption));
    #else
-   LOG_WARN("%s: Can't set network attribute\n", __FUNCTION__);
+   XLOGD_WARN("Can't set network attribute");
    #endif
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_voice_command_encryption(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_VOICE_COMMAND_ENCRYPTION) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
@@ -1517,14 +1515,14 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_voice_command_encryption(guc
    property_write_voice_command_encryption(voice_command_encryption);
    return(length);
    #else
-   LOG_WARN("%s: Can't set network attribute\n", __FUNCTION__);
+   XLOGD_WARN("Can't set network attribute");
    return(0);
    #endif
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_voice_command_encryption(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_VOICE_COMMAND_ENCRYPTION) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
@@ -1535,7 +1533,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_voice_command_encryption(guch
 
    // Load the data from the controller object
    data[0] = voice_command_encryption;
-   LOG_INFO("%s: <%s>\n", __FUNCTION__, ctrlm_rf4ce_voice_command_encryption_str(voice_command_encryption));
+   XLOGD_INFO("<%s>", ctrlm_rf4ce_voice_command_encryption_str(voice_command_encryption));
 
    return(CTRLM_RF4CE_RIB_ATTR_LEN_VOICE_COMMAND_ENCRYPTION);
 }
@@ -1549,15 +1547,15 @@ void ctrlm_obj_controller_rf4ce_t::property_write_max_voice_data_retry(guchar ma
    // Store the data on the controller object
    voice_data_retry_max_ = max_voice_data_retry_attempts;
 
-   LOG_INFO("%s: %u attempts\n", __FUNCTION__, voice_data_retry_max_);
+   XLOGD_INFO("%u attempts", voice_data_retry_max_);
    #else
-   LOG_WARN("%s: Can't set network attribute\n", __FUNCTION__);
+   XLOGD_WARN("Can't set network attribute");
    #endif
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_max_voice_data_retry(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_MAX_VOICE_DATA_RETRY) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
@@ -1565,14 +1563,14 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_max_voice_data_retry(guchar 
    property_write_max_voice_data_retry(max_voice_data_retry_attempts);
    return(length);
    #else
-   LOG_WARN("%s: Can't set network attribute\n", __FUNCTION__);
+   XLOGD_WARN("Can't set network attribute");
    return(0);
    #endif
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_max_voice_data_retry(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_MAX_VOICE_DATA_RETRY) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
@@ -1583,14 +1581,14 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_max_voice_data_retry(guchar *
    // Load the data from the controller object
    data[0] = voice_data_retry_max;
 
-   LOG_INFO("%s: %u attempts\n", __FUNCTION__, voice_data_retry_max);
+   XLOGD_INFO("%u attempts", voice_data_retry_max);
 
    return(CTRLM_RF4CE_RIB_ATTR_LEN_MAX_VOICE_DATA_RETRY);
 }
 
 void ctrlm_obj_controller_rf4ce_t::property_write_max_voice_csma_backoff(guchar max_voice_csma_backoffs) {
    if(max_voice_csma_backoffs > 5) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return;
    }
    #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
@@ -1601,15 +1599,15 @@ void ctrlm_obj_controller_rf4ce_t::property_write_max_voice_csma_backoff(guchar 
    // Store the data on the controller object
    voice_csma_backoff_max_ = max_voice_csma_backoffs;
 
-   LOG_INFO("%s: %u backoffs\n", __FUNCTION__, voice_csma_backoff_max_);
+   XLOGD_INFO("%u backoffs", voice_csma_backoff_max_);
    #else
-   LOG_WARN("%s: Can't set network attribute\n", __FUNCTION__);
+   XLOGD_WARN("Can't set network attribute");
    #endif
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_max_voice_csma_backoff(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_MAX_VOICE_CSMA_BACKOFF) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
@@ -1617,14 +1615,14 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_max_voice_csma_backoff(gucha
    property_write_max_voice_csma_backoff(max_voice_csma_backoffs);
    return(length);
    #else
-   LOG_WARN("%s: Can't set network attribute\n", __FUNCTION__);
+   XLOGD_WARN("Can't set network attribute");
    return(0);
    #endif
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_max_voice_csma_backoff(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_MAX_VOICE_CSMA_BACKOFF) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
@@ -1635,7 +1633,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_max_voice_csma_backoff(guchar
    // Load the data from the controller object
    data[0] = voice_csma_backoff_max;
 
-   LOG_INFO("%s: %u backoffs\n", __FUNCTION__, voice_csma_backoff_max);
+   XLOGD_INFO("%u backoffs", voice_csma_backoff_max);
 
    return(CTRLM_RF4CE_RIB_ATTR_LEN_MAX_VOICE_CSMA_BACKOFF);
 }
@@ -1649,15 +1647,15 @@ void ctrlm_obj_controller_rf4ce_t::property_write_min_voice_data_backoff(guchar 
    // Store the data on the controller object
    voice_data_backoff_exp_min_ = min_voice_data_backoff_exp;
 
-   LOG_INFO("%s: backoff exponent %u\n", __FUNCTION__, voice_data_backoff_exp_min_);
+   XLOGD_INFO("backoff exponent %u", voice_data_backoff_exp_min_);
    #else
-   LOG_WARN("%s: Can't set network attribute\n", __FUNCTION__);
+   XLOGD_WARN("Can't set network attribute");
    #endif
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_min_voice_data_backoff(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_MIN_VOICE_DATA_BACKOFF) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
@@ -1665,14 +1663,14 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_min_voice_data_backoff(gucha
    property_write_min_voice_data_backoff(min_voice_data_backoff_exp);
    return(length);
    #else
-   LOG_WARN("%s: Can't set network attribute\n", __FUNCTION__);
+   XLOGD_WARN("Can't set network attribute");
    return(0);
    #endif
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_min_voice_data_backoff(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_MIN_VOICE_DATA_BACKOFF) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
@@ -1683,14 +1681,14 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_min_voice_data_backoff(guchar
    // Load the data from the controller object
    data[0] = voice_data_backoff_exp_min;
 
-   LOG_INFO("%s: backoff exponent %u\n", __FUNCTION__, voice_data_backoff_exp_min);
+   XLOGD_INFO("backoff exponent %u", voice_data_backoff_exp_min);
 
    return(CTRLM_RF4CE_RIB_ATTR_LEN_MIN_VOICE_DATA_BACKOFF);
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_voice_targ_audio_profiles(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_VOICE_CTRL_AUDIO_PROFILES) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
@@ -1707,14 +1705,14 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_voice_targ_audio_profiles(guc
    data[0]  = (guchar) (audio_profiles_ctrl);
    data[1]  = (guchar) (audio_profiles_ctrl >> 8);
    
-   LOG_INFO("%s: <%s>\n", __FUNCTION__, voice_audio_profile_str((voice_audio_profile_t)audio_profiles_ctrl));
+   XLOGD_INFO("<%s>", voice_audio_profile_str((voice_audio_profile_t)audio_profiles_ctrl));
 
    return(CTRLM_RF4CE_RIB_ATTR_LEN_VOICE_CTRL_AUDIO_PROFILES);
 }
 
 void ctrlm_obj_controller_rf4ce_t::property_write_rib_update_check_interval(guint16 rib_update_check_interval) {
    if(rib_update_check_interval > 8760) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return;
    }
    #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
@@ -1725,15 +1723,15 @@ void ctrlm_obj_controller_rf4ce_t::property_write_rib_update_check_interval(guin
    // Store the data on the controller object
    rib_update_check_interval_ = rib_update_check_interval;
 
-   LOG_INFO("%s: %u hours\n", __FUNCTION__, rib_update_check_interval_);
+   XLOGD_INFO("%u hours", rib_update_check_interval_);
    #else
-   LOG_WARN("%s: Can't set network attribute\n", __FUNCTION__);
+   XLOGD_WARN("Can't set network attribute");
    #endif
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_rib_update_check_interval(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_RIB_UPDATE_CHECK_INTERVAL) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
@@ -1741,14 +1739,14 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_rib_update_check_interval(gu
    property_write_rib_update_check_interval(rib_update_check_interval);
    return(length);
    #else
-   LOG_WARN("%s: Can't set network attribute\n", __FUNCTION__);
+   XLOGD_WARN("Can't set network attribute");
    return(0);
    #endif
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_rib_update_check_interval(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_RIB_UPDATE_CHECK_INTERVAL) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
@@ -1760,24 +1758,24 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_rib_update_check_interval(guc
    data[0] = rib_update_check_interval;
    data[1] = (rib_update_check_interval >> 8);
 
-   LOG_INFO("%s: %u hours\n", __FUNCTION__, rib_update_check_interval);
+   XLOGD_INFO("%u hours", rib_update_check_interval);
 
    return(CTRLM_RF4CE_RIB_ATTR_LEN_RIB_UPDATE_CHECK_INTERVAL);
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_opus_encoding_params(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_OPUS_ENCODING_PARAMS) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
-   LOG_INFO("%s: NOT SUPPORTED\n", __FUNCTION__);
+   XLOGD_INFO("NOT SUPPORTED");
    return(0);
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_opus_encoding_params(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_OPUS_ENCODING_PARAMS) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    voice_params_opus_encoder_t params;
@@ -1789,17 +1787,17 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_opus_encoding_params(guchar *
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_voice_session_qos(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_VOICE_SESSION_QOS) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
-   LOG_INFO("%s: NOT SUPPORTED\n", __FUNCTION__);
+   XLOGD_INFO("NOT SUPPORTED");
    return(0);
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_voice_session_qos(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_VOICE_SESSION_QOS) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    voice_params_qos_t params;
@@ -1813,16 +1811,16 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_voice_session_qos(guchar *dat
    data[5] = (params.time_threshold);
    data[6] = (params.time_threshold >> 8);
 
-   LOG_INFO("%s: Timeout First %u Inter %u Bitrate min %u Time Threshold %u\n", __FUNCTION__, params.timeout_packet_initial, params.timeout_packet_subsequent, params.bitrate_minimum, params.time_threshold);
+   XLOGD_INFO("Timeout First %u Inter %u Bitrate min %u Time Threshold %u", params.timeout_packet_initial, params.timeout_packet_subsequent, params.bitrate_minimum, params.time_threshold);
 
    return(CTRLM_RF4CE_RIB_ATTR_LEN_VOICE_SESSION_QOS);
 }
 
 void ctrlm_obj_controller_rf4ce_t::property_write_download_rate(download_rate_t download_rate) {
    switch(download_rate) {
-      case DOWNLOAD_RATE_IMMEDIATE:  LOG_INFO("%s: IMMEDIATE\n", __FUNCTION__); break;
-      case DOWNLOAD_RATE_BACKGROUND: LOG_INFO("%s: BACKGROUND\n", __FUNCTION__); break;
-      default:                       LOG_WARN("%s: UNKNOWN 0x%02X\n", __FUNCTION__, download_rate); return;
+      case DOWNLOAD_RATE_IMMEDIATE:  XLOGD_INFO("IMMEDIATE"); break;
+      case DOWNLOAD_RATE_BACKGROUND: XLOGD_INFO("BACKGROUND"); break;
+      default:                       XLOGD_WARN("UNKNOWN 0x%02X", download_rate); return;
    }
    // Store the data on the controller object
    download_rate_ = download_rate;
@@ -1830,7 +1828,7 @@ void ctrlm_obj_controller_rf4ce_t::property_write_download_rate(download_rate_t 
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_download_rate(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_DOWNLOAD_RATE) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    download_rate_t download_rate = (download_rate_t)data[0];
@@ -1840,7 +1838,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_download_rate(guchar *data, 
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_download_rate(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_DOWNLOAD_RATE) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    
@@ -1848,9 +1846,9 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_download_rate(guchar *data, g
    data[0] = download_rate_;
    
    switch(download_rate_) {
-      case DOWNLOAD_RATE_IMMEDIATE:  LOG_INFO("%s: IMMEDIATE\n", __FUNCTION__); break;
-      case DOWNLOAD_RATE_BACKGROUND: LOG_INFO("%s: BACKGROUND\n", __FUNCTION__); break;
-      default:                       LOG_WARN("%s: UNKNOWN 0x%02X\n", __FUNCTION__, download_rate_); break;
+      case DOWNLOAD_RATE_IMMEDIATE:  XLOGD_INFO("IMMEDIATE"); break;
+      case DOWNLOAD_RATE_BACKGROUND: XLOGD_INFO("BACKGROUND"); break;
+      default:                       XLOGD_WARN("UNKNOWN 0x%02X", download_rate_); break;
    }
 
    return(CTRLM_RF4CE_RIB_ATTR_LEN_DOWNLOAD_RATE);
@@ -1861,15 +1859,15 @@ void ctrlm_obj_controller_rf4ce_t::property_write_update_polling_period(guint16 
    // Store the data on the controller object
    update_polling_period_ = update_polling_period;
    
-   LOG_INFO("%s: %u hours\n", __FUNCTION__, update_polling_period_);
+   XLOGD_INFO("%u hours", update_polling_period_);
    #else
-   LOG_WARN("%s: Can't set network attribute\n", __FUNCTION__);
+   XLOGD_WARN("Can't set network attribute");
    #endif
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_update_polling_period(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_UPDATE_POLLING_PERIOD) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
@@ -1877,14 +1875,14 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_update_polling_period(guchar
    property_write_update_polling_period(update_polling_period);
    return(length);
    #else
-   LOG_WARN("%s: Can't set network attribute\n", __FUNCTION__);
+   XLOGD_WARN("Can't set network attribute");
    return(0);
    #endif
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_update_polling_period(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_UPDATE_POLLING_PERIOD) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
@@ -1896,7 +1894,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_update_polling_period(guchar 
    data[0]  = (guchar)update_polling_period;
    data[1]  = (guchar)(update_polling_period >> 8);
    
-   LOG_INFO("%s: %u hours\n", __FUNCTION__, update_polling_period);
+   XLOGD_INFO("%u hours", update_polling_period);
 
    return(CTRLM_RF4CE_RIB_ATTR_LEN_UPDATE_POLLING_PERIOD);
 }
@@ -1906,15 +1904,15 @@ void ctrlm_obj_controller_rf4ce_t::property_write_data_request_wait_time(guint16
    // Store the data on the controller object
    data_request_wait_time_ = data_request_wait_time;
    
-   LOG_INFO("%s: %u ms\n", __FUNCTION__, data_request_wait_time_);
+   XLOGD_INFO("%u ms", data_request_wait_time_);
    #else
-   LOG_WARN("%s: Can't set network attribute\n", __FUNCTION__);
+   XLOGD_WARN("Can't set network attribute");
    #endif
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_data_request_wait_time(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_DATA_REQUEST_WAIT_TIME) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
@@ -1922,14 +1920,14 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_data_request_wait_time(gucha
    property_write_data_request_wait_time(data_request_wait_time);
    return(length);
    #else
-   LOG_WARN("%s: Can't set network attribute\n", __FUNCTION__);
+   XLOGD_WARN("Can't set network attribute");
    return(0);
    #endif
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_data_request_wait_time(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_DATA_REQUEST_WAIT_TIME) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
@@ -1941,20 +1939,20 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_data_request_wait_time(guchar
    data[0]  = (guchar)data_request_wait_time;
    data[1]  = (guchar)(data_request_wait_time >> 8);
    
-   LOG_INFO("%s: %u ms\n", __FUNCTION__, data_request_wait_time);
+   XLOGD_INFO("%u ms", data_request_wait_time);
 
    return(CTRLM_RF4CE_RIB_ATTR_LEN_DATA_REQUEST_WAIT_TIME);
 }
 
 gboolean ir_rf_database_status_download_timeout(gpointer data) {
-   LOG_INFO("%s\n", __FUNCTION__);
+   XLOGD_INFO("");
    ctrlm_obj_controller_rf4ce_t *rf4ce_controller = (ctrlm_obj_controller_rf4ce_t *)data;
    ctrlm_main_queue_handler_push(CTRLM_HANDLER_CONTROLLER, (ctrlm_msg_handler_controller_t)&ctrlm_obj_controller_rf4ce_t::ir_rf_database_status_download_reset, NULL, 0, rf4ce_controller);
    return(FALSE);
 }
 
 void ctrlm_obj_controller_rf4ce_t::ir_rf_database_status_download_reset(void *data, int size) {
-   LOG_INFO("%s: Resetting IR RF Status Download flag.\n", __FUNCTION__);
+   XLOGD_INFO("Resetting IR RF Status Download flag.");
    ir_rf_database_status_ = IR_RF_DATABASE_STATUS_DEFAULT;
 }
 
@@ -1964,7 +1962,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_ir_rf_database(guchar index,
       guchar temp[CTRLM_HAL_RF4CE_CONST_MAX_RIB_ATTRIBUTE_SIZE] = {'\0'};
       if(obj_network_rf4ce_->property_read_ir_rf_database(index, temp, sizeof(temp)) > 0) {
          if(!(temp[0] & IR_RF_DATABASE_ATTRIBUTE_FLAGS_USE_DEFAULT) && !is_ir_code_to_be_cleared(data, length)) {
-            LOG_INFO("%s: XRE set an IR code for XR19 which we have already, ignore..\n", __FUNCTION__);
+            XLOGD_INFO("XRE set an IR code for XR19 which we have already, ignore..");
             return(length);
          }
       }
@@ -1978,22 +1976,22 @@ bool ctrlm_obj_controller_rf4ce_t::is_ir_code_to_be_cleared(guchar *data, guchar
    guchar *current_ptr = data + 1;
    guchar test_byte;
    if(length > CTRLM_HAL_RF4CE_CONST_MAX_RIB_ATTRIBUTE_SIZE || data == NULL) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(false);
    }
    test_byte = IR_RF_DATABASE_ATTRIBUTE_FLAGS_PERMANENT + IR_RF_DATABASE_ATTRIBUTE_FLAGS_USE_DEFAULT;
    if(data[0] != test_byte) {
-      LOG_DEBUG("%s: First byte not 0x%x.  Do not clear.\n", __FUNCTION__, test_byte);
+      XLOGD_DEBUG("First byte not 0x%x.  Do not clear.", test_byte);
       return false;
    }
    test_byte = 0;
    for(int i=0; i<length-1; i++) {
       if (current_ptr[i] != test_byte) {
-         LOG_DEBUG("%s: <%d> byte not 0x%02x.  Do not clear.\n", __FUNCTION__, i, test_byte);
+         XLOGD_DEBUG("<%d> byte not 0x%02x.  Do not clear.", i, test_byte);
          return false;
       }
    }
-   LOG_INFO("%s: IR Code should be cleared\n", __FUNCTION__);
+   XLOGD_INFO("IR Code should be cleared");
    return true;
 }
 
@@ -2006,7 +2004,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_ir_rf_database(guchar index, 
          case CTRLM_KEY_CODE_TV_POWER_OFF:
          case CTRLM_KEY_CODE_AVR_POWER_ON:
          case CTRLM_KEY_CODE_AVR_POWER_OFF: {
-            LOG_INFO("%s: Allowing XR19 to read discrete ir code\n", __FUNCTION__);
+            XLOGD_INFO("Allowing XR19 to read discrete ir code");
             return(obj_network_rf4ce_->property_read_ir_rf_database(index, data, length));
             break;
          }
@@ -2015,10 +2013,10 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_ir_rf_database(guchar index, 
          case CTRLM_KEY_CODE_MUTE:
          case CTRLM_KEY_CODE_INPUT_SELECT: {
             if(!(this->obj_network_rf4ce_->target_irdb_status_flags_get() & CONTROLLER_IRDB_STATUS_FLAGS_IR_DB_CODE_TV || this->obj_network_rf4ce_->target_irdb_status_flags_get() & CONTROLLER_IRDB_STATUS_FLAGS_IR_DB_CODE_AVR)) {
-               LOG_INFO("%s: Allowing XR19 to read ir code\n", __FUNCTION__);
+               XLOGD_INFO("Allowing XR19 to read ir code");
                return(obj_network_rf4ce_->property_read_ir_rf_database(index, data, length));
             } else {
-               LOG_INFO("%s: Disallowing XR19 to read ir code, already a 5 digit code available\n", __FUNCTION__);
+               XLOGD_INFO("Disallowing XR19 to read ir code, already a 5 digit code available");
                data[0] = IR_RF_DATABASE_ATTRIBUTE_FLAGS_USE_DEFAULT;
                return(1);
             }
@@ -2026,10 +2024,10 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_ir_rf_database(guchar index, 
          }
          case CTRLM_KEY_CODE_TV_POWER: {
             if(!(this->obj_network_rf4ce_->target_irdb_status_flags_get() & CONTROLLER_IRDB_STATUS_FLAGS_IR_DB_CODE_TV)) {
-               LOG_INFO("%s: Allowing XR19 to read ir code\n", __FUNCTION__);
+               XLOGD_INFO("Allowing XR19 to read ir code");
                return(obj_network_rf4ce_->property_read_ir_rf_database(index, data, length));
             } else {
-               LOG_INFO("%s: Disallowing XR19 to read ir code, already a 5 digit code available\n", __FUNCTION__);
+               XLOGD_INFO("Disallowing XR19 to read ir code, already a 5 digit code available");
                data[0] = IR_RF_DATABASE_ATTRIBUTE_FLAGS_USE_DEFAULT;
                return(1);
             }
@@ -2037,10 +2035,10 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_ir_rf_database(guchar index, 
          }
          case CTRLM_KEY_CODE_AVR_POWER_TOGGLE: {
             if(!(this->obj_network_rf4ce_->target_irdb_status_flags_get() & CONTROLLER_IRDB_STATUS_FLAGS_IR_DB_CODE_AVR)) {
-               LOG_INFO("%s: Allowing XR19 to read ir code\n", __FUNCTION__);
+               XLOGD_INFO("Allowing XR19 to read ir code");
                return(obj_network_rf4ce_->property_read_ir_rf_database(index, data, length));
             } else {
-               LOG_INFO("%s: Disallowing XR19 to read ir code, already a 5 digit code available\n", __FUNCTION__);
+               XLOGD_INFO("Disallowing XR19 to read ir code, already a 5 digit code available");
                data[0] = IR_RF_DATABASE_ATTRIBUTE_FLAGS_USE_DEFAULT;
                return(1);
             }
@@ -2072,7 +2070,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_ir_rf_database(guchar index, 
          did_reset_ = true;
       }
       needs_reset_ = false;
-      LOG_INFO("%s: EXITING XR15 CRASH CODE: XR15 was reset <%s>\n", __FUNCTION__, (did_reset_ ? "TRUE" : "FALSE"));
+      XLOGD_INFO("EXITING XR15 CRASH CODE: XR15 was reset <%s>", (did_reset_ ? "TRUE" : "FALSE"));
    }
 #endif
    // HACK for XR15-704
@@ -2093,16 +2091,16 @@ void ctrlm_obj_controller_rf4ce_t::property_write_validation_configuration(guint
    auto_check_validation_period_ = auto_check_validation_period;
    link_lost_wait_time_          = link_lost_wait_time;
 
-   LOG_INFO("%s: auto check validation period %u ms\n", __FUNCTION__, auto_check_validation_period_);
-   LOG_INFO("%s: link lost wait time %u ms\n", __FUNCTION__, link_lost_wait_time_);
+   XLOGD_INFO("auto check validation period %u ms", auto_check_validation_period_);
+   XLOGD_INFO("link lost wait time %u ms", link_lost_wait_time_);
    #else
-   LOG_WARN("%s: Can't set network attribute\n", __FUNCTION__);
+   XLOGD_WARN("Can't set network attribute");
    #endif
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_validation_configuration(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_VALIDATION_CONFIGURATION) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
@@ -2111,14 +2109,14 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_validation_configuration(guc
    property_write_validation_configuration(auto_check_validation_period, link_lost_wait_time);
    return(length);
    #else
-   LOG_WARN("%s: Can't set network attribute\n", __FUNCTION__);
+   XLOGD_WARN("Can't set network attribute");
    return(0);
    #endif
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_validation_configuration(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_VALIDATION_CONFIGURATION) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    #ifdef CONTROLLER_SPECIFIC_NETWORK_ATTRIBUTES
@@ -2134,8 +2132,8 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_validation_configuration(guch
    data[2] = (guchar) (link_lost_wait_time);
    data[3] = (guchar) (link_lost_wait_time >> 8);
 
-   LOG_INFO("%s: auto check validation period %u ms\n", __FUNCTION__, auto_check_validation_period);
-   LOG_INFO("%s: link lost wait time %u ms\n", __FUNCTION__, link_lost_wait_time);
+   XLOGD_INFO("auto check validation period %u ms", auto_check_validation_period);
+   XLOGD_INFO("link lost wait time %u ms", link_lost_wait_time);
    
    return(CTRLM_RF4CE_RIB_ATTR_LEN_VALIDATION_CONFIGURATION);
 }
@@ -2149,7 +2147,7 @@ void ctrlm_obj_controller_rf4ce_t::irdb_entry_id_name_set(ctrlm_irdb_dev_type_t 
                ctrlm_db_attr_write(irdb_entry_id_name_tv_);
             }
          }
-         LOG_INFO("%s: TV IRDB Code <%s>\n", __FUNCTION__, irdb_entry_id_name_tv_->to_string().c_str());
+         XLOGD_INFO("TV IRDB Code <%s>", irdb_entry_id_name_tv_->to_string().c_str());
          break;
       case CTRLM_IRDB_DEV_TYPE_AVR:
          if (irdb_entry_id_name_avr_->to_string() != irdb_entry_id_name) {
@@ -2158,22 +2156,22 @@ void ctrlm_obj_controller_rf4ce_t::irdb_entry_id_name_set(ctrlm_irdb_dev_type_t 
                ctrlm_db_attr_write(irdb_entry_id_name_avr_);
             }
          }
-         LOG_INFO("%s: AVR IRDB Code <%s>\n", __FUNCTION__, irdb_entry_id_name_avr_->to_string().c_str());
+         XLOGD_INFO("AVR IRDB Code <%s>", irdb_entry_id_name_avr_->to_string().c_str());
          break;
       default:
-         LOG_WARN("%s: Invalid type <%d>\n", __FUNCTION__, type);
+         XLOGD_WARN("Invalid type <%d>", type);
          break;
    }
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_receiver_id(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_TARGET_ID_DATA) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
    // We do not want to support overwriting the receiver id
-   LOG_WARN("%s: Wrting the receiver id is NOT allowed\n", __FUNCTION__);
+   XLOGD_WARN("Wrting the receiver id is NOT allowed");
    return(0);
 }
 
@@ -2182,7 +2180,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_receiver_id(guchar *data, guc
    guchar      len;
 
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_TARGET_ID_DATA) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
@@ -2199,12 +2197,12 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_receiver_id(guchar *data, guc
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_device_id(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_TARGET_ID_DATA) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
    // We do not want to support overwriting the receiver id
-   LOG_WARN("%s: Wrting the device id is NOT allowed\n", __FUNCTION__);
+   XLOGD_WARN("Wrting the device id is NOT allowed");
    return(0);
 }
 
@@ -2213,7 +2211,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_device_id(guchar *data, gucha
    guchar      len;
 
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_TARGET_ID_DATA) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
@@ -2230,7 +2228,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_device_id(guchar *data, gucha
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_reboot_stats(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_REBOOT_STATS) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    ctrlm_voice_reset_type_t reboot_reason = CTRLM_VOICE_RESET_TYPE_OTHER;
@@ -2241,28 +2239,28 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_reboot_stats(guchar *data, g
 
    // Store the data on the controller object
    if(data[0] == CONTROLLER_REBOOT_POWER_ON) {
-       XLOGD_TELEMETRY("%s: Reset Reason - Power-on reset and brownout detection\n", __FUNCTION__);
+       XLOGD_TELEMETRY("Reset Reason - Power-on reset and brownout detection");
        reboot_reason = CTRLM_VOICE_RESET_TYPE_POWER_ON;
    } else if(data[0] == CONTROLLER_REBOOT_EXTERNAL) {
-       LOG_INFO("%s: Reset Reason - External reset\n", __FUNCTION__);
+       XLOGD_INFO("Reset Reason - External reset");
        reboot_reason = CTRLM_VOICE_RESET_TYPE_EXTERNAL;
    } else if(data[0] == CONTROLLER_REBOOT_WATCHDOG) {
-       LOG_INFO("%s: Reset Reason - Watchdog Timer reset\n", __FUNCTION__);
+       XLOGD_INFO("Reset Reason - Watchdog Timer reset");
        reboot_reason = CTRLM_VOICE_RESET_TYPE_WATCHDOG;
    } else if(data[0] == CONTROLLER_REBOOT_CLOCK_LOSS) {
-       LOG_INFO("%s: Reset Reason - Clock loss reset\n", __FUNCTION__);
+       XLOGD_INFO("Reset Reason - Clock loss reset");
        reboot_reason = CTRLM_VOICE_RESET_TYPE_CLOCK_LOSS;
    } else if(data[0] == CONTROLLER_REBOOT_BROWN_OUT) {
-       LOG_INFO("%s: Reset Reason - Brown out reset\n", __FUNCTION__);
+       XLOGD_INFO("Reset Reason - Brown out reset");
        reboot_reason = CTRLM_VOICE_RESET_TYPE_BROWN_OUT;
    } else if(data[0] == CONTROLLER_REBOOT_OTHER) {
-       LOG_INFO("%s: Reset Reason - Other reset\n", __FUNCTION__);
+       XLOGD_INFO("Reset Reason - Other reset");
    } else if(data[0] == CONTROLLER_REBOOT_ASSERT_NUMBER) {
-       XLOGD_TELEMETRY("%s: Reset Reason - Assert Number reset <%u>\n", __FUNCTION__, reboot_assert_number_);
+       XLOGD_TELEMETRY("Reset Reason - Assert Number reset <%u>", reboot_assert_number_);
    } else {
-       LOG_INFO("%s: Reset Reason - UNKNOWN (%u)\n", __FUNCTION__, data[0]);
+       XLOGD_INFO("Reset Reason - UNKNOWN (%u)", data[0]);
    }
-   LOG_INFO("%s: voltage %.2fV\n", __FUNCTION__, (((float)data[1]) * 4.0 / 255));
+   XLOGD_INFO("voltage %.2fV", (((float)data[1]) * 4.0 / 255));
 
    print_firmware_on_button_press = true;
    print_remote_firmware_debug_info(RF4CE_PRINT_FIRMWARE_LOG_REBOOT);
@@ -2289,13 +2287,13 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_reboot_stats(guchar *data, g
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_memory_stats(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_MEMORY_STATS) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    // Store the data on the controller object
    memory_available_ = (data[1] << 8) | data[0];
    memory_largest_   = (data[3] << 8) | data[2];
-   LOG_INFO("%s: Memory Available <%u> Largest <%u>\n", __FUNCTION__, memory_available_, memory_largest_);
+   XLOGD_INFO("Memory Available <%u> Largest <%u>", memory_available_, memory_largest_);
    //Save in the database
    property_write_memory_statistics();
    return(length);
@@ -2304,7 +2302,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_memory_stats(guchar *data, g
 guchar ctrlm_obj_controller_rf4ce_t::property_read_mfg_test(guchar *data, guchar length) {
    if((!capabilities_->has_capability(ctrlm_controller_capabilities_t::capability::HAPTICS) && length != CTRLM_RF4CE_RIB_ATTR_LEN_MFG_TEST) ||
       ( capabilities_->has_capability(ctrlm_controller_capabilities_t::capability::HAPTICS) && length != CTRLM_RF4CE_RIB_ATTR_LEN_MFG_TEST_HAPTICS)) {
-      LOG_ERROR("%s: INVALID Length for controller with HAPTICS <%s>\n", __FUNCTION__, (capabilities_->has_capability(ctrlm_controller_capabilities_t::capability::HAPTICS) ? "ENABLED" : "DISABLED"));
+      XLOGD_ERROR("INVALID Length for controller with HAPTICS <%s>", (capabilities_->has_capability(ctrlm_controller_capabilities_t::capability::HAPTICS) ? "ENABLED" : "DISABLED"));
       return(0);
    }
 
@@ -2314,7 +2312,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_mfg_test(guchar *data, guchar
 guchar ctrlm_obj_controller_rf4ce_t::property_write_mfg_test(guchar *data, guchar length) {
    if((!capabilities_->has_capability(ctrlm_controller_capabilities_t::capability::HAPTICS) && length != CTRLM_RF4CE_RIB_ATTR_LEN_MFG_TEST) ||
       ( capabilities_->has_capability(ctrlm_controller_capabilities_t::capability::HAPTICS) && length != CTRLM_RF4CE_RIB_ATTR_LEN_MFG_TEST_HAPTICS)) {
-      LOG_ERROR("%s: INVALID Length for controller with HAPTICS <%s>\n", __FUNCTION__, (capabilities_->has_capability(ctrlm_controller_capabilities_t::capability::HAPTICS) ? "ENABLED" : "DISABLED"));
+      XLOGD_ERROR("INVALID Length for controller with HAPTICS <%s>", (capabilities_->has_capability(ctrlm_controller_capabilities_t::capability::HAPTICS) ? "ENABLED" : "DISABLED"));
       return(0);
    }
 
@@ -2323,30 +2321,30 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_mfg_test(guchar *data, gucha
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_mfg_test_result(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_MFG_TEST_RESULT ) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
    if(!obj_network_rf4ce_->mfg_test_enabled()) {
-      LOG_ERROR("%s: Manufacturing testing is disabled\n", __FUNCTION__);
+      XLOGD_ERROR("Manufacturing testing is disabled");
       return(0);
    }
 
    // Load the data from the controller object
    data[0]  = mfg_test_result_;
 
-   LOG_INFO("%s: MFG Security Key Test Result <%u>\n", __FUNCTION__, mfg_test_result_);
+   XLOGD_INFO("MFG Security Key Test Result <%u>", mfg_test_result_);
    return(CTRLM_RF4CE_RIB_ATTR_LEN_MFG_TEST_RESULT);
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_mfg_test_result(guchar *data, guchar length) {
    if(data == NULL || length != CTRLM_RF4CE_RIB_ATTR_LEN_MFG_TEST_RESULT) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
    if(!obj_network_rf4ce_->mfg_test_enabled()) {
-      LOG_ERROR("%s: Manufacturing testing is disabled\n", __FUNCTION__);
+      XLOGD_ERROR("Manufacturing testing is disabled");
       return(0);
    }
 
@@ -2360,13 +2358,13 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_mfg_test_result(guchar *data
       }
    }
 
-   LOG_INFO("%s: MFG Security Key Test Result <%u>\n", __FUNCTION__, mfg_test_result_);
+   XLOGD_INFO("MFG Security Key Test Result <%u>", mfg_test_result_);
    return(length);
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_polling_methods(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_POLLING_METHODS) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
@@ -2376,26 +2374,26 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_polling_methods(guchar *data
       ctrlm_db_rf4ce_write_polling_methods(network_id_get(), controller_id_get(), polling_methods_);
    }
 
-   LOG_INFO("%s: polling methods <%s><%s>\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type_get()), ctrlm_rf4ce_controller_polling_methods_str(polling_methods_));
+   XLOGD_INFO("polling methods <%s><%s>", ctrlm_rf4ce_controller_type_str(controller_type_get()), ctrlm_rf4ce_controller_polling_methods_str(polling_methods_));
    return(length);
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_polling_methods(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_POLLING_METHODS) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
    // Load the data from the controller object
    data[0]  = polling_methods_;
 
-   LOG_INFO("%s: polling methods <%s><%s>\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type_get()), ctrlm_rf4ce_controller_polling_methods_str(polling_methods_));
+   XLOGD_INFO("polling methods <%s><%s>", ctrlm_rf4ce_controller_type_str(controller_type_get()), ctrlm_rf4ce_controller_polling_methods_str(polling_methods_));
    return(CTRLM_RF4CE_RIB_ATTR_LEN_POLLING_METHODS);
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_polling_configuration_heartbeat(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_POLLING_CONFIGURATION) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    
@@ -2414,7 +2412,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_polling_configuration_heartb
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_polling_configuration_heartbeat(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_POLLING_CONFIGURATION) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
@@ -2434,7 +2432,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_polling_configuration_heartbe
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_polling_configuration_mac(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_POLLING_CONFIGURATION) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    
@@ -2453,7 +2451,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_polling_configuration_mac(gu
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_polling_configuration_mac(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_POLLING_CONFIGURATION) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
@@ -2473,13 +2471,13 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_polling_configuration_mac(guc
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_privacy(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_PRIVACY) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
    privacy_ = data[0];
 
-   LOG_INFO("%s: Privacy Mode <%s>\n", __FUNCTION__, (privacy_ & PRIVACY_FLAGS_ENABLED ? "ENABLED" : "DISABLED"));
+   XLOGD_INFO("Privacy Mode <%s>", (privacy_ & PRIVACY_FLAGS_ENABLED ? "ENABLED" : "DISABLED"));
 
    if(!loading_db_ && validation_result_ == CTRLM_RF4CE_RESULT_VALIDATION_SUCCESS) { // write this data to the database
       ctrlm_db_rf4ce_write_privacy(network_id_get(), controller_id_get(), data, length);
@@ -2489,13 +2487,13 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_privacy(guchar *data, guchar
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_privacy(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_PRIVACY) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
    data[0]  =  privacy_ ;
 
-   LOG_INFO("%s: Privacy Mode <%s>\n", __FUNCTION__, (privacy_ & PRIVACY_FLAGS_ENABLED ? "ENABLED" : "DISABLED"));
+   XLOGD_INFO("Privacy Mode <%s>", (privacy_ & PRIVACY_FLAGS_ENABLED ? "ENABLED" : "DISABLED"));
 
    return(CTRLM_RF4CE_RIB_ATTR_LEN_PRIVACY);
 }
@@ -2510,7 +2508,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_far_field_configuration(gucha
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_far_field_metrics(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_FAR_FIELD_METRICS) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
@@ -2521,7 +2519,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_far_field_metrics(guchar *da
    ff_metrics_.uptime               = data[1] + (data[2] << 8) + (data[3] << 16) + (data[4] << 24);
    ff_metrics_.privacy_time         = data[5] + (data[6] << 8) + (data[7] << 16) + (data[8] << 24);
 
-   LOG_INFO("%s: Flags <%02X>, Uptime <%u>, Privacy Time <%u>\n", __FUNCTION__, ff_metrics_.flags, ff_metrics_.uptime, ff_metrics_.privacy_time);
+   XLOGD_INFO("Flags <%02X>, Uptime <%u>, Privacy Time <%u>", ff_metrics_.flags, ff_metrics_.uptime, ff_metrics_.privacy_time);
 
    if(!loading_db_ && validation_result_ == CTRLM_RF4CE_RESULT_VALIDATION_SUCCESS) { // write this data to the database
       ctrlm_db_rf4ce_write_far_field_metrics(network_id_get(), controller_id_get(), data, length);
@@ -2533,7 +2531,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_far_field_metrics(guchar *da
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_far_field_metrics(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_FAR_FIELD_METRICS) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
@@ -2551,7 +2549,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_far_field_metrics(guchar *dat
    data[7]  = (ff_metrics_.privacy_time >> 16)        & 0xFF;
    data[8]  = (ff_metrics_.privacy_time >> 24)        & 0xFF;
 
-   LOG_INFO("%s: Flags <%02X>, Uptime <%u>, Privacy Time <%u>\n", __FUNCTION__, ff_metrics_.flags, ff_metrics_.uptime, ff_metrics_.privacy_time);
+   XLOGD_INFO("Flags <%02X>, Uptime <%u>, Privacy Time <%u>", ff_metrics_.flags, ff_metrics_.uptime, ff_metrics_.privacy_time);
 
    return(CTRLM_RF4CE_RIB_ATTR_LEN_FAR_FIELD_METRICS);
 }
@@ -2566,7 +2564,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_dsp_configuration(guchar *dat
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_dsp_metrics(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_DSP_METRICS) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
@@ -2585,8 +2583,8 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_dsp_metrics(guchar *data, gu
    dsp_metrics_.speaker_failure_count = data[14];
    dsp_metrics_.total_working_speakers = data[15];
 
-   LOG_INFO("%s: Dropped Mic/Speaker Frames <%u/%u>, Keyword Detect Count <%u>, Average SNR <%.02f>, Average Keyword Confidence <%.04f>, Initial EOS / EOS Timeout <%u/%u>, Total Working Mics/Speakers <%u/%u>, Mic/Speaker Failures <%u/%u>\n", 
-            __FUNCTION__, dsp_metrics_.dropped_mic_frames, dsp_metrics_.dropped_speaker_frames, dsp_metrics_.keyword_detect_count, Q_NOTATION_TO_DOUBLE(dsp_metrics_.average_snr, 2),
+   XLOGD_INFO("Dropped Mic/Speaker Frames <%u/%u>, Keyword Detect Count <%u>, Average SNR <%.02f>, Average Keyword Confidence <%.04f>, Initial EOS / EOS Timeout <%u/%u>, Total Working Mics/Speakers <%u/%u>, Mic/Speaker Failures <%u/%u>",
+            dsp_metrics_.dropped_mic_frames, dsp_metrics_.dropped_speaker_frames, dsp_metrics_.keyword_detect_count, Q_NOTATION_TO_DOUBLE(dsp_metrics_.average_snr, 2),
             Q_NOTATION_TO_DOUBLE(dsp_metrics_.average_keyword_confidence, 7), dsp_metrics_.eos_initial_timeout_count, dsp_metrics_.eos_timeout_count, dsp_metrics_.total_working_mics,
             dsp_metrics_.total_working_speakers, dsp_metrics_.mic_failure_count, dsp_metrics_.speaker_failure_count);
 
@@ -2601,7 +2599,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_dsp_metrics(guchar *data, gu
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_dsp_metrics(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_DSP_METRICS) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
@@ -2625,8 +2623,8 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_dsp_metrics(guchar *data, guc
    data[14] =  dsp_metrics_.speaker_failure_count;
    data[15] =  dsp_metrics_.total_working_speakers;
 
-   LOG_INFO("%s: Dropped Mic/Speaker Frames <%u/%u>, Keyword Detect Count <%u>, Average SNR <%.02f>, Average Keyword Confidence <%.04f>, Initial EOS / EOS Timeout <%u/%u>, Total Working Mics/Speakers <%u/%u>, Mic/Speaker Failures <%u/%u>\n", 
-            __FUNCTION__, dsp_metrics_.dropped_mic_frames, dsp_metrics_.dropped_speaker_frames, dsp_metrics_.keyword_detect_count, Q_NOTATION_TO_DOUBLE(dsp_metrics_.average_snr, 2),
+   XLOGD_INFO("Dropped Mic/Speaker Frames <%u/%u>, Keyword Detect Count <%u>, Average SNR <%.02f>, Average Keyword Confidence <%.04f>, Initial EOS / EOS Timeout <%u/%u>, Total Working Mics/Speakers <%u/%u>, Mic/Speaker Failures <%u/%u>",
+            dsp_metrics_.dropped_mic_frames, dsp_metrics_.dropped_speaker_frames, dsp_metrics_.keyword_detect_count, Q_NOTATION_TO_DOUBLE(dsp_metrics_.average_snr, 2),
             Q_NOTATION_TO_DOUBLE(dsp_metrics_.average_keyword_confidence, 7), dsp_metrics_.eos_initial_timeout_count, dsp_metrics_.eos_timeout_count, dsp_metrics_.total_working_mics,
             dsp_metrics_.total_working_speakers, dsp_metrics_.mic_failure_count, dsp_metrics_.speaker_failure_count);
 
@@ -2635,7 +2633,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_dsp_metrics(guchar *data, guc
 
 guchar ctrlm_obj_controller_rf4ce_t::property_write_uptime_privacy_info(guchar *data, guchar length) {
    if(length != sizeof(uptime_privacy_info_t)) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
@@ -2646,15 +2644,14 @@ guchar ctrlm_obj_controller_rf4ce_t::property_write_uptime_privacy_info(guchar *
    uptime_privacy_info_.uptime_seconds        = (data[7] << 24) + (data[6] << 16) + (data[5] << 8) + data[4];
    uptime_privacy_info_.privacy_time_seconds  = (data[11] << 24) + (data[10] << 16) + (data[9] << 8) + data[8];
 
-   LOG_INFO("%s: Uptime Start Time <%ld>, Uptime in seconds <%lu>, Privacy Time in seconds <%lu>\n", 
-         __FUNCTION__, uptime_privacy_info_.time_uptime_start, uptime_privacy_info_.uptime_seconds, uptime_privacy_info_.privacy_time_seconds);
+   XLOGD_INFO("Uptime Start Time <%ld>, Uptime in seconds <%lu>, Privacy Time in seconds <%lu>", uptime_privacy_info_.time_uptime_start, uptime_privacy_info_.uptime_seconds, uptime_privacy_info_.privacy_time_seconds);
 
    return(length);
 }
 
 guchar ctrlm_obj_controller_rf4ce_t::property_read_uptime_privacy_info(guchar *data, guchar length) {
    if(length != CTRLM_RF4CE_RIB_ATTR_LEN_UPTIME_PRIVACY_INFO) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
 
@@ -2674,8 +2671,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_uptime_privacy_info(guchar *d
    data[10]  = (uptime_privacy_info_.privacy_time_seconds >> 16) & 0xFF;
    data[11]  = (uptime_privacy_info_.privacy_time_seconds >> 24) & 0xFF;
 
-   LOG_INFO("%s: Uptime Start Time <%ld>, Uptime in seconds <%lu>, Privacy Time in seconds <%lu>\n", 
-         __FUNCTION__, uptime_privacy_info_.time_uptime_start, uptime_privacy_info_.uptime_seconds, uptime_privacy_info_.privacy_time_seconds);
+   XLOGD_INFO("Uptime Start Time <%ld>, Uptime in seconds <%lu>, Privacy Time in seconds <%lu>", uptime_privacy_info_.time_uptime_start, uptime_privacy_info_.uptime_seconds, uptime_privacy_info_.privacy_time_seconds);
 
    return(CTRLM_RF4CE_RIB_ATTR_LEN_UPTIME_PRIVACY_INFO);
 }
@@ -2683,7 +2679,7 @@ guchar ctrlm_obj_controller_rf4ce_t::property_read_uptime_privacy_info(guchar *d
 void ctrlm_obj_controller_rf4ce_t::set_firmware_updated() {
    if(firmware_updated_ != RF4CE_FIRMWARE_UPDATED_YES) {
       firmware_updated_ = RF4CE_FIRMWARE_UPDATED_YES;
-      LOG_INFO("%s: Firmware Updated <YES>\n", __FUNCTION__);
+      XLOGD_INFO("Firmware Updated <YES>");
       property_write_firmware_updated();
    }
 }
@@ -2703,7 +2699,7 @@ void ctrlm_obj_controller_rf4ce_t::time_last_checkin_for_device_update_set() {
 
 void ctrlm_obj_controller_rf4ce_t::time_last_checkin_for_device_update_get(time_t *time) {
    if(NULL == time) {
-      LOG_ERROR("%s: Parameter time is NULL\n", __FUNCTION__);
+      XLOGD_ERROR("Parameter time is NULL");
       return;
    }
 
@@ -2743,14 +2739,14 @@ bool ctrlm_obj_controller_rf4ce_t::import_check_validation() {
    if(*version_software_   == zeros &&
       *version_irdb_       == zeros &&
       *version_bootloader_ == zeros) {
-         LOG_ERROR("%s: zeros..\n", __FUNCTION__);
+         XLOGD_ERROR("zeros..");
          ret = FALSE;
       }
 
    if(*version_software_   == invalid &&
       *version_irdb_       == invalid &&
       *version_bootloader_ == invalid) {
-         LOG_ERROR("%s: invalid..\n", __FUNCTION__);
+         XLOGD_ERROR("invalid..");
          ret = FALSE;
       }
 
@@ -2793,7 +2789,7 @@ void ctrlm_obj_controller_rf4ce_t::controller_product_name_updated(const ctrlm_r
    controller_type_ = rf4ce_controller_type_from_product_name(product_name.to_string());
    has_battery_     = ctrlm_rf4ce_has_battery(controller_type_);
    has_dsp_         = ctrlm_rf4ce_has_dsp(controller_type_);
-   LOG_INFO("%s: Controller Type <%s> Has Battery <%s> Has DSP <%s>\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type_), (has_battery_ ? "YES" : "NO"), (has_dsp_ ? "YES" : "NO"));
+   XLOGD_INFO("Controller Type <%s> Has Battery <%s> Has DSP <%s>", ctrlm_rf4ce_controller_type_str(controller_type_), (has_battery_ ? "YES" : "NO"), (has_dsp_ ? "YES" : "NO"));
 }
 
 void ctrlm_obj_controller_rf4ce_t::controller_irdb_status_updated(const ctrlm_rf4ce_controller_irdb_status_t& status) {
@@ -2822,7 +2818,7 @@ void ctrlm_obj_controller_rf4ce_t::log_binding_for_telemetry() {
       time_t time_binding = this->time_binding_get();
       strftime(time_binding_str, 20, "%F %T", localtime((time_t *)&time_binding));
    }
-   LOG_INFO("%s: Model <%s>, Binding <%s>, Remote Bound (%u,%u), Time <%s>\n", __FUNCTION__, product_name_->to_string().c_str(), ctrlm_rcu_binding_type_str(binding_type_), network_id_get(), controller_id_get(), time_binding_str);
+   XLOGD_INFO("Model <%s>, Binding <%s>, Remote Bound (%u,%u), Time <%s>", product_name_->to_string().c_str(), ctrlm_rcu_binding_type_str(binding_type_), network_id_get(), controller_id_get(), time_binding_str);
    ctrlm_update_last_key_info(controller_id, IARM_BUS_IRMGR_KEYSRC_RF, 0, product_name_->to_string().c_str(), false, true);
 }
 
@@ -2832,7 +2828,7 @@ void ctrlm_obj_controller_rf4ce_t::log_unbinding_for_telemetry() {
 
    time_unbinding_str[0] = '\0';
    strftime(time_unbinding_str, 20, "%F %T", localtime((time_t *)&time_unbinding));
-   LOG_INFO("%s: Model <%s>, Remote Unbound (%u,%u), Time <%s>\n", __FUNCTION__, product_name_->to_string().c_str(), network_id_get(), controller_id_get(), time_unbinding_str);
+   XLOGD_INFO("Model <%s>, Remote Unbound (%u,%u), Time <%s>", product_name_->to_string().c_str(), network_id_get(), controller_id_get(), time_unbinding_str);
 }
 
 void ctrlm_obj_controller_rf4ce_t::print_remote_firmware_debug_info(ctrlm_rf4ce_controller_firmware_log_t log_type, string message){
@@ -2846,33 +2842,33 @@ void ctrlm_obj_controller_rf4ce_t::print_remote_firmware_debug_info(ctrlm_rf4ce_
    switch(log_type){
       case RF4CE_PRINT_FIRMWARE_LOG_BUTTON_PRESS:
          if(print_firmware_on_button_press){
-            LOG_INFO("%s: %s First key press.\n", __FUNCTION__, remote_info);
+            XLOGD_INFO("%s First key press.", remote_info);
             print_firmware_on_button_press = false;
          }
          break;
       case RF4CE_PRINT_FIRMWARE_LOG_REBOOT:
-         LOG_INFO("%s: %s Remote reboot. %s\n", __FUNCTION__, remote_info, ctrlm_rf4ce_reboot_reason_str(reboot_reason_));
+         XLOGD_INFO("%s Remote reboot. %s", remote_info, ctrlm_rf4ce_reboot_reason_str(reboot_reason_));
          break;
       case RF4CE_PRINT_FIRMWARE_LOG_UPGRADE_CHECK:
-         LOG_INFO("%s: %s Check for FW upgrade\n", __FUNCTION__, remote_info);
+         XLOGD_INFO("%s Check for FW upgrade", remote_info);
          break;
       case RF4CE_PRINT_FIRMWARE_LOG_IMAGE_DOWNLOAD_STARTED:
-         LOG_INFO("%s: %s Image download Started. Downloading: %s\n", __FUNCTION__, remote_info, message.c_str());
+         XLOGD_INFO("%s Image download Started. Downloading: %s", remote_info, message.c_str());
          break;
       case RF4CE_PRINT_FIRMWARE_LOG_IMAGE_DOWNLOAD_PENDING:
-         LOG_INFO("%s: %s Image download Pending: %s\n", __FUNCTION__, remote_info, message.c_str());
+         XLOGD_INFO("%s Image download Pending: %s", remote_info, message.c_str());
          break;
       case RF4CE_PRINT_FIRMWARE_LOG_IMAGE_DOWNLOAD_COMPLETE:
-         LOG_INFO("%s: %s Image download complete. Downloaded: %s\n", __FUNCTION__, remote_info, message.c_str());
+         XLOGD_INFO("%s Image download complete. Downloaded: %s", remote_info, message.c_str());
          break;
       case RF4CE_PRINT_FIRMWARE_LOG_REBOOT_SCHEDULE:
-         LOG_INFO("%s: %s Remote reboot scheduled. Downloaded: %s\n", __FUNCTION__, remote_info, message.c_str());
+         XLOGD_INFO("%s Remote reboot scheduled. Downloaded: %s", remote_info, message.c_str());
          break;
       case RF4CE_PRINT_FIRMWARE_LOG_PAIRED_REMOTE:
-         LOG_INFO("%s: %s Remote Paired. Battery level: %u\n", __FUNCTION__, remote_info, battery_level_percent(controller_type_, *version_hardware_, battery_status_->get_voltage_loaded()));
+         XLOGD_INFO("%s Remote Paired. Battery level: %u", remote_info, battery_level_percent(controller_type_, *version_hardware_, battery_status_->get_voltage_loaded()));
          break;
       default:
-         LOG_INFO("%s: INVALID MESSAGE TYPE\n", __FUNCTION__);
+         XLOGD_INFO("INVALID MESSAGE TYPE");
          break;
    }
 }
@@ -2899,14 +2895,14 @@ bool ctrlm_obj_controller_rf4ce_t::needs_reset() {
 // Polling Functions
 void ctrlm_obj_controller_rf4ce_t::polling_action_push(ctrlm_rf4ce_polling_action_msg_t *action) {
    if(action->action != RF4CE_POLLING_ACTION_NONE) {
-      LOG_INFO("%s: Adding action %s to the polling action queue for controller %u\n", __FUNCTION__, ctrlm_rf4ce_polling_action_str(action->action), controller_id_get());
+      XLOGD_INFO("Adding action %s to the polling action queue for controller %u", ctrlm_rf4ce_polling_action_str(action->action), controller_id_get());
       g_async_queue_push_sorted(polling_actions_, (gpointer)action, ctrlm_rf4ce_polling_action_sort_function, NULL);
    }
 }
 
 bool ctrlm_obj_controller_rf4ce_t::polling_action_pop(ctrlm_rf4ce_polling_action_msg_t **action) {
    if(action == NULL) {
-      LOG_ERROR("%s: Action Pointer NULL\n", __FUNCTION__);
+      XLOGD_ERROR("Action Pointer NULL");
       return(false);
    }
 
@@ -2942,7 +2938,7 @@ void ctrlm_obj_controller_rf4ce_t::update_polling_configurations(bool add_pollin
 }
 
 void ctrlm_obj_controller_rf4ce_t::rf4ce_heartbeat(ctrlm_timestamp_t timestamp, guint16 trigger) {
-   LOG_DEBUG("%s: Controller %u Heartbeat: Trigger %s\n", __FUNCTION__, controller_id_get(), ctrlm_rf4ce_controller_polling_trigger_str(trigger));
+   XLOGD_DEBUG("Controller %u Heartbeat: Trigger %s", controller_id_get(), ctrlm_rf4ce_controller_polling_trigger_str(trigger));
    guint8 flags  = 0x00;
    ctrlm_rf4ce_polling_action_t      action     = RF4CE_POLLING_ACTION_NONE;
    ctrlm_rf4ce_polling_action_msg_t *action_msg = NULL;
@@ -2978,14 +2974,14 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_heartbeat(ctrlm_timestamp_t timestamp, 
 
       // Log Response
       if(action == RF4CE_POLLING_ACTION_NONE) {
-         LOG_DEBUG("%s: Controller %u Heartbeat Response: Action <%s> Poll Again <%s>\n", __FUNCTION__, controller_id_get(), ctrlm_rf4ce_polling_action_str(action), (flags & HEARTBEAT_RESPONSE_FLAG_POLL_AGAIN ? "YES" : "NO"));   
+         XLOGD_DEBUG("Controller %u Heartbeat Response: Action <%s> Poll Again <%s>", controller_id_get(), ctrlm_rf4ce_polling_action_str(action), (flags & HEARTBEAT_RESPONSE_FLAG_POLL_AGAIN ? "YES" : "NO"));
       } else {
-         LOG_INFO("%s: Controller %u Heartbeat Response: Action <%s> Poll Again <%s>\n", __FUNCTION__, controller_id_get(), ctrlm_rf4ce_polling_action_str(action), (flags & HEARTBEAT_RESPONSE_FLAG_POLL_AGAIN ? "YES" : "NO"));
+         XLOGD_INFO("Controller %u Heartbeat Response: Action <%s> Poll Again <%s>", controller_id_get(), ctrlm_rf4ce_polling_action_str(action), (flags & HEARTBEAT_RESPONSE_FLAG_POLL_AGAIN ? "YES" : "NO"));
       }
    } 
 #ifdef ASB
    else if(POLLING_TRIGGER_FLAG_STATUS == trigger && CTRLM_RF4CE_RESULT_VALIDATION_PENDING == validation_result_) {
-      LOG_INFO("%s: Controller %u Heartbeat for Link Key Validation, respond with NO ACTION\n", __FUNCTION__, controller_id_get());
+      XLOGD_INFO("Controller %u Heartbeat for Link Key Validation, respond with NO ACTION", controller_id_get());
       // Cancel timeout
       ctrlm_timeout_destroy(&asb_tag_);
       asb_tag_ = 0;
@@ -2994,7 +2990,7 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_heartbeat(ctrlm_timestamp_t timestamp, 
    }
 #endif
    else {
-      LOG_INFO("%s: Heartbeat from controller that is not bound.. Ignore...\n", __FUNCTION__);
+      XLOGD_INFO("Heartbeat from controller that is not bound.. Ignore...");
       return;
    }
 
@@ -3007,7 +3003,7 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_heartbeat(ctrlm_timestamp_t timestamp, 
       ctrlm_timestamp_get(&now);
       long diff = ctrlm_timestamp_subtract_ms(timestamp, now);
       if(diff >= CTRLM_RF4CE_CONST_RESPONSE_WAIT_TIME) {
-         LOG_WARN("%s: LATE response packet - diff %ld ms\n", __FUNCTION__, diff);
+         XLOGD_WARN("LATE response packet - diff %ld ms", diff);
       }
    }
    // Add Data to response
@@ -3032,15 +3028,15 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_heartbeat(ctrlm_timestamp_t timestamp, 
    }
 }
 void ctrlm_obj_controller_rf4ce_t::rib_configuration_complete(ctrlm_timestamp_t timestamp, ctrlm_rf4ce_rib_configuration_complete_status_t status) {
-   LOG_INFO("%s: Controller %u Configuration Complete: Status <%u>\n", __FUNCTION__, controller_id_get(), status);
+   XLOGD_INFO("Controller %u Configuration Complete: Status <%u>", controller_id_get(), status);
    switch(status) {
       case RF4CE_RIB_CONFIGURATION_COMPLETE_PAIRING_SUCCESS: {
-         LOG_INFO("%s: Configuration Complete Pairing Success\n", __FUNCTION__);
+         XLOGD_INFO("Configuration Complete Pairing Success");
          ctrlm_inform_configuration_complete(network_id_get(), controller_id_get(), CTRLM_RCU_CONFIGURATION_RESULT_SUCCESS);
          break;
       }
       case RF4CE_RIB_CONFIGURATION_COMPLETE_PAIRING_INCOMPLETE: {
-         LOG_INFO("%s: Configuration Complete Pairing Incomplete\n", __FUNCTION__);
+         XLOGD_INFO("Configuration Complete Pairing Incomplete");
          ctrlm_inform_configuration_complete(network_id_get(), controller_id_get(), CTRLM_RCU_CONFIGURATION_RESULT_SUCCESS);
          if(configuration_complete_failure_ == false) {
             ctrlm_rf4ce_polling_action_push(network_id_get(), controller_id_get(), RF4CE_POLLING_ACTION_CONFIGURATION, NULL, 0);
@@ -3049,11 +3045,11 @@ void ctrlm_obj_controller_rf4ce_t::rib_configuration_complete(ctrlm_timestamp_t 
          break;
       }
       case RF4CE_RIB_CONFIGURATION_COMPLETE_REBOOT_SUCCESS: {
-         LOG_INFO("%s: Configuration Complete Reboot Success\n", __FUNCTION__);
+         XLOGD_INFO("Configuration Complete Reboot Success");
          break;
       }
       case RF4CE_RIB_CONFIGURATION_COMPLETE_REBOOT_INCOMPLETE: {
-         LOG_INFO("%s: Configuration Complete Reboot Incomplete\n", __FUNCTION__);
+         XLOGD_INFO("Configuration Complete Reboot Incomplete");
          if(configuration_complete_failure_ == false) {
             ctrlm_rf4ce_polling_action_push(network_id_get(), controller_id_get(), RF4CE_POLLING_ACTION_CONFIGURATION, NULL, 0);
             configuration_complete_failure_ = true;
@@ -3061,7 +3057,7 @@ void ctrlm_obj_controller_rf4ce_t::rib_configuration_complete(ctrlm_timestamp_t 
          break;
       }
       default: {
-         LOG_ERROR("%s: Unexpected value for status\n", __FUNCTION__);
+         XLOGD_ERROR("Unexpected value for status");
          break;
       }
    }
@@ -3073,7 +3069,7 @@ void ctrlm_obj_controller_rf4ce_t::rib_configuration_complete(ctrlm_timestamp_t 
 
 void ctrlm_obj_controller_rf4ce_t::time_last_heartbeat_get(time_t *time) {
    if(time == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return;
    }
    *time = time_last_heartbeat_;
@@ -3081,7 +3077,7 @@ void ctrlm_obj_controller_rf4ce_t::time_last_heartbeat_get(time_t *time) {
 // End Polling Functions
 
 void ctrlm_obj_controller_rf4ce_t::binding_security_type_set(ctrlm_rcu_binding_security_type_t type) {
-   LOG_INFO("%s: Binding Security Type set to %d\n", __FUNCTION__, type);
+   XLOGD_INFO("Binding Security Type set to %d", type);
    binding_security_type_ = type;
    // TODO need to flush the timestamp to the DB periodically
    if(validation_result_ == CTRLM_RF4CE_RESULT_VALIDATION_SUCCESS) {
@@ -3101,13 +3097,13 @@ typedef struct {
 
 static void ctrlm_asb_link_key_validation_timeout_destroy(gpointer user_data) {
    if(NULL != user_data) {
-      LOG_INFO("%s: Free timeout data\n", __FUNCTION__);
+      XLOGD_INFO("Free timeout data");
       free(user_data);
    }
 }
 
 static gboolean ctrlm_asb_link_key_validation_timeout(gpointer user_data) {
-   LOG_INFO("%s: Timeout\n", __FUNCTION__);
+   XLOGD_INFO("Timeout");
    asb_link_key_validation_timout_t *data = (asb_link_key_validation_timout_t *)user_data;
    // Send message to MAIN QUEUE
    ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_rf4ce_t::asb_link_key_validation_timeout, &data->controller_id, sizeof(data->controller_id), NULL, data->network_id);
@@ -3115,7 +3111,7 @@ static gboolean ctrlm_asb_link_key_validation_timeout(gpointer user_data) {
 }
 
 void ctrlm_obj_controller_rf4ce_t::asb_key_derivation_method_set(asb_key_derivation_method_t method) {
-   LOG_INFO("%s: ASB Key Derivation method set to %d\n", __FUNCTION__, method);
+   XLOGD_INFO("ASB Key Derivation method set to %d", method);
    asb_key_derivation_method_used_ = method;
    if(validation_result_ == CTRLM_RF4CE_RESULT_VALIDATION_SUCCESS) {
       ctrlm_db_rf4ce_write_asb_key_derivation_method(network_id_get(), controller_id_get(), asb_key_derivation_method_used_);
@@ -3131,7 +3127,7 @@ void ctrlm_obj_controller_rf4ce_t::asb_key_derivation_start(ctrlm_network_id_t n
    ctrlm_controller_id_t             controller_id = controller_id_get();
    // Set up timeout object
    if(NULL == timeout) {
-      LOG_ERROR("%s: Couldn't allocate memory\n", __FUNCTION__);
+      XLOGD_ERROR("Couldn't allocate memory");
       g_assert(0);
       return;
    }
@@ -3152,13 +3148,13 @@ void ctrlm_obj_controller_rf4ce_t::asb_key_derivation_perform() {
    // Get Link key
    property.controller_id = controller_id_get();
    if(CTRLM_HAL_RESULT_SUCCESS != network_property_get(CTRLM_HAL_NETWORK_PROPERTY_ENCRYPTION_KEY, (void **)&property)) {
-      LOG_ERROR("%s: Failed to get Link Key from HAL\n", __FUNCTION__);
+      XLOGD_ERROR("Failed to get Link Key from HAL");
       return;
    }
    // Perform link key derivation
 
    if(asb_key_derivation(property.aes128_key, new_aes128_key, asb_key_derivation_method_used_)) {
-      LOG_ERROR("%s: Failed to perform key derivation\n", __FUNCTION__);
+      XLOGD_ERROR("Failed to perform key derivation");
       asb_destroy();
       return;
    }
@@ -3166,15 +3162,15 @@ void ctrlm_obj_controller_rf4ce_t::asb_key_derivation_perform() {
    errno_t safec_rc = memcpy_s(property.aes128_key, sizeof(property.aes128_key), new_aes128_key, sizeof(property.aes128_key));
    ERR_CHK(safec_rc);
    if(CTRLM_HAL_RESULT_SUCCESS != network_property_set(CTRLM_HAL_NETWORK_PROPERTY_ENCRYPTION_KEY, &property)) {
-      LOG_ERROR("%s: Failed to set new link key\n", __FUNCTION__);
+      XLOGD_ERROR("Failed to set new link key");
       return;
    }
 
    // Print stats
    ctrlm_timestamp_get(&asb_key_derivation_ts_end);
-   LOG_INFO("%s: Key Derivation took %lldms\n", __FUNCTION__, ctrlm_timestamp_subtract_ms(asb_key_derivation_ts_start_, asb_key_derivation_ts_end));
+   XLOGD_INFO("Key Derivation took %lldms", ctrlm_timestamp_subtract_ms(asb_key_derivation_ts_start_, asb_key_derivation_ts_end));
    if(ctrlm_timestamp_subtract_ms(asb_key_derivation_ts_start_, asb_key_derivation_ts_end) > CTRLM_RF4CE_CONST_ASB_BLACKOUT_TIME) {
-      LOG_ERROR("%s: Key Derivation took longer than blackout time!\n", __FUNCTION__);
+      XLOGD_ERROR("Key Derivation took longer than blackout time!");
    }
 
    // Destroy ASB
@@ -3203,7 +3199,7 @@ void ctrlm_obj_controller_rf4ce_t::handle_controller_metrics(void *data, int siz
       metrics_tag_ = ctrlm_timeout_create((60*60*24)*1000, handle_controller_metrics_timeout, this); // 24 hours in milliseconds
    } else {
       if(controller_type_ == RF4CE_CONTROLLER_TYPE_XR19) {
-         LOG_DEBUG("%s: metrics timeout created\n", __FUNCTION__);
+         XLOGD_DEBUG("metrics timeout created");
          metrics_tag_ = ctrlm_timeout_create(((60*60*24)-since_last)*1000, handle_controller_metrics_timeout, this); // 24 hours - time since in milliseconds
       }
    }
@@ -3257,7 +3253,7 @@ void ctrlm_obj_controller_rf4ce_t::ota_failure_type_z_cnt_set(uint8_t ota_failur
    }
    ctrlm_obj_controller_t::ota_failure_type_z_cnt_set(ota_failures);
    ctrlm_db_rf4ce_write_ota_failures_type_z_count(network_id_get(), controller_id_get(), ota_failure_type_z_cnt_get());
-   LOG_INFO("%s: Controller <%s> id %d OTA failure count = %d\n", __FUNCTION__, ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), ota_failure_type_z_cnt_get());
+   XLOGD_INFO("Controller <%s> id %d OTA failure count = %d", ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get(), ota_failure_type_z_cnt_get());
 }
 
 uint8_t ctrlm_obj_controller_rf4ce_t::ota_failure_type_z_cnt_get(void) const {
@@ -3272,6 +3268,6 @@ bool ctrlm_obj_controller_rf4ce_t::is_controller_type_z(void) const {
       return false;
    }
    bool is_type_z = ctrlm_obj_controller_t::is_controller_type_z();
-   LOG_INFO("%s: Controller id %d (%s) is %s\n", __FUNCTION__, controller_id_get(), ctrlm_rf4ce_controller_type_str(controller_type_), is_type_z ? "TYPE Z" : "NOT TYPE Z");
+   XLOGD_INFO("Controller id %d (%s) is %s", controller_id_get(), ctrlm_rf4ce_controller_type_str(controller_type_), is_type_z ? "TYPE Z" : "NOT TYPE Z");
    return is_type_z;
 }

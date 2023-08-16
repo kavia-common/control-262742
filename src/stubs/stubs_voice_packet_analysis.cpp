@@ -32,26 +32,26 @@ class stubs_ctrlm_voice_packet_analysis : public ctrlm_voice_packet_analysis {
 };
 
 stubs_ctrlm_voice_packet_analysis::stubs_ctrlm_voice_packet_analysis() : total_packets(0) {
-   LOG_INFO("%s: STUB Constructor\n", __FUNCTION__);
+   XLOGD_INFO("STUB Constructor");
 }
 
 stubs_ctrlm_voice_packet_analysis::~stubs_ctrlm_voice_packet_analysis() {
-   LOG_INFO("%s: STUB Destructor\n", __FUNCTION__);
+   XLOGD_INFO("STUB Destructor");
 }
 
 void stubs_ctrlm_voice_packet_analysis::reset() {
-   LOG_INFO("%s: STUB\n", __FUNCTION__);
+   XLOGD_INFO("STUB");
    total_packets = 0;
 }
 
 ctrlm_voice_packet_analysis_result_t stubs_ctrlm_voice_packet_analysis::packet_check(const void* header, unsigned long header_len, const void* data, unsigned long data_len) {
-   LOG_INFO("%s: STUB\n", __FUNCTION__);
+   XLOGD_INFO("STUB");
    ++total_packets;
    return CTRLM_VOICE_PACKET_ANALYSIS_GOOD;
 }
 
 void stubs_ctrlm_voice_packet_analysis::stats_get(ctrlm_voice_packet_analysis_stats_t& stats) const {
-   LOG_INFO("%s: STUB\n", __FUNCTION__);
+   XLOGD_INFO("STUB");
    stats.total_packets = total_packets;
    stats.bad_packets = 0;
    stats.duplicated_packets = 0;

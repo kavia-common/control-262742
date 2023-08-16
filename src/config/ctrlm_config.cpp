@@ -63,16 +63,16 @@ bool ctrlm_config_t::load_config(std::string file_path) {
     }
     if(!contents.empty()) {
         json_error_t json_error;
-        XLOGD_INFO_OPTS(XLOG_OPTS_DEFAULT, 20 * 1024, "Loading Configuration for <%s> <%s>\n", file_path.c_str(), contents.c_str());
+        XLOGD_INFO_OPTS(XLOG_OPTS_DEFAULT, 20 * 1024, "Loading Configuration for <%s> <%s>", file_path.c_str(), contents.c_str());
         this->root = json_loads(contents.c_str(), JSON_REJECT_DUPLICATES, &json_error);
         if(this->root != NULL) {
-            LOG_INFO("%s: config loaded successfully as JSON\n", __FUNCTION__);
+            XLOGD_INFO("config loaded successfully as JSON");
             ret = true;
         } else {
-            LOG_ERROR("%s: JSON ERROR: Line <%u> Column <%u> Text <%s>\n", __FUNCTION__, json_error.line, json_error.column, json_error.text);
+            XLOGD_ERROR("JSON ERROR: Line <%u> Column <%u> Text <%s>", json_error.line, json_error.column, json_error.text);
         }
     } else {
-        LOG_ERROR("%s: no config file contents\n", __FUNCTION__);
+        XLOGD_ERROR("no config file contents");
     }
     return(ret);
 }
@@ -97,7 +97,7 @@ std::string file_to_string(std::string file_path) {
         ss << ifs.rdbuf();
         ret = ss.str();
     } else {
-        LOG_ERROR("%s: failed to open file <%s>", __FUNCTION__, strerror(errno));
+        XLOGD_ERROR("failed to open file <%s>", strerror(errno));
     }
     return(ret);
 }

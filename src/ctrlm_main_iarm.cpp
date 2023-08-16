@@ -122,7 +122,7 @@ gboolean ctrlm_main_iarm_init(void) {
    for(index = 0; index < sizeof(ctrlm_iarm_calls)/sizeof(ctrlm_iarm_call_t); index++) {
       result = IARM_Bus_RegisterCall(ctrlm_iarm_calls[index].name, ctrlm_iarm_calls[index].handler);
       if(IARM_RESULT_SUCCESS != result) {
-         LOG_FATAL("%s: Unable to register method %s!\n", __FUNCTION__, ctrlm_iarm_calls[index].name);
+         XLOGD_FATAL("Unable to register method %s!", ctrlm_iarm_calls[index].name);
          return(false);
       }
    }
@@ -149,7 +149,7 @@ void ctrlm_main_iarm_terminate(void) {
    //for(index = 0; index < sizeof(ctrlm_iarm_calls)/sizeof(ctrlm_iarm_call_t); index++) {
    //   result = IARM_Bus_UnRegisterCall(ctrlm_iarm_calls[index].name, ctrlm_iarm_calls[index].handler);
    //   if(IARM_RESULT_SUCCESS != result) {
-   //      LOG_FATAL("%s: Unable to unregister method %s!\n", __FUNCTION__, ctrlm_iarm_calls[index].name);
+   //      XLOGD_FATAL("Unable to unregister method %s!", ctrlm_iarm_calls[index].name);
    //   }
    //}
 }
@@ -158,19 +158,19 @@ IARM_Result_t ctrlm_main_iarm_call_status_get(void *arg) {
    ctrlm_main_iarm_call_status_t *status = (ctrlm_main_iarm_call_status_t *) arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(status == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(IARM_RESULT_INVALID_PARAM);
    }
    if(status->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-      LOG_INFO("%s: Unsupported API Revision (%u, %u)\n", __FUNCTION__, status->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
+      XLOGD_INFO("Unsupported API Revision (%u, %u)", status->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
       status->result = CTRLM_IARM_CALL_RESULT_ERROR_API_REVISION;
       return(IARM_RESULT_SUCCESS);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
 
    if(!ctrlm_main_iarm_call_status_get(status)) {
       status->result = CTRLM_IARM_CALL_RESULT_ERROR;
@@ -182,19 +182,19 @@ IARM_Result_t ctrlm_main_iarm_call_ir_remote_usage_get(void *arg) {
    ctrlm_main_iarm_call_ir_remote_usage_t *ir_remote_usage = (ctrlm_main_iarm_call_ir_remote_usage_t *) arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(ir_remote_usage == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(IARM_RESULT_INVALID_PARAM);
    }
    if(ir_remote_usage->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-      LOG_INFO("%s: Unsupported API Revision (%u, %u)\n", __FUNCTION__, ir_remote_usage->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
+      XLOGD_INFO("Unsupported API Revision (%u, %u)", ir_remote_usage->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
       ir_remote_usage->result = CTRLM_IARM_CALL_RESULT_ERROR_API_REVISION;
       return(IARM_RESULT_SUCCESS);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
 
    if(!ctrlm_main_iarm_call_ir_remote_usage_get(ir_remote_usage)) {
       ir_remote_usage->result = CTRLM_IARM_CALL_RESULT_ERROR;
@@ -206,19 +206,19 @@ IARM_Result_t ctrlm_main_iarm_call_last_key_info_get(void *arg) {
    ctrlm_main_iarm_call_last_key_info_t *last_key_info = (ctrlm_main_iarm_call_last_key_info_t *) arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(last_key_info == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(IARM_RESULT_INVALID_PARAM);
    }
    if(last_key_info->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-      LOG_INFO("%s: Unsupported API Revision (%u, %u)\n", __FUNCTION__, last_key_info->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
+      XLOGD_INFO("Unsupported API Revision (%u, %u)", last_key_info->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
       last_key_info->result = CTRLM_IARM_CALL_RESULT_ERROR_API_REVISION;
       return(IARM_RESULT_SUCCESS);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
 
    if(!ctrlm_main_iarm_call_last_key_info_get(last_key_info)) {
       last_key_info->result = CTRLM_IARM_CALL_RESULT_ERROR;
@@ -230,19 +230,19 @@ IARM_Result_t ctrlm_main_iarm_call_network_status_get(void *arg) {
    ctrlm_main_iarm_call_network_status_t *status = (ctrlm_main_iarm_call_network_status_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(status == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(IARM_RESULT_INVALID_PARAM);
    }
    if(status->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-      LOG_INFO("%s: Unsupported API Revision (%u, %u)\n", __FUNCTION__, status->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
+      XLOGD_INFO("Unsupported API Revision (%u, %u)", status->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
       status->result = CTRLM_IARM_CALL_RESULT_ERROR_API_REVISION;
       return(IARM_RESULT_SUCCESS);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
    
    if(!ctrlm_main_iarm_call_network_status_get(status)) {
       status->result = CTRLM_IARM_CALL_RESULT_ERROR;
@@ -254,15 +254,15 @@ IARM_Result_t ctrlm_main_iarm_call_property_set(void *arg) {
    ctrlm_main_iarm_call_property_t *property = (ctrlm_main_iarm_call_property_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(NULL == property) {
-      LOG_ERROR("%s: NULL Property Argument\n", __FUNCTION__);
+      XLOGD_ERROR("NULL Property Argument");
       g_assert(0);
       return(IARM_RESULT_INVALID_PARAM);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
    
    if(!ctrlm_main_iarm_call_property_set(property)) {
       property->result = CTRLM_IARM_CALL_RESULT_ERROR;
@@ -274,15 +274,15 @@ IARM_Result_t ctrlm_main_iarm_call_property_get(void *arg) {
    ctrlm_main_iarm_call_property_t *property = (ctrlm_main_iarm_call_property_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(NULL == property) {
-      LOG_ERROR("%s: NULL Property Argument\n", __FUNCTION__);
+      XLOGD_ERROR("NULL Property Argument");
       g_assert(0);
       return(IARM_RESULT_INVALID_PARAM);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
    
    if(!ctrlm_main_iarm_call_property_get(property)) {
       property->result = CTRLM_IARM_CALL_RESULT_ERROR;
@@ -294,21 +294,21 @@ IARM_Result_t ctrlm_main_iarm_call_discovery_config_set(void *arg) {
    ctrlm_main_iarm_call_discovery_config_t *config = (ctrlm_main_iarm_call_discovery_config_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(NULL == config) {
-      LOG_ERROR("%s: NULL Property Argument\n", __FUNCTION__);
+      XLOGD_ERROR("NULL Property Argument");
       g_assert(0);
       return(IARM_RESULT_INVALID_PARAM);
    }
    
    if(config->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-      LOG_INFO("%s: Unsupported API Revision (%u, %u)\n", __FUNCTION__, config->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
+      XLOGD_INFO("Unsupported API Revision (%u, %u)", config->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
       config->result = CTRLM_IARM_CALL_RESULT_ERROR_API_REVISION;
       return(IARM_RESULT_SUCCESS);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
    
    if(!ctrlm_main_iarm_call_discovery_config_set(config)) {
       config->result = CTRLM_IARM_CALL_RESULT_ERROR;
@@ -320,16 +320,16 @@ IARM_Result_t ctrlm_main_iarm_call_autobind_config_set(void *arg) {
    ctrlm_main_iarm_call_autobind_config_t *config = (ctrlm_main_iarm_call_autobind_config_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(NULL == config) {
-      LOG_ERROR("%s: NULL Property Argument\n", __FUNCTION__);
+      XLOGD_ERROR("NULL Property Argument");
       g_assert(0);
       return(IARM_RESULT_INVALID_PARAM);
    }
    if(config->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-      LOG_INFO("%s: Unsupported API Revision (%u, %u)\n", __FUNCTION__, config->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
+      XLOGD_INFO("Unsupported API Revision (%u, %u)", config->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
       config->result = CTRLM_IARM_CALL_RESULT_ERROR_API_REVISION;
       return(IARM_RESULT_SUCCESS);
    }
@@ -343,16 +343,16 @@ IARM_Result_t ctrlm_main_iarm_call_precommission_config_set(void *arg) {
    ctrlm_main_iarm_call_precommision_config_t *config = (ctrlm_main_iarm_call_precommision_config_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(NULL == config) {
-      LOG_ERROR("%s: NULL Property Argument\n", __FUNCTION__);
+      XLOGD_ERROR("NULL Property Argument");
       g_assert(0);
       return(IARM_RESULT_INVALID_PARAM);
    }
    if(config->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-      LOG_INFO("%s: Unsupported API Revision (%u, %u)\n", __FUNCTION__, config->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
+      XLOGD_INFO("Unsupported API Revision (%u, %u)", config->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
       config->result = CTRLM_IARM_CALL_RESULT_ERROR_API_REVISION;
       return(IARM_RESULT_SUCCESS);
    }
@@ -366,16 +366,16 @@ IARM_Result_t ctrlm_main_iarm_call_factory_reset(void *arg) {
    ctrlm_main_iarm_call_factory_reset_t *reset = (ctrlm_main_iarm_call_factory_reset_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(NULL == reset) {
-      LOG_ERROR("%s: NULL Property Argument\n", __FUNCTION__);
+      XLOGD_ERROR("NULL Property Argument");
       g_assert(0);
       return(IARM_RESULT_INVALID_PARAM);
    }
    if(reset->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-      LOG_INFO("%s: Unsupported API Revision (%u, %u)\n", __FUNCTION__, reset->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
+      XLOGD_INFO("Unsupported API Revision (%u, %u)", reset->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
       reset->result = CTRLM_IARM_CALL_RESULT_ERROR_API_REVISION;
       return(IARM_RESULT_SUCCESS);
    }
@@ -389,16 +389,16 @@ IARM_Result_t ctrlm_main_iarm_call_controller_unbind(void *arg) {
    ctrlm_main_iarm_call_controller_unbind_t *unbind = (ctrlm_main_iarm_call_controller_unbind_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(NULL == unbind) {
-      LOG_ERROR("%s: NULL Property Argument\n", __FUNCTION__);
+      XLOGD_ERROR("NULL Property Argument");
       g_assert(0);
       return(IARM_RESULT_INVALID_PARAM);
    }
    if(unbind->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-      LOG_INFO("%s: Unsupported API Revision (%u, %u)\n", __FUNCTION__, unbind->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
+      XLOGD_INFO("Unsupported API Revision (%u, %u)", unbind->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
       unbind->result = CTRLM_IARM_CALL_RESULT_ERROR_API_REVISION;
       return(IARM_RESULT_SUCCESS);
    }
@@ -412,10 +412,10 @@ void ctrlm_main_iarm_event_binding_button(gboolean active) {
    ctrlm_main_iarm_event_binding_button_t event;
    event.api_revision = CTRLM_MAIN_IARM_BUS_API_REVISION;
    event.active       = active ? 1 : 0;
-   LOG_INFO("%s: <%s>\n", __FUNCTION__, active ? "ACTIVE" : "INACTIVE");
+   XLOGD_INFO("<%s>", active ? "ACTIVE" : "INACTIVE");
    IARM_Result_t result = IARM_Bus_BroadcastEvent(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_MAIN_IARM_EVENT_BINDING_BUTTON, &event, sizeof(event));
    if(IARM_RESULT_SUCCESS != result) {
-      LOG_ERROR("%s: IARM Bus Error!\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Bus Error!");
    }
 }
 
@@ -423,10 +423,10 @@ void ctrlm_main_iarm_event_binding_line_of_sight(gboolean active) {
    ctrlm_main_iarm_event_binding_button_t event;
    event.api_revision = CTRLM_MAIN_IARM_BUS_API_REVISION;
    event.active       = active ? 1 : 0;
-   LOG_INFO("%s: <%s>\n", __FUNCTION__, active ? "ACTIVE" : "INACTIVE");
+   XLOGD_INFO("<%s>", active ? "ACTIVE" : "INACTIVE");
    IARM_Result_t result = IARM_Bus_BroadcastEvent(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_MAIN_IARM_EVENT_BINDING_LINE_OF_SIGHT, &event, sizeof(event));
    if(IARM_RESULT_SUCCESS != result) {
-      LOG_ERROR("%s: IARM Bus Error!\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Bus Error!");
    }
 }
 
@@ -434,10 +434,10 @@ void ctrlm_main_iarm_event_autobind_line_of_sight(gboolean active) {
    ctrlm_main_iarm_event_binding_button_t event;
    event.api_revision = CTRLM_MAIN_IARM_BUS_API_REVISION;
    event.active       = active ? 1 : 0;
-   LOG_INFO("%s: <%s>\n", __FUNCTION__, active ? "ACTIVE" : "INACTIVE");
+   XLOGD_INFO("<%s>", active ? "ACTIVE" : "INACTIVE");
    IARM_Result_t result = IARM_Bus_BroadcastEvent(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_MAIN_IARM_EVENT_AUTOBIND_LINE_OF_SIGHT, &event, sizeof(event));
    if(IARM_RESULT_SUCCESS != result) {
-      LOG_ERROR("%s: IARM Bus Error!\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Bus Error!");
    }
 }
 
@@ -448,21 +448,21 @@ IARM_Result_t ctrlm_main_iarm_call_audio_capture_start(void *arg) {
    ctrlm_main_queue_msg_audio_capture_start_t *msg = (ctrlm_main_queue_msg_audio_capture_start_t *)g_malloc(sizeof(ctrlm_main_queue_msg_audio_capture_start_t));
 
    if(NULL == capture_start) {
-      LOG_ERROR("%s: null parameters\n", __FUNCTION__);
+      XLOGD_ERROR("null parameters");
       g_assert(0);
       return(IARM_RESULT_INVALID_PARAM);
    }
 
    if(capture_start->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-      LOG_INFO("%s: Unsupported API Revision (%u, %u)\n", __FUNCTION__, capture_start->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
+      XLOGD_INFO("Unsupported API Revision (%u, %u)", capture_start->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
       capture_start->result = CTRLM_IARM_CALL_RESULT_ERROR_API_REVISION;
       return(IARM_RESULT_SUCCESS);
    }
 
-   LOG_INFO("%s:\n", __FUNCTION__);
+   XLOGD_INFO("");
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return IARM_RESULT_OOM;
    }
@@ -486,20 +486,20 @@ IARM_Result_t ctrlm_main_iarm_call_audio_capture_stop(void *arg) {
    ctrlm_main_queue_msg_audio_capture_stop_t *msg = (ctrlm_main_queue_msg_audio_capture_stop_t *)g_malloc(sizeof(ctrlm_main_queue_msg_audio_capture_stop_t));
 
    if(NULL == capture_stop) {
-      LOG_ERROR("%s: null parameters\n", __FUNCTION__);
+      XLOGD_ERROR("null parameters");
       g_assert(0);
       return(IARM_RESULT_INVALID_PARAM);
    }
    if(capture_stop->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-      LOG_INFO("%s: Unsupported API Revision (%u, %u)\n", __FUNCTION__, capture_stop->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
+      XLOGD_INFO("Unsupported API Revision (%u, %u)", capture_stop->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
       capture_stop->result = CTRLM_IARM_CALL_RESULT_ERROR_API_REVISION;
       return(IARM_RESULT_SUCCESS);
    }
 
-   LOG_INFO("%s:\n", __FUNCTION__);
+   XLOGD_INFO("");
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return IARM_RESULT_OOM;
    }
@@ -517,17 +517,17 @@ IARM_Result_t ctrlm_main_iarm_call_power_state_change(void *arg) {
    ctrlm_main_iarm_call_power_state_change_t *power_state = (ctrlm_main_iarm_call_power_state_change_t *)arg;
 
    if(NULL == power_state) {
-      LOG_ERROR("%s: null parameters\n", __FUNCTION__);
+      XLOGD_ERROR("null parameters");
       g_assert(0);
       return(IARM_RESULT_INVALID_PARAM);
    }
    if(power_state->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION ) {
-      LOG_INFO("%s: Unsupported API Revision (%u, %u)\n", __FUNCTION__, power_state->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
+      XLOGD_INFO("Unsupported API Revision (%u, %u)", power_state->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
       power_state->result = CTRLM_IARM_CALL_RESULT_ERROR_API_REVISION;
       return(IARM_RESULT_SUCCESS);
    }
 
-   LOG_INFO("%s: new state %s\n", __FUNCTION__, ctrlm_power_state_str(power_state->new_state));
+   XLOGD_INFO("new state %s", ctrlm_power_state_str(power_state->new_state));
    if(!ctrlm_power_state_change(power_state->new_state, true)) {
       return(IARM_RESULT_OOM);
    }
@@ -541,20 +541,20 @@ IARM_Result_t ctrlm_main_iarm_call_control_service_set_values(void *arg) {
    ctrlm_main_iarm_call_control_service_settings_t *settings = (ctrlm_main_iarm_call_control_service_settings_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(NULL == settings) {
-      LOG_ERROR("%s: NULL Settings Argument\n", __FUNCTION__);
+      XLOGD_ERROR("NULL Settings Argument");
       g_assert(0);
       return(IARM_RESULT_INVALID_PARAM);
    }
    if(settings->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-      LOG_INFO("%s: Unsupported API Revision (%u, %u)\n", __FUNCTION__, settings->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
+      XLOGD_INFO("Unsupported API Revision (%u, %u)", settings->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
       settings->result = CTRLM_IARM_CALL_RESULT_ERROR_API_REVISION;
       return(IARM_RESULT_SUCCESS);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
    
    if(!ctrlm_main_iarm_call_control_service_set_values(settings)) {
       settings->result = CTRLM_IARM_CALL_RESULT_ERROR;
@@ -566,16 +566,16 @@ IARM_Result_t ctrlm_main_iarm_call_control_service_get_values(void *arg) {
    ctrlm_main_iarm_call_control_service_settings_t *settings = (ctrlm_main_iarm_call_control_service_settings_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(NULL == settings) {
-      LOG_ERROR("%s: NULL Settings Argument\n", __FUNCTION__);
+      XLOGD_ERROR("NULL Settings Argument");
       g_assert(0);
       return(IARM_RESULT_INVALID_PARAM);
    }
    if(settings->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-      LOG_INFO("%s: Unsupported API Revision (%u, %u)\n", __FUNCTION__, settings->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
+      XLOGD_INFO("Unsupported API Revision (%u, %u)", settings->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
       settings->result = CTRLM_IARM_CALL_RESULT_ERROR_API_REVISION;
       return(IARM_RESULT_SUCCESS);
    }
@@ -590,16 +590,16 @@ IARM_Result_t ctrlm_main_iarm_call_control_service_can_find_my_remote(void *arg)
    ctrlm_main_iarm_call_control_service_can_find_my_remote_t *can_find_my_remote = (ctrlm_main_iarm_call_control_service_can_find_my_remote_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(NULL == can_find_my_remote) {
-      LOG_ERROR("%s: NULL Can Find My Remote Argument\n", __FUNCTION__);
+      XLOGD_ERROR("NULL Can Find My Remote Argument");
       g_assert(0);
       return(IARM_RESULT_INVALID_PARAM);
    }
    if(can_find_my_remote->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-      LOG_INFO("%s: Unsupported API Revision (%u, %u)\n", __FUNCTION__, can_find_my_remote->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
+      XLOGD_INFO("Unsupported API Revision (%u, %u)", can_find_my_remote->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
       can_find_my_remote->result = CTRLM_IARM_CALL_RESULT_ERROR_API_REVISION;
       return(IARM_RESULT_SUCCESS);
    }
@@ -614,20 +614,20 @@ IARM_Result_t ctrlm_main_iarm_call_control_service_start_pairing_mode(void *arg)
    ctrlm_main_iarm_call_control_service_pairing_mode_t *pairing = (ctrlm_main_iarm_call_control_service_pairing_mode_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(NULL == pairing) {
-      LOG_ERROR("%s: NULL Pairing Mode Argument\n", __FUNCTION__);
+      XLOGD_ERROR("NULL Pairing Mode Argument");
       g_assert(0);
       return(IARM_RESULT_INVALID_PARAM);
    }
    if(pairing->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-      LOG_INFO("%s: Unsupported API Revision (%u, %u)\n", __FUNCTION__, pairing->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
+      XLOGD_INFO("Unsupported API Revision (%u, %u)", pairing->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
       pairing->result = CTRLM_IARM_CALL_RESULT_ERROR_API_REVISION;
       return(IARM_RESULT_SUCCESS);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
    
    if(!ctrlm_main_iarm_call_control_service_start_pairing_mode(pairing)) {
       pairing->result = CTRLM_IARM_CALL_RESULT_ERROR;
@@ -639,20 +639,20 @@ IARM_Result_t ctrlm_main_iarm_call_control_service_end_pairing_mode(void *arg) {
    ctrlm_main_iarm_call_control_service_pairing_mode_t *pairing = (ctrlm_main_iarm_call_control_service_pairing_mode_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(NULL == pairing) {
-      LOG_ERROR("%s: NULL Pairing Mode Argument\n", __FUNCTION__);
+      XLOGD_ERROR("NULL Pairing Mode Argument");
       g_assert(0);
       return(IARM_RESULT_INVALID_PARAM);
    }
    if(pairing->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-      LOG_INFO("%s: Unsupported API Revision (%u, %u)\n", __FUNCTION__, pairing->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
+      XLOGD_INFO("Unsupported API Revision (%u, %u)", pairing->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
       pairing->result = CTRLM_IARM_CALL_RESULT_ERROR_API_REVISION;
       return(IARM_RESULT_SUCCESS);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
    
    if(!ctrlm_main_iarm_call_control_service_end_pairing_mode(pairing)) {
       pairing->result = CTRLM_IARM_CALL_RESULT_ERROR;
@@ -664,19 +664,19 @@ IARM_Result_t ctrlm_main_iarm_call_pairing_metrics_get(void *arg) {
    ctrlm_main_iarm_call_pairing_metrics_t *pairing_metrics = (ctrlm_main_iarm_call_pairing_metrics_t *) arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(pairing_metrics == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(IARM_RESULT_INVALID_PARAM);
    }
    if(pairing_metrics->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-      LOG_INFO("%s: Unsupported API Revision (%u, %u)\n", __FUNCTION__, pairing_metrics->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
+      XLOGD_INFO("Unsupported API Revision (%u, %u)", pairing_metrics->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
       pairing_metrics->result = CTRLM_IARM_CALL_RESULT_ERROR_API_REVISION;
       return(IARM_RESULT_SUCCESS);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
 
    if(!ctrlm_main_iarm_call_pairing_metrics_get(pairing_metrics)) {
       pairing_metrics->result = CTRLM_IARM_CALL_RESULT_ERROR;
@@ -688,19 +688,19 @@ IARM_Result_t ctrlm_main_iarm_call_chip_status_get(void *arg) {
    ctrlm_main_iarm_call_chip_status_t *status = (ctrlm_main_iarm_call_chip_status_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(status == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(IARM_RESULT_INVALID_PARAM);
    }
    if(status->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-      LOG_INFO("%s: Unsupported API Revision (%u, %u)\n", __FUNCTION__, status->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
+      XLOGD_INFO("Unsupported API Revision (%u, %u)", status->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
       status->result = CTRLM_IARM_CALL_RESULT_ERROR_API_REVISION;
       return(IARM_RESULT_SUCCESS);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
 
 #if CTRLM_HAL_RF4CE_API_VERSION < 15 || defined(CTRLM_RF4CE_CHIP_CONNECTIVITY_CHECK_NOT_SUPPORTED)
    status->result = CTRLM_IARM_CALL_RESULT_ERROR_NOT_SUPPORTED;
@@ -717,17 +717,17 @@ IARM_Result_t ctrlm_event_handler_power_pre_change(void* pArgs)
 {
     const IARM_Bus_CommonAPI_PowerPreChange_Param_t* pParams = (const IARM_Bus_CommonAPI_PowerPreChange_Param_t*) pArgs;
     if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
     }
     if(pArgs == NULL) {
-       LOG_ERROR("%s: Invalid argument\n", __FUNCTION__);
+       XLOGD_ERROR("Invalid argument");
        return IARM_RESULT_INVALID_PARAM;
     }
 
     ctrlm_main_queue_power_state_change_t *msg = (ctrlm_main_queue_power_state_change_t *)g_malloc(sizeof(ctrlm_main_queue_power_state_change_t));
     if(NULL == msg) {
-       LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+       XLOGD_FATAL("Out of memory");
        g_assert(0);
        return IARM_RESULT_OOM;
     }
@@ -735,7 +735,7 @@ IARM_Result_t ctrlm_event_handler_power_pre_change(void* pArgs)
     msg->header.type = CTRLM_MAIN_QUEUE_MSG_TYPE_POWER_STATE_CHANGE;
     msg->system = true;
     msg->new_state = ctrlm_iarm_power_state_map(pParams->newState);
-    LOG_INFO("%s: Power State set to %s >\n", __FUNCTION__, ctrlm_power_state_str(msg->new_state));
+    XLOGD_INFO("Power State set to %s >", ctrlm_power_state_str(msg->new_state));
     ctrlm_main_queue_msg_push(msg);
 
     return IARM_RESULT_SUCCESS;
@@ -746,15 +746,15 @@ IARM_Result_t ctrlm_main_iarm_call_voice_session_begin(void *arg) {
    ctrlm_voice_iarm_call_voice_session_t *params = (ctrlm_voice_iarm_call_voice_session_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(params == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(IARM_RESULT_INVALID_PARAM);
    }
 
-   LOG_INFO("%s: params->network_id = <%d>\n", __FUNCTION__, params->network_id);
+   XLOGD_INFO("params->network_id = <%d>", params->network_id);
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -783,15 +783,15 @@ IARM_Result_t ctrlm_main_iarm_call_voice_session_end(void *arg) {
    ctrlm_voice_iarm_call_voice_session_t *params = (ctrlm_voice_iarm_call_voice_session_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(params == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(IARM_RESULT_INVALID_PARAM);
    }
 
-   LOG_INFO("%s: params->network_id = <%d>\n", __FUNCTION__, params->network_id);
+   XLOGD_INFO("params->network_id = <%d>", params->network_id);
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -821,15 +821,15 @@ IARM_Result_t ctrlm_main_iarm_call_start_pairing(void *arg) {
    ctrlm_iarm_call_StartPairing_params_t *params = (ctrlm_iarm_call_StartPairing_params_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(params == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(IARM_RESULT_INVALID_PARAM);
    }
 
-   LOG_INFO("%s: params->network_id = <%d>\n", __FUNCTION__, params->network_id);
+   XLOGD_INFO("params->network_id = <%d>", params->network_id);
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -858,15 +858,15 @@ IARM_Result_t ctrlm_main_iarm_call_start_pair_with_code(void *arg) {
    ctrlm_iarm_call_StartPairWithCode_params_t *params = (ctrlm_iarm_call_StartPairWithCode_params_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(params == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(IARM_RESULT_INVALID_PARAM);
    }
 
-   LOG_INFO("%s: params->network_id = <%d>, params->pair_code = 0x%X\n", __FUNCTION__, params->network_id, params->pair_code);
+   XLOGD_INFO("params->network_id = <%d>, params->pair_code = 0x%X", params->network_id, params->pair_code);
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -895,15 +895,15 @@ IARM_Result_t ctrlm_main_iarm_call_find_my_remote(void *arg) {
    ctrlm_iarm_call_FindMyRemote_params_t *params = (ctrlm_iarm_call_FindMyRemote_params_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(params == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(IARM_RESULT_INVALID_PARAM);
    }
 
-   LOG_INFO("%s: params->network_id = <%d>\n", __FUNCTION__, params->network_id);
+   XLOGD_INFO("params->network_id = <%d>", params->network_id);
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -932,15 +932,15 @@ IARM_Result_t ctrlm_main_iarm_call_get_rcu_status(void *arg) {
    ctrlm_iarm_RcuStatus_params_t *params = (ctrlm_iarm_RcuStatus_params_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(params == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(IARM_RESULT_INVALID_PARAM);
    }
 
-   LOG_INFO("%s: params->network_id = <%d>\n", __FUNCTION__, params->network_id);
+   XLOGD_INFO("params->network_id = <%d>", params->network_id);
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -983,9 +983,9 @@ ctrlm_power_state_t ctrlm_main_iarm_call_get_power_state(void) {
             power_state = ctrlm_main_iarm_networked_standby() ? CTRLM_POWER_STATE_STANDBY : power_state; 
         }
         #endif
-        LOG_INFO("%s: power state is : <%s>\n", __FUNCTION__, ctrlm_power_state_str(power_state));
+        XLOGD_INFO("power state is : <%s>", ctrlm_power_state_str(power_state));
     } else {
-        LOG_ERROR("%s: IARM bus failed to read power state, defaulting to %s\n", __FUNCTION__, ctrlm_power_state_str(power_state));
+        XLOGD_ERROR("IARM bus failed to read power state, defaulting to %s", ctrlm_power_state_str(power_state));
     }
 
     return power_state;
@@ -997,7 +997,7 @@ gboolean ctrlm_main_iarm_networked_standby(void) {
    IARM_Result_t res = IARM_Bus_Call(IARM_BUS_PWRMGR_NAME, IARM_BUS_PWRMGR_API_GetNetworkStandbyMode, (void *)&param, sizeof(param));
 
    if (res != IARM_RESULT_SUCCESS) {
-      LOG_ERROR("%s: IARM query for network standby mode failed, default to NO!\n", __FUNCTION__);
+      XLOGD_ERROR("IARM query for network standby mode failed, default to NO!");
       return false;
    }
 
@@ -1010,16 +1010,16 @@ gboolean ctrlm_main_iarm_wakeup_reason_voice(void) {
    bool pwrmgr2 = false; 
 
    if(CTRLM_TR181_RESULT_SUCCESS != ctrlm_tr181_bool_get(CTRLM_RT181_POWER_RFC_PWRMGR2, &pwrmgr2)) {
-      LOG_WARN("%s: failed to determine Power Manager revision, defaulting to 1\n", __FUNCTION__);
+      XLOGD_WARN("failed to determine Power Manager revision, defaulting to 1");
    }
 
    res = IARM_Bus_Call(pwrmgr2 ? IARM_BUS_PWRMGR_NAME : IARM_BUS_DEEPSLEEPMGR_NAME, IARM_BUS_DEEPSLEEPMGR_API_GetLastWakeupReason, (void*)&wakeup_reason, sizeof(wakeup_reason));
    if(res != IARM_RESULT_SUCCESS) {
-      LOG_ERROR("%s: IARM query for wakeup reason failed, returning false!", __FUNCTION__);
+      XLOGD_ERROR("IARM query for wakeup reason failed, returning false!");
       return false;
    }
 
-   LOG_INFO("%s wakeup_reason %s\n", __FUNCTION__, ctrlm_wakeup_reason_str(wakeup_reason));
+   XLOGD_INFO("wakeup_reason %s", ctrlm_wakeup_reason_str(wakeup_reason));
    
    if(wakeup_reason != DEEPSLEEP_WAKEUPREASON_VOICE) {
       return false;
@@ -1033,20 +1033,20 @@ IARM_Result_t ctrlm_main_iarm_call_last_keypress_get(void *arg) {
    ctrlm_main_iarm_call_last_key_info_t *params = (ctrlm_main_iarm_call_last_key_info_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(params == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(IARM_RESULT_INVALID_PARAM);
    }
    if(params->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-      LOG_INFO("%s: Unsupported API Revision (%u, %u)\n", __FUNCTION__, params->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
+      XLOGD_INFO("Unsupported API Revision (%u, %u)", params->api_revision, CTRLM_MAIN_IARM_BUS_API_REVISION);
       params->result = CTRLM_IARM_CALL_RESULT_ERROR_API_REVISION;
       return(IARM_RESULT_SUCCESS);
    }
 
-   LOG_INFO("%s: params->network_id = <%d>\n", __FUNCTION__, params->network_id);
+   XLOGD_INFO("params->network_id = <%d>", params->network_id);
 
    // Signal completion of the operation
    sem_t semaphore;

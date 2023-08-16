@@ -33,9 +33,9 @@ void ctrlm_network_iarm_event_controller_unbind(ctrlm_network_id_t network_id, c
    event.network_type  = ctrlm_network_type_get(network_id);
    event.controller_id = controller_id;
    event.reason        = reason;
-   LOG_INFO("%s: (%u, %u) Reason <%s>\n", __FUNCTION__, network_id, controller_id, ctrlm_unbind_reason_str(reason));
+   XLOGD_INFO("(%u, %u) Reason <%s>", network_id, controller_id, ctrlm_unbind_reason_str(reason));
    IARM_Result_t result = IARM_Bus_BroadcastEvent(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_MAIN_IARM_EVENT_CONTROLLER_UNBIND, &event, sizeof(event));
    if(IARM_RESULT_SUCCESS != result) {
-      LOG_ERROR("%s: IARM Bus Error!\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Bus Error!");
    }
 }

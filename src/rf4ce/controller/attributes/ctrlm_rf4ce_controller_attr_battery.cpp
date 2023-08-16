@@ -156,22 +156,22 @@ bool ctrlm_rf4ce_battery_status_t::read_db(ctrlm_db_ctx_t ctx) {
                 this->voltage_unloaded  = buf[10];
                 ret = true;
             } else {
-                LOG_ERROR("%s: data from db is too small <%s - status>\n", __FUNCTION__, this->get_name().c_str());
+                XLOGD_ERROR("data from db is too small <%s - status>", this->get_name().c_str());
             }
         } else {
-            LOG_ERROR("%s: failed to copy data to buffer <%s - status>\n", __FUNCTION__, this->get_name().c_str());
+            XLOGD_ERROR("failed to copy data to buffer <%s - status>", this->get_name().c_str());
         }
     } else {
-        LOG_ERROR("%s: failed to read from db <%s - status>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_ERROR("failed to read from db <%s - status>", this->get_name().c_str());
     }
     if(status_time.read_db(ctx)) {
         this->update_time = status_time.get_uint64();
     } else {
-        LOG_ERROR("%s: failed to read from db <%s - time>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_ERROR("failed to read from db <%s - time>", this->get_name().c_str());
         ret = false;
     }
     if(ret == true) {
-        LOG_INFO("%s: %s read from database: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+        XLOGD_INFO("%s read from database: %s", this->get_name().c_str(), this->to_string().c_str());
     }
     return(ret);
 }
@@ -188,18 +188,18 @@ bool ctrlm_rf4ce_battery_status_t::write_db(ctrlm_db_ctx_t ctx) {
         if(status.write_db(ctx)) {
             ret = true;
         } else {
-            LOG_ERROR("%s: failed to write to db <%s - status>\n", __FUNCTION__, this->get_name().c_str());
+            XLOGD_ERROR("failed to write to db <%s - status>", this->get_name().c_str());
         }
     } else {
-        LOG_ERROR("%s: failed to convert buffer to blob <%s - status>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_ERROR("failed to convert buffer to blob <%s - status>", this->get_name().c_str());
     }
     status_time.set_uint64(this->update_time);
     if(!status_time.write_db(ctx)) {
-        LOG_ERROR("%s: failed to write to db <%s - time>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_ERROR("failed to write to db <%s - time>", this->get_name().c_str());
         ret = false;
     }
     if(ret == true) {
-        LOG_INFO("%s: %s written to database: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+        XLOGD_INFO("%s written to database: %s", this->get_name().c_str(), this->to_string().c_str());
     }
     return(ret);
 }
@@ -210,13 +210,13 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_battery_status_t::read_rib(ctrlm_rf4c
         if(this->to_buffer(data, *len)) {
             *len = BATTERY_STATUS_LEN;
             ret = ctrlm_rf4ce_rib_attr_t::status::SUCCESS;
-            LOG_INFO("%s: %s read from RIB: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s read from RIB: %s", this->get_name().c_str(), this->to_string().c_str());
         } else {
-            LOG_ERROR("%s: buffer is not large enough <%d>\n", __FUNCTION__, *len);
+            XLOGD_ERROR("buffer is not large enough <%d>", *len);
             ret = ctrlm_rf4ce_rib_attr_t::status::WRONG_SIZE;
         }
     } else {
-        LOG_ERROR("%s: data and/or length is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("data and/or length is NULL");
         ret = ctrlm_rf4ce_rib_attr_t::status::INVALID_PARAM;
     }
     return(ret);
@@ -233,9 +233,9 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_battery_status_t::write_rib(ctrlm_rf4
             this->codes_txd_ir      = ((data[9] << 24) | (data[8] << 16) | (data[7] << 8) | data[6]);
             this->voltage_unloaded  = data[10];
             ret = ctrlm_rf4ce_rib_attr_t::status::SUCCESS;
-            LOG_INFO("%s: %s write to RIB: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s write to RIB: %s", this->get_name().c_str(), this->to_string().c_str());
             if(this->flags) {
-                LOG_WARN("%s: %s\n", __FUNCTION__, this->get_flags_str().c_str());
+                XLOGD_WARN("%s", this->get_flags_str().c_str());
             }
             if(*this != temp) {
                 // Update percent
@@ -251,16 +251,16 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_battery_status_t::write_rib(ctrlm_rf4
                     ctrlm_db_attr_write(shared_from_this());
                 }
                 if(this->listener) {
-                    LOG_INFO("%s: Battery Status updated.. alerting milestones object\n", __FUNCTION__);
+                    XLOGD_INFO("Battery Status updated.. alerting milestones object");
                     this->listener(temp, *this, importing);
                 }
             }
         } else {
-            LOG_ERROR("%s: data is invalid size <%d>\n", __FUNCTION__, len);
+            XLOGD_ERROR("data is invalid size <%d>", len);
             ret = ctrlm_rf4ce_rib_attr_t::status::WRONG_SIZE;
         }
     } else {
-        LOG_ERROR("%s: data is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("data is NULL");
         ret = ctrlm_rf4ce_rib_attr_t::status::INVALID_PARAM;
     }
     return(ret);
@@ -290,7 +290,7 @@ bool ctrlm_rf4ce_battery_voltage_large_jump_counter_t::read_db(ctrlm_db_ctx_t ct
         this->counter = data.get_uint64();
         ret = true;
     } else {
-        LOG_ERROR("%s: failed to write to db <battery_voltage_large_jump_counter>\n", __FUNCTION__);
+        XLOGD_ERROR("failed to write to db <battery_voltage_large_jump_counter>");
     }
     return(ret);
 }
@@ -301,7 +301,7 @@ bool ctrlm_rf4ce_battery_voltage_large_jump_counter_t::write_db(ctrlm_db_ctx_t c
     if(data.write_db(ctx)) {
         ret = true;
     } else {
-        LOG_ERROR("%s: failed to read from db <battery_voltage_large_jump_counter>\n", __FUNCTION__);
+        XLOGD_ERROR("failed to read from db <battery_voltage_large_jump_counter>");
     }
     return(ret);
 }
@@ -470,26 +470,26 @@ void ctrlm_rf4ce_battery_milestones_t::battery_status_updated(const ctrlm_rf4ce_
     bool batteries_changed = false;
     //If this is the first battery status write, this could be a newly paired remote so treat this as batteries changed
     if(this->battery_first_write) {
-        LOG_WARN("%s: This is the first battery status write so this could be a newly paired remote.  Voltage (%4.2fv)\n", __FUNCTION__, VOLTAGE_CALC(status_new.get_voltage_unloaded()));
+        XLOGD_WARN("This is the first battery status write so this could be a newly paired remote.  Voltage (%4.2fv)", VOLTAGE_CALC(status_new.get_voltage_unloaded()));
         batteries_changed = true;
         this->battery_first_write = false;
     } else if((status_new.get_voltage_unloaded() > this->battery_last_good_unloaded_voltage) || (status_new.get_voltage_loaded() > this->battery_last_good_loaded_voltage)) {
         if(is_batteries_changed(status_new.get_voltage_unloaded(), status_old.get_voltage_unloaded())) {
-            LOG_WARN("%s: It appears the batteries have been changed. Voltage (old:%4.2fv, new:%4.2fv)\n", __FUNCTION__, VOLTAGE_CALC(status_old.get_voltage_unloaded()), VOLTAGE_CALC(status_new.get_voltage_unloaded()));
+            XLOGD_WARN("It appears the batteries have been changed. Voltage (old:%4.2fv, new:%4.2fv)", VOLTAGE_CALC(status_old.get_voltage_unloaded()), VOLTAGE_CALC(status_new.get_voltage_unloaded()));
             batteries_changed = true;
         } else if(is_batteries_large_voltage_jump(status_new.get_voltage_unloaded(), status_old.get_voltage_unloaded())) {
             update_milestones = false;
             this->battery_voltage_large_jump_counter->counter++;
-            LOG_WARN("%s: The battery voltage had a large increase but we don't consider the batteries to have changed. battery_voltage_large_jump_counter <%u>  Milestones not updated.  Voltage (old:%4.2fv, new:%4.2fv)\n", __FUNCTION__, this->battery_voltage_large_jump_counter->counter, VOLTAGE_CALC(status_old.get_voltage_unloaded()), VOLTAGE_CALC(status_new.get_voltage_unloaded()));
+            XLOGD_WARN("The battery voltage had a large increase but we don't consider the batteries to have changed. battery_voltage_large_jump_counter <%u>  Milestones not updated.  Voltage (old:%4.2fv, new:%4.2fv)", this->battery_voltage_large_jump_counter->counter, VOLTAGE_CALC(status_old.get_voltage_unloaded()), VOLTAGE_CALC(status_new.get_voltage_unloaded()));
             if(false == importing) {
                 ctrlm_db_attr_write(this->battery_voltage_large_jump_counter);
             }
         } else if(((status_new.get_voltage_unloaded() < status_old.get_voltage_unloaded()) && (status_old.get_voltage_unloaded() > this->battery_last_good_unloaded_voltage)) ||
                 ((status_new.get_voltage_loaded() < status_old.get_voltage_loaded()) && (status_old.get_voltage_loaded() > this->battery_last_good_loaded_voltage))) {
-            LOG_WARN("%s: The battery voltage went up previously, has now gone down, but not to it's lowest point.  Milestones not updated.\n", __FUNCTION__);
+            XLOGD_WARN("The battery voltage went up previously, has now gone down, but not to it's lowest point.  Milestones not updated.");
             update_milestones = false;
         } else {
-            LOG_WARN("%s: The battery voltage has gone up but we don't consider the batteries to have changed.  Milestones not updated.  Unloaded Voltage (old:%4.2fv, new:%4.2fv)  Loaded Voltage (old:%4.2fv, new:%4.2fv)\n", __FUNCTION__, VOLTAGE_CALC(this->battery_last_good_unloaded_voltage), VOLTAGE_CALC(status_new.get_voltage_unloaded()), VOLTAGE_CALC(this->battery_last_good_loaded_voltage), VOLTAGE_CALC(status_new.get_voltage_loaded()));
+            XLOGD_WARN("The battery voltage has gone up but we don't consider the batteries to have changed.  Milestones not updated.  Unloaded Voltage (old:%4.2fv, new:%4.2fv)  Loaded Voltage (old:%4.2fv, new:%4.2fv)", VOLTAGE_CALC(this->battery_last_good_unloaded_voltage), VOLTAGE_CALC(status_new.get_voltage_unloaded()), VOLTAGE_CALC(this->battery_last_good_loaded_voltage), VOLTAGE_CALC(status_new.get_voltage_loaded()));
             update_milestones = false;
         }
     }
@@ -587,7 +587,7 @@ void ctrlm_rf4ce_battery_milestones_t::battery_status_updated(const ctrlm_rf4ce_
                 // Send message to MAIN QUEUE
                 ctrlm_main_queue_msg_rf4ce_battery_milestone_t *msg = (ctrlm_main_queue_msg_rf4ce_battery_milestone_t *)g_malloc(sizeof(ctrlm_main_queue_msg_rf4ce_battery_milestone_t));
                 if(NULL == msg) {
-                    LOG_ERROR("%s: Couldn't allocate memory\n", __FUNCTION__);
+                    XLOGD_ERROR("Couldn't allocate memory");
                     g_assert(0);
                 }
 
@@ -600,15 +600,15 @@ void ctrlm_rf4ce_battery_milestones_t::battery_status_updated(const ctrlm_rf4ce_
             }
         }
 
-        LOG_INFO("%s: battery_changed <%ld>, <%d%%>, <%4.2fv> battery_75_percent_ <%ld>, <%d%%>, <%4.2fv> battery_50_percent_ <%ld>, <%d%%>, <%4.2fv> battery_25_percent_ <%ld>, <%d%%>, <%4.2fv> battery_5_percent_ <%ld>, <%d%%>, <%4.2fv> battery_0_percent_ <%ld>, <%d%%>, <%4.2fv> \n",
-            __FUNCTION__, this->battery_changed_timestamp, this->battery_changed_actual_percent, VOLTAGE_CALC(this->battery_changed_unloaded_voltage), 
+        XLOGD_INFO("battery_changed <%ld>, <%d%%>, <%4.2fv> battery_75_percent_ <%ld>, <%d%%>, <%4.2fv> battery_50_percent_ <%ld>, <%d%%>, <%4.2fv> battery_25_percent_ <%ld>, <%d%%>, <%4.2fv> battery_5_percent_ <%ld>, <%d%%>, <%4.2fv> battery_0_percent_ <%ld>, <%d%%>, <%4.2fv>",
+            this->battery_changed_timestamp, this->battery_changed_actual_percent, VOLTAGE_CALC(this->battery_changed_unloaded_voltage),
             this->battery_75_percent_timestamp, this->battery_75_percent_actual_percent, VOLTAGE_CALC(this->battery_75_percent_unloaded_voltage), 
             this->battery_50_percent_timestamp, this->battery_50_percent_actual_percent, VOLTAGE_CALC(this->battery_50_percent_unloaded_voltage),
             this->battery_25_percent_timestamp, this->battery_25_percent_actual_percent, VOLTAGE_CALC(this->battery_25_percent_unloaded_voltage), 
             this->battery_5_percent_timestamp, this->battery_5_percent_actual_percent, VOLTAGE_CALC(this->battery_5_percent_unloaded_voltage), 
             this->battery_0_percent_timestamp, this->battery_0_percent_actual_percent, VOLTAGE_CALC(this->battery_0_percent_unloaded_voltage));
-        LOG_INFO("%s: battery_last_good_timestamp <%ld> battery_last_good_percent_<%d%%> battery_last_good_loaded_voltage <%4.2fv> battery_last_good_unloaded_voltage <%4.2fv> battery_voltage_large_jump_counter <%u> battery_voltage_large_decline_detected_<%d> battery_first_write_ <%d>\n",
-            __FUNCTION__, this->battery_last_good_timestamp, this->battery_last_good_percent, VOLTAGE_CALC(this->battery_last_good_loaded_voltage), VOLTAGE_CALC(this->battery_last_good_unloaded_voltage),
+        XLOGD_INFO("battery_last_good_timestamp <%ld> battery_last_good_percent_<%d%%> battery_last_good_loaded_voltage <%4.2fv> battery_last_good_unloaded_voltage <%4.2fv> battery_voltage_large_jump_counter <%u> battery_voltage_large_decline_detected_<%d> battery_first_write_ <%d>",
+            this->battery_last_good_timestamp, this->battery_last_good_percent, VOLTAGE_CALC(this->battery_last_good_loaded_voltage), VOLTAGE_CALC(this->battery_last_good_unloaded_voltage),
             this->battery_voltage_large_jump_counter->counter, this->battery_voltage_large_decline_detected, this->battery_first_write);
     }
 }
@@ -680,15 +680,15 @@ bool ctrlm_rf4ce_battery_milestones_t::read_db(ctrlm_db_ctx_t ctx) {
                 this->battery_5_percent_actual_percent  = milestones_s.battery_5_percent_actual_percent;
                 this->battery_0_percent_actual_percent  = milestones_s.battery_0_percent_actual_percent;
             } else {
-                LOG_WARN("%s: data from db too small <%s - battery_voltage_milestones_t>\n", __FUNCTION__, this->get_name().c_str());
+                XLOGD_WARN("data from db too small <%s - battery_voltage_milestones_t>", this->get_name().c_str());
                 ret = false;
             }
         } else {
-            LOG_WARN("%s: failed to copy into buffer <%s - battery_voltage_milestones_t>\n", __FUNCTION__, this->get_name().c_str());
+            XLOGD_WARN("failed to copy into buffer <%s - battery_voltage_milestones_t>", this->get_name().c_str());
             ret = false;
         }
     } else {
-        LOG_WARN("%s: failed to read <%s - battery_voltage_milestones_t>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_WARN("failed to read <%s - battery_voltage_milestones_t>", this->get_name().c_str());
         ret = false;
     }
 
@@ -696,72 +696,72 @@ bool ctrlm_rf4ce_battery_milestones_t::read_db(ctrlm_db_ctx_t ctx) {
     if(last_good_timestamp.read_db(ctx)) {
         this->battery_last_good_timestamp = last_good_timestamp.get_uint64();
     } else {
-        LOG_WARN("%s: failed to read <%s - battery_last_good_timestamp>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_WARN("failed to read <%s - battery_last_good_timestamp>", this->get_name().c_str());
     }
     ctrlm_db_uint64_t last_good_pecent("battery_last_good_percent", this->get_table());
     if(last_good_pecent.read_db(ctx)) {
         this->battery_last_good_percent = (uint8_t)last_good_pecent.get_uint64();
     } else {
-        LOG_WARN("%s: failed to read <%s - battery_last_good_percent>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_WARN("failed to read <%s - battery_last_good_percent>", this->get_name().c_str());
     }
     ctrlm_db_uint64_t last_good_loaded_voltage("battery_last_good_loaded_voltage", this->get_table());
     if(last_good_loaded_voltage.read_db(ctx)) {
         this->battery_last_good_loaded_voltage = (uint8_t)last_good_loaded_voltage.get_uint64();
     } else {
-        LOG_WARN("%s: failed to read <%s - battery_last_good_loaded_voltage>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_WARN("failed to read <%s - battery_last_good_loaded_voltage>", this->get_name().c_str());
     }
     ctrlm_db_uint64_t last_good_unloaded_voltage("battery_last_good_unloaded_voltage", this->get_table());
     if(last_good_unloaded_voltage.read_db(ctx)) {
         this->battery_last_good_unloaded_voltage = (uint8_t)last_good_unloaded_voltage.get_uint64();
     } else {
-        LOG_WARN("%s: failed to read <%s - battery_last_good_unloaded_voltage>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_WARN("failed to read <%s - battery_last_good_unloaded_voltage>", this->get_name().c_str());
     }
     ctrlm_db_uint64_t voltage_large_decline_detected("battery_voltage_large_decline_detected", this->get_table());
     if(voltage_large_decline_detected.read_db(ctx)) {
         this->battery_voltage_large_decline_detected = (bool)voltage_large_decline_detected.get_uint64();
     } else {
-        LOG_WARN("%s: failed to read <%s - battery_voltage_large_decline_detected>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_WARN("failed to read <%s - battery_voltage_large_decline_detected>", this->get_name().c_str());
     }
     ctrlm_db_uint64_t battery_changed_unloaded_voltage("battery_changed_unloaded_voltage", this->get_table());
     if(battery_changed_unloaded_voltage.read_db(ctx)) {
         this->battery_changed_unloaded_voltage = (uint8_t)battery_changed_unloaded_voltage.get_uint64();
     } else {
-        LOG_WARN("%s: failed to read <%s - battery_changed_unloaded_voltage>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_WARN("failed to read <%s - battery_changed_unloaded_voltage>", this->get_name().c_str());
     }
     ctrlm_db_uint64_t battery_75_percent_unloaded_voltage("battery_75_percent_unloaded_voltage", this->get_table());
     if(battery_75_percent_unloaded_voltage.read_db(ctx)) {
         this->battery_75_percent_unloaded_voltage = (uint8_t)battery_75_percent_unloaded_voltage.get_uint64();
     } else {
-        LOG_WARN("%s: failed to read <%s - battery_75_percent_unloaded_voltage>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_WARN("failed to read <%s - battery_75_percent_unloaded_voltage>", this->get_name().c_str());
     }
     ctrlm_db_uint64_t battery_50_percent_unloaded_voltage("battery_50_percent_unloaded_voltage", this->get_table());
     if(battery_50_percent_unloaded_voltage.read_db(ctx)) {
         this->battery_50_percent_unloaded_voltage = (uint8_t)battery_50_percent_unloaded_voltage.get_uint64();
     } else {
-        LOG_WARN("%s: failed to read <%s - battery_50_percent_unloaded_voltage>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_WARN("failed to read <%s - battery_50_percent_unloaded_voltage>", this->get_name().c_str());
     }
     ctrlm_db_uint64_t battery_25_percent_unloaded_voltage("battery_25_percent_unloaded_voltage", this->get_table());
     if(battery_25_percent_unloaded_voltage.read_db(ctx)) {
         this->battery_25_percent_unloaded_voltage = (uint8_t)battery_25_percent_unloaded_voltage.get_uint64();
     } else {
-        LOG_WARN("%s: failed to read <%s - battery_25_percent_unloaded_voltage>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_WARN("failed to read <%s - battery_25_percent_unloaded_voltage>", this->get_name().c_str());
     }
     ctrlm_db_uint64_t battery_5_percent_unloaded_voltage("battery_5_percent_unloaded_voltage", this->get_table());
     if(battery_5_percent_unloaded_voltage.read_db(ctx)) {
         this->battery_5_percent_unloaded_voltage = (uint8_t)battery_5_percent_unloaded_voltage.get_uint64();
     } else {
-        LOG_WARN("%s: failed to read <%s - battery_5_percent_unloaded_voltage>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_WARN("failed to read <%s - battery_5_percent_unloaded_voltage>", this->get_name().c_str());
     }
     ctrlm_db_uint64_t battery_0_percent_unloaded_voltage("battery_0_percent_unloaded_voltage", this->get_table());
     if(battery_0_percent_unloaded_voltage.read_db(ctx)) {
         this->battery_0_percent_unloaded_voltage = (uint8_t)battery_0_percent_unloaded_voltage.get_uint64();
     } else {
-        LOG_WARN("%s: failed to read <%s - battery_0_percent_unloaded_voltage>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_WARN("failed to read <%s - battery_0_percent_unloaded_voltage>", this->get_name().c_str());
     }
     this->battery_voltage_large_jump_counter->read_db(ctx);
 
     if(ret) {
-        LOG_INFO("%s: %s read from database:\n%s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+        XLOGD_INFO("%s read from database:\n%s", this->get_name().c_str(), this->to_string().c_str());
     }
 
     return(ret);
@@ -789,71 +789,71 @@ bool ctrlm_rf4ce_battery_milestones_t::write_db(ctrlm_db_ctx_t ctx) {
         if(milestones.write_db(ctx)) {
             ret = true;
         } else {
-            LOG_WARN("%s: failed to write <%s - battery_voltage_milestones_t>\n", __FUNCTION__, this->get_name().c_str());
+            XLOGD_WARN("failed to write <%s - battery_voltage_milestones_t>", this->get_name().c_str());
         }
     } else {
-        LOG_WARN("%s: failed to create blob from <%s - battery_voltage_milestones_t>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_WARN("failed to create blob from <%s - battery_voltage_milestones_t>", this->get_name().c_str());
     }
 
     ctrlm_db_uint64_t last_good_timestamp("battery_last_good_timestamp", this->get_table(), this->battery_last_good_timestamp);
     if(last_good_timestamp.write_db(ctx)) {
     } else {
-        LOG_WARN("%s: failed to write <%s - battery_last_good_timestamp>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_WARN("failed to write <%s - battery_last_good_timestamp>", this->get_name().c_str());
     }
     ctrlm_db_uint64_t last_good_pecent("battery_last_good_percent", this->get_table(), this->battery_last_good_percent);
     if(last_good_pecent.write_db(ctx)) {
     } else {
-        LOG_WARN("%s: failed to write <%s - battery_last_good_percent>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_WARN("failed to write <%s - battery_last_good_percent>", this->get_name().c_str());
     }
     ctrlm_db_uint64_t last_good_loaded_voltage("battery_last_good_loaded_voltage", this->get_table(), this->battery_last_good_loaded_voltage);
     if(last_good_loaded_voltage.write_db(ctx)) {
     } else {
-        LOG_WARN("%s: failed to write <%s - battery_last_good_loaded_voltage>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_WARN("failed to write <%s - battery_last_good_loaded_voltage>", this->get_name().c_str());
     }
     ctrlm_db_uint64_t last_good_unloaded_voltage("battery_last_good_unloaded_voltage", this->get_table(), this->battery_last_good_unloaded_voltage);
     if(last_good_unloaded_voltage.write_db(ctx)) {
     } else {
-        LOG_WARN("%s: failed to write <%s - battery_last_good_unloaded_voltage>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_WARN("failed to write <%s - battery_last_good_unloaded_voltage>", this->get_name().c_str());
     }
     ctrlm_db_uint64_t voltage_large_decline_detected("battery_voltage_large_decline_detected", this->get_table(), this->battery_voltage_large_decline_detected);
     if(voltage_large_decline_detected.write_db(ctx)) {
     } else {
-        LOG_WARN("%s: failed to write <%s - battery_voltage_large_decline_detected>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_WARN("failed to write <%s - battery_voltage_large_decline_detected>", this->get_name().c_str());
     }
     ctrlm_db_uint64_t battery_changed_unloaded_voltage("battery_changed_unloaded_voltage", this->get_table(), this->battery_changed_unloaded_voltage);
     if(battery_changed_unloaded_voltage.write_db(ctx)) {
     } else {
-        LOG_WARN("%s: failed to write <%s - battery_changed_unloaded_voltage>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_WARN("failed to write <%s - battery_changed_unloaded_voltage>", this->get_name().c_str());
     }
     ctrlm_db_uint64_t battery_75_percent_unloaded_voltage("battery_75_percent_unloaded_voltage", this->get_table(), this->battery_75_percent_unloaded_voltage);
     if(battery_75_percent_unloaded_voltage.write_db(ctx)) {
     } else {
-        LOG_WARN("%s: failed to write <%s - battery_75_percent_unloaded_voltage>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_WARN("failed to write <%s - battery_75_percent_unloaded_voltage>", this->get_name().c_str());
     }
     ctrlm_db_uint64_t battery_50_percent_unloaded_voltage("battery_50_percent_unloaded_voltage", this->get_table(), this->battery_50_percent_unloaded_voltage);
     if(battery_50_percent_unloaded_voltage.write_db(ctx)) {
     } else {
-        LOG_WARN("%s: failed to write <%s - battery_50_percent_unloaded_voltage>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_WARN("failed to write <%s - battery_50_percent_unloaded_voltage>", this->get_name().c_str());
     }
     ctrlm_db_uint64_t battery_25_percent_unloaded_voltage("battery_25_percent_unloaded_voltage", this->get_table(), this->battery_25_percent_unloaded_voltage);
     if(battery_25_percent_unloaded_voltage.write_db(ctx)) {
     } else {
-        LOG_WARN("%s: failed to write <%s - battery_25_percent_unloaded_voltage>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_WARN("failed to write <%s - battery_25_percent_unloaded_voltage>", this->get_name().c_str());
     }
     ctrlm_db_uint64_t battery_5_percent_unloaded_voltage("battery_5_percent_unloaded_voltage", this->get_table(), this->battery_5_percent_unloaded_voltage);
     if(battery_5_percent_unloaded_voltage.write_db(ctx)) {
     } else {
-        LOG_WARN("%s: failed to write <%s - battery_5_percent_unloaded_voltage>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_WARN("failed to write <%s - battery_5_percent_unloaded_voltage>", this->get_name().c_str());
     }
     ctrlm_db_uint64_t battery_0_percent_unloaded_voltage("battery_0_percent_unloaded_voltage", this->get_table(), this->battery_0_percent_unloaded_voltage);
     if(battery_0_percent_unloaded_voltage.write_db(ctx)) {
     } else {
-        LOG_WARN("%s: failed to write <%s - battery_0_percent_unloaded_voltage>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_WARN("failed to write <%s - battery_0_percent_unloaded_voltage>", this->get_name().c_str());
     }
     this->battery_voltage_large_jump_counter->write_db(ctx);
 
     if(ret) {
-        LOG_INFO("%s: %s written to database:\n%s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+        XLOGD_INFO("%s written to database:\n%s", this->get_name().c_str(), this->to_string().c_str());
     }
 
     return(ret);

@@ -33,11 +33,11 @@ static int _on_hotplug_thread(void *data) {
         if(params->first) {
             params->first->check_device_list((void *)&params->second);
         } else {
-            THUNDER_LOG_ERROR("%s: Plugin NULL\n", __FUNCTION__);
+            XLOGD_ERROR("Plugin NULL");
         }
         delete params;
     } else {
-        THUNDER_LOG_ERROR("%s: Params NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Params NULL");
     }
     return(0);
 }
@@ -55,14 +55,14 @@ static int _on_device_status_change_thread(void *data) {
             } else {
                 std::string response_str;
                 params->second.ToString(response_str);
-                THUNDER_LOG_ERROR("%s: HDMIInput device status changemalformed: <%s>\n", __FUNCTION__, response_str.c_str());
+                XLOGD_ERROR("HDMIInput device status changemalformed: <%s>", response_str.c_str());
             }
         } else {
-            THUNDER_LOG_ERROR("%s: Plugin NULL\n", __FUNCTION__);
+            XLOGD_ERROR("Plugin NULL");
         }
         delete params;
     } else {
-        THUNDER_LOG_ERROR("%s: Params NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Params NULL");
     }
     return(0);
 }
@@ -92,7 +92,7 @@ bool ctrlm_thunder_plugin_hdmi_input_t::_get_infoframe(int port) {
     bool ret = false;
     JsonObject params, response;
 
-    THUNDER_LOG_INFO("%s: Calling HDMIInput for infoframe data for port %d\n", __FUNCTION__, port);
+    XLOGD_INFO("Calling HDMIInput for infoframe data for port %d", port);
 
     params["portId"] = port;
     // Lock sempahore as we are touching infoframe cache
@@ -117,30 +117,30 @@ bool ctrlm_thunder_plugin_hdmi_input_t::_get_infoframe(int port) {
                     this->infoframes[port].erase(this->infoframes[port].begin() + 3);
 #endif
                     if(this->infoframes[port].size() < 29) {
-                        THUNDER_LOG_INFO("%s: Padding infoframe to complete 29 bytes\n", __FUNCTION__);
+                        XLOGD_INFO("Padding infoframe to complete 29 bytes");
                         for(size_t i = this->infoframes[port].size(); i < 29; i++) {
                             this->infoframes[port].push_back(0x00);
                         }
                     } else if(this->infoframes[port].size() > 29) {
-                        THUNDER_LOG_INFO("%s: Removing padding from infoframe to 29 bytes\n", __FUNCTION__);
+                        XLOGD_INFO("Removing padding from infoframe to 29 bytes");
                         for(size_t i = this->infoframes[port].size(); i > 29; i--) {
                             this->infoframes[port].pop_back();
                         }
                     }
                     ret = true;
                 } else {
-                    THUNDER_LOG_ERROR("%s: Failed to decode Infoframe base64!\n", __FUNCTION__);
+                    XLOGD_ERROR("Failed to decode Infoframe base64!");
                 }
             } else {
-                THUNDER_LOG_ERROR("%s: Infoframe string is empty!\n", __FUNCTION__);
+                XLOGD_ERROR("Infoframe string is empty!");
             }
         } else {
             std::string response_str;
             response.ToString(response_str);
-            THUNDER_LOG_ERROR("%s: HDMIInput readINFOFRAME response malformed: <%s>\n", __FUNCTION__, response_str.c_str());
+            XLOGD_ERROR("HDMIInput readINFOFRAME response malformed: <%s>", response_str.c_str());
         }
     } else {
-        THUNDER_LOG_ERROR("%s: HDMIInput readINFOFRAME call failed!\n", __FUNCTION__);
+        XLOGD_ERROR("HDMIInput readINFOFRAME call failed!");
     }
 
     // Unlock semaphore as we are done touching the infoframe cache
@@ -149,7 +149,7 @@ bool ctrlm_thunder_plugin_hdmi_input_t::_get_infoframe(int port) {
 }
 
 void ctrlm_thunder_plugin_hdmi_input_t::_clear_infoframe(int port) {
-    THUNDER_LOG_INFO("%s: Clearing infoframe data from cache for port %d\n", __FUNCTION__, port);
+    XLOGD_INFO("Clearing infoframe data from cache for port %d", port);
     // Lock sempahore as we are touching infoframe cache
     sem_wait(&this->semaphore);
     this->infoframes[port].clear();
@@ -158,12 +158,12 @@ void ctrlm_thunder_plugin_hdmi_input_t::_clear_infoframe(int port) {
 }
 
 void ctrlm_thunder_plugin_hdmi_input_t::on_device_status_change(int port, bool active) {
-    THUNDER_LOG_INFO("%s: Device status changed <%s>\n", __FUNCTION__, (active ? "STARTED" : "STOPPED"));
+    XLOGD_INFO("Device status changed <%s>", (active ? "STARTED" : "STOPPED"));
     if(active) {
-        THUNDER_LOG_INFO("%s: Acquiring new infoframe data\n", __FUNCTION__);
+        XLOGD_INFO("Acquiring new infoframe data");
         this->_get_infoframe(port);
     } else {
-        THUNDER_LOG_INFO("%s: Purposely doing nothing when status is stopped\n", __FUNCTION__);
+        XLOGD_INFO("Purposely doing nothing when status is stopped");
     }
 }
 
@@ -175,12 +175,12 @@ bool ctrlm_thunder_plugin_hdmi_input_t::register_events() {
             ret = true;
             uint32_t thunderRet = clientObject->Subscribe<JsonObject>(CALL_TIMEOUT, _T("onDevicesChanged"), &_on_hotplug, this);
             if(thunderRet != Core::ERROR_NONE) {
-                THUNDER_LOG_ERROR("%s: Thunder subscribe failed <onDevicesChanged>\n", __FUNCTION__);
+                XLOGD_ERROR("Thunder subscribe failed <onDevicesChanged>");
                 ret = false;
             }
             thunderRet = clientObject->Subscribe<JsonObject>(CALL_TIMEOUT, _T("onInputStatusChanged"), &_on_device_status_change, this);
             if(thunderRet != Core::ERROR_NONE) {
-                THUNDER_LOG_ERROR("%s: Thunder subscribe failed <onInputStatusChanged>\n", __FUNCTION__);
+                XLOGD_ERROR("Thunder subscribe failed <onInputStatusChanged>");
                 ret = false;
             }
             if(ret) {
@@ -207,7 +207,7 @@ void ctrlm_thunder_plugin_hdmi_input_t::check_device_list(void *params) {
     if(root) {
         std::string response_st;
         root->ToString(response_st);
-        THUNDER_LOG_INFO("%s: %s\n", __FUNCTION__, response_st.c_str());
+        XLOGD_INFO("%s", response_st.c_str());
         if(root->HasLabel("devices")) {
             JsonArray devices = (*root)["devices"].Array();
             for(int i = 0; i < devices.Length(); i++) {
@@ -221,15 +221,15 @@ void ctrlm_thunder_plugin_hdmi_input_t::check_device_list(void *params) {
                 } else {
                     std::string response_str;
                     device.ToString(response_str);
-                    THUNDER_LOG_WARN("%s: Malformed device object <%s>\n", __FUNCTION__, response_str.c_str());
+                    XLOGD_WARN("Malformed device object <%s>", response_str.c_str());
                 }
             }
         } else {
             std::string response_str;
             root->ToString(response_str);
-            THUNDER_LOG_WARN("%s: Missing device list! <%s>\n", __FUNCTION__, response_str.c_str());
+            XLOGD_WARN("Missing device list! <%s>", response_str.c_str());
         }
     } else {
-        THUNDER_LOG_WARN("%s: JsonObject is NULL\n", __FUNCTION__);
+        XLOGD_WARN("JsonObject is NULL");
     }
 }

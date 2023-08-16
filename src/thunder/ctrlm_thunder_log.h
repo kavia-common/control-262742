@@ -20,27 +20,6 @@
 #ifndef __CTRLM_THUNDER_LOG_H__
 #define __CTRLM_THUNDER_LOG_H__
 
-// This file is here to make the transition to controlMgr logging easier when namespace issues are resolved.
-#if 0
-#include "ctrlm.h"
-#else
-#include <stdio.h>
-#endif
-
-#if 0
-#define THUNDER_LOG_DEBUG(...)   LOG_DEBUG(__VA_ARGS__)
-#define THUNDER_LOG_INFO(...)    LOG_INFO(__VA_ARGS__)
-#define THUNDER_LOG_WARN(...)    LOG_WARN(__VA_ARGS__)
-#define THUNDER_LOG_ERROR(...)   LOG_ERROR(__VA_ARGS__)
-#define THUNDER_LOG_FATAL(...)   LOG_FATAL(__VA_ARGS__)
-#define THUNDER_LOG_RAW(...)     LOG_RAW(__VA_ARGS__)
-#else
-#define THUNDER_LOG_DEBUG(...)   printf("THUNDER - DEBUG: " __VA_ARGS__)
-#define THUNDER_LOG_INFO(...)    printf("THUNDER - INFO: " __VA_ARGS__)
-#define THUNDER_LOG_WARN(...)    printf("THUNDER - WARN: " __VA_ARGS__)
-#define THUNDER_LOG_ERROR(...)   printf("THUNDER - ERROR: " __VA_ARGS__)
-#define THUNDER_LOG_FATAL(...)   printf("THUNDER - FATAL: " __VA_ARGS__)
-#define THUNDER_LOG_RAW(...)     printf(__VA_ARGS__)
-#endif
+#include "ctrlm_log.h"
 
 #endif

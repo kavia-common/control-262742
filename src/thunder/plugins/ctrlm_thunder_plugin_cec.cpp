@@ -35,7 +35,7 @@ static int _on_device_changed_thread(void *data) {
         plugin->device_add_timer = 0;
         plugin->on_device_updated();
     } else {
-        THUNDER_LOG_ERROR("%s: Plugin NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Plugin NULL");
     }
     return(0);
 }
@@ -48,7 +48,7 @@ static void _on_device_added(ctrlm_thunder_plugin_cec_t *plugin, JsonObject para
         }
         plugin->device_add_timer = g_timeout_add_seconds(3, &_on_device_changed_thread, (void *)plugin);
     } else {
-        THUNDER_LOG_ERROR("%s: Plugin NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Plugin NULL");
     }
 }
 
@@ -60,7 +60,7 @@ static void _on_device_removed(ctrlm_thunder_plugin_cec_t *plugin, JsonObject pa
         }
         g_idle_add(&_on_device_changed_thread, (void *)plugin);
     } else {
-        THUNDER_LOG_ERROR("%s: Plugin NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Plugin NULL");
     }
 }
 
@@ -72,7 +72,7 @@ static void _on_device_info_changed(ctrlm_thunder_plugin_cec_t *plugin, JsonObje
         }
         plugin->device_add_timer = g_timeout_add_seconds(3, &_on_device_changed_thread, (void *)plugin);
     } else {
-        THUNDER_LOG_ERROR("%s: Plugin NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Plugin NULL");
     }
 }
 
@@ -91,7 +91,7 @@ bool ctrlm_thunder_plugin_cec_t::is_activated() {
     if(Thunder::Helpers::is_systemd_process_active("cecdaemon")) {
         ret = ctrlm_thunder_plugin_t::is_activated();
     } else {
-        THUNDER_LOG_WARN("%s: Cec daemon is not running...\n", __FUNCTION__);
+        XLOGD_WARN("Cec daemon is not running...");
     }
     return(ret);
 }
@@ -101,7 +101,7 @@ bool ctrlm_thunder_plugin_cec_t::activate() {
     if(Thunder::Helpers::is_systemd_process_active("cecdaemon")) {
         ret = ctrlm_thunder_plugin_t::activate();
     } else {
-        THUNDER_LOG_ERROR("%s: Cec daemon is not running...\n", __FUNCTION__);
+        XLOGD_ERROR("Cec daemon is not running...");
     }
     return(ret);
 }
@@ -116,13 +116,13 @@ bool ctrlm_thunder_plugin_cec_t::enable(bool enable) {
             if(response["success"].Boolean()) {
                 ret = true;
             } else {
-                THUNDER_LOG_ERROR("%s: setEnabled success is false\n", __FUNCTION__);
+                XLOGD_ERROR("setEnabled success is false");
             }
         } else {
-            THUNDER_LOG_ERROR("%s: setEnabled malformed response\n", __FUNCTION__);
+            XLOGD_ERROR("setEnabled malformed response");
         }
     } else {
-        THUNDER_LOG_ERROR("%s: CEC setEnabled call failed!\n", __FUNCTION__);
+        XLOGD_ERROR("CEC setEnabled call failed!");
     }
     return(ret);
 }
@@ -139,7 +139,7 @@ bool ctrlm_thunder_plugin_cec_t::_update_cec_devices() {
     bool ret = false;
     JsonObject params, response;
 
-    THUNDER_LOG_INFO("%s: Calling CEC for device data\n", __FUNCTION__);
+    XLOGD_INFO("Calling CEC for device data");
 
     // Lock sempahore as we are touching CEC cache
     sem_wait(&this->semaphore);
@@ -165,10 +165,10 @@ bool ctrlm_thunder_plugin_cec_t::_update_cec_devices() {
         } else {
             std::string response_str;
             response.ToString(response_str);
-            THUNDER_LOG_ERROR("%s: CEC getDeviceList response malformed: <%s>\n", __FUNCTION__, response_str.c_str());
+            XLOGD_ERROR("CEC getDeviceList response malformed: <%s>", response_str.c_str());
         }
     } else {
-        THUNDER_LOG_ERROR("%s: CEC getDeviceList call failed!\n", __FUNCTION__);
+        XLOGD_ERROR("CEC getDeviceList call failed!");
     }
 
     // Unlock semaphore as we are done touching the CEC cache
@@ -184,17 +184,17 @@ bool ctrlm_thunder_plugin_cec_t::register_events() {
             ret = true;
             uint32_t thunderRet = clientObject->Subscribe<JsonObject>(CALL_TIMEOUT, _T("onDeviceAdded"), &_on_device_added, this);
             if(thunderRet != Core::ERROR_NONE) {
-                THUNDER_LOG_ERROR("%s: Thunder subscribe failed <onDeviceAdded>\n", __FUNCTION__);
+                XLOGD_ERROR("Thunder subscribe failed <onDeviceAdded>");
                 ret = false;
             }
             thunderRet = clientObject->Subscribe<JsonObject>(CALL_TIMEOUT, _T("onDeviceRemoved"), &_on_device_removed, this);
             if(thunderRet != Core::ERROR_NONE) {
-                THUNDER_LOG_ERROR("%s: Thunder subscribe failed <onDeviceRemoved>\n", __FUNCTION__);
+                XLOGD_ERROR("Thunder subscribe failed <onDeviceRemoved>");
                 ret = false;
             }
             thunderRet = clientObject->Subscribe<JsonObject>(CALL_TIMEOUT, _T("onDeviceInfoUpdated"), &_on_device_info_changed, this);
             if(thunderRet != Core::ERROR_NONE) {
-                THUNDER_LOG_ERROR("%s: Thunder subscribe failed <onDeviceInfoUpdated>\n", __FUNCTION__);
+                XLOGD_ERROR("Thunder subscribe failed <onDeviceInfoUpdated>");
                 ret = false;
             }
             if(ret) {
@@ -213,6 +213,6 @@ void ctrlm_thunder_plugin_cec_t::on_initial_activation() {
 }
 
 void ctrlm_thunder_plugin_cec_t::on_device_updated() {
-    THUNDER_LOG_INFO("%s: CEC Device changed\n", __FUNCTION__);
+    XLOGD_INFO("CEC Device changed");
     this->_update_cec_devices();
 }

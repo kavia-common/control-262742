@@ -111,7 +111,7 @@ void ctrlm_ble_unpair_metrics_t::write_rcu_unpair_event(uint64_t ieee, std::stri
    write_rcu_unpair_event(ieee);
 }
 void ctrlm_ble_unpair_metrics_t::log_rcu_unpair_event() {
-   LOG_INFO("%s: Last RCU unpairing event: MAC Address: <%s>, time: <%s>, reason: <%s>\n", __FUNCTION__, ieee_address_->to_string().c_str(), ctrlm_utils_time_as_string(unpaired_time_->get_value()).c_str(), reason_->to_string().c_str());
+   XLOGD_INFO("Last RCU unpairing event: MAC Address: <%s>, time: <%s>, reason: <%s>", ieee_address_->to_string().c_str(), ctrlm_utils_time_as_string(unpaired_time_->get_value()).c_str(), reason_->to_string().c_str());
 }
 
 // Network class factory
@@ -124,7 +124,7 @@ static int ctrlm_ble_network_factory(vendor_network_opts_t *opts, json_t *json_c
    // add network if enabled
    if ( !(opts->ignore_mask & (1 << CTRLM_NETWORK_TYPE_BLUETOOTH_LE)) ) {
       ctrlm_network_id_t network_id = network_id_get_next(CTRLM_NETWORK_TYPE_BLUETOOTH_LE);
-      LOG_INFO("%s: adding new BLE network object, network_id = %d\n", __FUNCTION__, network_id);
+      XLOGD_INFO("adding new BLE network object, network_id = %d", network_id);
       networks[network_id] = new ctrlm_obj_network_ble_t(CTRLM_NETWORK_TYPE_BLUETOOTH_LE, network_id, "BLE", opts->mask_key_codes, NULL, g_thread_self());
       ++num_networks_added;
    }
@@ -150,7 +150,7 @@ ctrlm_obj_network_ble_t::ctrlm_obj_network_ble_t(ctrlm_network_type_t type, ctrl
    last_rcu_unpair_metrics_(*this),
    ir_rf_database_(true) // remotes with both TV & AVR codes, TV code is favored in the power toggle spot
 {
-   LOG_INFO("ctrlm_obj_network_ble_t constructor - Type (%u) Id (%u) Name (%s)\n", type_, id_, name_.c_str());
+   XLOGD_INFO("constructor - Type (%u) Id (%u) Name (%s)", type_, id_, name_.c_str());
    version_                     = "unknown";
    init_result_                 = CTRLM_HAL_RESULT_ERROR;
    ready_                       = false;
@@ -175,11 +175,11 @@ ctrlm_obj_network_ble_t::ctrlm_obj_network_ble_t(ctrlm_network_type_t type, ctrl
 }
 
 ctrlm_obj_network_ble_t::ctrlm_obj_network_ble_t() {
-   LOG_INFO("ctrlm_obj_network_ble_t constructor - default\n");
+   XLOGD_INFO("constructor - default");
 }
 
 ctrlm_obj_network_ble_t::~ctrlm_obj_network_ble_t() {
-   LOG_INFO("ctrlm_obj_network_ble_t destructor - Type (%u) Id (%u) Name (%s)\n", type_, id_, name_.c_str());
+   XLOGD_INFO("destructor - Type (%u) Id (%u) Name (%s)", type_, id_, name_.c_str());
 
    ctrlm_timeout_destroy(&g_ctrlm_ble_network.upgrade_controllers_timer_tag);
    ctrlm_timeout_destroy(&g_ctrlm_ble_network.upgrade_pause_timer_tag);
@@ -197,9 +197,9 @@ ctrlm_obj_network_ble_t::~ctrlm_obj_network_ble_t() {
 
 gboolean ctrlm_obj_network_ble_t::load_config(json_t *json_obj_net) {
    if(json_obj_net == NULL || !json_is_object(json_obj_net)) {
-      LOG_INFO("%s: Invalid params, use default configuration\n", __FUNCTION__);
+      XLOGD_INFO("Invalid params, use default configuration");
    } else {
-      LOG_INFO("%s: Not implemented, use default configuration\n", __FUNCTION__);
+      XLOGD_INFO("Not implemented, use default configuration");
    }
    return true;
 }
@@ -228,7 +228,7 @@ ctrlm_hal_result_t ctrlm_obj_network_ble_t::hal_init_request(GThread *ctrlm_main
    hal_thread_ = g_thread_new(name_get(), (void* (*)(void*))hal_api_main_, &main_init);
 
    // Block until initialization is complete or a timeout occurs
-   LOG_INFO("%s: Waiting for %s initialization...\n", __FUNCTION__, name_get());
+   XLOGD_INFO("Waiting for %s initialization...", name_get());
    sem_wait(&semaphore_);
    sem_destroy(&semaphore_);
 
@@ -246,11 +246,11 @@ ctrlm_hal_result_t ctrlm_obj_network_ble_t::hal_init_request(GThread *ctrlm_main
 
 ctrlm_hal_result_t ctrlm_hal_ble_cfm_init(ctrlm_network_id_t network_id, ctrlm_hal_ble_cfm_init_params_t params) {
    if(!ctrlm_network_id_is_valid(network_id)) {
-      LOG_ERROR("%s: Invalid network id %u\n", __FUNCTION__, network_id);
+      XLOGD_ERROR("Invalid network id %u", network_id);
       g_assert(0);
       return(CTRLM_HAL_RESULT_ERROR_NETWORK_ID);
    }
-   LOG_INFO("%s: result %s\n", __FUNCTION__, ctrlm_hal_result_str(params.result));
+   XLOGD_INFO("result %s", ctrlm_hal_result_str(params.result));
    // Signal completion of the operation
    sem_t semaphore;
    sem_init(&semaphore, 0, 0);
@@ -328,7 +328,7 @@ void ctrlm_obj_network_ble_t::hal_init_confirm(ctrlm_hal_ble_cfm_init_params_t p
 
 void ctrlm_obj_network_ble_t::hal_init_complete()
 {
-   LOG_DEBUG("%s: ENTER *****************************************************************\n", __PRETTY_FUNCTION__);
+   XLOGD_DEBUG("ENTER *****************************************************************");
    THREAD_ID_VALIDATE();
 
    last_rcu_unpair_metrics_.db_load();
@@ -341,7 +341,7 @@ void ctrlm_obj_network_ble_t::hal_init_complete()
       vector<unsigned long long> hal_devices;
       if (CTRLM_HAL_RESULT_SUCCESS == hal_api_get_devices_(hal_devices)) {
          for(auto const &it : hal_devices) {
-            LOG_INFO("%s: Getting all properties from HAL for controller <0x%llX> ...\n", __PRETTY_FUNCTION__, it);
+            XLOGD_INFO("Getting all properties from HAL for controller <0x%llX> ...", it);
             ctrlm_hal_ble_RcuStatusData_t rcu_props;
             errno_t safec_rc = memset_s(&rcu_props, sizeof(rcu_props), 0, sizeof(rcu_props));
             ERR_CHK(safec_rc);
@@ -355,12 +355,12 @@ void ctrlm_obj_network_ble_t::hal_init_complete()
    }
 
    // Print out pairing table
-   LOG_INFO("%s: ====================================================================\n", __FUNCTION__);
-   LOG_INFO("%s:                         %u Bound Controllers\n",    __FUNCTION__, controllers_.size());
-   LOG_INFO("%s: ====================================================================\n", __FUNCTION__);
+   XLOGD_INFO("====================================================================");
+   XLOGD_INFO("                        %u Bound Controllers", controllers_.size());
+   XLOGD_INFO("====================================================================");
    for(auto controller : controllers_) {
       if (controller.second->is_stale(this->stale_remote_time_threshold_get())) {
-         XLOGD_TELEMETRY("%s: Stale remote suspected: <%s>\n", __FUNCTION__, controller.second->ieee_address_get().to_string().c_str());
+         XLOGD_TELEMETRY("Stale remote suspected: <%s>", controller.second->ieee_address_get().to_string().c_str());
       }
       controller.second->print_status();
    }
@@ -371,7 +371,7 @@ void ctrlm_obj_network_ble_t::hal_init_complete()
 
    // Read IR RF Database from database
    ir_rf_database_.load_db();
-   LOG_INFO("%s:\n%s\n", __PRETTY_FUNCTION__, this->ir_rf_database_.to_string(true).c_str());
+   XLOGD_INFO("\n%s", this->ir_rf_database_.to_string(true).c_str());
 }
 // ------------------------------------------------------------------------------------------------------------------------------------------------------------------
 // END - Main init functions of the BLE Network and HAL
@@ -394,7 +394,7 @@ void ctrlm_obj_network_ble_t::req_process_network_status(void *data, int size) {
    ERR_CHK(safec_rc);
    network_status->version_hal[CTRLM_MAIN_VERSION_LENGTH - 1] = '\0';
    network_status->controller_qty = controllers_.size();
-   LOG_INFO("%s: HAL Version <%s> Controller Qty %u\n", __FUNCTION__, network_status->version_hal, network_status->controller_qty);
+   XLOGD_INFO("HAL Version <%s> Controller Qty %u", network_status->version_hal, network_status->controller_qty);
    int index = 0;
    for(auto const &itr : controllers_) {
       network_status->controllers[index] = itr.first;
@@ -419,7 +419,7 @@ void ctrlm_obj_network_ble_t::req_process_controller_status(void *data, int size
 
    ctrlm_controller_id_t controller_id = dqm->controller_id;
    if(!controller_exists(controller_id)) {
-      LOG_WARN("%s: Controller %u NOT present.\n", __FUNCTION__, controller_id);
+      XLOGD_WARN("Controller %u NOT present.", controller_id);
       *dqm->cmd_result = CTRLM_CONTROLLER_STATUS_REQUEST_ERROR;
    } else {
       controllers_[controller_id]->getStatus(dqm->status);
@@ -430,7 +430,7 @@ void ctrlm_obj_network_ble_t::req_process_controller_status(void *data, int size
 }
 
 void ctrlm_obj_network_ble_t::req_process_voice_session_begin(void *data, int size) {
-   LOG_DEBUG("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_DEBUG("Enter...");
    THREAD_ID_VALIDATE();
    ctrlm_main_queue_msg_voice_session_t *dqm = (ctrlm_main_queue_msg_voice_session_t *)data;
 
@@ -440,16 +440,16 @@ void ctrlm_obj_network_ble_t::req_process_voice_session_begin(void *data, int si
    dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR;
 
 #ifdef DISABLE_BLE_VOICE
-   LOG_WARN("%s: BLE Voice is disabled in ControlMgr, so not starting a voice session.\n", __PRETTY_FUNCTION__);
+   XLOGD_WARN("BLE Voice is disabled in ControlMgr, so not starting a voice session.");
    dqm->params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
 #else
    if (!ready_) {
-      LOG_FATAL("%s: Network is not ready!\n", __PRETTY_FUNCTION__);
+      XLOGD_FATAL("Network is not ready!");
    } else {
       ctrlm_controller_id_t controller_id;
       unsigned long long ieee_address = dqm->params->ieee_address;
       if (!getControllerId(ieee_address, &controller_id)) {
-         LOG_ERROR("%s: Controller doesn't exist!\n", __PRETTY_FUNCTION__);
+         XLOGD_ERROR("Controller doesn't exist!");
          dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
       } else {
          // Currently BLE RCUs only support push-to-talk, so hardcoding here for now
@@ -463,11 +463,11 @@ void ctrlm_obj_network_ble_t::req_process_voice_session_begin(void *data, int si
                                                                 controllers_[controller_id]->getHwRevision().to_string().c_str(), 0.0,
                                                                 false, NULL, NULL, NULL, true);
          if (!controllers_[controller_id]->get_capabilities().has_capability(ctrlm_controller_capabilities_t::capability::PAR) && (VOICE_SESSION_RESPONSE_AVAILABLE_PAR_VOICE == voice_status)) {
-            LOG_WARN("%s: PAR voice is enabled but not supported by BLE controller treating as normal voice session\n", __FUNCTION__);
+            XLOGD_WARN("PAR voice is enabled but not supported by BLE controller treating as normal voice session");
             voice_status = VOICE_SESSION_RESPONSE_AVAILABLE;
          }
          if (VOICE_SESSION_RESPONSE_AVAILABLE != voice_status) {
-            XLOGD_TELEMETRY("%s: Failed opening voice session in ctrlm_voice_t, error = <%d>\n", __FUNCTION__, voice_status);
+            XLOGD_TELEMETRY("Failed opening voice session in ctrlm_voice_t, error = <%d>", voice_status);
          } else {
             bool success = false;
             ctrlm_hal_ble_StartAudioStream_params_t start_params;
@@ -477,21 +477,21 @@ void ctrlm_obj_network_ble_t::req_process_voice_session_begin(void *data, int si
             start_params.fd = -1;
 
             if (NULL == hal_api_start_audio_stream_) {
-               LOG_FATAL("%s: hal_api_start_audio_stream_ is NULL!\n", __PRETTY_FUNCTION__);
+               XLOGD_FATAL("hal_api_start_audio_stream_ is NULL!");
             } else {
                if ( (success = (CTRLM_HAL_RESULT_SUCCESS == hal_api_start_audio_stream_(&start_params))) ) {
                   if (start_params.fd < 0) {
-                     LOG_ERROR("%s: Voice streaming pipe invalid (fd = <%d>), aborting voice session\n", __FUNCTION__, start_params.fd);
+                     XLOGD_ERROR("Voice streaming pipe invalid (fd = <%d>), aborting voice session", start_params.fd);
                      success = false;
                   } else {
-                     LOG_INFO("%s: Acquired voice streaming pipe fd = <%d>, sending to voice engine\n", __FUNCTION__, start_params.fd);
+                     XLOGD_INFO("Acquired voice streaming pipe fd = <%d>, sending to voice engine", start_params.fd);
                      //Send the fd acquired from bluez to the voice engine
                      success = ctrlm_get_voice_obj()->voice_session_data(network_id_get(), controller_id, start_params.fd);
                   }
                }
             }
             if (false == success) {
-               XLOGD_TELEMETRY("%s: Failed to start voice streaming, ending voice session...\n", __FUNCTION__);
+               XLOGD_TELEMETRY("Failed to start voice streaming, ending voice session...");
                ctrlm_get_voice_obj()->voice_session_end(network_id_get(), controller_id, CTRLM_VOICE_SESSION_END_REASON_OTHER_ERROR);
 
                ctrlm_hal_ble_StopAudioStream_params_t stop_params;
@@ -512,7 +512,7 @@ void ctrlm_obj_network_ble_t::req_process_voice_session_begin(void *data, int si
 }
 
 void ctrlm_obj_network_ble_t::req_process_voice_session_end(void *data, int size) {
-   LOG_DEBUG("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_DEBUG("Enter...");
    THREAD_ID_VALIDATE();
    ctrlm_main_queue_msg_voice_session_t *dqm = (ctrlm_main_queue_msg_voice_session_t *)data;
 
@@ -524,13 +524,13 @@ void ctrlm_obj_network_ble_t::req_process_voice_session_end(void *data, int size
    dqm->params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
 #else
    if (!ready_) {
-      LOG_FATAL("%s: Network is not ready!\n", __PRETTY_FUNCTION__);
+      XLOGD_FATAL("Network is not ready!");
    } else {
       ctrlm_controller_id_t controller_id;
       unsigned long long ieee_address = dqm->params->ieee_address;
 
       if (!getControllerId(ieee_address, &controller_id)) {
-         LOG_ERROR("%s: Controller doesn't exist!\n", __PRETTY_FUNCTION__);
+         XLOGD_ERROR("Controller doesn't exist!");
          dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
       } else {
          ctrlm_get_voice_obj()->voice_session_end(network_id_get(), controller_id, CTRLM_VOICE_SESSION_END_REASON_DONE);
@@ -543,7 +543,7 @@ void ctrlm_obj_network_ble_t::req_process_voice_session_end(void *data, int size
                dqm->params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
             }
          } else {
-            LOG_FATAL("%s: hal_api_stop_audio_stream_ is NULL!\n", __PRETTY_FUNCTION__);
+            XLOGD_FATAL("hal_api_stop_audio_stream_ is NULL!");
          }
       }
    }
@@ -555,7 +555,7 @@ void ctrlm_obj_network_ble_t::req_process_voice_session_end(void *data, int size
 
 
 void ctrlm_obj_network_ble_t::req_process_start_pairing(void *data, int size) {
-   LOG_DEBUG("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_DEBUG("Enter...");
    THREAD_ID_VALIDATE();
    ctrlm_main_queue_msg_start_pairing_t *dqm = (ctrlm_main_queue_msg_start_pairing_t *)data;
 
@@ -565,7 +565,7 @@ void ctrlm_obj_network_ble_t::req_process_start_pairing(void *data, int size) {
    dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR;
 
    if (!ready_) {
-      LOG_FATAL("%s: Network is not ready!\n", __PRETTY_FUNCTION__);
+      XLOGD_FATAL("Network is not ready!");
    } else {
       ctrlm_hal_ble_StartDiscovery_params_t params;
       params.timeout_ms = dqm->params->timeout * 1000;
@@ -575,7 +575,7 @@ void ctrlm_obj_network_ble_t::req_process_start_pairing(void *data, int size) {
             dqm->params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
          }
       } else {
-         LOG_FATAL("%s: hal_api_discovery_start_ is NULL!\n", __PRETTY_FUNCTION__);
+         XLOGD_FATAL("hal_api_discovery_start_ is NULL!");
       }
    }
    if(dqm->semaphore) {
@@ -585,7 +585,7 @@ void ctrlm_obj_network_ble_t::req_process_start_pairing(void *data, int size) {
 
 
 void ctrlm_obj_network_ble_t::req_process_pair_with_code(void *data, int size) {
-   LOG_DEBUG("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_DEBUG("Enter...");
    THREAD_ID_VALIDATE();
    ctrlm_main_queue_msg_pair_with_code_t *dqm = (ctrlm_main_queue_msg_pair_with_code_t *)data;
 
@@ -595,7 +595,7 @@ void ctrlm_obj_network_ble_t::req_process_pair_with_code(void *data, int size) {
    dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR;
 
    if (!ready_) {
-      LOG_FATAL("%s: Network is not ready!\n", __PRETTY_FUNCTION__);
+      XLOGD_FATAL("Network is not ready!");
    } else {
       ctrlm_hal_ble_PairWithCode_params_t params;
       params.pair_code = dqm->params->pair_code;
@@ -605,7 +605,7 @@ void ctrlm_obj_network_ble_t::req_process_pair_with_code(void *data, int size) {
             dqm->params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
          }
       } else {
-         LOG_FATAL("%s: hal_api_pair_with_code_ is NULL!\n", __PRETTY_FUNCTION__);
+         XLOGD_FATAL("hal_api_pair_with_code_ is NULL!");
       }
    }
    if(dqm->semaphore) {
@@ -615,7 +615,7 @@ void ctrlm_obj_network_ble_t::req_process_pair_with_code(void *data, int size) {
 
 
 void ctrlm_obj_network_ble_t::req_process_ir_set_code(void *data, int size) {
-   LOG_DEBUG("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_DEBUG("Enter...");
    THREAD_ID_VALIDATE();
    ctrlm_main_queue_msg_ir_set_code_t *dqm = (ctrlm_main_queue_msg_ir_set_code_t *)data;
    g_assert(dqm);
@@ -624,19 +624,19 @@ void ctrlm_obj_network_ble_t::req_process_ir_set_code(void *data, int size) {
    if(dqm->success) {*(dqm->success) = false;}
 
    if (!ready_) {
-      LOG_FATAL("%s: Network is not ready!\n", __PRETTY_FUNCTION__);
+      XLOGD_FATAL("Network is not ready!");
    } else {
       ctrlm_controller_id_t controller_id = dqm->controller_id;
       if (!controller_exists(controller_id)) {
-         LOG_ERROR("%s: Controller doesn't exist!\n", __PRETTY_FUNCTION__);
+         XLOGD_ERROR("Controller doesn't exist!");
       } else if (!controllers_[controller_id]->isSupportedIrdb(dqm->vendor)) {
-         LOG_ERROR("%s: Unsupported IRDB - not continuing with ir code download!\n", __PRETTY_FUNCTION__);
+         XLOGD_ERROR("Unsupported IRDB - not continuing with ir code download!");
       } else {
          if(dqm->ir_codes) {
             ctrlm_irdb_ir_codes_t ir_codes;
             // First add IR Codes to the IR RF Database (this contains all of the logic for maintaining TV vs AVR codes)
             ir_rf_database_.add_irdb_codes(dqm->ir_codes);
-            LOG_INFO("%s:\n%s\n", __PRETTY_FUNCTION__, this->ir_rf_database_.to_string(true).c_str());
+            XLOGD_INFO("\n%s", this->ir_rf_database_.to_string(true).c_str());
             // Now get the IR codes for the BLE IR slots
             for(auto key : ctrlm_ble_ir_key_names) {
                if(ir_rf_database_.has_entry(key)) {
@@ -656,10 +656,10 @@ void ctrlm_obj_network_ble_t::req_process_ir_set_code(void *data, int size) {
                if (CTRLM_HAL_RESULT_SUCCESS == hal_api_set_ir_codes_(params)) {
                   if(dqm->success) {*(dqm->success) = true;}
                   controllers_[controller_id]->irdb_entry_id_name_set(dqm->ir_codes->get_type(), dqm->ir_codes->get_id());
-                  LOG_INFO("%s: irdb_entry_id_name = <%s>\n", __FUNCTION__, dqm->ir_codes->get_id().c_str());
+                  XLOGD_INFO("irdb_entry_id_name = <%s>", dqm->ir_codes->get_id().c_str());
                }
             } else {
-               LOG_FATAL("%s: hal_api_set_ir_codes_ is NULL!\n", __PRETTY_FUNCTION__);
+               XLOGD_FATAL("hal_api_set_ir_codes_ is NULL!");
             }
             // Store the IR codes in the database
             ir_rf_database_.store_db();
@@ -673,7 +673,7 @@ void ctrlm_obj_network_ble_t::req_process_ir_set_code(void *data, int size) {
 
 
 void ctrlm_obj_network_ble_t::req_process_ir_clear_codes(void *data, int size) {
-   LOG_DEBUG("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_DEBUG("Enter...");
    THREAD_ID_VALIDATE();
    ctrlm_main_queue_msg_ir_clear_t *dqm = (ctrlm_main_queue_msg_ir_clear_t *)data;
 
@@ -683,14 +683,14 @@ void ctrlm_obj_network_ble_t::req_process_ir_clear_codes(void *data, int size) {
    if(dqm->success) {*(dqm->success) = false;}
 
    if (!ready_) {
-      LOG_FATAL("%s: Network is not ready!\n", __PRETTY_FUNCTION__);
+      XLOGD_FATAL("Network is not ready!");
    } else {
       ctrlm_controller_id_t controller_id = dqm->controller_id;
       if (!controller_exists(controller_id)) {
-         LOG_ERROR("%s: Controller doesn't exist!\n", __PRETTY_FUNCTION__);
+         XLOGD_ERROR("Controller doesn't exist!");
       } else {
          ir_rf_database_.clear_ir_codes();
-         LOG_INFO("%s:\n%s\n", __PRETTY_FUNCTION__, ir_rf_database_.to_string(true).c_str());
+         XLOGD_INFO("\n%s", ir_rf_database_.to_string(true).c_str());
          controllers_[controller_id]->irdb_entry_id_name_set(CTRLM_IRDB_DEV_TYPE_TV, "0");
          controllers_[controller_id]->irdb_entry_id_name_set(CTRLM_IRDB_DEV_TYPE_AVR, "0");
 
@@ -702,7 +702,7 @@ void ctrlm_obj_network_ble_t::req_process_ir_clear_codes(void *data, int size) {
                if(dqm->success) {*(dqm->success) = true;}
             }
          } else {
-            LOG_FATAL("%s: hal_api_clear_ir_codes_ is NULL!\n", __PRETTY_FUNCTION__);
+            XLOGD_FATAL("hal_api_clear_ir_codes_ is NULL!");
          }
       }
    }
@@ -713,7 +713,7 @@ void ctrlm_obj_network_ble_t::req_process_ir_clear_codes(void *data, int size) {
 
 
 void ctrlm_obj_network_ble_t::req_process_get_ir_protocol_support(void *data, int size) {
-   LOG_DEBUG("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_DEBUG("Enter...");
    THREAD_ID_VALIDATE();
    ctrlm_main_queue_msg_ir_protocol_characteristic_t *dqm = (ctrlm_main_queue_msg_ir_protocol_characteristic_t *)data;
 
@@ -723,12 +723,12 @@ void ctrlm_obj_network_ble_t::req_process_get_ir_protocol_support(void *data, in
    dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR;
 
    if (!ready_) {
-      LOG_FATAL("%s: Network is not ready!\n", __PRETTY_FUNCTION__);
+      XLOGD_FATAL("Network is not ready!");
    } else {
       ctrlm_controller_id_t controller_id = dqm->params->controller_id;
 
       if (!controller_exists(controller_id)) {
-         LOG_ERROR("%s: Controller doesn't exist!\n", __PRETTY_FUNCTION__);
+         XLOGD_ERROR("Controller doesn't exist!");
          dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
       } else {
          ctrlm_hal_ble_IrProtocol_params_t params;
@@ -742,7 +742,7 @@ void ctrlm_obj_network_ble_t::req_process_get_ir_protocol_support(void *data, in
                }
             }
          } else {
-            LOG_FATAL("%s: hal_api_get_ir_protocol_support_ is NULL!\n", __PRETTY_FUNCTION__);
+            XLOGD_FATAL("hal_api_get_ir_protocol_support_ is NULL!");
          }
       }
    }
@@ -753,7 +753,7 @@ void ctrlm_obj_network_ble_t::req_process_get_ir_protocol_support(void *data, in
 
 
 void ctrlm_obj_network_ble_t::req_process_set_ir_protocol_control(void *data, int size) {
-   LOG_DEBUG("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_DEBUG("Enter...");
    THREAD_ID_VALIDATE();
    ctrlm_main_queue_msg_ir_protocol_characteristic_t *dqm = (ctrlm_main_queue_msg_ir_protocol_characteristic_t *)data;
 
@@ -763,15 +763,15 @@ void ctrlm_obj_network_ble_t::req_process_set_ir_protocol_control(void *data, in
    dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR;
 
    if (!ready_) {
-      LOG_FATAL("%s: Network is not ready!\n", __PRETTY_FUNCTION__);
+      XLOGD_FATAL("Network is not ready!");
    } else {
       ctrlm_controller_id_t controller_id = dqm->params->controller_id;
 
       if (!controller_exists(controller_id)) {
-         LOG_ERROR("%s: Controller doesn't exist!\n", __PRETTY_FUNCTION__);
+         XLOGD_ERROR("Controller doesn't exist!");
          dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
       } else if ( (0 == dqm->params->num_irdbs_supported) || (NULL == dqm->params->irdbs_supported) ) {
-         LOG_ERROR("%s: IR protocol control value is NULL!\n", __FUNCTION__);
+         XLOGD_ERROR("IR protocol control value is NULL!");
          dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
       } else {
          ctrlm_hal_ble_IrProtocol_params_t params;
@@ -786,7 +786,7 @@ void ctrlm_obj_network_ble_t::req_process_set_ir_protocol_control(void *data, in
                dqm->params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
             }
          } else {
-            LOG_FATAL("%s: hal_api_set_ir_protocol_control_ is NULL!\n", __PRETTY_FUNCTION__);
+            XLOGD_FATAL("hal_api_set_ir_protocol_control_ is NULL!");
          }
       }
    }
@@ -812,7 +812,7 @@ ctrlm_controller_id_t ctrlm_obj_network_ble_t::get_last_used_controller(void) {
 }
 
 void ctrlm_obj_network_ble_t::req_process_find_my_remote(void *data, int size) {
-   LOG_DEBUG("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_DEBUG("Enter...");
    THREAD_ID_VALIDATE();
    ctrlm_main_queue_msg_find_my_remote_t *dqm = (ctrlm_main_queue_msg_find_my_remote_t *)data;
 
@@ -822,12 +822,12 @@ void ctrlm_obj_network_ble_t::req_process_find_my_remote(void *data, int size) {
    dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR;
 
    if (!ready_) {
-      LOG_FATAL("%s: Network is not ready!\n", __PRETTY_FUNCTION__);
+      XLOGD_FATAL("Network is not ready!");
    } else {
       ctrlm_controller_id_t controller_id = get_last_used_controller();
 
       if (CTRLM_HAL_CONTROLLER_ID_INVALID == controller_id) {
-         LOG_ERROR("%s: no connected controllers to find!!\n", __PRETTY_FUNCTION__);
+         XLOGD_ERROR("no connected controllers to find!!");
          dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR;
       } else {
          ctrlm_hal_ble_FindMe_params_t params;
@@ -840,7 +840,7 @@ void ctrlm_obj_network_ble_t::req_process_find_my_remote(void *data, int size) {
                dqm->params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
             }
          } else {
-            LOG_FATAL("%s: hal_api_find_me_ is NULL!\n", __PRETTY_FUNCTION__);
+            XLOGD_FATAL("hal_api_find_me_ is NULL!");
          }
       }
    }
@@ -850,7 +850,7 @@ void ctrlm_obj_network_ble_t::req_process_find_my_remote(void *data, int size) {
 }
 
 void ctrlm_obj_network_ble_t::req_process_get_ble_log_levels(void *data, int size) {
-   LOG_DEBUG("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_DEBUG("Enter...");
    THREAD_ID_VALIDATE();
    ctrlm_main_queue_msg_ble_log_levels_t *dqm = (ctrlm_main_queue_msg_ble_log_levels_t *)data;
 
@@ -860,7 +860,7 @@ void ctrlm_obj_network_ble_t::req_process_get_ble_log_levels(void *data, int siz
    dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR;
 
    if (!ready_) {
-      LOG_FATAL("%s: Network is not ready!\n", __PRETTY_FUNCTION__);
+      XLOGD_FATAL("Network is not ready!");
    } else {
       daemon_logging_t logging;
       if (hal_api_get_daemon_log_levels_) {
@@ -869,7 +869,7 @@ void ctrlm_obj_network_ble_t::req_process_get_ble_log_levels(void *data, int siz
             dqm->params->logging = logging;
          }
       } else {
-         LOG_FATAL("%s: hal_api_get_daemon_log_levels_ is NULL!\n", __PRETTY_FUNCTION__);
+         XLOGD_FATAL("hal_api_get_daemon_log_levels_ is NULL!");
       }
    }
    if(dqm->semaphore) {
@@ -878,7 +878,7 @@ void ctrlm_obj_network_ble_t::req_process_get_ble_log_levels(void *data, int siz
 }
 
 void ctrlm_obj_network_ble_t::req_process_set_ble_log_levels(void *data, int size) {
-   LOG_DEBUG("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_DEBUG("Enter...");
    THREAD_ID_VALIDATE();
    ctrlm_main_queue_msg_ble_log_levels_t *dqm = (ctrlm_main_queue_msg_ble_log_levels_t *)data;
 
@@ -888,14 +888,14 @@ void ctrlm_obj_network_ble_t::req_process_set_ble_log_levels(void *data, int siz
    dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR;
 
    if (!ready_) {
-      LOG_FATAL("%s: Network is not ready!\n", __PRETTY_FUNCTION__);
+      XLOGD_FATAL("Network is not ready!");
    } else {
       if (hal_api_set_daemon_log_levels_) {
          if (CTRLM_HAL_RESULT_SUCCESS == hal_api_set_daemon_log_levels_(dqm->params->logging)) {
             dqm->params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
          }
       } else {
-         LOG_FATAL("%s: hal_api_set_daemon_log_levels_ is NULL!\n", __PRETTY_FUNCTION__);
+         XLOGD_FATAL("hal_api_set_daemon_log_levels_ is NULL!");
       }
    }
    if(dqm->semaphore) {
@@ -904,7 +904,7 @@ void ctrlm_obj_network_ble_t::req_process_set_ble_log_levels(void *data, int siz
 }
 
 void ctrlm_obj_network_ble_t::req_process_get_rcu_unpair_reason(void *data, int size) {
-   LOG_DEBUG("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_DEBUG("Enter...");
    THREAD_ID_VALIDATE();
    ctrlm_main_queue_msg_get_rcu_unpair_reason_t *dqm = (ctrlm_main_queue_msg_get_rcu_unpair_reason_t *)data;
 
@@ -914,12 +914,12 @@ void ctrlm_obj_network_ble_t::req_process_get_rcu_unpair_reason(void *data, int 
    dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR;
 
    if (!ready_) {
-      LOG_FATAL("%s: Network is not ready!\n", __PRETTY_FUNCTION__);
+      XLOGD_FATAL("Network is not ready!");
    } else {
       ctrlm_controller_id_t controller_id = dqm->params->controller_id;
 
       if (!controller_exists(controller_id)) {
-         LOG_ERROR("%s: Controller doesn't exist!\n", __PRETTY_FUNCTION__);
+         XLOGD_ERROR("Controller doesn't exist!");
          dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
       } else {
          ctrlm_hal_ble_GetRcuUnpairReason_params_t params;
@@ -930,7 +930,7 @@ void ctrlm_obj_network_ble_t::req_process_get_rcu_unpair_reason(void *data, int 
                dqm->params->reason = params.reason;
             }
          } else {
-            LOG_FATAL("%s: hal_api_get_rcu_unpair_reason_ is NULL!\n", __PRETTY_FUNCTION__);
+            XLOGD_FATAL("hal_api_get_rcu_unpair_reason_ is NULL!");
          }
       }
    }
@@ -940,7 +940,7 @@ void ctrlm_obj_network_ble_t::req_process_get_rcu_unpair_reason(void *data, int 
 }
 
 void ctrlm_obj_network_ble_t::req_process_get_rcu_reboot_reason(void *data, int size) {
-   LOG_DEBUG("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_DEBUG("Enter...");
    THREAD_ID_VALIDATE();
    ctrlm_main_queue_msg_get_rcu_reboot_reason_t *dqm = (ctrlm_main_queue_msg_get_rcu_reboot_reason_t *)data;
 
@@ -950,12 +950,12 @@ void ctrlm_obj_network_ble_t::req_process_get_rcu_reboot_reason(void *data, int 
    dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR;
 
    if (!ready_) {
-      LOG_FATAL("%s: Network is not ready!\n", __PRETTY_FUNCTION__);
+      XLOGD_FATAL("Network is not ready!");
    } else {
       ctrlm_controller_id_t controller_id = dqm->params->controller_id;
 
       if (!controller_exists(controller_id)) {
-         LOG_ERROR("%s: Controller doesn't exist!\n", __PRETTY_FUNCTION__);
+         XLOGD_ERROR("Controller doesn't exist!");
          dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
       } else {
          ctrlm_hal_ble_GetRcuRebootReason_params_t params;
@@ -966,7 +966,7 @@ void ctrlm_obj_network_ble_t::req_process_get_rcu_reboot_reason(void *data, int 
                dqm->params->reason = params.reason;
             }
          } else {
-            LOG_FATAL("%s: hal_api_get_rcu_reboot_reason_ is NULL!\n", __PRETTY_FUNCTION__);
+            XLOGD_FATAL("hal_api_get_rcu_reboot_reason_ is NULL!");
          }
       }
    }
@@ -976,7 +976,7 @@ void ctrlm_obj_network_ble_t::req_process_get_rcu_reboot_reason(void *data, int 
 }
 
 void ctrlm_obj_network_ble_t::req_process_get_rcu_last_wakeup_key(void *data, int size) {
-   LOG_DEBUG("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_DEBUG("Enter...");
    THREAD_ID_VALIDATE();
    ctrlm_main_queue_msg_get_last_wakeup_key_t *dqm = (ctrlm_main_queue_msg_get_last_wakeup_key_t *)data;
 
@@ -986,12 +986,12 @@ void ctrlm_obj_network_ble_t::req_process_get_rcu_last_wakeup_key(void *data, in
    dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR;
 
    if (!ready_) {
-      LOG_FATAL("%s: Network is not ready!\n", __PRETTY_FUNCTION__);
+      XLOGD_FATAL("Network is not ready!");
    } else {
       ctrlm_controller_id_t controller_id = dqm->params->controller_id;
 
       if (!controller_exists(controller_id)) {
-         LOG_ERROR("%s: Controller doesn't exist!\n", __PRETTY_FUNCTION__);
+         XLOGD_ERROR("Controller doesn't exist!");
          dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
       } else {
          ctrlm_hal_ble_GetRcuLastWakeupKey_params_t params;
@@ -1002,7 +1002,7 @@ void ctrlm_obj_network_ble_t::req_process_get_rcu_last_wakeup_key(void *data, in
                dqm->params->key = params.key;
             }
          } else {
-            LOG_FATAL("%s: hal_api_get_rcu_last_wakeup_key_ is NULL!\n", __PRETTY_FUNCTION__);
+            XLOGD_FATAL("hal_api_get_rcu_last_wakeup_key_ is NULL!");
          }
       }
    }
@@ -1012,7 +1012,7 @@ void ctrlm_obj_network_ble_t::req_process_get_rcu_last_wakeup_key(void *data, in
 }
 
 void ctrlm_obj_network_ble_t::req_process_send_rcu_action(void *data, int size) {
-   LOG_DEBUG("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_DEBUG("Enter...");
    THREAD_ID_VALIDATE();
    ctrlm_main_queue_msg_send_rcu_action_t *dqm = (ctrlm_main_queue_msg_send_rcu_action_t *)data;
 
@@ -1022,12 +1022,12 @@ void ctrlm_obj_network_ble_t::req_process_send_rcu_action(void *data, int size) 
    dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR;
 
    if (!ready_) {
-      LOG_FATAL("%s: Network is not ready!\n", __PRETTY_FUNCTION__);
+      XLOGD_FATAL("Network is not ready!");
    } else {
       ctrlm_controller_id_t controller_id = dqm->params->controller_id;
 
       if (!controller_exists(controller_id)) {
-         LOG_ERROR("%s: Controller doesn't exist!\n", __PRETTY_FUNCTION__);
+         XLOGD_ERROR("Controller doesn't exist!");
          dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
       } else {
          ctrlm_hal_ble_SendRcuAction_params_t params;
@@ -1039,7 +1039,7 @@ void ctrlm_obj_network_ble_t::req_process_send_rcu_action(void *data, int size) 
                dqm->params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
             }
          } else {
-            LOG_FATAL("%s: hal_api_send_rcu_action_ is NULL!\n", __PRETTY_FUNCTION__);
+            XLOGD_FATAL("hal_api_send_rcu_action_ is NULL!");
          }
       }
    }
@@ -1049,7 +1049,7 @@ void ctrlm_obj_network_ble_t::req_process_send_rcu_action(void *data, int size) 
 }
 
 void ctrlm_obj_network_ble_t::req_process_write_rcu_wakeup_config(void *data, int size) {
-   LOG_DEBUG("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_DEBUG("Enter...");
    THREAD_ID_VALIDATE();
    ctrlm_main_queue_msg_write_advertising_config_t *dqm = (ctrlm_main_queue_msg_write_advertising_config_t *)data;
 
@@ -1060,12 +1060,12 @@ void ctrlm_obj_network_ble_t::req_process_write_rcu_wakeup_config(void *data, in
    bool attempted = false;
 
    if (!ready_) {
-      LOG_FATAL("%s: Network is not ready!\n", __PRETTY_FUNCTION__);
+      XLOGD_FATAL("Network is not ready!");
    } 
    else if ((dqm->params->config >= CTRLM_RCU_WAKEUP_CONFIG_INVALID) ||
             (dqm->params->config == CTRLM_RCU_WAKEUP_CONFIG_CUSTOM && dqm->params->customListSize == 0) ||
             (dqm->params->config == CTRLM_RCU_WAKEUP_CONFIG_CUSTOM && dqm->params->customList == NULL)) {
-      LOG_ERROR("%s: Invalid parameters!\n", __FUNCTION__);
+      XLOGD_ERROR("Invalid parameters!");
       dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
    } 
    else {
@@ -1082,11 +1082,11 @@ void ctrlm_obj_network_ble_t::req_process_write_rcu_wakeup_config(void *data, in
                dqm->params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
             }
          } else {
-            LOG_FATAL("%s: hal_api_write_rcu_wakeup_config_ is NULL!\n", __FUNCTION__);
+            XLOGD_FATAL("hal_api_write_rcu_wakeup_config_ is NULL!");
          }
       }
       if (!attempted) {
-         LOG_ERROR("%s: No BLE paired and connected remotes!\n", __FUNCTION__);
+         XLOGD_ERROR("No BLE paired and connected remotes!");
       }
    }
    if(dqm->semaphore) {
@@ -1097,7 +1097,7 @@ void ctrlm_obj_network_ble_t::req_process_write_rcu_wakeup_config(void *data, in
 void ctrlm_obj_network_ble_t::factory_reset(void) {
    THREAD_ID_VALIDATE();
 
-   LOG_INFO("%s: Sending RCU action unpair to all controllers.\n", __FUNCTION__);
+   XLOGD_INFO("Sending RCU action unpair to all controllers.");
 
    // Since we are factory resetting anyway, don't waste time unpairing the remote after the
    // remote notifies us of unpair reason through RemoteControl service
@@ -1111,13 +1111,13 @@ void ctrlm_obj_network_ble_t::factory_reset(void) {
       if (hal_api_send_rcu_action_) { 
          hal_api_send_rcu_action_(params); 
       } else {
-         LOG_FATAL("%s: hal_api_send_rcu_action_ is NULL!\n", __PRETTY_FUNCTION__);
+         XLOGD_FATAL("hal_api_send_rcu_action_ is NULL!");
       }
    }
 }
 
 void ctrlm_obj_network_ble_t::req_process_get_rcu_status(void *data, int size) {
-   LOG_DEBUG("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_DEBUG("Enter...");
    THREAD_ID_VALIDATE();
    ctrlm_main_queue_msg_get_rcu_status_t *dqm = (ctrlm_main_queue_msg_get_rcu_status_t *)data;
 
@@ -1127,7 +1127,7 @@ void ctrlm_obj_network_ble_t::req_process_get_rcu_status(void *data, int size) {
    dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR;
 
    if (!ready_) {
-      LOG_FATAL("%s: Network is not ready!\n", __PRETTY_FUNCTION__);
+      XLOGD_FATAL("Network is not ready!");
    } else {
       populate_rcu_status_message(dqm->params);
       dqm->params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
@@ -1138,7 +1138,7 @@ void ctrlm_obj_network_ble_t::req_process_get_rcu_status(void *data, int size) {
 }
 
 void ctrlm_obj_network_ble_t::req_process_get_last_keypress(void *data, int size) {
-   LOG_DEBUG("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_DEBUG("Enter...");
    THREAD_ID_VALIDATE();
    ctrlm_main_queue_msg_get_last_keypress_t *dqm = (ctrlm_main_queue_msg_get_last_keypress_t *)data;
 
@@ -1148,7 +1148,7 @@ void ctrlm_obj_network_ble_t::req_process_get_last_keypress(void *data, int size
    dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR;
 
    if (!ready_) {
-      LOG_FATAL("%s: Network is not ready!\n", __PRETTY_FUNCTION__);
+      XLOGD_FATAL("Network is not ready!");
    } else {
       dqm->params->is_screen_bind_mode    = false;
       dqm->params->remote_keypad_config   = CTRLM_REMOTE_KEYPAD_CONFIG_NA;
@@ -1187,7 +1187,7 @@ void ctrlm_obj_network_ble_t::req_process_get_last_keypress(void *data, int size
          dqm->params->source_type = IARM_BUS_IRMGR_KEYSRC_RF;
          dqm->params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
       } else {
-         LOG_ERROR("%s: No controller keypresses found, returning error...\n", __PRETTY_FUNCTION__);
+         XLOGD_ERROR("No controller keypresses found, returning error...");
       }
    }
    if(dqm->semaphore) {
@@ -1201,10 +1201,10 @@ static bool ctrlm_ble_parse_upgrade_image_info(string filename, ctrlm_ble_upgrad
    gchar *contents = NULL;
    string xml;
 
-   LOG_DEBUG("%s: parsing upgrade file <%s>\n", __FUNCTION__, filename.c_str());
+   XLOGD_DEBUG("parsing upgrade file <%s>", filename.c_str());
 
    if(!g_file_test(filename.c_str(), G_FILE_TEST_EXISTS) || !g_file_get_contents(filename.c_str(), &contents, NULL, NULL)) {
-      LOG_ERROR("%s: unable to get file contents <%s>\n", __FUNCTION__, filename.c_str());
+      XLOGD_ERROR("unable to get file contents <%s>", filename.c_str());
       return false;
    }
    xml = contents;
@@ -1215,21 +1215,21 @@ static bool ctrlm_ble_parse_upgrade_image_info(string filename, ctrlm_ble_upgrad
    /////////////////////////////////////////////////////////////
    string product_name = ctrlm_xml_tag_text_get(xml, "image:productName");
    if(product_name.length() == 0) {
-      LOG_ERROR("%s: Missing Product Name\n", __FUNCTION__);
+      XLOGD_ERROR("Missing Product Name");
       return false;
    }
    image_info.product_name = product_name;
 
    string version_string = ctrlm_xml_tag_text_get(xml, "image:softwareVersion");
    if(version_string.length() == 0) {
-      LOG_ERROR("%s: Missing Software Version\n", __FUNCTION__);
+      XLOGD_ERROR("Missing Software Version");
       return false;
    }
    image_info.version_software.from_string(version_string);
 
    image_info.image_filename  = ctrlm_xml_tag_text_get(xml, "image:fileName");
    if(image_info.image_filename.length() == 0) {
-      LOG_ERROR("%s: Missing File Name\n", __FUNCTION__);
+      XLOGD_ERROR("Missing File Name");
       return false;
    }
 
@@ -1256,10 +1256,10 @@ static bool ctrlm_ble_parse_upgrade_image_info(string filename, ctrlm_ble_upgrad
    if(force_update.length() == 0) {
       image_info.force_update = false;
    } else if(force_update == "1"){
-      LOG_INFO("%s: force update flag = TRUE\n", __FUNCTION__);
+      XLOGD_INFO("force update flag = TRUE");
       image_info.force_update = true;
    } else {
-      LOG_ERROR("%s: Invalid force update flag <%s>, setting to FALSE\n", __FUNCTION__, force_update.c_str());
+      XLOGD_ERROR("Invalid force update flag <%s>, setting to FALSE", force_update.c_str());
       image_info.force_update = false;
    }
 
@@ -1323,12 +1323,12 @@ void ctrlm_obj_network_ble_t::req_process_upgrade_controllers(void *data, int si
    g_assert(size == sizeof(ctrlm_main_queue_msg_continue_upgrade_t));
 
    if (upgrade_images_.empty()) {
-      LOG_WARN("%s: No upgrade images in the queue.\n", __PRETTY_FUNCTION__);
+      XLOGD_WARN("No upgrade images in the queue.");
       return;
    }
 
    if (dqm->retry_all) {
-      LOG_INFO("%s: Checking all controllers for upgrades from a clean state.\n", __PRETTY_FUNCTION__);
+      XLOGD_INFO("Checking all controllers for upgrades from a clean state.");
       ctrlm_timeout_destroy(&g_ctrlm_ble_network.upgrade_controllers_timer_tag);
       ctrlm_timeout_destroy(&g_ctrlm_ble_network.upgrade_pause_timer_tag);
       for (auto &controller : controllers_) {
@@ -1351,14 +1351,14 @@ void ctrlm_obj_network_ble_t::req_process_upgrade_controllers(void *data, int si
                      if (controller.second->needsBLEConnParamUpdateBeforeOTA(conn_params.connParams) && hal_api_set_ble_conn_params_) {
                         conn_params.ieee_address = controller.second->ieee_address_get().get_value();
                         if (CTRLM_HAL_RESULT_SUCCESS == hal_api_set_ble_conn_params_(conn_params)) {
-                           LOG_INFO("%s: Successfully set BLE connection parameters\n", __PRETTY_FUNCTION__);
+                           XLOGD_INFO("Successfully set BLE connection parameters");
                         } else {
-                           LOG_ERROR("%s: Failed to set BLE connection parameters\n", __PRETTY_FUNCTION__);
+                           XLOGD_ERROR("Failed to set BLE connection parameters");
                         }
                      }
                      //--------------------------------------------------------------------------------------------------------------
 
-                     LOG_INFO("%s: Attempting to upgrade controller %s from <%s> to <%s>\n", __PRETTY_FUNCTION__,
+                     XLOGD_INFO("Attempting to upgrade controller %s from <%s> to <%s>",
                            controller.second->ieee_address_get().to_string().c_str(),
                            controller.second->getSwRevision().to_string().c_str(),
                            upgrade_image.second.version_software.to_string().c_str());
@@ -1373,31 +1373,31 @@ void ctrlm_obj_network_ble_t::req_process_upgrade_controllers(void *data, int si
                      if (hal_api_fw_upgrade_) {
                         hal_api_fw_upgrade_(params);
                      } else {
-                        LOG_FATAL("%s: hal_api_fw_upgrade_ is NULL!\n", __PRETTY_FUNCTION__);
+                        XLOGD_FATAL("hal_api_fw_upgrade_ is NULL!");
                      }
 
                      // Not only will this timer be used to check if other remotes need upgrades, it will also check if the previous 
                      // upgrades succeeded successfully.  Some OTA problems will not cause any errors to be returned, but the remote
                      // simply will not take the reboot and the software revision will remain unchanged.
-                     LOG_DEBUG("%s: Upgrading one remote at a time, setting timer for %d minutes to check if other remotes need upgrades.\n", __PRETTY_FUNCTION__, CTRLM_BLE_UPGRADE_CONTINUE_TIMEOUT / MINUTE_IN_MILLISECONDS);
+                     XLOGD_DEBUG("Upgrading one remote at a time, setting timer for %d minutes to check if other remotes need upgrades.", CTRLM_BLE_UPGRADE_CONTINUE_TIMEOUT / MINUTE_IN_MILLISECONDS);
                      ctrlm_timeout_destroy(&g_ctrlm_ble_network.upgrade_controllers_timer_tag);
                      g_ctrlm_ble_network.upgrade_controllers_timer_tag = ctrlm_timeout_create(CTRLM_BLE_UPGRADE_CONTINUE_TIMEOUT, ctrlm_ble_upgrade_controllers, &id_);
                      return;
                   } else {
-                     LOG_INFO("%s: Software upgrade not required for controller %s.\n", __PRETTY_FUNCTION__, controller.second->ieee_address_get().to_string().c_str());
+                     XLOGD_INFO("Software upgrade not required for controller %s.", controller.second->ieee_address_get().to_string().c_str());
                   }
                }
             }
          }
       }
       // We looped through all the upgrade images and all the controllers and didn't trigger any upgrades, so stop upgrade process.
-      LOG_INFO("%s: Exiting controller upgrade procedure.\n", __PRETTY_FUNCTION__);
+      XLOGD_INFO("Exiting controller upgrade procedure.");
 
       for (auto &controller : controllers_) {
          if (true == controller.second->is_controller_type_z() && false == controller.second->getUpgradeAttempted()) {
             // For type Z controllers, if no upgrade was even attempted after checking all available images then increment the type Z counter
-            LOG_WARN("%s: Odd... Controller %s is type Z and an upgrade was not attempted.  Increment counter to ensure it doesn't get stuck as type Z.\n", 
-                  __PRETTY_FUNCTION__, controller.second->ieee_address_get().to_string().c_str());
+            XLOGD_WARN("Odd... Controller %s is type Z and an upgrade was not attempted.  Increment counter to ensure it doesn't get stuck as type Z.",
+                  controller.second->ieee_address_get().to_string().c_str());
             controller.second->ota_failure_type_z_cnt_set(controller.second->ota_failure_type_z_cnt_get() + 1);
          }
       }
@@ -1405,13 +1405,13 @@ void ctrlm_obj_network_ble_t::req_process_upgrade_controllers(void *data, int si
       // Make sure xconf config file is updated
       ctrlm_main_queue_msg_header_t *msg = (ctrlm_main_queue_msg_header_t *)g_malloc(sizeof(ctrlm_main_queue_msg_header_t));
       if(msg == NULL) {
-         LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+         XLOGD_ERROR("Out of memory");
       } else {
          msg->type = CTRLM_MAIN_QUEUE_MSG_TYPE_EXPORT_CONTROLLER_LIST;
          ctrlm_main_queue_msg_push((gpointer)msg);
       }
    } else {
-      LOG_INFO("%s: Upgrade currently in progress, setting timer for %d minutes to check if other remotes need upgrades.\n", __PRETTY_FUNCTION__, CTRLM_BLE_UPGRADE_CONTINUE_TIMEOUT / MINUTE_IN_MILLISECONDS);
+      XLOGD_INFO("Upgrade currently in progress, setting timer for %d minutes to check if other remotes need upgrades.", CTRLM_BLE_UPGRADE_CONTINUE_TIMEOUT / MINUTE_IN_MILLISECONDS);
       ctrlm_timeout_destroy(&g_ctrlm_ble_network.upgrade_controllers_timer_tag);
       g_ctrlm_ble_network.upgrade_controllers_timer_tag = ctrlm_timeout_create(CTRLM_BLE_UPGRADE_CONTINUE_TIMEOUT, ctrlm_ble_upgrade_controllers, &id_);
    }
@@ -1424,7 +1424,7 @@ void ctrlm_obj_network_ble_t::req_process_network_managed_upgrade(void *data, in
    g_assert(size == sizeof(ctrlm_main_queue_msg_network_fw_upgrade_t));
    g_assert(dqm->network_managing_upgrade != NULL);
 
-   LOG_INFO("%s: %s network will manage the RCU firmware upgrade\n", __FUNCTION__, name_get());
+   XLOGD_INFO("%s network will manage the RCU firmware upgrade", name_get());
    *dqm->network_managing_upgrade = true;
 
    if(dqm->semaphore) {
@@ -1432,7 +1432,7 @@ void ctrlm_obj_network_ble_t::req_process_network_managed_upgrade(void *data, in
    }
 
    if (!ready_) {
-      LOG_FATAL("%s: Network is not ready!\n", __PRETTY_FUNCTION__);
+      XLOGD_FATAL("Network is not ready!");
    } else {
       string archive_file_path = dqm->archive_file_path;
       size_t idx = archive_file_path.rfind('/');
@@ -1441,7 +1441,7 @@ void ctrlm_obj_network_ble_t::req_process_network_managed_upgrade(void *data, in
       string dest_path = string(dqm->temp_dir_path) + "ctrlm/" + archive_file_name;
 
       if (ctrlm_file_exists(dest_path.c_str())) {
-         LOG_INFO("%s: dest_path <%s> already exists, removing it...\n", __FUNCTION__, dest_path.c_str());
+         XLOGD_INFO("dest_path <%s> already exists, removing it...", dest_path.c_str());
          ctrlm_archive_remove(dest_path);
       }
       if (ctrlm_archive_extract(archive_file_path, dqm->temp_dir_path, archive_file_name)) {
@@ -1474,7 +1474,7 @@ void ctrlm_obj_network_ble_t::req_process_network_managed_upgrade(void *data, in
 // ------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 void ctrlm_obj_network_ble_t::ind_process_rcu_status(void *data, int size) {
-   // LOG_DEBUG("%s, Enter...\n", __PRETTY_FUNCTION__);
+   // XLOGD_DEBUG("Enter...");
    THREAD_ID_VALIDATE();
    bool report_status = true;
    bool print_status = true;
@@ -1482,11 +1482,11 @@ void ctrlm_obj_network_ble_t::ind_process_rcu_status(void *data, int size) {
    ctrlm_hal_ble_RcuStatusData_t *dqm = (ctrlm_hal_ble_RcuStatusData_t *)data;
    g_assert(dqm);
    if (sizeof(ctrlm_hal_ble_RcuStatusData_t) != size) {
-      LOG_ERROR("%s: Invalid size!\n", __PRETTY_FUNCTION__);
+      XLOGD_ERROR("Invalid size!");
       return;
    }
    if (!ready_) {
-      LOG_INFO("%s: Network is not ready!\n", __PRETTY_FUNCTION__);
+      XLOGD_INFO("Network is not ready!");
       return;
    }
 
@@ -1511,12 +1511,12 @@ void ctrlm_obj_network_ble_t::ind_process_rcu_status(void *data, int size) {
          // These properties are associated with a specific RCU, so make sure the controller object exists before continuing
          ctrlm_controller_id_t controller_id;
          if (false == getControllerId(dqm->rcu_data.ieee_address, &controller_id)) {
-            LOG_ERROR("%s: Controller <%s> NOT found in the network!!\n", __PRETTY_FUNCTION__, ctrlm_convert_mac_long_to_string(dqm->rcu_data.ieee_address).c_str());
+            XLOGD_ERROR("Controller <%s> NOT found in the network!!", ctrlm_convert_mac_long_to_string(dqm->rcu_data.ieee_address).c_str());
             report_status = false;
             print_status = false;
          } else {
             auto controller = controllers_[controller_id];
-            LOG_DEBUG("%s: Controller <%s> FOUND in the network, updating data...\n", __PRETTY_FUNCTION__, controller->ieee_address_get().to_string().c_str());
+            XLOGD_DEBUG("Controller <%s> FOUND in the network, updating data...", controller->ieee_address_get().to_string().c_str());
 
             switch (dqm->property_updated) {
                case CTRLM_HAL_BLE_PROPERTY_DEVICE_ID:
@@ -1545,7 +1545,7 @@ void ctrlm_obj_network_ble_t::ind_process_rcu_status(void *data, int size) {
                   // SW Rev updated, make sure xconf config file is updated
                   ctrlm_main_queue_msg_header_t *msg = (ctrlm_main_queue_msg_header_t *)g_malloc(sizeof(ctrlm_main_queue_msg_header_t));
                   if(msg == NULL) {
-                     LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+                     XLOGD_ERROR("Out of memory");
                   } else {
                      msg->type = CTRLM_MAIN_QUEUE_MSG_TYPE_EXPORT_CONTROLLER_LIST;
                      ctrlm_main_queue_msg_push((gpointer)msg);
@@ -1588,7 +1588,7 @@ void ctrlm_obj_network_ble_t::ind_process_rcu_status(void *data, int size) {
                   print_status = false;
                   break;
                case CTRLM_HAL_BLE_PROPERTY_IS_UPGRADING:
-                  LOG_INFO("%s: Controller <%s> firmware upgrading = %s\n", __FUNCTION__, controller->ieee_address_get().to_string().c_str(), dqm->rcu_data.is_upgrading ? "TRUE" : "FALSE");
+                  XLOGD_INFO("Controller <%s> firmware upgrading = %s", controller->ieee_address_get().to_string().c_str(), dqm->rcu_data.is_upgrading ? "TRUE" : "FALSE");
                   upgrade_in_progress_ = dqm->rcu_data.is_upgrading;
                   if (!dqm->rcu_data.is_upgrading) {
                      // If we get FALSE here, make sure the controller upgrade progress flag is cleared.  But we don't want to set the controller progress
@@ -1599,7 +1599,7 @@ void ctrlm_obj_network_ble_t::ind_process_rcu_status(void *data, int size) {
                   print_status = false;
                   break;
                case CTRLM_HAL_BLE_PROPERTY_UPGRADE_PROGRESS:
-                  LOG_INFO("%s: Controller <%s> firmware upgrade %d%% complete...\n", __FUNCTION__, controller->ieee_address_get().to_string().c_str(), dqm->rcu_data.upgrade_progress);
+                  XLOGD_INFO("Controller <%s> firmware upgrade %d%% complete...", controller->ieee_address_get().to_string().c_str(), dqm->rcu_data.upgrade_progress);
                   // From a controller perspective, we cannot use the CTRLM_HAL_BLE_PROPERTY_IS_UPGRADING flag above to determine if its actively upgrading.
                   // Instead, its more accurate to use the progress percentage to determine if the remote is actively receiving firmware packets.
                   controller->setUpgradeInProgress(dqm->rcu_data.upgrade_progress > 0 && dqm->rcu_data.upgrade_progress < 100);
@@ -1607,22 +1607,22 @@ void ctrlm_obj_network_ble_t::ind_process_rcu_status(void *data, int size) {
                   print_status = false;
                   break;
                case CTRLM_HAL_BLE_PROPERTY_UPGRADE_ERROR:
-                  LOG_ERROR("%s: Controller <%s> firmware upgrade FAILED with error <%s>.\n", __FUNCTION__, controller->ieee_address_get().to_string().c_str(), dqm->rcu_data.upgrade_error);
+                  XLOGD_ERROR("Controller <%s> firmware upgrade FAILED with error <%s>.", controller->ieee_address_get().to_string().c_str(), dqm->rcu_data.upgrade_error);
                   report_status = false;
                   print_status = false;
                   if (controller->retry_ota()) {
                      controller->setUpgradeAttempted(false);
-                     LOG_WARN("%s: Upgrade failed, setting timer for %d minutes to retry.\n", __PRETTY_FUNCTION__, CTRLM_BLE_UPGRADE_CONTINUE_TIMEOUT / MINUTE_IN_MILLISECONDS);
+                     XLOGD_WARN("Upgrade failed, setting timer for %d minutes to retry.", CTRLM_BLE_UPGRADE_CONTINUE_TIMEOUT / MINUTE_IN_MILLISECONDS);
                      ctrlm_timeout_destroy(&g_ctrlm_ble_network.upgrade_controllers_timer_tag);
                      g_ctrlm_ble_network.upgrade_controllers_timer_tag = ctrlm_timeout_create(CTRLM_BLE_UPGRADE_CONTINUE_TIMEOUT, ctrlm_ble_upgrade_controllers, &id_);
                   } else {
                      controller->setUpgradeError(string(dqm->rcu_data.upgrade_error));
-                     LOG_ERROR("%s: Controller <%s> OTA upgrade keeps failing and reached maximum retries.  Won't try again until a new request is sent.\n", __PRETTY_FUNCTION__, controller->ieee_address_get().to_string().c_str());
+                     XLOGD_ERROR("Controller <%s> OTA upgrade keeps failing and reached maximum retries.  Won't try again until a new request is sent.", controller->ieee_address_get().to_string().c_str());
                   }
                   controller->ota_failure_cnt_incr();
                   break;
                case CTRLM_HAL_BLE_PROPERTY_UNPAIR_REASON:
-                  LOG_INFO("%s: Controller <%s> notified reason for unpairing = <%s>\n", __FUNCTION__, controller->ieee_address_get().to_string().c_str(), ctrlm_ble_unpair_reason_str(dqm->rcu_data.unpair_reason));
+                  XLOGD_INFO("Controller <%s> notified reason for unpairing = <%s>", controller->ieee_address_get().to_string().c_str(), ctrlm_ble_unpair_reason_str(dqm->rcu_data.unpair_reason));
                   last_rcu_unpair_metrics_.write_rcu_unpair_event(controller->ieee_address_get().get_value(), string(ctrlm_ble_unpair_reason_str(dqm->rcu_data.unpair_reason)));
                   report_status = false;
                   print_status = false;
@@ -1632,13 +1632,13 @@ void ctrlm_obj_network_ble_t::ind_process_rcu_status(void *data, int size) {
                       dqm->rcu_data.unpair_reason == CTRLM_BLE_RCU_UNPAIR_REASON_RCU_ACTION) ) {
                      if (hal_api_unpair_) {
                         // Unpair it on the client side as well
-                        LOG_INFO("%s: Unpairing remote on client side to keep in sync...\n", __FUNCTION__);
+                        XLOGD_INFO("Unpairing remote on client side to keep in sync...");
                         hal_api_unpair_(dqm->rcu_data.ieee_address);
                      }
                   }
                   break;
                case CTRLM_HAL_BLE_PROPERTY_REBOOT_REASON:
-                  LOG_INFO("%s: Controller <%s> notified reason for rebooting = <%s>\n", __FUNCTION__, controller->ieee_address_get().to_string().c_str(), ctrlm_ble_reboot_reason_str(dqm->rcu_data.reboot_reason));
+                  XLOGD_INFO("Controller <%s> notified reason for rebooting = <%s>", controller->ieee_address_get().to_string().c_str(), ctrlm_ble_reboot_reason_str(dqm->rcu_data.reboot_reason));
                   report_status = false;
                   print_status = false;
                   if (dqm->rcu_data.reboot_reason == CTRLM_BLE_RCU_REBOOT_REASON_FW_UPDATE) {
@@ -1646,14 +1646,14 @@ void ctrlm_obj_network_ble_t::ind_process_rcu_status(void *data, int size) {
                   }
                   break;
                case CTRLM_HAL_BLE_PROPERTY_LAST_WAKEUP_KEY:
-                  LOG_INFO("%s: Controller <%s> notified last wakeup key = %u (%s key)\n", __FUNCTION__, controller->ieee_address_get().to_string().c_str(), 
+                  XLOGD_INFO("Controller <%s> notified last wakeup key = %u (%s key)", controller->ieee_address_get().to_string().c_str(),
                         dqm->rcu_data.last_wakeup_key, ctrlm_ble_key_code_str(dqm->rcu_data.last_wakeup_key, false));
                   controller->setLastWakeupKey(dqm->rcu_data.last_wakeup_key);
                   print_status = false;
                   break;
                case CTRLM_HAL_BLE_PROPERTY_WAKEUP_CONFIG:
                   controller->setWakeupConfig(dqm->rcu_data.wakeup_config);
-                  LOG_INFO("%s: Controller <%s> notified wakeup config = <%s>\n", __FUNCTION__, controller->ieee_address_get().to_string().c_str(), ctrlm_rcu_wakeup_config_str(controller->getWakeupConfig()));
+                  XLOGD_INFO("Controller <%s> notified wakeup config = <%s>", controller->ieee_address_get().to_string().c_str(), ctrlm_rcu_wakeup_config_str(controller->getWakeupConfig()));
                   if (controller->getWakeupConfig() == CTRLM_RCU_WAKEUP_CONFIG_CUSTOM) {
                      // Don't report status yet if its a custom config.  Do that after we receive the custom list
                      report_status = false;
@@ -1662,7 +1662,7 @@ void ctrlm_obj_network_ble_t::ind_process_rcu_status(void *data, int size) {
                   break;
                case CTRLM_HAL_BLE_PROPERTY_WAKEUP_CUSTOM_LIST:
                   controller->setWakeupCustomList(dqm->rcu_data.wakeup_custom_list, dqm->rcu_data.wakeup_custom_list_size);
-                  LOG_INFO("%s: Controller <%s> notified wakeup custom list = <%s>\n", __FUNCTION__, controller->ieee_address_get().to_string().c_str(), controller->wakeupCustomListToString().c_str());
+                  XLOGD_INFO("Controller <%s> notified wakeup custom list = <%s>", controller->ieee_address_get().to_string().c_str(), controller->wakeupCustomListToString().c_str());
                   if (controller->getWakeupConfig() != CTRLM_RCU_WAKEUP_CONFIG_CUSTOM) {
                      // Only report status if the config is set to custom
                      report_status = false;
@@ -1675,7 +1675,7 @@ void ctrlm_obj_network_ble_t::ind_process_rcu_status(void *data, int size) {
                   print_status = false;
                   break;
                default:
-                  LOG_WARN("%s: Unhandled Property: %d !!!!!!!!!!!!!!!!!!!!!!!!\n", __PRETTY_FUNCTION__, dqm->property_updated);
+                  XLOGD_WARN("Unhandled Property: %d !!!!!!!!!!!!!!!!!!!!!!!!", dqm->property_updated);
                   report_status = false;
                   print_status = false;
                   break;
@@ -1694,7 +1694,7 @@ void ctrlm_obj_network_ble_t::ind_process_rcu_status(void *data, int size) {
 }
 
 void ctrlm_obj_network_ble_t::populate_rcu_status_message(ctrlm_iarm_RcuStatus_params_t *msg) {
-   LOG_DEBUG("%s, Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_DEBUG("Enter...");
 
    msg->api_revision  = CTRLM_BLE_IARM_BUS_API_REVISION;
    msg->status = state_;
@@ -1734,23 +1734,23 @@ void ctrlm_obj_network_ble_t::populate_rcu_status_message(ctrlm_iarm_RcuStatus_p
 }
 
 void ctrlm_obj_network_ble_t::iarm_event_rcu_status() {
-   LOG_DEBUG("%s, Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_DEBUG("Enter...");
 
    ctrlm_iarm_RcuStatus_params_t msg;
    populate_rcu_status_message(&msg);
    msg.api_revision = CTRLM_BLE_IARM_BUS_API_REVISION;
 
-   LOG_INFO("%s: broadcasting IARM message BLE RCU Status....\n", __FUNCTION__);
+   XLOGD_INFO("broadcasting IARM message BLE RCU Status....");
    IARM_Result_t result = IARM_Bus_BroadcastEvent(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_RCU_IARM_EVENT_RCU_STATUS, &msg, sizeof(msg));
    if(IARM_RESULT_SUCCESS != result) {
-      LOG_ERROR("%s: IARM Bus Error!\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Bus Error!");
    }
 }
 
 ctrlm_controller_id_t ctrlm_obj_network_ble_t::controller_add(ctrlm_hal_ble_rcu_data_t &rcu_data) {
    ctrlm_controller_id_t id;
    if (false == getControllerId(rcu_data.ieee_address, &id)) {
-      LOG_INFO("%s: Controller (0x%llX) doesn't exist in the network, adding...\n", __PRETTY_FUNCTION__, rcu_data.ieee_address);
+      XLOGD_INFO("Controller (0x%llX) doesn't exist in the network, adding...", rcu_data.ieee_address);
       
       id = controller_id_assign();
       controllers_[id] = new ctrlm_obj_controller_ble_t(id, *this, rcu_data.ieee_address, CTRLM_BLE_RESULT_VALIDATION_PENDING);
@@ -1759,7 +1759,7 @@ ctrlm_controller_id_t ctrlm_obj_network_ble_t::controller_add(ctrlm_hal_ble_rcu_
       // It already paired successfully if it indicated up to the network.  No further validation needed so we can validate now
       controllers_[id]->validation_result_set(CTRLM_BLE_RESULT_VALIDATION_SUCCESS);
    } else {
-      LOG_INFO("%s: Controller (0x%llX) already exists in the network, updating data...\n", __PRETTY_FUNCTION__, rcu_data.ieee_address);
+      XLOGD_INFO("Controller (0x%llX) already exists in the network, updating data...", rcu_data.ieee_address);
    }
    if (controller_exists(id)) {
       auto controller = controllers_[id];
@@ -1786,17 +1786,17 @@ ctrlm_controller_id_t ctrlm_obj_network_ble_t::controller_add(ctrlm_hal_ble_rcu_
 }
 
 void ctrlm_obj_network_ble_t::ind_process_paired(void *data, int size) {
-   LOG_DEBUG("%s, Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_DEBUG("Enter...");
    THREAD_ID_VALIDATE();
 
    ctrlm_hal_ble_IndPaired_params_t *dqm = (ctrlm_hal_ble_IndPaired_params_t *)data;
    g_assert(dqm);
    if (sizeof(ctrlm_hal_ble_IndPaired_params_t) != size) {
-      LOG_ERROR("%s: Invalid size!\n", __PRETTY_FUNCTION__);
+      XLOGD_ERROR("Invalid size!");
       return;
    }
    if (!ready_) {
-      LOG_INFO("%s: Network is not ready!\n", __PRETTY_FUNCTION__);
+      XLOGD_INFO("Network is not ready!");
       return;
    }
 
@@ -1811,7 +1811,7 @@ void ctrlm_obj_network_ble_t::ind_process_paired(void *data, int size) {
       if (CTRLM_HAL_RESULT_SUCCESS == hal_api_get_devices_(hal_devices)) {
          for(auto it = controllers_.cbegin(); it != controllers_.cend(); ) {
             if (hal_devices.end() == std::find(hal_devices.begin(), hal_devices.end(), it->second->ieee_address_get().get_value()) ) {
-               XLOGD_TELEMETRY("%s: Controller (ID = %u), MAC Address: <%s> not paired according to HAL, so removing...\n", __FUNCTION__, it->first, it->second->ieee_address_get().to_string().c_str());
+               XLOGD_TELEMETRY("Controller (ID = %u), MAC Address: <%s> not paired according to HAL, so removing...", it->first, it->second->ieee_address_get().to_string().c_str());
                //remote stored in network database is not a paired remote as reported by the HAL, so remove it.
                controller_remove(it->first);
                it = controllers_.erase(it);
@@ -1825,7 +1825,7 @@ void ctrlm_obj_network_ble_t::ind_process_paired(void *data, int size) {
    // Export new controller to xconf config file
    ctrlm_main_queue_msg_header_t *msg = (ctrlm_main_queue_msg_header_t *)g_malloc(sizeof(ctrlm_main_queue_msg_header_t));
    if(msg == NULL) {
-      LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_ERROR("Out of memory");
    } else {
       msg->type = CTRLM_MAIN_QUEUE_MSG_TYPE_EXPORT_CONTROLLER_LIST;
       ctrlm_main_queue_msg_push((gpointer)msg);
@@ -1833,23 +1833,23 @@ void ctrlm_obj_network_ble_t::ind_process_paired(void *data, int size) {
 }
 
 void ctrlm_obj_network_ble_t::ind_process_unpaired(void *data, int size) {
-   LOG_DEBUG("%s, Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_DEBUG("Enter...");
    THREAD_ID_VALIDATE();
 
    ctrlm_hal_ble_IndUnPaired_params_t *dqm = (ctrlm_hal_ble_IndUnPaired_params_t *)data;
    g_assert(dqm);
    if (sizeof(ctrlm_hal_ble_IndUnPaired_params_t) != size) {
-      LOG_ERROR("%s: Invalid size!\n", __PRETTY_FUNCTION__);
+      XLOGD_ERROR("Invalid size!");
       return;
    }
    if (!ready_) {
-      LOG_INFO("%s: Network is not ready!\n", __PRETTY_FUNCTION__);
+      XLOGD_INFO("Network is not ready!");
       return;
    }
 
    ctrlm_controller_id_t id;
    if (true == getControllerId(dqm->ieee_address, &id)) {
-       XLOGD_TELEMETRY("%s, Removing controller with ieee_address = %s\n", __PRETTY_FUNCTION__, controllers_[id]->ieee_address_get().to_string().c_str());
+       XLOGD_TELEMETRY("Removing controller with ieee_address = %s", controllers_[id]->ieee_address_get().to_string().c_str());
       // This indication comes after the CTRLM_HAL_BLE_PROPERTY_UNPAIR_REASON notification, so we don't want to overwrite the reason.
       // However, this creates the possibility of the reason being from the previous unpair event and not this one.
       last_rcu_unpair_metrics_.write_rcu_unpair_event(controllers_[id]->ieee_address_get().get_value());
@@ -1863,13 +1863,13 @@ void ctrlm_obj_network_ble_t::ind_process_unpaired(void *data, int size) {
       // Update xconf config file
       ctrlm_main_queue_msg_header_t *msg = (ctrlm_main_queue_msg_header_t *)g_malloc(sizeof(ctrlm_main_queue_msg_header_t));
       if(msg == NULL) {
-         LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+         XLOGD_ERROR("Out of memory");
       } else {
          msg->type = CTRLM_MAIN_QUEUE_MSG_TYPE_EXPORT_CONTROLLER_LIST;
          ctrlm_main_queue_msg_push((gpointer)msg);
       }
    } else {
-      LOG_WARN("%s: Controller (0x%llX) doesn't exist in the network, doing nothing...\n", __PRETTY_FUNCTION__, dqm->ieee_address);
+      XLOGD_WARN("Controller (0x%llX) doesn't exist in the network, doing nothing...", dqm->ieee_address);
    }
 }
 
@@ -1879,11 +1879,11 @@ void ctrlm_obj_network_ble_t::ind_process_keypress(void *data, int size) {
    ctrlm_hal_ble_IndKeypress_params_t *dqm = (ctrlm_hal_ble_IndKeypress_params_t *)data;
    g_assert(dqm);
    if (sizeof(ctrlm_hal_ble_IndKeypress_params_t) != size) {
-      LOG_ERROR("%s: Invalid size!\n", __PRETTY_FUNCTION__);
+      XLOGD_ERROR("Invalid size!");
       return;
    }
    if (!ready_) {
-      LOG_INFO("%s: Network is not ready!\n", __PRETTY_FUNCTION__);
+      XLOGD_INFO("Network is not ready!");
       return;
    }
 
@@ -1900,7 +1900,7 @@ void ctrlm_obj_network_ble_t::ind_process_keypress(void *data, int size) {
    if (true == getControllerId(dqm->ieee_address, &controller_id)) {
       ctrlm_obj_controller_ble_t *controller = controllers_[controller_id];
 
-      XLOGD_TELEMETRY("%s: %s - MAC Address <%s>, code = <%d> (%s key), status = <%s>\n", __FUNCTION__, controller->controller_type_str_get().c_str(), 
+      XLOGD_TELEMETRY("%s - MAC Address <%s>, code = <%d> (%s key), status = <%s>", controller->controller_type_str_get().c_str(),
          controller->ieee_address_get().to_string().c_str(), mask_key_codes_get() ? -1 : dqm->event.code, ctrlm_ble_key_code_str(dqm->event.code, mask_key_codes_get()), ctrlm_key_status_str(key_status));
 
       ctrlm_hal_ble_FwUpgradeCancel_params_t params;
@@ -1912,17 +1912,17 @@ void ctrlm_obj_network_ble_t::ind_process_keypress(void *data, int size) {
                   controller->setUpgradePaused(true);
                }
             } else {
-               LOG_WARN("%s: Remote upgrade in progress, but cannot pause the upgrade because its not supported in this remote firmware.\n", __PRETTY_FUNCTION__);
+               XLOGD_WARN("Remote upgrade in progress, but cannot pause the upgrade because its not supported in this remote firmware.");
             }
          }
          if (controller->getUpgradePaused()) {
-            LOG_INFO("%s: Upgrade cancelled since remote is being used.  Setting timer to resume upgrade in %d minutes.\n", __PRETTY_FUNCTION__, CTRLM_BLE_UPGRADE_PAUSE_TIMEOUT / MINUTE_IN_MILLISECONDS);
+            XLOGD_INFO("Upgrade cancelled since remote is being used.  Setting timer to resume upgrade in %d minutes.", CTRLM_BLE_UPGRADE_PAUSE_TIMEOUT / MINUTE_IN_MILLISECONDS);
             //delete existing timer and start again
             ctrlm_timeout_destroy(&g_ctrlm_ble_network.upgrade_pause_timer_tag);
             g_ctrlm_ble_network.upgrade_pause_timer_tag = ctrlm_timeout_create(CTRLM_BLE_UPGRADE_PAUSE_TIMEOUT, ctrlm_ble_upgrade_resume, &id_);
          } else if (controller->getUpgradeStuck() && !upgrade_in_progress_) {
-            LOG_INFO("%s: Remote <%s> could be in an upgrade stuck state.  Triggering another attempt now while the remote is being used, which can resolve the stuck state.\n", 
-                  __PRETTY_FUNCTION__, controller->ieee_address_get().to_string().c_str());
+            XLOGD_INFO("Remote <%s> could be in an upgrade stuck state.  Triggering another attempt now while the remote is being used, which can resolve the stuck state.",
+                  controller->ieee_address_get().to_string().c_str());
             //delete existing timer and immediately kick off another upgrade
             ctrlm_timeout_destroy(&g_ctrlm_ble_network.upgrade_pause_timer_tag);
             g_ctrlm_ble_network.upgrade_pause_timer_tag = ctrlm_timeout_create(500, ctrlm_ble_upgrade_resume, &id_);
@@ -1931,7 +1931,7 @@ void ctrlm_obj_network_ble_t::ind_process_keypress(void *data, int size) {
 
       controller->process_event_key(key_status, dqm->event.code);
    } else {
-      LOG_WARN("%s: Controller (0x%llX) doesn't exist in the network, doing nothing...\n", __PRETTY_FUNCTION__, dqm->ieee_address);
+      XLOGD_WARN("Controller (0x%llX) doesn't exist in the network, doing nothing...", dqm->ieee_address);
    }
 }
 // ------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1949,7 +1949,7 @@ void ctrlm_obj_network_ble_t::process_voice_controller_metrics(void *data, int s
    ctrlm_controller_id_t controller_id = dqm->controller_id;
 
    if(!controller_exists(controller_id)) {
-      LOG_ERROR("%s: Controller object doesn't exist for controller id %u!\n", __FUNCTION__, controller_id);
+      XLOGD_ERROR("Controller object doesn't exist for controller id %u!", controller_id);
       return;
    }
 
@@ -1957,8 +1957,8 @@ void ctrlm_obj_network_ble_t::process_voice_controller_metrics(void *data, int s
       ctrlm_hal_ble_GetAudioStats_params_t stats_params;
       stats_params.ieee_address = controllers_[controller_id]->ieee_address_get().get_value();
       if (CTRLM_HAL_RESULT_SUCCESS == hal_api_get_audio_stats_(&stats_params)) {
-         LOG_INFO("%s: Audio Stats -> error_status = <%u>, packets_received = <%u>, packets_expected = <%u>\n", 
-               __PRETTY_FUNCTION__, stats_params.error_status, stats_params.packets_received, stats_params.packets_expected);
+         XLOGD_INFO("Audio Stats -> error_status = <%u>, packets_received = <%u>, packets_expected = <%u>",
+               stats_params.error_status, stats_params.packets_received, stats_params.packets_expected);
          dqm->packets_total = stats_params.packets_expected;
          dqm->packets_lost = stats_params.packets_expected - stats_params.packets_received;
       }
@@ -1977,7 +1977,7 @@ void ctrlm_obj_network_ble_t::ind_process_voice_session_end(void *data, int size
    
    ctrlm_controller_id_t controller_id = dqm->controller_id;
    if(!controller_exists(controller_id)) {
-      LOG_ERROR("%s: Controller object doesn't exist for controller id %u!\n", __FUNCTION__, controller_id);
+      XLOGD_ERROR("Controller object doesn't exist for controller id %u!", controller_id);
       return;
    }
 }
@@ -1986,9 +1986,9 @@ void ctrlm_obj_network_ble_t::ind_process_voice_session_end(void *data, int size
 // BEGIN - Functions registered and called within the HAL to send indications to the network
 // ------------------------------------------------------------------------------------------------------------------------------------------------------------------
 ctrlm_hal_result_t ctrlm_ble_IndicateHAL_RcuStatus(ctrlm_network_id_t id, ctrlm_hal_ble_RcuStatusData_t *params) {
-   LOG_DEBUG("%s: Enter... Network Id = %u\n", __FUNCTION__, id);
+   XLOGD_DEBUG("Enter... Network Id = %u", id);
    if (!ctrlm_network_id_is_valid(id)) {
-      LOG_ERROR("%s: Network ID is not valid.\n", __FUNCTION__);
+      XLOGD_ERROR("Network ID is not valid.");
       return(CTRLM_HAL_RESULT_ERROR_NETWORK_ID);
    }
 
@@ -2001,9 +2001,9 @@ ctrlm_hal_result_t ctrlm_ble_IndicateHAL_RcuStatus(ctrlm_network_id_t id, ctrlm_
 }
 
 ctrlm_hal_result_t ctrlm_ble_IndicateHAL_Paired(ctrlm_network_id_t id, ctrlm_hal_ble_IndPaired_params_t *params) {
-   LOG_DEBUG("%s: Enter... Network Id = %u\n", __FUNCTION__, id);
+   XLOGD_DEBUG("Enter... Network Id = %u", id);
    if (!ctrlm_network_id_is_valid(id)) {
-      LOG_ERROR("%s: Network ID is not valid.\n", __FUNCTION__);
+      XLOGD_ERROR("Network ID is not valid.");
       return(CTRLM_HAL_RESULT_ERROR_NETWORK_ID);
    }
 
@@ -2013,9 +2013,9 @@ ctrlm_hal_result_t ctrlm_ble_IndicateHAL_Paired(ctrlm_network_id_t id, ctrlm_hal
    return(CTRLM_HAL_RESULT_SUCCESS);
 }
 ctrlm_hal_result_t ctrlm_ble_IndicateHAL_UnPaired(ctrlm_network_id_t id, ctrlm_hal_ble_IndUnPaired_params_t *params) {
-   LOG_DEBUG("%s: Enter... Network Id = %u\n", __FUNCTION__, id);
+   XLOGD_DEBUG("Enter... Network Id = %u", id);
    if (!ctrlm_network_id_is_valid(id)) {
-      LOG_ERROR("%s: Network ID is not valid.\n", __FUNCTION__);
+      XLOGD_ERROR("Network ID is not valid.");
       return(CTRLM_HAL_RESULT_ERROR_NETWORK_ID);
    }
 
@@ -2026,9 +2026,9 @@ ctrlm_hal_result_t ctrlm_ble_IndicateHAL_UnPaired(ctrlm_network_id_t id, ctrlm_h
 }
 
 ctrlm_hal_result_t ctrlm_ble_Request_VoiceSessionBegin(ctrlm_network_id_t id, ctrlm_hal_ble_ReqVoiceSession_params_t *params) {
-   LOG_DEBUG("%s: Enter... Network Id = %u\n", __FUNCTION__, id);
+   XLOGD_DEBUG("Enter... Network Id = %u", id);
    if (!ctrlm_network_id_is_valid(id)) {
-      LOG_ERROR("%s: Network ID is not valid.\n", __FUNCTION__);
+      XLOGD_ERROR("Network ID is not valid.");
       return(CTRLM_HAL_RESULT_ERROR_NETWORK_ID);
    }
 
@@ -2056,9 +2056,9 @@ ctrlm_hal_result_t ctrlm_ble_Request_VoiceSessionBegin(ctrlm_network_id_t id, ct
 }
 
 ctrlm_hal_result_t ctrlm_ble_Request_VoiceSessionEnd(ctrlm_network_id_t id, ctrlm_hal_ble_ReqVoiceSession_params_t *params) {
-   LOG_DEBUG("%s: Enter... Network Id = %u\n", __FUNCTION__, id);
+   XLOGD_DEBUG("Enter... Network Id = %u", id);
    if (!ctrlm_network_id_is_valid(id)) {
-      LOG_ERROR("%s: Network ID is not valid.\n", __FUNCTION__);
+      XLOGD_ERROR("Network ID is not valid.");
       return(CTRLM_HAL_RESULT_ERROR_NETWORK_ID);
    }
 
@@ -2086,12 +2086,12 @@ ctrlm_hal_result_t ctrlm_ble_Request_VoiceSessionEnd(ctrlm_network_id_t id, ctrl
 }
 
 ctrlm_hal_result_t ctrlm_ble_IndicateHAL_VoiceData(ctrlm_network_id_t network_id, ctrlm_hal_ble_VoiceData_t *params) {
-   // LOG_DEBUG("%s: Enter... Network Id = %u, params->ieee_address = <0x%llX>, params->controller_id = <%d>\n", __FUNCTION__, network_id, params->ieee_address, params->controller_id);
+   // XLOGD_DEBUG("Enter... Network Id = %u, params->ieee_address = <0x%llX>, params->controller_id = <%d>", network_id, params->ieee_address, params->controller_id);
    if (!ctrlm_network_id_is_valid(network_id)) {
-      LOG_ERROR("%s: Network ID is not valid.\n", __FUNCTION__);
+      XLOGD_ERROR("Network ID is not valid.");
       return(CTRLM_HAL_RESULT_ERROR_NETWORK_ID);
    }
-   LOG_DEBUG("%s: params->length = <%d>, params->data = 0x%02X%02X%02X%02X... \n", __FUNCTION__, params->length,
+   XLOGD_DEBUG("params->length = <%d>, params->data = 0x%02X%02X%02X%02X... ", params->length,
          params->data[0], params->data[1], params->data[2], params->data[3]);
 
    ctrlm_get_voice_obj()->voice_session_data(network_id, params->controller_id, (const char*)params->data, params->length);
@@ -2100,9 +2100,9 @@ ctrlm_hal_result_t ctrlm_ble_IndicateHAL_VoiceData(ctrlm_network_id_t network_id
 }
 
 ctrlm_hal_result_t ctrlm_ble_IndicateHAL_Keypress(ctrlm_network_id_t network_id, ctrlm_hal_ble_IndKeypress_params_t *params) {
-   // LOG_DEBUG("%s: Enter... Network Id = %u\n", __FUNCTION__, id);
+   // XLOGD_DEBUG("Enter... Network Id = %u", id);
    if (!ctrlm_network_id_is_valid(network_id)) {
-      LOG_ERROR("%s: Network ID is not valid.\n", __FUNCTION__);
+      XLOGD_ERROR("Network ID is not valid.");
       return(CTRLM_HAL_RESULT_ERROR_NETWORK_ID);
    }
 
@@ -2125,13 +2125,13 @@ bool ctrlm_obj_network_ble_t::getControllerId(unsigned long long ieee_address, c
    bool found = false;
    for(auto it = controllers_.begin(); it != controllers_.end(); it++) {
       if(it->second->ieee_address_get() == ieee_address) { 
-         LOG_DEBUG("%s: ieee_address (0x%llX) found, controller ID = <%u>\n", __FUNCTION__, ieee_address, it->first);
+         XLOGD_DEBUG("ieee_address (0x%llX) found, controller ID = <%u>", ieee_address, it->first);
          found = true;
          *controller_id = it->first;
       }
    }
    if ( !found ) {
-      LOG_DEBUG("%s: Controller matching ieee_address (0x%llX) NOT FOUND.\n", __FUNCTION__, ieee_address);
+      XLOGD_DEBUG("Controller matching ieee_address (0x%llX) NOT FOUND.", ieee_address);
    }
    return found;
 }
@@ -2140,21 +2140,21 @@ void ctrlm_obj_network_ble_t::voice_command_status_set(void *data, int size) {
    ctrlm_main_queue_msg_voice_command_status_t *dqm = (ctrlm_main_queue_msg_voice_command_status_t *)data;
 
    if(size != sizeof(ctrlm_main_queue_msg_voice_command_status_t) || NULL == data) {
-      LOG_ERROR("%s: Incorrect parameters\n", __FUNCTION__);
+      XLOGD_ERROR("Incorrect parameters");
       return;
    } else if(!controller_exists(dqm->controller_id)) {
-      LOG_WARN("%s: Controller %u NOT present.\n", __FUNCTION__, dqm->controller_id);
+      XLOGD_WARN("Controller %u NOT present.", dqm->controller_id);
       return;
    }
 
    switch(dqm->status) {
-      case VOICE_COMMAND_STATUS_PENDING: LOG_INFO("%s: PENDING\n", __FUNCTION__); break;
-      case VOICE_COMMAND_STATUS_TIMEOUT: LOG_INFO("%s: TIMEOUT\n", __FUNCTION__); break;
-      case VOICE_COMMAND_STATUS_OFFLINE: LOG_INFO("%s: OFFLINE\n", __FUNCTION__); break;
-      case VOICE_COMMAND_STATUS_SUCCESS: LOG_INFO("%s: SUCCESS\n", __FUNCTION__); break;
-      case VOICE_COMMAND_STATUS_FAILURE: LOG_INFO("%s: FAILURE\n", __FUNCTION__); break;
-      case VOICE_COMMAND_STATUS_NO_CMDS: LOG_INFO("%s: NO CMDS\n", __FUNCTION__); break;
-      default:                           LOG_WARN("%s: UNKNOWN\n", __FUNCTION__); break;
+      case VOICE_COMMAND_STATUS_PENDING: XLOGD_INFO("PENDING"); break;
+      case VOICE_COMMAND_STATUS_TIMEOUT: XLOGD_INFO("TIMEOUT"); break;
+      case VOICE_COMMAND_STATUS_OFFLINE: XLOGD_INFO("OFFLINE"); break;
+      case VOICE_COMMAND_STATUS_SUCCESS: XLOGD_INFO("SUCCESS"); break;
+      case VOICE_COMMAND_STATUS_FAILURE: XLOGD_INFO("FAILURE"); break;
+      case VOICE_COMMAND_STATUS_NO_CMDS: XLOGD_INFO("NO CMDS"); break;
+      default:                           XLOGD_WARN("UNKNOWN"); break;
    }
 }
 
@@ -2168,23 +2168,23 @@ bool ctrlm_obj_network_ble_t::controller_exists(ctrlm_controller_id_t controller
 
 void ctrlm_obj_network_ble_t::controller_remove(ctrlm_controller_id_t controller_id) {
    if(!controller_exists(controller_id)) {
-      LOG_WARN("%s: Controller id %u doesn't exist\n", __FUNCTION__, controller_id);
+      XLOGD_WARN("Controller id %u doesn't exist", controller_id);
       return;
    }
    controllers_[controller_id]->db_destroy();
    delete controllers_[controller_id];
-   LOG_INFO("%s: Removed controller %u\n", __FUNCTION__, controller_id);
+   XLOGD_INFO("Removed controller %u", controller_id);
 }
 
 ctrlm_controller_id_t ctrlm_obj_network_ble_t::controller_id_assign() {
    // Get the next available controller id
    for(ctrlm_controller_id_t index = 1; index < CTRLM_MAIN_CONTROLLER_ID_ALL; index++) {
       if(!controller_exists(index)) {
-         LOG_INFO("%s: controller id %u\n", __FUNCTION__, index);
+         XLOGD_INFO("controller id %u", index);
          return(index);
       }
    }
-   LOG_ERROR("%s: Unable to assign a controller id!\n", __FUNCTION__);
+   XLOGD_ERROR("Unable to assign a controller id!");
    return(0);
 }
 
@@ -2198,11 +2198,11 @@ void ctrlm_obj_network_ble_t::controllers_load() {
       ctrlm_obj_controller_ble_t *add_controller = new ctrlm_obj_controller_ble_t(id, *this, 0, CTRLM_BLE_RESULT_VALIDATION_SUCCESS);
       add_controller->db_load();
       if (add_controller->getName().find("IR Device") != std::string::npos) {
-         LOG_WARN("%s: deleting legacy IR controller object\n", __PRETTY_FUNCTION__);
+         XLOGD_WARN("deleting legacy IR controller object");
          add_controller->db_destroy();
          delete add_controller;
       } else {
-         LOG_INFO("%s: adding BLE controller with ID = 0x%X\n", __PRETTY_FUNCTION__, id);
+         XLOGD_INFO("adding BLE controller with ID = 0x%X", id);
          controllers_[id] = add_controller;
       }
    }
@@ -2211,7 +2211,7 @@ void ctrlm_obj_network_ble_t::controllers_load() {
 void ctrlm_obj_network_ble_t::controller_list_get(std::vector<ctrlm_controller_id_t>& list) const {
    THREAD_ID_VALIDATE();
    if(!list.empty()) {
-      LOG_WARN("%s: Invalid list.\n", __FUNCTION__);
+      XLOGD_WARN("Invalid list.");
       return;
    }
    std::vector<ctrlm_controller_id_t>::iterator it_vector = list.begin();
@@ -2222,26 +2222,26 @@ void ctrlm_obj_network_ble_t::controller_list_get(std::vector<ctrlm_controller_i
          it_vector = list.insert(it_vector, it_map->first);
       }
       else {
-         LOG_WARN("%s: Controller %u NOT bound.\n", __FUNCTION__, it_map->first);
+         XLOGD_WARN("Controller %u NOT bound.", it_map->first);
       }
    }
 }
 
 void ctrlm_obj_network_ble_t::printStatus() {
-   LOG_WARN("%s: >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>\n", __FUNCTION__);
-   LOG_INFO("%s: Number of Remotes = %d\n", __FUNCTION__, controllers_.size());
+   XLOGD_WARN(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>");
+   XLOGD_INFO("Number of Remotes = %d", controllers_.size());
 
    for(auto it = controllers_.begin(); it != controllers_.end(); it++) {
       it->second->print_status();
    }
-   LOG_INFO("%s: BLE Network Status:    <%s>\n", __FUNCTION__, ctrlm_ble_utils_RcuStateToString(state_));
-   XLOGD_TELEMETRY("%s: IR Programming Status: <%s>\n", __FUNCTION__, ctrlm_ir_state_str(ir_state_));
-   LOG_WARN("%s: <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<\n", __FUNCTION__);
+   XLOGD_INFO("BLE Network Status:    <%s>", ctrlm_ble_utils_RcuStateToString(state_));
+   XLOGD_TELEMETRY("IR Programming Status: <%s>", ctrlm_ir_state_str(ir_state_));
+   XLOGD_WARN("<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<");
 }
 
 json_t *ctrlm_obj_network_ble_t::xconf_export_controllers() {
    THREAD_ID_VALIDATE();
-   LOG_DEBUG("%s: Enter...\n", __FUNCTION__);
+   XLOGD_DEBUG("Enter...");
 
    // map to store unique types and min versions.
    unordered_map<std::string, tuple <ctrlm_sw_version_t, ctrlm_hw_version_t> > minVersions;
@@ -2249,7 +2249,7 @@ json_t *ctrlm_obj_network_ble_t::xconf_export_controllers() {
    for(auto const &ctr_it : controllers_) {
       ctrlm_obj_controller_ble_t *controller = ctr_it.second;
       if (controller->is_stale(this->stale_remote_time_threshold_get())) {
-         LOG_WARN("%s: Controller <%s> is suspected to be stale, omitting from xconf...\n", __FUNCTION__, controller->ieee_address_get().to_string().c_str());
+         XLOGD_WARN("Controller <%s> is suspected to be stale, omitting from xconf...", controller->ieee_address_get().to_string().c_str());
          continue;
       }
 
@@ -2281,7 +2281,7 @@ json_t *ctrlm_obj_network_ble_t::xconf_export_controllers() {
             minVersions[xconf_name] = revs;
          }
       } else {
-         LOG_WARN("%s: controller of type %s ignored\n", __FUNCTION__, controller->controller_type_str_get().c_str());
+         XLOGD_WARN("controller of type %s ignored", controller->controller_type_str_get().c_str());
       }
    }
    json_t *ret = json_array();
@@ -2291,7 +2291,7 @@ json_t *ctrlm_obj_network_ble_t::xconf_export_controllers() {
       ctrlm_hw_version_t revHw = get<1>(ctrlType.second);
 
       json_t *temp = json_object();
-      LOG_INFO("%s: adding to json - Product = <%s>, FwVer = <%s>, HwVer = <%s>\n", __FUNCTION__, ctrlType.first.c_str(), revSw.to_string().c_str(), revHw.to_string().c_str());
+      XLOGD_INFO("adding to json - Product = <%s>, FwVer = <%s>, HwVer = <%s>", ctrlType.first.c_str(), revSw.to_string().c_str(), revHw.to_string().c_str());
       json_object_set(temp, "Product", json_string(ctrlType.first.c_str()));
       json_object_set(temp, "FwVer", json_string(revSw.to_string().c_str()));
       json_object_set(temp, "HwVer", json_string(revHw.to_string().c_str()));

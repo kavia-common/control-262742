@@ -31,7 +31,7 @@ static ctrlm_tr181_result_t ctrlm_tr181_call_get(const char *parameter, RFC_Para
 
 ctrlm_tr181_result_t ctrlm_tr181_string_get(const char *parameter, char *s, size_t len) {
    if(s == NULL || len < 1) {
-      LOG_ERROR("%s: Parameters cannot be null!\n", __FUNCTION__);
+      XLOGD_ERROR("Parameters cannot be null!");
       return CTRLM_TR181_RESULT_FAILURE;
    }
 
@@ -49,7 +49,7 @@ ctrlm_tr181_result_t ctrlm_tr181_string_get(const char *parameter, char *s, size
 
 ctrlm_tr181_result_t ctrlm_tr181_bool_get(const char *parameter, bool *b) {
    if(NULL == b) {
-      LOG_ERROR("%s: Parameters cannot be null!\n", __FUNCTION__);
+      XLOGD_ERROR("Parameters cannot be null!");
       return CTRLM_TR181_RESULT_FAILURE;
    }
 
@@ -62,7 +62,7 @@ ctrlm_tr181_result_t ctrlm_tr181_bool_get(const char *parameter, bool *b) {
       } else if(!strcasecmp(param.value, "false")) {
          *b = false;
       } else {
-         LOG_ERROR("%s: %s Invalid bool str <%s>\n", __FUNCTION__, parameter, param.value);
+         XLOGD_ERROR("%s Invalid bool str <%s>", parameter, param.value);
          return CTRLM_TR181_RESULT_FAILURE;
       }
    }
@@ -72,7 +72,7 @@ ctrlm_tr181_result_t ctrlm_tr181_bool_get(const char *parameter, bool *b) {
 
 ctrlm_tr181_result_t ctrlm_tr181_int_get(const char *parameter, int *i, int min, int max) {
    if(NULL == i) {
-      LOG_ERROR("%s: Parameters cannot be null!\n", __FUNCTION__);
+      XLOGD_ERROR("Parameters cannot be null!");
       return CTRLM_TR181_RESULT_FAILURE;
    }
 
@@ -84,7 +84,7 @@ ctrlm_tr181_result_t ctrlm_tr181_int_get(const char *parameter, int *i, int min,
       if(temp >= min && temp <= max) {
          *i = temp;
       } else {
-         LOG_ERROR("%s: %s Integer returned is out of range <%d>\n", __FUNCTION__, parameter, temp);
+         XLOGD_ERROR("%s Integer returned is out of range <%d>", parameter, temp);
          return CTRLM_TR181_RESULT_FAILURE;
       }
    }
@@ -94,7 +94,7 @@ ctrlm_tr181_result_t ctrlm_tr181_int_get(const char *parameter, int *i, int min,
 
 ctrlm_tr181_result_t ctrlm_tr181_real_get(const char *parameter, double *d, double min, double max) {
    if(NULL == d) {
-      LOG_ERROR("%s: Parameters cannot be null!\n", __FUNCTION__);
+      XLOGD_ERROR("Parameters cannot be null!");
       return CTRLM_TR181_RESULT_FAILURE;
    }
 
@@ -106,7 +106,7 @@ ctrlm_tr181_result_t ctrlm_tr181_real_get(const char *parameter, double *d, doub
       if(temp >= min && temp <= max) {
          *d = temp;
       } else {
-         LOG_ERROR("%s: %s Double returned is out of range <%f>\n", __FUNCTION__, parameter, temp);
+         XLOGD_ERROR("%s Double returned is out of range <%f>", parameter, temp);
          return CTRLM_TR181_RESULT_FAILURE;
       }
    }
@@ -116,7 +116,7 @@ ctrlm_tr181_result_t ctrlm_tr181_real_get(const char *parameter, double *d, doub
 
 ctrlm_tr181_result_t ctrlm_tr181_string_set(const char *parameter, char *s, size_t len) {
    if(parameter == NULL || s == NULL) {
-      LOG_ERROR("%s: invalid parameters\n", __FUNCTION__);
+      XLOGD_ERROR("invalid parameters");
       return CTRLM_TR181_RESULT_FAILURE;
    }
 
@@ -126,7 +126,7 @@ ctrlm_tr181_result_t ctrlm_tr181_string_set(const char *parameter, char *s, size
 // Calls the TR181 get API
 ctrlm_tr181_result_t ctrlm_tr181_call_get(const char *parameter, RFC_ParamData_t *param) {
    if(NULL == param || NULL == parameter) {
-      LOG_ERROR("%s: parameter is null!\n", __FUNCTION__);
+      XLOGD_ERROR("parameter is null!");
       return CTRLM_TR181_RESULT_FAILURE;
    }
 
@@ -134,9 +134,9 @@ ctrlm_tr181_result_t ctrlm_tr181_call_get(const char *parameter, RFC_ParamData_t
    WDMP_STATUS rc = getRFCParameter((char *)RFC_CALLER_ID, parameter, param);
    if(WDMP_SUCCESS != rc) {
       if(rc == WDMP_ERR_DEFAULT_VALUE || rc == WDMP_ERR_VALUE_IS_EMPTY) {
-         LOG_WARN("%s: RFC get %s failed <%s>\n", __FUNCTION__, parameter, getRFCErrorString(rc));
+         XLOGD_WARN("RFC get %s failed <%s>", parameter, getRFCErrorString(rc));
       } else {
-         LOG_ERROR("%s: RFC get %s failed <%s>\n", __FUNCTION__, parameter, getRFCErrorString(rc));
+         XLOGD_ERROR("RFC get %s failed <%s>", parameter, getRFCErrorString(rc));
       }
       return CTRLM_TR181_RESULT_FAILURE;
    }

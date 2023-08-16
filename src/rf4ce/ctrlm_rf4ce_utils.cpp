@@ -250,14 +250,12 @@ const char *ctrlm_rf4ce_controller_polling_methods_str(guchar methods) {
 }
 
 void ctrlm_rf4ce_controller_polling_configuration_print(const char *function, const char *type, ctrlm_rf4ce_polling_configuration_t *configuration) {
+   const xlog_args_t xlog_args_info = {.options = XLOG_OPTS_DEFAULT, .color = XLOG_COLOR_NONE, .function = function, .line = XLOG_LINE_NONE, .level = XLOG_LEVEL_INFO, .id = XLOG_MODULE_ID, .size_max = XLOG_BUF_SIZE_DEFAULT};
    if(configuration == NULL) {
-      LOG_INFO("%s: %s Poll Configuration: NULL\n", function, type);
+      xlog_fprintf(&xlog_args_info, XLOGD_OUTPUT, "%s Poll Configuration: NULL", type);
       return;
    }
-   LOG_INFO("%s: %s Poll Configuration: Trigger <%u>, KP Counter <%u>, Time Interval <%u>, Reserved <%u>\n", function, type, configuration->trigger,
-                                                                                                                             configuration->kp_counter,
-                                                                                                                             configuration->time_interval,
-                                                                                                                             configuration->reserved);
+   xlog_fprintf(&xlog_args_info, XLOGD_OUTPUT, "%s Poll Configuration: Trigger <%u>, KP Counter <%u>, Time Interval <%u>, Reserved <%u>", type, configuration->trigger, configuration->kp_counter, configuration->time_interval, configuration->reserved);
 }
 
 int ctrlm_rf4ce_polling_action_sort_function(const void *a, const void *b, void *user_data) {
@@ -310,7 +308,7 @@ const char *ctrlm_rf4ce_pairing_restrict_by_remote_str(ctrlm_pairing_restrict_by
 
 gboolean ctrlm_rf4ce_is_voice_remote(const char * user_string) {
    if(user_string == NULL) {
-      LOG_ERROR("%s: user_string is NULL\n", __FUNCTION__);
+      XLOGD_ERROR("user_string is NULL");
       return(false);
    }
 
@@ -322,7 +320,7 @@ gboolean ctrlm_rf4ce_is_voice_remote(const char * user_string) {
 
 gboolean ctrlm_rf4ce_is_voice_assistant(const char * user_string) {
    if(user_string == NULL) {
-      LOG_ERROR("%s: user_string is NULL\n", __FUNCTION__);
+      XLOGD_ERROR("user_string is NULL");
       return(false);
    }
 

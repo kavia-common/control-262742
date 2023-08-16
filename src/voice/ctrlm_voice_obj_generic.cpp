@@ -51,7 +51,7 @@
 
 // Application Interface Implementation
 ctrlm_voice_generic_t::ctrlm_voice_generic_t() : ctrlm_voice_t() {
-    LOG_INFO("%s: Constructor\n", __FUNCTION__);
+    XLOGD_INFO("Constructor");
     ctrlm_voice_ipc_t *ipc = new ctrlm_voice_ipc_iarm_all_t(this);
     ipc->register_ipc();
     this->voice_set_ipc(ipc);
@@ -66,7 +66,7 @@ ctrlm_voice_generic_t::ctrlm_voice_generic_t() : ctrlm_voice_t() {
 }
 
 ctrlm_voice_generic_t::~ctrlm_voice_generic_t() {
-    LOG_INFO("%s: Destructor\n", __FUNCTION__);
+    XLOGD_INFO("Destructor");
     this->voice_sdk_close();
 }
 
@@ -82,24 +82,24 @@ void ctrlm_voice_generic_t::voice_sdk_open(json_t *json_obj_vsdk) {
     this->obj_sdt        = new ctrlm_voice_endpoint_sdt_t(this);
     #endif
     if(this->obj_ws_nextgen->open() == false) {
-        LOG_ERROR("%s: Failed to open speech WS NextGen\n", __FUNCTION__);
+        XLOGD_ERROR("Failed to open speech WS NextGen");
         xrsr_close();
         g_assert(0);
     } else if(this->obj_ws_nsp->open() == false) {
-        LOG_ERROR("%s: Failed to open speech WS No Server Protocol\n", __FUNCTION__);
+        XLOGD_ERROR("Failed to open speech WS No Server Protocol");
         xrsr_close();
         g_assert(0);
     }
     #ifdef SUPPORT_VOICE_DEST_HTTP
     else if(this->obj_http->open() == false) {
-        LOG_ERROR("%s: Failed to open speech HTTP\n", __FUNCTION__);
+        XLOGD_ERROR("Failed to open speech HTTP");
         xrsr_close();
         g_assert(0);
     }
     #endif
     #ifdef SUPPORT_VOICE_DEST_ALSA
     else if(this->obj_sdt->open() == false) {
-        LOG_ERROR("%s: Failed to open speech sdt \n", __FUNCTION__);
+        XLOGD_ERROR("Failed to open speech sdt ");
         xrsr_close();
         g_assert(0);
     }
@@ -117,12 +117,12 @@ void ctrlm_voice_generic_t::voice_sdk_open(json_t *json_obj_vsdk) {
 void ctrlm_voice_generic_t::voice_sdk_close() {
     for(uint32_t group = VOICE_SESSION_GROUP_DEFAULT; group < VOICE_SESSION_GROUP_QTY; group++) {
         if(this->voice_state_src_get((ctrlm_voice_session_group_t)group) != CTRLM_VOICE_STATE_SRC_READY) { // Need to terminate session before destroying endpoints
-            LOG_WARN("%s: Voice session in progress.. Terminating..\n", __FUNCTION__);
+            XLOGD_WARN("Voice session in progress.. Terminating..");
             
             ctrlm_voice_session_t *session = &this->voice_session[group];
 
             if(session->audio_pipe[PIPE_WRITE] >= 0) { // close the audio input source
-                LOG_WARN("%s: Closing audio write pipe <%d>\n", __FUNCTION__, session->audio_pipe[PIPE_WRITE]);
+                XLOGD_WARN("Closing audio write pipe <%d>", session->audio_pipe[PIPE_WRITE]);
                 close(session->audio_pipe[PIPE_WRITE]);
                 session->audio_pipe[PIPE_WRITE] = -1;
             }
@@ -218,10 +218,10 @@ void ctrlm_voice_generic_t::voice_sdk_update_routes() {
         if(url->rfind("vrng", 0) == 0) {
             if(url->rfind("vrngs", 0) != 0) {
                 if(this->secure_url_required) {
-                    XLOGD_TELEMETRY("%s: deny insecure url <%s>\n", __FUNCTION__, url->c_str());
+                    XLOGD_TELEMETRY("deny insecure url <%s>", url->c_str());
                     continue;
                 } else {
-                    XLOGD_TELEMETRY("%s: accept insecure url <%s>\n", __FUNCTION__, url->c_str());
+                    XLOGD_TELEMETRY("accept insecure url <%s>", url->c_str());
                 }
             }
             xrsr_handlers_t    handlers_xrsr = {0};
@@ -230,7 +230,7 @@ void ctrlm_voice_generic_t::voice_sdk_update_routes() {
             urls_translated.push_back("ws" + url->substr(4));
 
             if(!this->obj_ws_nextgen->get_handlers(&handlers_xrsr)) {
-                LOG_ERROR("%s: failed to get handlers ws\n", __FUNCTION__);
+                XLOGD_ERROR("failed to get handlers ws");
             } else {
                 routes[i].src                     = src;
                 routes[i].dst_qty                 = 1;
@@ -247,15 +247,15 @@ void ctrlm_voice_generic_t::voice_sdk_update_routes() {
                 }
                 #endif
                 i++;
-                LOG_INFO("%s: url translation from %s to %s\n", __FUNCTION__, url->c_str(), urls_translated[translated_index].c_str());
+                XLOGD_INFO("url translation from %s to %s", url->c_str(), urls_translated[translated_index].c_str());
             }
         } else if(url->rfind("aows", 0) == 0) { // Audio only with no server protocol layer over websocket
             if(url->rfind("aowss", 0) != 0) {
                 if(this->secure_url_required) {
-                    XLOGD_TELEMETRY("%s: deny insecure url <%s>\n", __FUNCTION__, url->c_str());
+                    XLOGD_TELEMETRY("deny insecure url <%s>", url->c_str());
                     continue;
                 } else {
-                    XLOGD_TELEMETRY("%s: accept insecure url <%s>\n", __FUNCTION__, url->c_str());
+                    XLOGD_TELEMETRY("accept insecure url <%s>", url->c_str());
                 }
             }
             xrsr_handlers_t    handlers_xrsr = {0};
@@ -264,7 +264,7 @@ void ctrlm_voice_generic_t::voice_sdk_update_routes() {
             urls_translated.push_back(url->substr(2));
 
             if(!this->obj_ws_nsp->get_handlers(&handlers_xrsr)) {
-                LOG_ERROR("%s: failed to get handlers ws\n", __FUNCTION__);
+                XLOGD_ERROR("failed to get handlers ws");
             } else {
                 routes[i].src                     = src;
                 routes[i].dst_qty                 = 1;
@@ -286,24 +286,24 @@ void ctrlm_voice_generic_t::voice_sdk_update_routes() {
                 // do not require stb data for aows protocol
                 this->device_requires_stb_data[src_device] = false;
                 i++;
-                LOG_INFO("%s: url translation from %s to %s\n", __FUNCTION__, url->c_str(), urls_translated[translated_index].c_str());
+                XLOGD_INFO("url translation from %s to %s", url->c_str(), urls_translated[translated_index].c_str());
             }
         }
         #ifdef SUPPORT_VOICE_DEST_HTTP
           else if(url->rfind("http", 0) == 0) {
             if(url->rfind("https", 0) != 0) {
                 if(this->secure_url_required) {
-                    XLOGD_TELEMETRY("%s: deny insecure url <%s>\n", __FUNCTION__, url->c_str());
+                    XLOGD_TELEMETRY("deny insecure url <%s>", url->c_str());
                     continue;
                 } else {
-                    XLOGD_TELEMETRY("%s: accept insecure url <%s>\n", __FUNCTION__, url->c_str());
+                    XLOGD_TELEMETRY("accept insecure url <%s>", url->c_str());
                 }
             }
 
             xrsr_handlers_t handlers_xrsr = {0};
 
             if(!this->obj_http->get_handlers(&handlers_xrsr)) {
-                LOG_ERROR("%s: failed to get handlers http\n", __FUNCTION__);
+                XLOGD_ERROR("failed to get handlers http");
             } else {
                 if(std::string::npos == url->find("speech?") && '/' == url->back()) { // This entire if block needs to be removed after the full path is provided in the url
                     url->append("speech?");
@@ -337,7 +337,7 @@ void ctrlm_voice_generic_t::voice_sdk_update_routes() {
             memset(&handlers_xrsr, 0, sizeof(handlers_xrsr));
 
             if(!this->obj_sdt->get_handlers(&handlers_xrsr)) {
-                LOG_ERROR("%s: failed to get handlers ws\n", __FUNCTION__);
+                XLOGD_ERROR("failed to get handlers ws");
             } else {
 
                 routes[i].src                     = src;
@@ -359,30 +359,30 @@ void ctrlm_voice_generic_t::voice_sdk_update_routes() {
         }
         #endif  
         else {
-            LOG_ERROR("%s: unsupported url <%s>\n", __FUNCTION__, url->c_str());
+            XLOGD_ERROR("unsupported url <%s>", url->c_str());
         }
     }
     routes[i].src     = XRSR_SRC_INVALID;
     routes[i].dst_qty = 0;
 
     if(i == 0) {
-        LOG_INFO("%s: no routes available\n", __FUNCTION__);
+        XLOGD_INFO("no routes available");
     } else {
         for(int j = 0; j < i; j++) {
-            LOG_INFO("%s: src <%s>\n", __FUNCTION__, xrsr_src_str(routes[j].src));
+            XLOGD_INFO("src <%s>", xrsr_src_str(routes[j].src));
             for(uint32_t k = 0; k < routes[j].dst_qty; k++) {
-               LOG_INFO("%s: dst <%u> url <%s>\n", __FUNCTION__, k, routes[j].dsts[k].url);
+               XLOGD_INFO("dst <%u> url <%s>", k, routes[j].dsts[k].url);
             }
         }
     }
 
     if(!xrsr_route(routes)) {
-        LOG_ERROR("%s: failed to set routes\n", __FUNCTION__);
+        XLOGD_ERROR("failed to set routes");
     }
 }
 
 void ctrlm_voice_generic_t::query_strings_updated() {
-    LOG_INFO("%s\n", __FUNCTION__);
+    XLOGD_INFO("");
     #ifdef SUPPORT_VOICE_DEST_HTTP
     // update query strings for HTTP only
     if(this->obj_http) {
@@ -413,13 +413,13 @@ void ctrlm_voice_generic_t::mask_pii_updated(bool enable) {
 bool ctrlm_voice_generic_t::url_hostname_get(std::string *url, std::string &hostname) {
     std::size_t pos_begin = url->find("://");
     if(pos_begin == std::string::npos) {
-        LOG_ERROR("%s: unable to find hostname begin <%s>\n", __FUNCTION__, url->c_str());
+        XLOGD_ERROR("unable to find hostname begin <%s>", url->c_str());
         return(false);
     }
     pos_begin += 3;
     std::size_t pos_end = url->find_first_of(":/", pos_begin);
     if(pos_end == std::string::npos) {
-        LOG_ERROR("%s: unable to find hostname end <%s>\n", __FUNCTION__, url->c_str());
+        XLOGD_ERROR("unable to find hostname end <%s>", url->c_str());
         return(false);
     }
     hostname = url->substr(pos_begin, pos_end - pos_begin);
@@ -435,7 +435,7 @@ void ctrlm_voice_generic_t::url_hostname_verify(std::string *url) {
             std::regex pattern(it->c_str());
 
             if(std::regex_match(hostname, pattern)) {
-                LOG_DEBUG("%s: regex <%s> matched <%s>\n", __FUNCTION__, it->c_str(), hostname.c_str());
+                XLOGD_DEBUG("regex <%s> matched <%s>", it->c_str(), hostname.c_str());
                 verified = true;
                 break;
             }
@@ -443,10 +443,10 @@ void ctrlm_voice_generic_t::url_hostname_verify(std::string *url) {
     }
 
     if(!verified) {
-        XLOGD_TELEMETRY("%s: server hostname match failed <%s>\n", __FUNCTION__, url->c_str());
-        LOG_INFO("%s: hostname <%s>\n", __FUNCTION__, hostname.c_str());
+        XLOGD_TELEMETRY("server hostname match failed <%s>", url->c_str());
+        XLOGD_INFO("hostname <%s>", hostname.c_str());
         for(std::vector<std::string>::iterator it = this->prefs.server_hosts.begin(); it != this->prefs.server_hosts.end(); it++) {
-            LOG_INFO("%s: regex <%s>\n", __FUNCTION__, it->c_str());
+            XLOGD_INFO("regex <%s>", it->c_str());
         }
     }
 }

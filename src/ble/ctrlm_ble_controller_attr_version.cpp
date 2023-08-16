@@ -40,12 +40,12 @@ bool ctrlm_ble_sw_version_t::read_db(ctrlm_db_ctx_t ctx) {
     if(blob.read_db(ctx)) {
         if (this->from_string(blob.to_string())) {
             ret = true;
-            LOG_INFO("%s: %s read from database: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s read from database: %s", this->get_name().c_str(), this->to_string().c_str());
         } else {
-            LOG_ERROR("%s: %s read from database failed to parse <%s> \n", __FUNCTION__, this->get_name().c_str(), blob.to_string().c_str());
+            XLOGD_ERROR("%s read from database failed to parse <%s> ", this->get_name().c_str(), blob.to_string().c_str());
         }
     } else {
-        LOG_ERROR("%s: failed to read from db <%s>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_ERROR("failed to read from db <%s>", this->get_name().c_str());
     }
     return(ret);
 }
@@ -58,12 +58,12 @@ bool ctrlm_ble_sw_version_t::write_db(ctrlm_db_ctx_t ctx) {
     if(blob.from_string(ver_str)) {
         if(blob.write_db(ctx)) {
             ret = true;
-            LOG_INFO("%s: %s written to database: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s written to database: %s", this->get_name().c_str(), this->to_string().c_str());
         } else {
-            LOG_ERROR("%s: failed to write to db <%s>\n", __FUNCTION__, this->get_name().c_str());
+            XLOGD_ERROR("failed to write to db <%s>", this->get_name().c_str());
         }
     } else {
-        LOG_ERROR("%s: failed to convert string to blob <%s>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_ERROR("failed to convert string to blob <%s>", this->get_name().c_str());
     }
     return(ret);
 }
@@ -90,12 +90,12 @@ bool ctrlm_ble_hw_version_t::read_db(ctrlm_db_ctx_t ctx) {
     if(blob.read_db(ctx)) {
         if (this->from_string(blob.to_string())) {
             ret = true;
-            LOG_INFO("%s: %s read from database: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s read from database: %s", this->get_name().c_str(), this->to_string().c_str());
         } else {
-            LOG_ERROR("%s: %s read from database failed to parse <%s> \n", __FUNCTION__, this->get_name().c_str(), blob.to_string().c_str());
+            XLOGD_ERROR("%s read from database failed to parse <%s> ", this->get_name().c_str(), blob.to_string().c_str());
         }
     } else {
-        LOG_ERROR("%s: failed to read from db <%s>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_ERROR("failed to read from db <%s>", this->get_name().c_str());
     }
     return(ret);
 }
@@ -108,12 +108,12 @@ bool ctrlm_ble_hw_version_t::write_db(ctrlm_db_ctx_t ctx) {
     if(blob.from_string(ver_str)) {
         if(blob.write_db(ctx)) {
             ret = true;
-            LOG_INFO("%s: %s written to database: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s written to database: %s", this->get_name().c_str(), this->to_string().c_str());
         } else {
-            LOG_ERROR("%s: failed to write to db <%s>\n", __FUNCTION__, this->get_name().c_str());
+            XLOGD_ERROR("failed to write to db <%s>", this->get_name().c_str());
         }
     } else {
-        LOG_ERROR("%s: failed to convert string to blob <%s>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_ERROR("failed to convert string to blob <%s>", this->get_name().c_str());
     }
     return(ret);
 }

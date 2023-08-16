@@ -62,7 +62,7 @@ bool ctrlm_ble_iarm_init(void) {
    for(index = 0; index < sizeof(ctrlm_ble_iarm_calls)/sizeof(ctrlm_ble_iarm_call_t); index++) {
       result = IARM_Bus_RegisterCall(ctrlm_ble_iarm_calls[index].name, ctrlm_ble_iarm_calls[index].handler);
       if(IARM_RESULT_SUCCESS != result) {
-         LOG_FATAL("%s: Unable to register method %s!\n", __FUNCTION__, ctrlm_ble_iarm_calls[index].name);
+         XLOGD_FATAL("Unable to register method %s!", ctrlm_ble_iarm_calls[index].name);
          return(false);
       }
    }
@@ -80,18 +80,18 @@ void ctrlm_ble_iarm_terminate(void) {
 
 
 IARM_Result_t ctrlm_main_iarm_call_get_ble_log_levels(void *arg) {
-   LOG_INFO("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_INFO("Enter...");
    ctrlm_iarm_call_BleLogLevels_params_t *params = (ctrlm_iarm_call_BleLogLevels_params_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(params == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(IARM_RESULT_INVALID_PARAM);
    }
-   LOG_DEBUG("%s: params->network_id = <%d>\n", __FUNCTION__, params->network_id);
+   XLOGD_DEBUG("params->network_id = <%d>", params->network_id);
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -115,18 +115,18 @@ IARM_Result_t ctrlm_main_iarm_call_get_ble_log_levels(void *arg) {
 }
 
 IARM_Result_t ctrlm_main_iarm_call_set_ble_log_levels(void *arg) {
-   LOG_INFO("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_INFO("Enter...");
    ctrlm_iarm_call_BleLogLevels_params_t *params = (ctrlm_iarm_call_BleLogLevels_params_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(params == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(IARM_RESULT_INVALID_PARAM);
    }
-   LOG_DEBUG("%s: params->network_id = <%d>\n", __FUNCTION__, params->network_id);
+   XLOGD_DEBUG("params->network_id = <%d>", params->network_id);
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -149,18 +149,18 @@ IARM_Result_t ctrlm_main_iarm_call_set_ble_log_levels(void *arg) {
 }
 
 IARM_Result_t ctrlm_main_iarm_call_get_rcu_unpair_reason(void *arg) {
-   LOG_INFO("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_INFO("Enter...");
    ctrlm_iarm_call_GetRcuUnpairReason_params_t *params = (ctrlm_iarm_call_GetRcuUnpairReason_params_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(params == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(IARM_RESULT_INVALID_PARAM);
    }
-   LOG_DEBUG("%s: params->network_id = <%d>\n", __FUNCTION__, params->network_id);
+   XLOGD_DEBUG("params->network_id = <%d>", params->network_id);
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -183,18 +183,18 @@ IARM_Result_t ctrlm_main_iarm_call_get_rcu_unpair_reason(void *arg) {
 }
 
 IARM_Result_t ctrlm_main_iarm_call_get_rcu_reboot_reason(void *arg) {
-   LOG_INFO("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_INFO("Enter...");
    ctrlm_iarm_call_GetRcuRebootReason_params_t *params = (ctrlm_iarm_call_GetRcuRebootReason_params_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(params == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(IARM_RESULT_INVALID_PARAM);
    }
-   LOG_DEBUG("%s: params->network_id = <%d>\n", __FUNCTION__, params->network_id);
+   XLOGD_DEBUG("params->network_id = <%d>", params->network_id);
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -217,18 +217,18 @@ IARM_Result_t ctrlm_main_iarm_call_get_rcu_reboot_reason(void *arg) {
 }
 
 IARM_Result_t ctrlm_main_iarm_call_get_rcu_last_wakeup_key(void *arg) {
-   LOG_INFO("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_INFO("Enter...");
    ctrlm_iarm_call_GetRcuLastWakeupKey_params_t *params = (ctrlm_iarm_call_GetRcuLastWakeupKey_params_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(params == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(IARM_RESULT_INVALID_PARAM);
    }
-   LOG_DEBUG("%s: params->network_id = <%d>\n", __FUNCTION__, params->network_id);
+   XLOGD_DEBUG("params->network_id = <%d>", params->network_id);
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -251,18 +251,18 @@ IARM_Result_t ctrlm_main_iarm_call_get_rcu_last_wakeup_key(void *arg) {
 }
 
 IARM_Result_t ctrlm_main_iarm_call_send_rcu_action(void *arg) {
-   LOG_INFO("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_INFO("Enter...");
    ctrlm_iarm_call_SendRcuAction_params_t *params = (ctrlm_iarm_call_SendRcuAction_params_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(params == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(IARM_RESULT_INVALID_PARAM);
    }
-   LOG_DEBUG("%s: params->network_id = <%d>\n", __FUNCTION__, params->network_id);
+   XLOGD_DEBUG("params->network_id = <%d>", params->network_id);
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -285,18 +285,18 @@ IARM_Result_t ctrlm_main_iarm_call_send_rcu_action(void *arg) {
 }
 
 IARM_Result_t ctrlm_main_iarm_call_write_rcu_wakeup_config(void *arg) {
-   LOG_INFO("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_INFO("Enter...");
    ctrlm_iarm_call_WriteRcuWakeupConfig_params_t *params = (ctrlm_iarm_call_WriteRcuWakeupConfig_params_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(params == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(IARM_RESULT_INVALID_PARAM);
    }
-   LOG_DEBUG("%s: params->network_id = <%d>\n", __FUNCTION__, params->network_id);
+   XLOGD_DEBUG("params->network_id = <%d>", params->network_id);
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -319,18 +319,18 @@ IARM_Result_t ctrlm_main_iarm_call_write_rcu_wakeup_config(void *arg) {
 }
 
 IARM_Result_t ctrlm_main_iarm_call_get_ir_protocol_support(void *arg) {
-   LOG_INFO("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_INFO("Enter...");
    ctrlm_iarm_call_IrProtocol_params_t *params = (ctrlm_iarm_call_IrProtocol_params_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(params == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(IARM_RESULT_INVALID_PARAM);
    }
-   LOG_DEBUG("%s: params->network_id = <%d>\n", __FUNCTION__, params->network_id);
+   XLOGD_DEBUG("params->network_id = <%d>", params->network_id);
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -354,18 +354,18 @@ IARM_Result_t ctrlm_main_iarm_call_get_ir_protocol_support(void *arg) {
 }
 
 IARM_Result_t ctrlm_main_iarm_call_set_ir_protocol_control(void *arg) {
-   LOG_INFO("%s: Enter...\n", __PRETTY_FUNCTION__);
+   XLOGD_INFO("Enter...");
    ctrlm_iarm_call_IrProtocol_params_t *params = (ctrlm_iarm_call_IrProtocol_params_t *)arg;
 
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state, reply with ERROR");
       return(IARM_RESULT_INVALID_STATE);
    }
    if(params == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(IARM_RESULT_INVALID_PARAM);
    }
-   LOG_DEBUG("%s: params->network_id = <%d>\n", __FUNCTION__, params->network_id);
+   XLOGD_DEBUG("params->network_id = <%d>", params->network_id);
 
    // Signal completion of the operation
    sem_t semaphore;

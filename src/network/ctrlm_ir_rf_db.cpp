@@ -54,7 +54,7 @@ bool ctrlm_ir_rf_db_t::add_ir_code_entry(ctrlm_ir_rf_db_entry_t *entry, ctrlm_ke
                         case CTRLM_KEY_CODE_MUTE: {
                             if(this->ir_rf_db[entry->get_key()]) {
                                 if(this->ir_rf_db[entry->get_key()]->get_type() == CTRLM_IR_RF_DB_DEV_AVR) {
-                                    LOG_WARN("%s: VOL/MUTE slot has AVR code, skipping\n", __FUNCTION__);
+                                    XLOGD_WARN("VOL/MUTE slot has AVR code, skipping");
                                     break;
                                 }
                             }
@@ -67,7 +67,7 @@ bool ctrlm_ir_rf_db_t::add_ir_code_entry(ctrlm_ir_rf_db_entry_t *entry, ctrlm_ke
                         }
                         default: {
                             // Never should happen
-                            LOG_ERROR("%s: Invalid key code <%d, %d>\n", __FUNCTION__, entry->get_type(), entry->get_key());
+                            XLOGD_ERROR("Invalid key code <%d, %d>", entry->get_type(), entry->get_key());
                             break;
                         }
                     }
@@ -94,12 +94,12 @@ bool ctrlm_ir_rf_db_t::add_ir_code_entry(ctrlm_ir_rf_db_entry_t *entry, ctrlm_ke
                             break;
                         }
                         case CTRLM_KEY_CODE_INPUT_SELECT: {
-                            LOG_WARN("%s: INPUT Select for AVR not used\n", __FUNCTION__);
+                            XLOGD_WARN("INPUT Select for AVR not used");
                             break;
                         }
                         default: {
                             // Never should happen
-                            LOG_ERROR("%s: Invalid key code <%d, %d>\n", __FUNCTION__, entry->get_type(), entry->get_key());
+                            XLOGD_ERROR("Invalid key code <%d, %d>", entry->get_type(), entry->get_key());
                             break;
                         }
                     }
@@ -107,7 +107,7 @@ bool ctrlm_ir_rf_db_t::add_ir_code_entry(ctrlm_ir_rf_db_entry_t *entry, ctrlm_ke
                 }
                 default: {
                     // Never should happen
-                    LOG_ERROR("%s: Invalid dev type <%d>\n", __FUNCTION__, entry->get_type());
+                    XLOGD_ERROR("Invalid dev type <%d>", entry->get_type());
                     break;
                 }
             }
@@ -118,7 +118,7 @@ bool ctrlm_ir_rf_db_t::add_ir_code_entry(ctrlm_ir_rf_db_entry_t *entry, ctrlm_ke
         }
         ret = true;
     } else {
-        LOG_ERROR("%s: invalid key type\n", __FUNCTION__);
+        XLOGD_ERROR("invalid key type");
     }
 
     return(ret);
@@ -146,7 +146,7 @@ bool ctrlm_ir_rf_db_t::add_irdb_codes(ctrlm_irdb_ir_code_set_t *ir_codes) {
             if(entry) {
                this->add_ir_code_entry(entry);
             } else {
-               LOG_WARN("%s: failed to create entry\n", __FUNCTION__);
+               XLOGD_WARN("failed to create entry");
             }
          }
          ret = true;
@@ -377,7 +377,7 @@ bool ctrlm_ir_rf_db_t::check_key_code(ctrlm_key_code_t key) {
             break;
         }
         default: {
-            LOG_ERROR("%s: Invalid key code <%s, %d>\n", __FUNCTION__, ctrlm_key_code_str(key), key);
+            XLOGD_ERROR("Invalid key code <%s, %d>", ctrlm_key_code_str(key), key);
             break;
         }
     }

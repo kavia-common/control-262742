@@ -29,11 +29,11 @@ template<typename T>
 static void json_to_iarm_response(const char *function, json_t **obj, T iarm);
 
 ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_ipc_iarm_thunder_t() : ctrlm_irdb_ipc_t() {
-    LOG_INFO("%s:\n", __FUNCTION__);
+    XLOGD_INFO("");
 }
 
 ctrlm_irdb_ipc_iarm_thunder_t::~ctrlm_irdb_ipc_iarm_thunder_t() {
-    LOG_INFO("%s:\n", __FUNCTION__);
+    XLOGD_INFO("");
 }
 
 bool ctrlm_irdb_ipc_iarm_thunder_t::register_ipc() const {
@@ -58,10 +58,10 @@ bool ctrlm_irdb_ipc_iarm_thunder_t::register_iarm_call(const char *call, IARM_Bu
     bool ret = true;
     IARM_Result_t rc;
 
-    LOG_INFO("%s: Registering for %s\n", __FUNCTION__, call);
+    XLOGD_INFO("Registering for %s", call);
     rc = IARM_Bus_RegisterCall(call, handler);
     if(rc != IARM_RESULT_SUCCESS) {
-        LOG_ERROR("%s: Failed to register for %s\n", __FUNCTION__, call);
+        XLOGD_ERROR("Failed to register for %s", call);
         ret = false;
     }
     return(ret);
@@ -86,7 +86,7 @@ const char *ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_str(ctrlm_irdb_de
 }
 
 IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_manufacturers(void *arg) {
-    LOG_INFO("%s:\n", __FUNCTION__);
+    XLOGD_INFO("");
     ctrlm_iarm_call_IRManufacturers_params_t *params = (ctrlm_iarm_call_IRManufacturers_params_t *)arg;
     json_t *ret = json_object();
     ctrlm_irdb_t *irdb = ctrlm_main_irdb_get();
@@ -96,7 +96,7 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_manufacturers(void *arg) {
     json_t *manufacturers          = NULL;
 
     if(params == NULL || params->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-        LOG_ERROR("%s: Invalid parameters\n", __FUNCTION__);
+        XLOGD_ERROR("Invalid parameters");
         return(IARM_RESULT_INVALID_PARAM);
     }
 
@@ -107,13 +107,13 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_manufacturers(void *arg) {
 
     if(irdb && success) {
         if(!irdb->get_initialized()) {
-            LOG_WARN("%s: IRDB is not initialized\n", __FUNCTION__);
+            XLOGD_WARN("IRDB is not initialized");
             success = false;
         } else {
             manufacturers = json_array();
             ctrlm_irdb_manufacturer_list_t mans;
             if(irdb->get_manufacturers(mans, dev_type, params->manufacturer) == false ) {
-               LOG_ERROR("%s: Failed getting manufacturers\n", __FUNCTION__);
+               XLOGD_ERROR("Failed getting manufacturers");
                success = false;
             } else {
                for(const auto &itr : mans) {
@@ -134,7 +134,7 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_manufacturers(void *arg) {
 }
 
 IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_models(void *arg) {
-    LOG_INFO("%s:\n", __FUNCTION__);
+    XLOGD_INFO("");
     ctrlm_iarm_call_IRModels_params_t *params = (ctrlm_iarm_call_IRModels_params_t *)arg;
     json_t *ret = json_object();
     ctrlm_irdb_t *irdb = ctrlm_main_irdb_get();
@@ -144,7 +144,7 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_models(void *arg) {
     json_t *models                 = NULL;
 
     if(params == NULL || params->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-        LOG_ERROR("%s: Invalid parameters\n", __FUNCTION__);
+        XLOGD_ERROR("Invalid parameters");
         return(IARM_RESULT_INVALID_PARAM);
     }
 
@@ -155,13 +155,13 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_models(void *arg) {
 
     if(irdb && success) {
         if(!irdb->get_initialized()) {
-            LOG_WARN("%s: IRDB is not initialized\n", __FUNCTION__);
+            XLOGD_WARN("IRDB is not initialized");
             success = false;
         } else {
             models = json_array();
             ctrlm_irdb_model_list_t mods;
             if(irdb->get_models(mods, dev_type, params->manufacturer, params->model) == false ) {
-               LOG_ERROR("%s: Failed getting models\n", __FUNCTION__);
+               XLOGD_ERROR("Failed getting models");
                success = false;
             } else {
                for(const auto &itr : mods) {
@@ -184,7 +184,7 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_models(void *arg) {
 }
 
 IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_ir_codes_by_auto_lookup(void *arg) {
-    LOG_INFO("%s:\n", __FUNCTION__);
+    XLOGD_INFO("");
     ctrlm_iarm_call_IRAutoLookup_params_t *params = (ctrlm_iarm_call_IRAutoLookup_params_t *)arg;
     json_t *ret = json_object();
     ctrlm_irdb_t *irdb = ctrlm_main_irdb_get();
@@ -194,19 +194,19 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_ir_codes_by_auto_lookup(void *a
     json_t *avr_man, *avr_model, *avr_codes = NULL;
 
     if(params == NULL || params->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-        LOG_ERROR("%s: Invalid parameters\n", __FUNCTION__);
+        XLOGD_ERROR("Invalid parameters");
         return(IARM_RESULT_INVALID_PARAM);
     }
 
     if(irdb) {
         if(!irdb->get_initialized()) {
-            LOG_WARN("%s: IRDB is not initialized\n", __FUNCTION__);
+            XLOGD_WARN("IRDB is not initialized");
             success = false;
         } else {
             if(irdb->can_get_ir_codes_by_autolookup()) {
                 ctrlm_irdb_autolookup_ranked_list_by_type_t cd_map;
                 if(irdb->get_ir_codes_by_autolookup(cd_map) == false) {
-                    LOG_ERROR("%s: Failed getting codes\n", __FUNCTION__);
+                    XLOGD_ERROR("Failed getting codes");
                     success = false;
                 } else {
                     if(cd_map.count(CTRLM_IRDB_DEV_TYPE_TV) > 0) {
@@ -236,7 +236,7 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_ir_codes_by_auto_lookup(void *a
                     success = true;
                 }
             } else {
-                LOG_WARN("%s: IRDB doesn't support get_ir_codes_by_autolookup\n", __FUNCTION__);
+                XLOGD_WARN("IRDB doesn't support get_ir_codes_by_autolookup");
             }
         }
     }
@@ -248,7 +248,7 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_ir_codes_by_auto_lookup(void *a
 }
 
 IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_ir_codes_by_names(void *arg) {
-    LOG_INFO("%s:\n", __FUNCTION__);
+    XLOGD_INFO("");
     ctrlm_iarm_call_IRCodes_params_t *params = (ctrlm_iarm_call_IRCodes_params_t *)arg;
     json_t *ret = json_object();
     ctrlm_irdb_t *irdb = ctrlm_main_irdb_get();
@@ -258,7 +258,7 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_ir_codes_by_names(void *arg) {
     json_t *codes                  = NULL;
 
     if(params == NULL || params->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-        LOG_ERROR("%s: Invalid parameters\n", __FUNCTION__);
+        XLOGD_ERROR("Invalid parameters");
         return(IARM_RESULT_INVALID_PARAM);
     }
 
@@ -269,13 +269,13 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_ir_codes_by_names(void *arg) {
 
     if(irdb && success) {
         if(!irdb->get_initialized()) {
-            LOG_WARN("%s: IRDB is not initialized\n", __FUNCTION__);
+            XLOGD_WARN("IRDB is not initialized");
             success = false;
         } else {
             codes = json_array();
             ctrlm_irdb_ir_entry_id_list_t cds;
             if(irdb->get_ir_codes_by_names(cds, dev_type, params->manufacturer, params->model) == false) {
-               LOG_ERROR("%s: Failed getting codes\n", __FUNCTION__);
+               XLOGD_ERROR("Failed getting codes");
                success = false;
             } else {
                for(const auto &itr : cds) {
@@ -298,7 +298,7 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_ir_codes_by_names(void *arg) {
 }
 
 IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::set_ir_codes_by_name(void *arg) {
-    LOG_INFO("%s:\n", __FUNCTION__);
+    XLOGD_INFO("");
     ctrlm_iarm_call_IRSetCode_params_t *params = (ctrlm_iarm_call_IRSetCode_params_t *)arg;
     json_t *ret = json_object();
     ctrlm_irdb_t *irdb = ctrlm_main_irdb_get();
@@ -307,7 +307,7 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::set_ir_codes_by_name(void *arg) {
     ctrlm_irdb_dev_type_t dev_type = CTRLM_IRDB_DEV_TYPE_INVALID;
 
     if(params == NULL || params->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-        LOG_ERROR("%s: Invalid parameters\n", __FUNCTION__);
+        XLOGD_ERROR("Invalid parameters");
         return(IARM_RESULT_INVALID_PARAM);
     }
 
@@ -318,7 +318,7 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::set_ir_codes_by_name(void *arg) {
 
     if(irdb && success) {
         if(!irdb->get_initialized()) {
-            LOG_WARN("%s: IRDB is not initialized\n", __FUNCTION__);
+            XLOGD_WARN("IRDB is not initialized");
             success = false;
         } else {
             success = irdb->set_ir_codes_by_name(params->network_id, params->controller_id, dev_type, params->code);
@@ -332,7 +332,7 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::set_ir_codes_by_name(void *arg) {
 }
 
 IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::clear_ir_codes(void *arg) {
-    LOG_INFO("%s:\n", __FUNCTION__);
+    XLOGD_INFO("");
     ctrlm_iarm_call_IRClear_params_t *params = (ctrlm_iarm_call_IRClear_params_t *)arg;
     json_t *ret = json_object();
     ctrlm_irdb_t *irdb = ctrlm_main_irdb_get();
@@ -340,13 +340,13 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::clear_ir_codes(void *arg) {
     bool success                   = false;
 
     if(params == NULL || params->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-        LOG_ERROR("%s: Invalid parameters\n", __FUNCTION__);
+        XLOGD_ERROR("Invalid parameters");
         return(IARM_RESULT_INVALID_PARAM);
     }
 
     if(irdb) {
         if(!irdb->get_initialized()) {
-            LOG_WARN("%s: IRDB is not initialized\n", __FUNCTION__);
+            XLOGD_WARN("IRDB is not initialized");
             success = false;
         } else {
             success = irdb->clear_ir_codes(params->network_id, params->controller_id);
@@ -360,14 +360,14 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::clear_ir_codes(void *arg) {
 }
 
 IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::initialize_irdb(void *arg) {
-    LOG_INFO("%s:\n", __FUNCTION__);
+    XLOGD_INFO("");
     ctrlm_iarm_call_initialize_irdb_params_t *params = (ctrlm_iarm_call_initialize_irdb_params_t *)arg;
     json_t *ret        = json_object();
     ctrlm_irdb_t *irdb = ctrlm_main_irdb_get();
     bool success       = false;
 
     if(params == NULL || params->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
-        LOG_ERROR("%s: Invalid parameters\n", __FUNCTION__);
+        XLOGD_ERROR("Invalid parameters");
         return(IARM_RESULT_INVALID_PARAM);
     }
 
@@ -387,7 +387,7 @@ void json_to_iarm_response(const char *function, json_t **obj, T iarm) {
         char *ret_str = json_dumps(*obj, JSON_COMPACT);
         if(ret_str) {
             if(strlen(ret_str) >= sizeof(iarm->response)) {
-                LOG_WARN("%s: %s JSON String is longer than the result!\n", __FUNCTION__, function);
+                XLOGD_WARN("%s JSON String is longer than the result!", function);
             }
 
             snprintf(iarm->response, sizeof(iarm->response), "%s", ret_str);
@@ -402,9 +402,9 @@ void json_to_iarm_response(const char *function, json_t **obj, T iarm) {
                 *obj = NULL;
             }
         } else {
-            LOG_ERROR("%s: %s failed to dump JSON to string\n", __FUNCTION__, function);
+            XLOGD_ERROR("%s failed to dump JSON to string", function);
         }
     } else {
-        LOG_ERROR("%s: %s passed NULL parameters\n", __FUNCTION__, function);
+        XLOGD_ERROR("%s passed NULL parameters", function);
     }
 }

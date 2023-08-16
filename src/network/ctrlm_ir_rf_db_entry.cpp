@@ -81,7 +81,7 @@ ctrlm_ir_rf_db_entry_t* ctrlm_ir_rf_db_entry_t::from_rib_binary(uint8_t *data, u
             delete ret;
             ret = NULL;
         }
-        LOG_WARN("%s: Unable to create ir_rf_db_entry from rib binary: %s\n", __FUNCTION__, err.c_str());
+        XLOGD_WARN("Unable to create ir_rf_db_entry from rib binary: %s", err.c_str());
     }
     return(ret);
 }
@@ -103,7 +103,7 @@ ctrlm_ir_rf_db_entry_t* ctrlm_ir_rf_db_entry_t::from_raw_ir_code(ctrlm_ir_rf_db_
             delete ret;
             ret = NULL;
         }
-        LOG_WARN("%s: Unable to create ir_rf_db_entry from raw ir code: %s\n", __FUNCTION__, err.c_str());
+        XLOGD_WARN("Unable to create ir_rf_db_entry from raw ir code: %s", err.c_str());
     }
     return(ret);
 }
@@ -160,7 +160,7 @@ bool ctrlm_ir_rf_db_entry_t::to_binary(uint8_t **data, uint16_t *length, bool in
                 free(*data);
                 *data = NULL;
             }
-            LOG_ERROR("%s: ir_rf_db_entry to binary failed: %s\n", __FUNCTION__, err.c_str());
+            XLOGD_ERROR("ir_rf_db_entry to binary failed: %s", err.c_str());
             ret = false;
         }
     }
@@ -185,7 +185,7 @@ ctrlm_ir_rf_db_entry_t* ctrlm_ir_rf_db_entry_t::from_db(ctrlm_key_code_t key) {
             throw std::string("from_rib_binary failed");
         }
     } catch (std::string err) {
-        LOG_WARN("%s: Failed to create IR RF DB Entry from DB: %s\n", __FUNCTION__, err.c_str()); // WARN as this can happen when entries don't exist.
+        XLOGD_WARN("Failed to create IR RF DB Entry from DB: %s", err.c_str()); // WARN as this can happen when entries don't exist.
     }
 
     if(data) {

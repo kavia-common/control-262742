@@ -35,7 +35,7 @@ ctrlm_db_obj_t::~ctrlm_db_obj_t() {
 bool ctrlm_db_obj_t::read_db(ctrlm_db_ctx_t ctx) {
     bool ret = false;
     sqlite3 *handle = (sqlite3 *)ctx;
-    LOG_INFO("%s: reading blob %s from table %s\n", __FUNCTION__, this->key.c_str(), this->table.c_str());
+    XLOGD_INFO("reading blob %s from table %s", this->key.c_str(), this->table.c_str());
     if(handle) {
         sqlite3_stmt *stmt = NULL;
         std::string query = "SELECT value FROM " + this->table + " WHERE key='" + this->key + "';";
@@ -45,17 +45,17 @@ bool ctrlm_db_obj_t::read_db(ctrlm_db_ctx_t ctx) {
             if(rc == SQLITE_ROW) {
                 ret = this->extract_data(stmt);
             } else {
-                LOG_WARN("%s: no row found for <%s, %s>\n", __FUNCTION__, this->table.c_str(), this->key.c_str());
+                XLOGD_WARN("no row found for <%s, %s>", this->table.c_str(), this->key.c_str());
             }
         } else {
-            LOG_ERROR("%s: failed to prepare SQL statement <%d, %s>\n", __FUNCTION__, rc, sqlite3_errmsg(handle));
+            XLOGD_ERROR("failed to prepare SQL statement <%d, %s>", rc, sqlite3_errmsg(handle));
         }
         rc = sqlite3_finalize(stmt);
         if(rc != SQLITE_OK) {
-            LOG_ERROR("%s: failed to finalize SQL statement <%d, %s>\n", __FUNCTION__, rc, sqlite3_errmsg(handle));
+            XLOGD_ERROR("failed to finalize SQL statement <%d, %s>", rc, sqlite3_errmsg(handle));
         }
     } else {
-        LOG_ERROR("%s: database handle is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("database handle is NULL");
     }
     return(ret);
 }
@@ -63,7 +63,7 @@ bool ctrlm_db_obj_t::read_db(ctrlm_db_ctx_t ctx) {
 bool ctrlm_db_obj_t::write_db(ctrlm_db_ctx_t ctx) {
     bool ret = false;
     sqlite3 *handle = (sqlite3 *)ctx;
-    LOG_INFO("%s: writing blob %s to table %s\n", __FUNCTION__, this->key.c_str(), this->table.c_str());
+    XLOGD_INFO("writing blob %s to table %s", this->key.c_str(), this->table.c_str());
     if(handle) {
         sqlite3_stmt *stmt = NULL;
         std::string query = "INSERT OR REPLACE INTO " + this->table + "(key,value) VALUES (?,?);";
@@ -74,24 +74,24 @@ bool ctrlm_db_obj_t::write_db(ctrlm_db_ctx_t ctx) {
             if(rc == SQLITE_OK) {
                 rc = sqlite3_step(stmt);
                 if(rc == SQLITE_DONE) {
-                    LOG_DEBUG("%s: %s written to database successfully\n", __FUNCTION__, this->key.c_str());
+                    XLOGD_DEBUG("%s written to database successfully", this->key.c_str());
                     ret = true;
                 } else {
-                    LOG_ERROR("%s: failed to SQL step <%d, %s>\n", __FUNCTION__, rc, sqlite3_errmsg(handle));
-                    LOG_DEBUG("%s: statement <%s>\n", __FUNCTION__, sqlite3_sql(stmt));
+                    XLOGD_ERROR("failed to SQL step <%d, %s>", rc, sqlite3_errmsg(handle));
+                    XLOGD_DEBUG("statement <%s>", sqlite3_sql(stmt));
                 }
             } else {
-                LOG_ERROR("%s: failed to SQL bind <%d, %s>\n", __FUNCTION__, rc, sqlite3_errmsg(handle));
+                XLOGD_ERROR("failed to SQL bind <%d, %s>", rc, sqlite3_errmsg(handle));
             }
         } else {
-            LOG_ERROR("%s: failed to prepare SQL statement <%d, %s>\n", __FUNCTION__, rc, sqlite3_errmsg(handle));
+            XLOGD_ERROR("failed to prepare SQL statement <%d, %s>", rc, sqlite3_errmsg(handle));
         }
         rc = sqlite3_finalize(stmt);
         if(rc != SQLITE_OK) {
-            LOG_ERROR("%s: failed to finalize SQL statement <%d, %s>\n", __FUNCTION__, rc, sqlite3_errmsg(handle));
+            XLOGD_ERROR("failed to finalize SQL statement <%d, %s>", rc, sqlite3_errmsg(handle));
         }
     } else {
-        LOG_ERROR("%s: database handle is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("database handle is NULL");
     }
     return(ret);
 }
@@ -128,10 +128,10 @@ size_t ctrlm_db_blob_t::to_buffer(char *data, size_t length) {
             memcpy(data, this->blob.data(), this->blob.size());
             ret = this->blob.size();
         } else {
-            LOG_WARN("%s: blob too large for buffer (blob <%d>, buf <%d>)\n", __FUNCTION__, this->blob.size(), length);
+            XLOGD_WARN("blob too large for buffer (blob <%d>, buf <%d>)", this->blob.size(), length);
         }
     } else {
-        LOG_ERROR("%s: buffer is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("buffer is NULL");
     }
     return(ret);
 }
@@ -145,7 +145,7 @@ bool ctrlm_db_blob_t::from_string(std::string &str) {
         std::copy(str.begin(), str.end(), std::back_inserter(this->blob));
         ret = true;
     } else {
-        LOG_DEBUG("%s: empty string\n", __FUNCTION__);
+        XLOGD_DEBUG("empty string");
     }
     return(ret);
 }
@@ -160,10 +160,10 @@ bool ctrlm_db_blob_t::from_buffer(char *data, size_t length) {
             std::copy(data, data + length, std::back_inserter(this->blob));
             ret = true;
         } else {
-            LOG_WARN("%s: empty buffer", __FUNCTION__);
+            XLOGD_WARN("empty buffer");
         }
     } else {
-        LOG_ERROR("%s: buffer is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("buffer is NULL");
     }
     return(ret);
 }

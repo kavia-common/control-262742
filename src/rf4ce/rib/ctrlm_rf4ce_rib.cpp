@@ -42,7 +42,7 @@ bool ctrlm_rf4ce_rib_t::add_attribute(ctrlm_rf4ce_rib_attr_t *attr) {
                     if(this->rib[id][i] == NULL) {
                         this->rib[id][i] = attr;
                     } else {
-                        LOG_ERROR("%s: RIB entry already exists <%02x, %02x>\n", __FUNCTION__, id, i);
+                        XLOGD_ERROR("RIB entry already exists <%02x, %02x>", id, i);
                         ret = false;
                     }
                 }
@@ -51,14 +51,14 @@ bool ctrlm_rf4ce_rib_t::add_attribute(ctrlm_rf4ce_rib_attr_t *attr) {
                     this->rib[id][index] = attr;
                     ret = true;
                 } else {
-                    LOG_ERROR("%s: RIB entry already exists <%02x, %02x>\n", __FUNCTION__, id, index);
+                    XLOGD_ERROR("RIB entry already exists <%02x, %02x>", id, index);
                 }
             }
         } else {
-            LOG_ERROR("%s: attribute has invalid index\n", __FUNCTION__);
+            XLOGD_ERROR("attribute has invalid index");
         }
     } else {
-        LOG_ERROR("%s: attribute is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("attribute is NULL");
     }
     return(ret);
 }
@@ -76,7 +76,7 @@ bool ctrlm_rf4ce_rib_t::remove_attribute(ctrlm_rf4ce_rib_attr_t *attr) {
                         this->rib[id][i] = NULL;
                         ret = true;
                     } else {
-                        LOG_ERROR("%s: RIB entry has different attribute there <%02x, %02x>\n", __FUNCTION__, id, i);
+                        XLOGD_ERROR("RIB entry has different attribute there <%02x, %02x>", id, i);
                     }
                 }
             } else { // SINGLE INDEX
@@ -84,14 +84,14 @@ bool ctrlm_rf4ce_rib_t::remove_attribute(ctrlm_rf4ce_rib_attr_t *attr) {
                     this->rib[id][index] = NULL;
                     ret = true;
                 } else {
-                    LOG_ERROR("%s: RIB entry has different attribute there <%02x, %02x>\n", __FUNCTION__, id, index);
+                    XLOGD_ERROR("RIB entry has different attribute there <%02x, %02x>", id, index);
                 }
             }
         } else {
-            LOG_ERROR("%s: attribute has invalid index\n", __FUNCTION__);
+            XLOGD_ERROR("attribute has invalid index");
         }
     } else {
-        LOG_ERROR("%s: attribute is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("attribute is NULL");
     }
     return(ret);
 }

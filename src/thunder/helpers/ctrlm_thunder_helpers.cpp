@@ -20,13 +20,13 @@ bool Thunder::Helpers::is_systemd_process_active(const char *process) {
         }
         pclose(pSystem);
         if(pSystemOutput.find("Active: active (running)") != std::string::npos) {
-            THUNDER_LOG_INFO("%s: %s is active\n", __FUNCTION__, process);
+            XLOGD_INFO("%s is active", process);
             ret = true;
         } else {
-            THUNDER_LOG_WARN("%s: %s is not active yet\n", __FUNCTION__, process);
+            XLOGD_WARN("%s is not active yet", process);
         }
     } else {
-        THUNDER_LOG_ERROR("%s: Failed to open systemctl\n", __FUNCTION__);
+        XLOGD_ERROR("Failed to open systemctl");
     }
    return ret;
 }

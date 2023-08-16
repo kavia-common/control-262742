@@ -72,7 +72,7 @@ ctrlm_voice_endpoint_sdt_t::~ctrlm_voice_endpoint_sdt_t() {
 bool ctrlm_voice_endpoint_sdt_t::open() {
 
     if(this->voice_obj == NULL) {
-        LOG_ERROR("%s: Voice object NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Voice object NULL");
         return(false);
     }
   
@@ -83,7 +83,7 @@ bool ctrlm_voice_endpoint_sdt_t::open() {
    };
 
    if((this->vmic_obj_sdt = vmic_sdt_create(&params_sdt)) == NULL) {
-      LOG_ERROR("%s: Failed to open speech vmic sdt\n", __FUNCTION__);
+      XLOGD_ERROR("Failed to open speech vmic sdt");
       return(false);
    }
 
@@ -92,12 +92,12 @@ bool ctrlm_voice_endpoint_sdt_t::open() {
 
 bool ctrlm_voice_endpoint_sdt_t::get_handlers(xrsr_handlers_t *handlers) {
     if(handlers == NULL) {
-        LOG_ERROR("%s: Handler struct NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Handler struct NULL");
         return(false);
     }
 
    if(this->voice_obj == NULL || this->vmic_obj_sdt == NULL) {
-        LOG_ERROR("%s: Voice obj or Xrsv obj NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Voice obj or Xrsv obj NULL");
         return(false);
     }
 
@@ -115,7 +115,7 @@ bool ctrlm_voice_endpoint_sdt_t::get_handlers(xrsr_handlers_t *handlers) {
     handlers_vmic.disconnected      = &ctrlm_voice_endpoint_sdt_t::ctrlm_voice_handler_sdt_disconnected;
 
     if(!vmic_sdt_handlers(this->vmic_obj_sdt, &handlers_vmic, handlers)) {
-        LOG_ERROR("%s: failed to get handlers sdt\n", __FUNCTION__);
+        XLOGD_ERROR("failed to get handlers sdt");
         return(false);
     }
 
@@ -124,7 +124,7 @@ bool ctrlm_voice_endpoint_sdt_t::get_handlers(xrsr_handlers_t *handlers) {
 
 bool ctrlm_voice_endpoint_sdt_t::voice_init_set(const char *blob) const {
     if(this->voice_obj == NULL || this->vmic_obj_sdt == NULL) {
-        LOG_ERROR("%s: not ready for this request\n", __FUNCTION__);
+        XLOGD_ERROR("not ready for this request");
         return(false);
     }
 
@@ -160,10 +160,10 @@ void ctrlm_voice_endpoint_sdt_t::voice_stb_data_pii_mask_set(bool enable) {
 void ctrlm_voice_endpoint_sdt_t::voice_message_send(void *data, int size) {
     ctrlm_voice_message_send_sdt_t *dqm = (ctrlm_voice_message_send_sdt_t *)data;
     if(dqm == NULL || dqm->result == NULL || dqm->msg == NULL) {
-        LOG_ERROR("%s: Null data\n", __FUNCTION__);
+        XLOGD_ERROR("Null data");
         return;
     } else if(this->voice_obj == NULL || this->vmic_obj_sdt == NULL) {
-        LOG_ERROR("%s: not ready for this request\n", __FUNCTION__);
+        XLOGD_ERROR("not ready for this request");
         *dqm->result = false;
     } else {
         if(this->voice_message_available == false) {
@@ -181,7 +181,7 @@ void ctrlm_voice_endpoint_sdt_t::voice_message_send(void *data, int size) {
 void ctrlm_voice_endpoint_sdt_t::voice_session_begin_callback_sdt(void *data, int size) {
     ctrlm_voice_session_begin_cb_sdt_t *dqm = (ctrlm_voice_session_begin_cb_sdt_t *)data;
     if(NULL == data) {
-        LOG_ERROR("%s: NULL data\n", __FUNCTION__);
+        XLOGD_ERROR("NULL data");
         return;
     }
     ctrlm_voice_session_info_t info;
@@ -245,7 +245,7 @@ void ctrlm_voice_endpoint_sdt_t::voice_session_begin_callback_sdt(void *data, in
               keyword_verification = true;
           }
        }
-       LOG_INFO("%s: session begin - ptt <%s> keyword begin <%u> end <%u> doa <%u> gain <%4.1f> db\n", __FUNCTION__, (stream_params->push_to_talk ? "TRUE" : "FALSE"), stream_params->keyword_sample_begin, stream_params->keyword_sample_end, stream_params->keyword_doa, stream_params->dynamic_gain);
+       XLOGD_INFO("session begin - ptt <%s> keyword begin <%u> end <%u> doa <%u> gain <%4.1f> db", (stream_params->push_to_talk ? "TRUE" : "FALSE"), stream_params->keyword_sample_begin, stream_params->keyword_sample_end, stream_params->keyword_doa, stream_params->dynamic_gain);
     }
     // End handle stream parameters
 
@@ -268,7 +268,7 @@ void ctrlm_voice_endpoint_sdt_t::voice_session_begin_callback_sdt(void *data, in
 void ctrlm_voice_endpoint_sdt_t::voice_stream_begin_callback_sdt(void *data, int size) {
     ctrlm_voice_stream_begin_cb_sdt_t *dqm = (ctrlm_voice_stream_begin_cb_sdt_t *)data;
     if(NULL == dqm) {
-        LOG_ERROR("%s: NULL data\n", __FUNCTION__);
+        XLOGD_ERROR("NULL data");
         return;
     }
     if(false == this->voice_obj->voice_session_id_is_current(dqm->uuid)) {
@@ -287,7 +287,7 @@ void ctrlm_voice_endpoint_sdt_t::voice_stream_begin_callback_sdt(void *data, int
 void ctrlm_voice_endpoint_sdt_t::voice_stream_end_callback_sdt(void *data, int size) {
     ctrlm_voice_stream_end_cb_sdt_t *dqm = (ctrlm_voice_stream_end_cb_sdt_t *)data;
     if(NULL == dqm) {
-        LOG_ERROR("%s: NULL data\n", __FUNCTION__);
+        XLOGD_ERROR("NULL data");
         return;
     }
     if(false == this->voice_obj->voice_session_id_is_current(dqm->uuid)) {
@@ -304,7 +304,7 @@ void ctrlm_voice_endpoint_sdt_t::voice_stream_end_callback_sdt(void *data, int s
 void ctrlm_voice_endpoint_sdt_t::voice_session_end_callback_sdt(void *data, int size) {
     ctrlm_voice_session_end_cb_sdt_t *dqm = (ctrlm_voice_session_end_cb_sdt_t *)data;
     if(NULL == data) {
-        LOG_ERROR("%s: NULL data\n", __FUNCTION__);
+        XLOGD_ERROR("NULL data");
         return;
     }
 
@@ -315,7 +315,7 @@ void ctrlm_voice_endpoint_sdt_t::voice_session_end_callback_sdt(void *data, int 
     xrsr_session_stats_t *stats = &dqm->stats;
     
     if(stats == NULL) {
-        LOG_ERROR("%s: stats are NULL\n", __FUNCTION__);
+        XLOGD_ERROR("stats are NULL");
         return;
     }
 
@@ -344,7 +344,7 @@ ctrlm_voice_endpoint_sdt_t *endpoint = (ctrlm_voice_endpoint_sdt_t *)user_data;
 
     if(!ctrlm_voice_xrsr_src_is_mic(src)) {
         // This is a controller, make sure session request / controller info is satisfied
-        LOG_DEBUG("%s: Checking if VSR is done\n", __FUNCTION__);
+        XLOGD_DEBUG("Checking if VSR is done");
         sem_wait(endpoint->voice_session_vsr_semaphore_get());
     }
     uuid_copy(msg.uuid, uuid);

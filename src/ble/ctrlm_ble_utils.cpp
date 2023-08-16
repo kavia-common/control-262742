@@ -40,7 +40,7 @@ string ctrlm_ble_utils_BuildDBusDeviceObjectPath(const char *path_base, unsigned
        ERR_CHK(safec_rc);
     }
 
-    LOG_DEBUG("%s: device_path: <%s>\n", __FUNCTION__, objectPath);
+    XLOGD_DEBUG("device_path: <%s>", objectPath);
     return string(objectPath);
 }
 
@@ -53,7 +53,7 @@ unsigned long long ctrlm_ble_utils_GetIEEEAddressFromObjPath(std::string obj_pat
     size_t addr_start_pos = obj_path.find(addr_start_delim);
     if (string::npos != addr_start_pos) {
         string addr_str = obj_path.substr(addr_start_pos + addr_start_delim.length(), 17);
-        // LOG_DEBUG("%s: addr_str: <%s>\n", __FUNCTION__, addr_str.c_str());
+        // XLOGD_DEBUG("addr_str: <%s>", addr_str.c_str());
         return ctrlm_convert_mac_string_to_long(addr_str.c_str());
     } else {
         return -1;

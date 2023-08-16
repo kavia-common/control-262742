@@ -35,7 +35,7 @@ ctrlm_db_attr_t::ctrlm_db_attr_t(ctrlm_obj_network_t *net, std::string key) {
         this->table = db_table.str();
         this->key = key;
     } else {
-        XLOGD_TELEMETRY("%s: network is NULL\n", __FUNCTION__);
+        XLOGD_TELEMETRY("network is NULL");
     }
 }
 
@@ -46,7 +46,7 @@ ctrlm_db_attr_t::ctrlm_db_attr_t(ctrlm_obj_network_t *net, ctrlm_controller_id_t
         this->table = db_table.str();
         this->key = key;
     } else {
-        XLOGD_TELEMETRY("%s: network is NULL\n", __FUNCTION__);
+        XLOGD_TELEMETRY("network is NULL");
     }
 }
 

@@ -69,7 +69,7 @@ void ctrlm_obj_network_rf4ce_t::ind_process_pair(void *data, int size) {
       if(ctrlm_pairing_window_active_get()) {
          ctrlm_pairing_window_bind_status_set(CTRLM_BIND_STATUS_CTRLM_BLACKOUT);
       }
-      LOG_BLACKOUT("%s: Pair Request from MAC 0x%016llX...\n", __FUNCTION__, dqm->params.src_ieee_addr);
+      XLOGD_INFO("BLACKOUT: Pair Request from MAC 0x%016llX...", dqm->params.src_ieee_addr);
       return;
    }
    if(ctrlm_pairing_window_active_get()) {
@@ -98,17 +98,17 @@ void ctrlm_obj_network_rf4ce_t::ind_process_pair(void *data, int size) {
    }
 
    if(status != CTRLM_HAL_RF4CE_RESULT_SUCCESS && status != CTRLM_HAL_RF4CE_RESULT_DUPLICATE_PAIRING && status != CTRLM_HAL_RF4CE_RESULT_NO_REC_CAPACITY) {
-      LOG_FATAL("%s: Status is not success.  Ignoring. <%s>\n", __FUNCTION__, ctrlm_hal_rf4ce_result_str(dqm->params.status));
+      XLOGD_FATAL("Status is not success.  Ignoring. <%s>", ctrlm_hal_rf4ce_result_str(dqm->params.status));
       params.result = CTRLM_HAL_RESULT_PAIR_REQUEST_IGNORE;
       ctrlm_network_queue_deliver_result_pair(dqm, params);
       return;
    } else if(dqm->params.org_vendor_id != CTRLM_RF4CE_VENDOR_ID_COMCAST) {
-      LOG_ERROR("%s: Unsupported vendor id 0x%04X\n", __FUNCTION__, dqm->params.org_vendor_id);
+      XLOGD_ERROR("Unsupported vendor id 0x%04X", dqm->params.org_vendor_id);
       params.result = CTRLM_HAL_RESULT_PAIR_REQUEST_IGNORE;
       ctrlm_network_queue_deliver_result_pair(dqm, params);
       return;
    } else if(FALSE == g_atomic_int_compare_and_exchange(&binding_in_progress_, FALSE, TRUE)) {
-      LOG_ERROR("%s: Binding of another controller in progress\n", __FUNCTION__);
+      XLOGD_ERROR("Binding of another controller in progress");
       params.result = CTRLM_HAL_RESULT_PAIR_REQUEST_IGNORE;
       ctrlm_network_queue_deliver_result_pair(dqm, params);
       return;
@@ -118,7 +118,7 @@ void ctrlm_obj_network_rf4ce_t::ind_process_pair(void *data, int size) {
 
    // Set timeout for binding in progress
    binding_in_progress_tag_ = ctrlm_timeout_create(binding_in_progress_timeout_ * 1000, binding_in_progress_timeout, (gpointer)this); // Timeout in binding_in_progress_timeout_ seconds
-   LOG_INFO("%s: Setting timeout for binding state\n", __FUNCTION__);
+   XLOGD_INFO("Setting timeout for binding state");
 
    if(is_autobind_active(dqm->params.src_ieee_addr)) { // autobind pairing
       if(status == CTRLM_HAL_RF4CE_RESULT_NO_REC_CAPACITY) {
@@ -180,9 +180,9 @@ void ctrlm_obj_network_rf4ce_t::ind_process_pair_stb(ctrlm_main_queue_msg_rf4ce_
    if(is_asb_enabled() && is_asb_active(dqm->params.src_ieee_addr)) {
       asb = true;
    }
-   LOG_INFO("%s: Normal Pair Request, status <%s>, MAC Address <0x%016llx>, ASB Enabled <%s>\n", __FUNCTION__, ctrlm_hal_rf4ce_result_str(status), dqm->params.src_ieee_addr, (asb ? "YES" : "NO"));
+   XLOGD_INFO("Normal Pair Request, status <%s>, MAC Address <0x%016llx>, ASB Enabled <%s>", ctrlm_hal_rf4ce_result_str(status), dqm->params.src_ieee_addr, (asb ? "YES" : "NO"));
 #else
-   LOG_INFO("%s: Normal Pair Request, status <%s>, MAC Address <0x%016llx>\n", __FUNCTION__, ctrlm_hal_rf4ce_result_str(status), dqm->params.src_ieee_addr);
+   XLOGD_INFO("Normal Pair Request, status <%s>, MAC Address <0x%016llx>", ctrlm_hal_rf4ce_result_str(status), dqm->params.src_ieee_addr);
 #endif
 
    controller_id = controller_id_get_by_ieee(dqm->params.src_ieee_addr);
@@ -191,7 +191,7 @@ void ctrlm_obj_network_rf4ce_t::ind_process_pair_stb(ctrlm_main_queue_msg_rf4ce_
    }
 
    if( CTRLM_HAL_RF4CE_RESULT_DUPLICATE_PAIRING == status ) {
-      LOG_INFO("%s: This remote was paired before, reply with SUCCESS\n", __FUNCTION__);
+      XLOGD_INFO("This remote was paired before, reply with SUCCESS");
       status = CTRLM_HAL_RF4CE_RESULT_SUCCESS;
    }
 
@@ -209,7 +209,7 @@ void ctrlm_obj_network_rf4ce_t::ind_process_pair_stb(ctrlm_main_queue_msg_rf4ce_
       params.rec_user_string[10] = key_derivation_method_get(dqm->params.org_user_string[10]);
       if(ASB_KEY_DERIVATION_NONE == params.rec_user_string[10]) {
          // No common key derivation methods, increase fail count
-         LOG_ERROR("%s: Controller and Target do not share common key derivation method! Ignore!\n", __FUNCTION__);
+         XLOGD_ERROR("Controller and Target do not share common key derivation method! Ignore!");
          params.result           = CTRLM_HAL_RESULT_PAIR_REQUEST_IGNORE;
          ctrlm_network_queue_deliver_result_pair(dqm, params);
          asb_fallback_count_        += 1;
@@ -277,9 +277,9 @@ void ctrlm_obj_network_rf4ce_t::ind_process_pair_autobind(ctrlm_main_queue_msg_r
    if(is_asb_enabled() && is_asb_active(dqm->params.src_ieee_addr)) {
       asb = true;
    }
-   LOG_INFO("%s: Autobind Pair Request, status <%s>, MAC Address <0x%016llx>, ASB Enabled <%s>\n", __FUNCTION__, ctrlm_hal_rf4ce_result_str(status), dqm->params.src_ieee_addr, (asb ? "YES" : "NO"));
+   XLOGD_INFO("Autobind Pair Request, status <%s>, MAC Address <0x%016llx>, ASB Enabled <%s>", ctrlm_hal_rf4ce_result_str(status), dqm->params.src_ieee_addr, (asb ? "YES" : "NO"));
 #else
-   LOG_INFO("%s: Autobind Pair Request, status <%s>, MAC Address <0x%016llx>\n", __FUNCTION__, ctrlm_hal_rf4ce_result_str(status), dqm->params.src_ieee_addr);
+   XLOGD_INFO("Autobind Pair Request, status <%s>, MAC Address <0x%016llx>", ctrlm_hal_rf4ce_result_str(status), dqm->params.src_ieee_addr);
 #endif
    controller_id = controller_id_get_by_ieee(dqm->params.src_ieee_addr);
    if(0 != controller_id) {
@@ -287,7 +287,7 @@ void ctrlm_obj_network_rf4ce_t::ind_process_pair_autobind(ctrlm_main_queue_msg_r
    }
 
    if( CTRLM_HAL_RF4CE_RESULT_DUPLICATE_PAIRING == status ) {
-      LOG_INFO("%s: This remote was paired before, reply with SUCCESS\n", __FUNCTION__);
+      XLOGD_INFO("This remote was paired before, reply with SUCCESS");
       status = CTRLM_HAL_RF4CE_RESULT_SUCCESS;
    }
 
@@ -305,7 +305,7 @@ void ctrlm_obj_network_rf4ce_t::ind_process_pair_autobind(ctrlm_main_queue_msg_r
       params.rec_user_string[10] = key_derivation_method_get(dqm->params.org_user_string[10]);
       if(ASB_KEY_DERIVATION_NONE == params.rec_user_string[10]) {
          // No common key derivation methods, increase fail count
-         LOG_ERROR("%s: Controller and Target do not share common key derivation method! Ignore!\n", __FUNCTION__);
+         XLOGD_ERROR("Controller and Target do not share common key derivation method! Ignore!");
          params.controller_id    = CTRLM_HAL_CONTROLLER_ID_INVALID;
          params.result           = CTRLM_HAL_RESULT_PAIR_REQUEST_IGNORE;
          ctrlm_network_queue_deliver_result_pair(dqm, params);
@@ -361,9 +361,9 @@ void ctrlm_obj_network_rf4ce_t::ind_process_pair_binding_button(ctrlm_main_queue
    if(is_asb_enabled() && is_asb_active(dqm->params.src_ieee_addr)) {
       asb = true;
    }
-   LOG_INFO("%s: Button Binding Pair Request, status <%s>, MAC Address <0x%016llx>, ASB Enabled <%s>\n", __FUNCTION__, ctrlm_hal_rf4ce_result_str(status), dqm->params.src_ieee_addr, (asb ? "YES" : "NO"));
+   XLOGD_INFO("Button Binding Pair Request, status <%s>, MAC Address <0x%016llx>, ASB Enabled <%s>", ctrlm_hal_rf4ce_result_str(status), dqm->params.src_ieee_addr, (asb ? "YES" : "NO"));
 #else
-   LOG_INFO("%s: Button Binding Pair Request, status <%s>, MAC Address <0x%016llx>\n", __FUNCTION__, ctrlm_hal_rf4ce_result_str(status), dqm->params.src_ieee_addr);
+   XLOGD_INFO("Button Binding Pair Request, status <%s>, MAC Address <0x%016llx>", ctrlm_hal_rf4ce_result_str(status), dqm->params.src_ieee_addr);
 #endif
    controller_id = controller_id_get_by_ieee(dqm->params.src_ieee_addr);
    if(0 != controller_id) {
@@ -371,7 +371,7 @@ void ctrlm_obj_network_rf4ce_t::ind_process_pair_binding_button(ctrlm_main_queue
    }
 
    if( CTRLM_HAL_RF4CE_RESULT_DUPLICATE_PAIRING == status ) {
-      LOG_INFO("%s: This remote was paired before, reply with SUCCESS\n", __FUNCTION__);
+      XLOGD_INFO("This remote was paired before, reply with SUCCESS");
       status = CTRLM_HAL_RF4CE_RESULT_SUCCESS;
    }
 
@@ -389,7 +389,7 @@ void ctrlm_obj_network_rf4ce_t::ind_process_pair_binding_button(ctrlm_main_queue
       params.rec_user_string[10] = key_derivation_method_get(dqm->params.org_user_string[10]);
       if(ASB_KEY_DERIVATION_NONE == params.rec_user_string[10]) {
          // No common key derivation methods, increase fail count
-         LOG_ERROR("%s: Controller and Target do not share common key derivation method! Ignore!\n", __FUNCTION__);
+         XLOGD_ERROR("Controller and Target do not share common key derivation method! Ignore!");
          params.controller_id    = CTRLM_HAL_CONTROLLER_ID_INVALID;
          params.result           = CTRLM_HAL_RESULT_PAIR_REQUEST_IGNORE;
          ctrlm_network_queue_deliver_result_pair(dqm, params);
@@ -458,9 +458,9 @@ void ctrlm_obj_network_rf4ce_t::ind_process_pair_screen_bind(ctrlm_main_queue_ms
    if(is_asb_enabled() && is_asb_active(dqm->params.src_ieee_addr)) {
       asb = true;
    }
-   LOG_INFO("%s: Screen Bind Pair Request, status <%s>, MAC Address <0x%016llx>, ASB Enabled <%s>\n", __FUNCTION__, ctrlm_hal_rf4ce_result_str(status), dqm->params.src_ieee_addr, (asb ? "YES" : "NO"));
+   XLOGD_INFO("Screen Bind Pair Request, status <%s>, MAC Address <0x%016llx>, ASB Enabled <%s>", ctrlm_hal_rf4ce_result_str(status), dqm->params.src_ieee_addr, (asb ? "YES" : "NO"));
 #else
-   LOG_INFO("%s: Screen Bind Pair Request, status <%s>, MAC Address <0x%016llx>\n", __FUNCTION__, ctrlm_hal_rf4ce_result_str(status), dqm->params.src_ieee_addr);
+   XLOGD_INFO("Screen Bind Pair Request, status <%s>, MAC Address <0x%016llx>", ctrlm_hal_rf4ce_result_str(status), dqm->params.src_ieee_addr);
 #endif
    controller_id = controller_id_get_by_ieee(dqm->params.src_ieee_addr);
    if(0 != controller_id) {
@@ -468,7 +468,7 @@ void ctrlm_obj_network_rf4ce_t::ind_process_pair_screen_bind(ctrlm_main_queue_ms
    }
 
    if( CTRLM_HAL_RF4CE_RESULT_DUPLICATE_PAIRING == status ) {
-      LOG_INFO("%s: This remote was paired before, reply with SUCCESS\n", __FUNCTION__);
+      XLOGD_INFO("This remote was paired before, reply with SUCCESS");
       status = CTRLM_HAL_RF4CE_RESULT_SUCCESS;
    }
 
@@ -486,7 +486,7 @@ void ctrlm_obj_network_rf4ce_t::ind_process_pair_screen_bind(ctrlm_main_queue_ms
       params.rec_user_string[10] = key_derivation_method_get(dqm->params.org_user_string[10]);
       if(ASB_KEY_DERIVATION_NONE == params.rec_user_string[10]) {
          // No common key derivation methods, increase fail count
-         LOG_ERROR("%s: Controller and Target do not share common key derivation method! Ignore!\n", __FUNCTION__);
+         XLOGD_ERROR("Controller and Target do not share common key derivation method! Ignore!");
          params.controller_id    = CTRLM_HAL_CONTROLLER_ID_INVALID;
          params.result           = CTRLM_HAL_RESULT_PAIR_REQUEST_IGNORE;
          ctrlm_network_queue_deliver_result_pair(dqm, params);
@@ -534,7 +534,7 @@ void ctrlm_obj_network_rf4ce_t::process_pair_result(ctrlm_controller_id_t contro
    bool screen_bind = controller_screen_bind_in_progress_get(controller_id);
    if(controller_autobind_in_progress_get(controller_id) || screen_bind) { // autobinding or screen bind
       if(result != CTRLM_HAL_RESULT_PAIR_SUCCESS) {
-         LOG_FATAL("%s: Status is not success.  Ignoring. (0x%02X)\n", __FUNCTION__, result);
+         XLOGD_FATAL("Status is not success.  Ignoring. (0x%02X)", result);
          if(controller_exists(controller_id)) {
             if(controller_is_bound(controller_id)) {
                controller_restore(controller_id);
@@ -566,7 +566,7 @@ void ctrlm_obj_network_rf4ce_t::process_pair_result(ctrlm_controller_id_t contro
       }
    } else if(controller_binding_button_in_progress_get(controller_id)) { // binding button
       if(result != CTRLM_HAL_RESULT_PAIR_SUCCESS) {
-         LOG_FATAL("%s: Status is not success.  Ignoring. (0x%02X)\n", __FUNCTION__, result);
+         XLOGD_FATAL("Status is not success.  Ignoring. (0x%02X)", result);
          if(controller_exists(controller_id)) {
             if(controller_is_bound(controller_id)) {
                controller_restore(controller_id);
@@ -595,7 +595,7 @@ void ctrlm_obj_network_rf4ce_t::process_pair_result(ctrlm_controller_id_t contro
       }
    } else { // normal pairing
       if(result != CTRLM_HAL_RESULT_PAIR_SUCCESS) {
-         LOG_FATAL("%s: Status is not success.  Ignoring. (0x%02X)\n", __FUNCTION__, result);
+         XLOGD_FATAL("Status is not success.  Ignoring. (0x%02X)", result);
          if(controller_exists(controller_id)) { 
             if(controller_is_bound(controller_id)) {
                controller_restore(controller_id);
@@ -608,7 +608,7 @@ void ctrlm_obj_network_rf4ce_t::process_pair_result(ctrlm_controller_id_t contro
             controller_stats_update(controller_id);
             ctrlm_inform_validation_begin(network_id_get(), controller_id, ieee_address);
          } else {
-            LOG_ERROR("%s: No kicking off validation because controller id is invalid\n", __FUNCTION__);
+            XLOGD_ERROR("No kicking off validation because controller id is invalid");
          }
       }
    }
@@ -616,7 +616,7 @@ void ctrlm_obj_network_rf4ce_t::process_pair_result(ctrlm_controller_id_t contro
    // Even if we return success on pairing indication, it's possible the HAL could have an error causing
    // the overall pairing to fail. In this case, we need to make sure we reset our state.
    if(result != CTRLM_HAL_RESULT_PAIR_SUCCESS) {
-      LOG_INFO("%s: Pairing is not successful, reset Binding State\n", __FUNCTION__);
+      XLOGD_INFO("Pairing is not successful, reset Binding State");
       if(ctrlm_pairing_window_active_get()) {
          ctrlm_pairing_window_bind_status_set(CTRLM_BIND_STATUS_HAL_FAILURE);
          ctrlm_close_pairing_window(CTRLM_CLOSE_PAIRING_WINDOW_REASON_END);
@@ -653,27 +653,27 @@ void ctrlm_obj_network_rf4ce_t::ind_process_unpair(void *data, int size) { //ctr
    ctrlm_controller_id_t          controller_id = dqm->params.controller_id;
    ctrlm_hal_rf4ce_ieee_address_t ieee_address  = dqm->params.ieee_address;
 
-   LOG_INFO("%s: Controller Id %u\n", __FUNCTION__, controller_id);
+   XLOGD_INFO("Controller Id %u", controller_id);
 
    params.controller_id = controller_id;
 
    if(!controller_exists(controller_id)) {
-      LOG_ERROR("%s: Controller doesn't exist!\n", __FUNCTION__);
+      XLOGD_ERROR("Controller doesn't exist!");
       params.result = CTRLM_HAL_RESULT_UNPAIR_FAILURE;
    } else {
       ctrlm_ieee_db_addr_t controller_ieee = controllers_[controller_id]->ieee_address_get();
 
       // Check to make sure the ieee address matches
       if(controller_ieee != ieee_address) {
-         LOG_WARN("%s: IEEE Address Mismatch! 0x%016llXX 0x%016llXX\n", __FUNCTION__, ieee_address, controller_ieee);
+         XLOGD_WARN("IEEE Address Mismatch! 0x%016llXX 0x%016llXX", ieee_address, controller_ieee);
       }
 
       ctrlm_rf4ce_result_validation_t validation_result = controllers_[controller_id]->validation_result_get();
       if(validation_result == CTRLM_RF4CE_RESULT_VALIDATION_PENDING || validation_result == CTRLM_RF4CE_RESULT_VALIDATION_IN_PROGRESS) { // Abort the validation attempt
-         LOG_INFO("%s: Abort validation in progress\n", __FUNCTION__);
+         XLOGD_INFO("Abort validation in progress");
          ctrlm_inform_validation_end(network_id_get(), controller_id, CTRLM_RCU_BINDING_TYPE_INTERACTIVE, CTRLM_RCU_VALIDATION_TYPE_APPLICATION, CTRLM_RCU_VALIDATION_RESULT_FAILURE, NULL, NULL);
       } else if(controllers_[controller_id]->validation_result_get() == CTRLM_RF4CE_RESULT_VALIDATION_SUCCESS && controllers_[controller_id]->configuration_result_get() == CTRLM_RCU_CONFIGURATION_RESULT_PENDING) {
-         LOG_INFO("%s: Fail configuration in progress\n", __FUNCTION__);
+         XLOGD_INFO("Fail configuration in progress");
          // Inform control manager that the configuration has failed
          ctrlm_inform_configuration_complete(network_id_get(), controller_id, CTRLM_RCU_CONFIGURATION_RESULT_FAILURE);
       }
@@ -691,10 +691,10 @@ void ctrlm_obj_network_rf4ce_t::controller_bind_update(ctrlm_main_queue_msg_rf4c
    THREAD_ID_VALIDATE();
 
    ctrlm_rf4ce_result_validation_t validation_result;
-   LOG_INFO("%s: revalidating controller id %u\n", __FUNCTION__, controller_id);
+   XLOGD_INFO("revalidating controller id %u", controller_id);
 
    if(status != CTRLM_HAL_RF4CE_RESULT_DUPLICATE_PAIRING) {
-      LOG_WARN("%s: controller was not paired!\n", __FUNCTION__);
+      XLOGD_WARN("controller was not paired!");
    }
    // Store the pairing table entry in case it needs to be restored
    if(dqm->params.pairing_data) {
@@ -708,7 +708,7 @@ void ctrlm_obj_network_rf4ce_t::controller_bind_update(ctrlm_main_queue_msg_rf4c
       status = CTRLM_HAL_RF4CE_RESULT_SUCCESS;
    } else { // Ignore because we've already responded
       status = CTRLM_HAL_RF4CE_RESULT_NOT_PERMITTED;
-      LOG_INFO("%s: ignore multiple pair request\n", __FUNCTION__);
+      XLOGD_INFO("ignore multiple pair request");
    }
 }
 
@@ -716,14 +716,14 @@ gboolean ctrlm_obj_network_rf4ce_t::binding_in_progress_timeout(gpointer user_da
    ctrlm_obj_network_rf4ce_t *rf4ce_net = (ctrlm_obj_network_rf4ce_t *)user_data;
    gint *binding_in_progress = rf4ce_net->controller_binding_in_progress_get_pointer();
 
-   LOG_INFO("%s: Binding State Timeout\n", __FUNCTION__);
+   XLOGD_INFO("Binding State Timeout");
    if(NULL == rf4ce_net) {
-      LOG_WARN("%s: User data NULL\n", __FUNCTION__);
+      XLOGD_WARN("User data NULL");
       return(FALSE);
    }
 
    if(FALSE == g_atomic_int_compare_and_exchange(binding_in_progress, TRUE, FALSE)) {
-      LOG_ERROR("%s: Binding state is messed up, timeout occurred but binding is not in progress :(\n", __FUNCTION__);
+      XLOGD_ERROR("Binding state is messed up, timeout occurred but binding is not in progress :(");
    }
 
    rf4ce_net->controller_binding_in_progress_tag_reset();

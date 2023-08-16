@@ -27,7 +27,7 @@ ctrlm_voice_endpoint_t::~ctrlm_voice_endpoint_t() {}
 
 bool ctrlm_voice_endpoint_t::add_query_string(const char *key, const char *value) {
     if(this->query_str_qty + 1 >= CTRLM_VOICE_QUERY_STRING_MAX_PAIRS) {
-        LOG_ERROR("%s: Too many query strings\n", __FUNCTION__);
+        XLOGD_ERROR("Too many query strings");
         return(false);
     }
     errno_t safec_rc = sprintf_s(this->query_str[this->query_str_qty], sizeof(this->query_str[this->query_str_qty]), "%s=%s", key, value);
@@ -48,12 +48,12 @@ void ctrlm_voice_endpoint_t::clear_query_strings() {
 }
 
 bool ctrlm_voice_endpoint_t::voice_init_set(const char *blob) const {
-    LOG_INFO("%s: Endpoint does not support this.\n", __FUNCTION__);
+    XLOGD_INFO("Endpoint does not support this.");
     return(false);
 }
 
 bool ctrlm_voice_endpoint_t::voice_message(const char *msg) const {
-    LOG_INFO("%s: Endpoint does not support this.\n", __FUNCTION__);
+    XLOGD_INFO("Endpoint does not support this.");
     return(false);
 }
 

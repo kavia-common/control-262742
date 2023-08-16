@@ -162,20 +162,20 @@ bool ctrlm_rf4ce_controller_irdb_status_t::read_db(ctrlm_db_ctx_t ctx) {
                     this->tv_load_status  = (ctrlm_rf4ce_controller_irdb_status_t::load_status)buf[13];
                     this->avr_load_status = (ctrlm_rf4ce_controller_irdb_status_t::load_status)buf[14];
                 } else {
-                    LOG_INFO("%s: Length <%d> does not include load status bytes.\n", __FUNCTION__, len);
+                    XLOGD_INFO("Length <%d> does not include load status bytes.", len);
                     this->tv_load_status  = ctrlm_rf4ce_controller_irdb_status_t::load_status::NONE;
                     this->avr_load_status = ctrlm_rf4ce_controller_irdb_status_t::load_status::NONE;
                 }
                 ret = true;
-                LOG_INFO("%s: %s read from database: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+                XLOGD_INFO("%s read from database: %s", this->get_name().c_str(), this->to_string().c_str());
             } else {
-                LOG_ERROR("%s: data from db is too small <%s>\n", __FUNCTION__, this->get_name().c_str());
+                XLOGD_ERROR("data from db is too small <%s>", this->get_name().c_str());
             }
         } else {
-            LOG_ERROR("%s: failed to convert blob to buffer <%s>\n", __FUNCTION__, this->get_name().c_str());
+            XLOGD_ERROR("failed to convert blob to buffer <%s>", this->get_name().c_str());
         }
     } else {
-        LOG_ERROR("%s: failed to read from db <%s>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_ERROR("failed to read from db <%s>", this->get_name().c_str());
     }
     return(ret);
 }
@@ -194,12 +194,12 @@ bool ctrlm_rf4ce_controller_irdb_status_t::write_db(ctrlm_db_ctx_t ctx) {
     if(blob.from_buffer(buf, sizeof(buf))) {
         if(blob.write_db(ctx)) {
             ret = true;
-            LOG_INFO("%s: %s written to database: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s written to database: %s", this->get_name().c_str(), this->to_string().c_str());
         } else {
-            LOG_ERROR("%s: failed to write to db <%s>\n", __FUNCTION__, this->get_name().c_str());
+            XLOGD_ERROR("failed to write to db <%s>", this->get_name().c_str());
         }
     } else {
-        LOG_ERROR("%s: failed to convert buffer to blob <%s>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_ERROR("failed to convert buffer to blob <%s>", this->get_name().c_str());
     }
     return(ret);
 }
@@ -219,13 +219,13 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_controller_irdb_status_t::read_rib(ct
                 *len = CONTROLLER_IRDB_STATUS_LEN;
             }
             ret = ctrlm_rf4ce_rib_attr_t::status::SUCCESS;
-            LOG_INFO("%s: %s read from RIB: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s read from RIB: %s", this->get_name().c_str(), this->to_string().c_str());
         } else {
-            LOG_ERROR("%s: buffer is not large enough <%d>\n", __FUNCTION__, *len);
+            XLOGD_ERROR("buffer is not large enough <%d>", *len);
             ret = ctrlm_rf4ce_rib_attr_t::status::WRONG_SIZE;
         }
     } else {
-        LOG_ERROR("%s: data and/or length is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("data and/or length is NULL");
         ret = ctrlm_rf4ce_rib_attr_t::status::INVALID_PARAM;
     }
     return(ret);
@@ -249,25 +249,25 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_controller_irdb_status_t::write_rib(c
                 this->tv_load_status  = (ctrlm_rf4ce_controller_irdb_status_t::load_status)data[13];
                 this->avr_load_status = (ctrlm_rf4ce_controller_irdb_status_t::load_status)data[14];
             } else {
-                LOG_INFO("%s: Length <%d> does not include load status bytes.\n", __FUNCTION__, len);
+                XLOGD_INFO("Length <%d> does not include load status bytes.", len);
                 this->tv_load_status  = ctrlm_rf4ce_controller_irdb_status_t::load_status::NONE;
                 this->avr_load_status = ctrlm_rf4ce_controller_irdb_status_t::load_status::NONE;
             }
             ret = ctrlm_rf4ce_rib_attr_t::status::SUCCESS;
-            LOG_INFO("%s: %s write to RIB: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s write to RIB: %s", this->get_name().c_str(), this->to_string().c_str());
             if(*this != temp) {
                 ctrlm_db_attr_write(shared_from_this());
                 if(this->updated_listener) {
-                    LOG_INFO("%s: calling updated listener for %s\n", __FUNCTION__, this->get_name().c_str());
+                    XLOGD_INFO("calling updated listener for %s", this->get_name().c_str());
                     this->updated_listener(*this);
                 }
             }
         } else {
-            LOG_ERROR("%s: data is invalid size <%d>\n", __FUNCTION__, len);
+            XLOGD_ERROR("data is invalid size <%d>", len);
             ret = ctrlm_rf4ce_rib_attr_t::status::WRONG_SIZE;
         }
     } else {
-        LOG_ERROR("%s: data is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("data is NULL");
         ret = ctrlm_rf4ce_rib_attr_t::status::INVALID_PARAM;
     }
     return(ret);
@@ -354,28 +354,28 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_controller_ir_rf_database_status_t::r
 #ifdef XR15_704
                 if(this->controller && this->controller->needs_reset() && !ctrlm_device_update_is_controller_updating(this->controller->network_id_get(), this->controller->controller_id_get(), true)) {
                     if(ctrlm_device_update_xr15_crash_update_get()) {
-                        LOG_INFO("%s: ENTERING XR15 CRASH CODE: XR15-10 running less then 2.0.0.0, need to force reboot for device update... Setting proper IR RF Status bits\n", __FUNCTION__);
+                        XLOGD_INFO("ENTERING XR15 CRASH CODE: XR15-10 running less then 2.0.0.0, need to force reboot for device update... Setting proper IR RF Status bits");
                         data[0] = ctrlm_rf4ce_ir_rf_database_status_t::flag::DB_DOWNLOAD_YES | ctrlm_rf4ce_ir_rf_database_status_t::flag::FORCE_DOWNLOAD;
-                        LOG_INFO("%s: MODIFIED Status Download <%s> Tx Ir <%s> Force <%s> Download TV 5-Digit IRDB Code <%s> Download AVR 5-Digit IRDB Code <%s> Clear All 5-Digit IRDB Codes <%s>\n", 
-                            __FUNCTION__, (data[0] & ctrlm_rf4ce_ir_rf_database_status_t::flag::DB_DOWNLOAD_YES) ? "YES" : "NO", (data[0] & ctrlm_rf4ce_ir_rf_database_status_t::flag::TX_IR_DESCRIPTOR) ? "YES" : "NO",
+                        XLOGD_INFO("MODIFIED Status Download <%s> Tx Ir <%s> Force <%s> Download TV 5-Digit IRDB Code <%s> Download AVR 5-Digit IRDB Code <%s> Clear All 5-Digit IRDB Codes <%s>",
+                            (data[0] & ctrlm_rf4ce_ir_rf_database_status_t::flag::DB_DOWNLOAD_YES) ? "YES" : "NO", (data[0] & ctrlm_rf4ce_ir_rf_database_status_t::flag::TX_IR_DESCRIPTOR) ? "YES" : "NO",
                             (data[0] & ctrlm_rf4ce_ir_rf_database_status_t::flag::FORCE_DOWNLOAD) ? "YES" : "NO", (data[0] & ctrlm_rf4ce_ir_rf_database_status_t::flag::DOWNLOAD_TV_5_DIGIT_CODE) ? "YES" : "NO",
                             (data[0] & ctrlm_rf4ce_ir_rf_database_status_t::flag::DOWNLOAD_AVR_5_DIGIT_CODE) ? "YES" : "NO",(data[0] & ctrlm_rf4ce_ir_rf_database_status_t::flag::CLEAR_ALL_5_DIGIT_CODES) ? "YES" : "NO");
                     }
                 }
 #endif
                 if(this->controller && this->ir_rf_status & ctrlm_rf4ce_ir_rf_database_status_t::flag::DB_DOWNLOAD_YES) {
-                    LOG_INFO("%s: Creating timer for download flag reset\n", __FUNCTION__);
+                    XLOGD_INFO("Creating timer for download flag reset");
                     ctrlm_timeout_create(200, ir_rf_database_status_download_timeout, (void *)this->controller);
                 }
                 ret = ctrlm_rf4ce_rib_attr_t::status::SUCCESS;
-                LOG_INFO("%s: %s read from RIB: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+                XLOGD_INFO("%s read from RIB: %s", this->get_name().c_str(), this->to_string().c_str());
             }
         } else {
-            LOG_ERROR("%s: data is invalid size <%d>\n", __FUNCTION__, *len);
+            XLOGD_ERROR("data is invalid size <%d>", *len);
             ret = ctrlm_rf4ce_rib_attr_t::status::WRONG_SIZE;
         }
     } else {
-        LOG_ERROR("%s: data/length is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("data/length is NULL");
         ret = ctrlm_rf4ce_rib_attr_t::status::INVALID_PARAM;
     }
     return(ret);
@@ -390,7 +390,7 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_controller_ir_rf_database_status_t::w
             // ROBIN -- Add polling method if any bits are set 
             if(this->controller && this->controller->controller_type_get() == RF4CE_CONTROLLER_TYPE_XR19) {
                 if((this->ir_rf_status & ctrlm_rf4ce_ir_rf_database_status_t::flag::DB_DOWNLOAD_YES) || (this->ir_rf_status & ctrlm_rf4ce_ir_rf_database_status_t::flag::DOWNLOAD_TV_5_DIGIT_CODE) || (this->ir_rf_status & ctrlm_rf4ce_ir_rf_database_status_t::flag::DOWNLOAD_AVR_5_DIGIT_CODE)) {
-                    LOG_INFO("%s: IR-RF Database Status has bits set for XR19 (0x%02X), adding polling action\n", __FUNCTION__, this->ir_rf_status);
+                    XLOGD_INFO("IR-RF Database Status has bits set for XR19 (0x%02X), adding polling action", this->ir_rf_status);
                     this->controller->push_ir_codes();
                 }
                 ret = ctrlm_rf4ce_rib_attr_t::status::SUCCESS;
@@ -399,35 +399,35 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_controller_ir_rf_database_status_t::w
     
             // FYI - Kept all the logging here the same in case of telemetry strings being used
             if(status & ctrlm_rf4ce_ir_rf_database_status_t::flag::RESERVED) {
-                LOG_ERROR("%s: INVALID PARAMETERS - Reserved bit is set 0x%02X\n", __FUNCTION__, status);
+                XLOGD_ERROR("INVALID PARAMETERS - Reserved bit is set 0x%02X", status);
             } else if((status & ctrlm_rf4ce_ir_rf_database_status_t::flag::DB_DOWNLOAD_NO) && (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::DB_DOWNLOAD_YES)) {
-                LOG_ERROR("%s: Status Download <YES and NO> Tx Ir <%s> Force <%s> Download TV 5-Digit IRDB Code <%s> Download AVR 5-Digit IRDB Code <%s> Clear All 5-Digit IRDB Codes <%s>\n", 
-                        __FUNCTION__, (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::TX_IR_DESCRIPTOR) ? "YES" : "NO", (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::FORCE_DOWNLOAD) ? "YES" : "NO", 
+                XLOGD_ERROR("Status Download <YES and NO> Tx Ir <%s> Force <%s> Download TV 5-Digit IRDB Code <%s> Download AVR 5-Digit IRDB Code <%s> Clear All 5-Digit IRDB Codes <%s>",
+                        (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::TX_IR_DESCRIPTOR) ? "YES" : "NO", (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::FORCE_DOWNLOAD) ? "YES" : "NO",
                         (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::DOWNLOAD_TV_5_DIGIT_CODE) ? "YES" : "NO", (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::DOWNLOAD_AVR_5_DIGIT_CODE) ? "YES" : "NO",
                         (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::CLEAR_ALL_5_DIGIT_CODES) ? "YES" : "NO");
             } else if(0 == (status & (ctrlm_rf4ce_ir_rf_database_status_t::flag::DB_DOWNLOAD_NO | ctrlm_rf4ce_ir_rf_database_status_t::flag::DB_DOWNLOAD_YES))) {
-                LOG_ERROR("%s: Status Download <None> Tx Ir <%s> Force <%s> Download TV 5-Digit IRDB Code <%s> Download AVR 5-Digit IRDB Code <%s> Clear All 5-Digit IRDB Codes <%s>\n", 
-                        __FUNCTION__, (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::TX_IR_DESCRIPTOR) ? "YES" : "NO", (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::FORCE_DOWNLOAD) ? "YES" : "NO",
+                XLOGD_ERROR("Status Download <None> Tx Ir <%s> Force <%s> Download TV 5-Digit IRDB Code <%s> Download AVR 5-Digit IRDB Code <%s> Clear All 5-Digit IRDB Codes <%s>",
+                        (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::TX_IR_DESCRIPTOR) ? "YES" : "NO", (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::FORCE_DOWNLOAD) ? "YES" : "NO",
                         (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::DOWNLOAD_TV_5_DIGIT_CODE) ? "YES" : "NO", (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::DOWNLOAD_AVR_5_DIGIT_CODE) ? "YES" : "NO",
                         (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::CLEAR_ALL_5_DIGIT_CODES) ? "YES" : "NO");
             } else if((status & ctrlm_rf4ce_ir_rf_database_status_t::flag::CLEAR_ALL_5_DIGIT_CODES) && ((status & ctrlm_rf4ce_ir_rf_database_status_t::flag::DOWNLOAD_TV_5_DIGIT_CODE) || (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::DOWNLOAD_AVR_5_DIGIT_CODE))) {
-                LOG_ERROR("%s: Status Download <%s> Tx Ir <%s> Force <%s> 5-Digit IRDB Code <SET and CLEAR>\n", 
-                        __FUNCTION__, (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::DB_DOWNLOAD_YES) ? "YES" : "NO", (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::TX_IR_DESCRIPTOR) ? "YES" : "NO", (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::FORCE_DOWNLOAD) ? "YES" : "NO");
+                XLOGD_ERROR("Status Download <%s> Tx Ir <%s> Force <%s> 5-Digit IRDB Code <SET and CLEAR>",
+                        (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::DB_DOWNLOAD_YES) ? "YES" : "NO", (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::TX_IR_DESCRIPTOR) ? "YES" : "NO", (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::FORCE_DOWNLOAD) ? "YES" : "NO");
             } else if(((status & ctrlm_rf4ce_ir_rf_database_status_t::flag::CLEAR_ALL_5_DIGIT_CODES) || (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::DOWNLOAD_TV_5_DIGIT_CODE) || (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::DOWNLOAD_AVR_5_DIGIT_CODE)) && (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::DB_DOWNLOAD_YES)) {
-                LOG_ERROR("%s: Status Download <YES> Set OR Clear 5-Digit IRDB Codes <YES> Download TV 5-Digit IRDB Code <%s> Download AVR 5-Digit IRDB Code <%s> Clear All 5-Digit IRDB Codes <%s>\n", __FUNCTION__,
+                XLOGD_ERROR("Status Download <YES> Set OR Clear 5-Digit IRDB Codes <YES> Download TV 5-Digit IRDB Code <%s> Download AVR 5-Digit IRDB Code <%s> Clear All 5-Digit IRDB Codes <%s>",
                         (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::DOWNLOAD_TV_5_DIGIT_CODE) ? "YES" : "NO", (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::DOWNLOAD_AVR_5_DIGIT_CODE) ? "YES" : "NO",
                         (status & ctrlm_rf4ce_ir_rf_database_status_t::flag::CLEAR_ALL_5_DIGIT_CODES) ? "YES" : "NO");
             } else {
                 this->ir_rf_status = status;
                 ret = ctrlm_rf4ce_rib_attr_t::status::SUCCESS;
-                LOG_INFO("%s: %s write to RIB: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+                XLOGD_INFO("%s write to RIB: %s", this->get_name().c_str(), this->to_string().c_str());
             }
         } else {
-            LOG_ERROR("%s: data is invalid size <%d>\n", __FUNCTION__, len);
+            XLOGD_ERROR("data is invalid size <%d>", len);
             ret = ctrlm_rf4ce_rib_attr_t::status::WRONG_SIZE;
         }
     } else {
-        LOG_ERROR("%s: data is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("data is NULL");
         ret = ctrlm_rf4ce_rib_attr_t::status::INVALID_PARAM;
     }
     return(ret);

@@ -68,7 +68,7 @@ bool ctrlm_voice_telemetry_vsr_error_t::event() const {
     if(t2_event_d((char *)val_marker.c_str(), this->avg_rsp) != T2ERROR_SUCCESS) {
         ret = false;
     }
-    XLOGD_TELEMETRY("%s: %s\n", __FUNCTION__, ss.str().c_str());
+    XLOGD_TELEMETRY("%s", ss.str().c_str());
     return(ret);
 }
 

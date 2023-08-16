@@ -36,7 +36,7 @@ static void _on_activation_change(Thunder::plugin_state_t state, void *data) {
     if(plugin) {
         plugin->on_activation_change(state);
     } else {
-        THUNDER_LOG_ERROR("%s: Plugin is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Plugin is NULL");
     }
 }
 
@@ -45,12 +45,12 @@ static void _on_thunder_ready(void *data) {
     if(plugin) {
         plugin->on_thunder_ready();
     } else {
-        THUNDER_LOG_ERROR("%s: Plugin is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Plugin is NULL");
     }
 }
 
 ctrlm_thunder_plugin_t::ctrlm_thunder_plugin_t(std::string name, std::string callsign, int api_version) {
-    THUNDER_LOG_INFO("%s: Plugin <%s> Callsign <%s> API Version <%d>\n", __FUNCTION__, name.c_str(), callsign.c_str(), api_version);
+    XLOGD_INFO("Plugin <%s> Callsign <%s> API Version <%d>", name.c_str(), callsign.c_str(), api_version);
     this->name     = name;
     this->callsign = callsign;
     this->api_version = api_version;
@@ -60,14 +60,14 @@ ctrlm_thunder_plugin_t::ctrlm_thunder_plugin_t(std::string name, std::string cal
 
     if(this->controller) {
         if(!this->controller->is_ready()) {
-            THUNDER_LOG_INFO("%s: Thunder is not ready, setting up thunder ready handler\n", __FUNCTION__);
+            XLOGD_INFO("Thunder is not ready, setting up thunder ready handler");
             this->controller->add_ready_handler(_on_thunder_ready, (void *)this);
         } else {
             this->on_thunder_ready(true);
         }
         this->controller->add_activation_handler(this->callsign, _on_activation_change, (void *)this);
     } else {
-        THUNDER_LOG_FATAL("%s: Controller is NULL, state eventing will not work\n", __FUNCTION__);
+        XLOGD_FATAL("Controller is NULL, state eventing will not work");
     }
 }
 
@@ -95,7 +95,7 @@ bool ctrlm_thunder_plugin_t::is_activated() {
     if(this->controller) {
         ret = (this->controller->get_plugin_state(this->callsign) == PLUGIN_ACTIVATED);
     } else {
-        THUNDER_LOG_ERROR("%s: Controller is NULL!\n", __FUNCTION__);
+        XLOGD_ERROR("Controller is NULL!");
     }
     return(ret);
 }
@@ -115,11 +115,11 @@ bool ctrlm_thunder_plugin_t::deactivate() {
 bool ctrlm_thunder_plugin_t::add_activation_handler(plugin_activation_handler_t handler, void *user_data) {
     bool ret = false;
     if(handler != NULL) {
-        THUNDER_LOG_INFO("%s: Activation handler added\n", __FUNCTION__);
+        XLOGD_INFO("Activation handler added");
         this->activation_callbacks.push_back(std::make_pair(handler, user_data));
         ret = true;
     } else {
-        THUNDER_LOG_WARN("%s: Activation handler is NULL!\n", __FUNCTION__);
+        XLOGD_WARN("Activation handler is NULL!");
     }
     return(ret);
 }
@@ -128,7 +128,7 @@ void ctrlm_thunder_plugin_t::remove_activation_handler(plugin_activation_handler
     auto itr = this->activation_callbacks.begin();
     while(itr != this->activation_callbacks.end()) {
         if(itr->first == handler) {
-            THUNDER_LOG_INFO("%s: Activation handler removed\n", __FUNCTION__);
+            XLOGD_INFO("Activation handler removed");
             itr = this->activation_callbacks.erase(itr);
         } else {
             ++itr;
@@ -140,19 +140,19 @@ int ctrlm_thunder_plugin_t::on_plugin_activated(void *data) {
     bool ret = 0;
     ctrlm_thunder_plugin_t *plugin = (ctrlm_thunder_plugin_t *)data;
     if(plugin) {
-        THUNDER_LOG_INFO("%s: %s activated, registering events\n", __FUNCTION__, plugin->name.c_str());
+        XLOGD_INFO("%s activated, registering events", plugin->name.c_str());
         ret = (plugin->register_events() ? 0 : 1); // If this fails, try to register again.
         if(ret == 1) {
             plugin->register_events_retry++;
             if(plugin->register_events_retry > REGISTER_EVENTS_RETRY_MAX) {
-                THUNDER_LOG_FATAL("%s: Failed to register events %d times, no longer trying again...\n", __FUNCTION__, REGISTER_EVENTS_RETRY_MAX);
+                XLOGD_FATAL("Failed to register events %d times, no longer trying again...", REGISTER_EVENTS_RETRY_MAX);
                 ret = 0;
             }
         } else {
             plugin->on_initial_activation();
         }
     } else {
-        THUNDER_LOG_ERROR("%s: Plugin is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Plugin is NULL");
     }
     return(ret);
 }
@@ -168,10 +168,10 @@ void ctrlm_thunder_plugin_t::on_activation_change(plugin_state_t state) {
 
 void ctrlm_thunder_plugin_t::on_thunder_ready(bool boot) {
     std::string callsign_api = this->callsign_with_api();
-    THUNDER_LOG_INFO("%s: Thunder is now ready, create plugin client for %s\n", __FUNCTION__, callsign_api.c_str());
+    XLOGD_INFO("Thunder is now ready, create plugin client for %s", callsign_api.c_str());
     auto pluginClient = new JSONRPC::LinkType<Core::JSON::IElement>(_T(callsign_api), _T(""), false, Thunder::Controller::ctrlm_thunder_controller_t::get_security_token());
     if(pluginClient == NULL) {
-        THUNDER_LOG_ERROR("%s: NULL pluginClient\n", __FUNCTION__);
+        XLOGD_ERROR("NULL pluginClient");
     }
     this->plugin_client = (void *)pluginClient;
     if(this->controller) {
@@ -198,14 +198,14 @@ bool ctrlm_thunder_plugin_t::call_plugin(std::string method, void *params, void 
                     ret = true;
                 } else {
                     attempts += 1;
-                    THUNDER_LOG_ERROR("%s: Thunder call failed <%s> <%u>, attempt %u of %u\n", __FUNCTION__, method.c_str(), thunderRet, attempts, (thunderRet == Core::ERROR_TIMEDOUT ? retries : 0) + 1); // retries + initial attempt
+                    XLOGD_ERROR("Thunder call failed <%s> <%u>, attempt %u of %u", method.c_str(), thunderRet, attempts, (thunderRet == Core::ERROR_TIMEDOUT ? retries : 0) + 1); // retries + initial attempt
                 }
             }
         } else {
-            THUNDER_LOG_ERROR("%s: Invalid parameters\n", __FUNCTION__);
+            XLOGD_ERROR("Invalid parameters");
         }
     } else {
-        THUNDER_LOG_ERROR("%s: Client is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Client is NULL");
     }
     return(ret);
 }
@@ -215,7 +215,7 @@ bool ctrlm_thunder_plugin_t::call_controller(std::string method, void *params, v
     if(this->controller) {
         ret = this->controller->call(method, params, response);
     } else {
-        THUNDER_LOG_ERROR("%s: Controller is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Controller is NULL");
     }
     return(ret);
 }

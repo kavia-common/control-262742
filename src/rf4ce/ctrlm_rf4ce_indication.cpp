@@ -50,15 +50,15 @@ static ctrlm_voice_format_t ctrlm_rf4ce_audio_fmt_to_voice_fmt(ctrlm_rf4ce_audio
 
 ctrlm_hal_result_t ctrlm_hal_rf4ce_ind_discovery_int(ctrlm_network_id_t id, ctrlm_hal_rf4ce_ind_disc_params_t params, ctrlm_hal_rf4ce_rsp_disc_params_t *rsp_params, ctrlm_hal_rf4ce_rsp_discovery_t cb, void *cb_data, sem_t *semaphore) {
 
-   LOG_INFO("%s: Network Id %u\n", __FUNCTION__, id);
+   XLOGD_INFO("Network Id %u", id);
    if(!ctrlm_network_id_is_valid(id)) {
-      LOG_ERROR("%s: Invalid Network Id %u\n", __FUNCTION__, id);
+      XLOGD_ERROR("Invalid Network Id %u", id);
       return(CTRLM_HAL_RESULT_ERROR_NETWORK_ID);
    }
 
    if(NULL == semaphore) { // asynchronous
       if(NULL == cb) { // Invalid callback
-         LOG_ERROR("%s: Invalid callback\n", __FUNCTION__);
+         XLOGD_ERROR("Invalid callback");
          g_assert(0);
          return(CTRLM_HAL_RESULT_ERROR_INVALID_PARAMS);
       }
@@ -111,15 +111,15 @@ ctrlm_hal_result_t ctrlm_hal_rf4ce_ind_discovery_sync(ctrlm_network_id_t id, ctr
 
 ctrlm_hal_result_t ctrlm_hal_rf4ce_ind_pair_int(ctrlm_network_id_t id, ctrlm_hal_rf4ce_ind_pair_params_t params, ctrlm_hal_rf4ce_rsp_pair_params_t *rsp_params, ctrlm_hal_rf4ce_rsp_pair_t cb, void *cb_data, sem_t *semaphore) {
 
-   LOG_INFO("%s: Network Id %u\n", __FUNCTION__, id);
+   XLOGD_INFO("Network Id %u", id);
    if(!ctrlm_network_id_is_valid(id)) {
-      LOG_ERROR("%s: Invalid Network Id %u\n", __FUNCTION__, id);
+      XLOGD_ERROR("Invalid Network Id %u", id);
       return(CTRLM_HAL_RESULT_ERROR_NETWORK_ID);
    }
 
    if(NULL == semaphore) { // asynchronous
       if(NULL == cb) { // Invalid callback
-         LOG_ERROR("%s: Invalid callback\n", __FUNCTION__);
+         XLOGD_ERROR("Invalid callback");
          g_assert(0);
          return(CTRLM_HAL_RESULT_ERROR_INVALID_PARAMS);
       }
@@ -170,9 +170,9 @@ ctrlm_hal_result_t ctrlm_hal_rf4ce_ind_pair_sync(ctrlm_network_id_t id, ctrlm_ha
 }
 
 ctrlm_hal_result_t ctrlm_hal_rf4ce_ind_pair_result(ctrlm_network_id_t id, ctrlm_hal_rf4ce_ind_pair_result_params_t params) {
-   LOG_INFO("%s: Network Id %u\n", __FUNCTION__, id);
+   XLOGD_INFO("Network Id %u", id);
    if(!ctrlm_network_id_is_valid(id)) {
-      LOG_ERROR("%s: Invalid Network Id %u\n", __FUNCTION__, id);
+      XLOGD_ERROR("Invalid Network Id %u", id);
       return(CTRLM_HAL_RESULT_ERROR_NETWORK_ID);
    }
 
@@ -191,15 +191,15 @@ ctrlm_hal_result_t ctrlm_hal_rf4ce_ind_pair_result(ctrlm_network_id_t id, ctrlm_
 
 ctrlm_hal_result_t ctrlm_hal_ind_unpair_int(ctrlm_network_id_t id, ctrlm_hal_rf4ce_ind_unpair_params_t params, ctrlm_hal_rf4ce_rsp_unpair_params_t *rsp_params, ctrlm_hal_rf4ce_rsp_unpair_t cb, void *cb_data, sem_t *semaphore) {
 
-   LOG_INFO("%s: Network Id %u\n", __FUNCTION__, id);
+   XLOGD_INFO("Network Id %u", id);
    if(!ctrlm_network_id_is_valid(id)) {
-      LOG_ERROR("%s: Invalid Network Id %u\n", __FUNCTION__, id);
+      XLOGD_ERROR("Invalid Network Id %u", id);
       return(CTRLM_HAL_RESULT_ERROR_NETWORK_ID);
    }
 
    if(NULL == semaphore) { // asynchronous
       if(NULL == cb) { // Invalid callback
-         LOG_ERROR("%s: Invalid callback\n", __FUNCTION__);
+         XLOGD_ERROR("Invalid callback");
          g_assert(0);
          return(CTRLM_HAL_RESULT_ERROR_INVALID_PARAMS);
       }
@@ -252,26 +252,26 @@ ctrlm_hal_result_t ctrlm_hal_rf4ce_ind_unpair_sync(ctrlm_network_id_t id, ctrlm_
 ctrlm_hal_result_t ctrlm_hal_rf4ce_ind_data(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, ctrlm_hal_rf4ce_ind_data_params_t params) {
    ctrlm_network_type_t network_type;
    
-   LOG_DEBUG("%s: Network Id %u Controller Id %u\n", __FUNCTION__, network_id, controller_id);
+   XLOGD_DEBUG("Network Id %u Controller Id %u", network_id, controller_id);
    if(!ctrlm_main_successful_init_get()) {
-      LOG_WARN("%s: Network Is Not Initialized.  Ignore.\n", __FUNCTION__);
+      XLOGD_WARN("Network Is Not Initialized.  Ignore.");
       return(CTRLM_HAL_RESULT_ERROR_NETWORK_NOT_READY);
    }
 
    if(params.data == NULL && params.cb_data_read == NULL)  {
-      LOG_ERROR("%s: Invalid parameters\n", __FUNCTION__);
+      XLOGD_ERROR("Invalid parameters");
       g_assert(0);
       return(CTRLM_HAL_RESULT_ERROR);
    }
 
    if(!ctrlm_network_id_is_valid(network_id)) {
-      LOG_ERROR("%s: Invalid Network Id %u\n", __FUNCTION__, network_id);
+      XLOGD_ERROR("Invalid Network Id %u", network_id);
       return(CTRLM_HAL_RESULT_ERROR_NETWORK_ID);
    }
    network_type = ctrlm_network_type_get(network_id);
    
    if(network_type != CTRLM_NETWORK_TYPE_RF4CE) {
-      LOG_ERROR("%s: Invalid Network Type %d\n", __FUNCTION__, network_type);
+      XLOGD_ERROR("Invalid Network Type %d", network_type);
       return(CTRLM_HAL_RESULT_ERROR_NETWORK_ID);
    }
 
@@ -279,29 +279,29 @@ ctrlm_hal_result_t ctrlm_hal_rf4ce_ind_data(ctrlm_network_id_t network_id, ctrlm
    #define RF4CE_RX_FLAG_SECURITY_ENABLED (0x2)
    #define RF4CE_RX_FLAG_VENDOR_SPECIFIC  (0x4)
 
-   LOG_DEBUG("%s: Profile Id 0x%X Vendor Id 0x%X Size %d Data %p Flags 0x%X\n", __FUNCTION__, params.profile_id, params.vendor_id, params.length, params.data, params.flags);
+   XLOGD_DEBUG("Profile Id 0x%X Vendor Id 0x%X Size %d Data %p Flags 0x%X", params.profile_id, params.vendor_id, params.length, params.data, params.flags);
 
    // Ensure that we support the profile id
    if(params.profile_id != CTRLM_RF4CE_PROFILE_ID_COMCAST_RCU && params.profile_id != CTRLM_RF4CE_PROFILE_ID_VOICE && params.profile_id != CTRLM_RF4CE_PROFILE_ID_DEVICE_UPDATE) {
-      LOG_ERROR("%s: Unsupported profile id 0x%02X\n", __FUNCTION__, params.profile_id);
+      XLOGD_ERROR("Unsupported profile id 0x%02X", params.profile_id);
       return(CTRLM_HAL_RESULT_ERROR);
    }
    // Ensure that we support the vendor id
    if(params.vendor_id != CTRLM_RF4CE_VENDOR_ID_COMCAST) {
-      LOG_ERROR("%s: Unsupported vendor id 0x%04X\n", __FUNCTION__, params.vendor_id);
+      XLOGD_ERROR("Unsupported vendor id 0x%04X", params.vendor_id);
       return(CTRLM_HAL_RESULT_ERROR);
    }
    // Check the flags
    if(!(params.flags & RF4CE_RX_FLAG_VENDOR_SPECIFIC)) {
-      LOG_ERROR("%s: Invalid flags 0x%02X\n", __FUNCTION__, params.flags);
+      XLOGD_ERROR("Invalid flags 0x%02X", params.flags);
       return(CTRLM_HAL_RESULT_ERROR);
    }
    // Check for Network Payload
    if(params.length == 0) {
-      XLOGD_TELEMETRY("%s: Packet with NWK Payload length 0 (Profile ID 0x%02X)!\n", __FUNCTION__, params.profile_id);
+      XLOGD_TELEMETRY("Packet with NWK Payload length 0 (Profile ID 0x%02X)!", params.profile_id);
       return(CTRLM_HAL_RESULT_ERROR);
    } else if(params.length > CTRLM_RF4CE_MAX_PAYLOAD_LEN) {
-      LOG_WARN("%s: Packet with NWK Payload length greater than max! (Profile ID 0x%02X, Length %d)\n", __FUNCTION__, params.profile_id, params.length);
+      XLOGD_WARN("Packet with NWK Payload length greater than max! (Profile ID 0x%02X, Length %d)", params.profile_id, params.length);
       return(CTRLM_HAL_RESULT_ERROR);
    }
 
@@ -332,7 +332,7 @@ ctrlm_hal_result_t ctrlm_hal_rf4ce_ind_data(ctrlm_network_id_t network_id, ctrlm
       ERR_CHK(safec_rc);
    } else {
       if(params.length != params.cb_data_read(params.length, msg.data, params.cb_data_param)) {
-         LOG_ERROR("%s: unable to read data!\n", __FUNCTION__);
+         XLOGD_ERROR("unable to read data!");
          return(CTRLM_HAL_RESULT_ERROR);
       }
    }
@@ -347,13 +347,13 @@ ctrlm_hal_result_t ctrlm_voice_ind_data_rf4ce(ctrlm_network_id_t network_id, ctr
    ctrlm_hal_frequency_agility_t agility_state = CTRLM_HAL_FREQUENCY_AGILITY_NO_CHANGE;
    ctrlm_voice_t *voice_obj = ctrlm_get_voice_obj();
    if(NULL == voice_obj) {
-      LOG_ERROR("%s: Voice command cannot be processed until initialization is complete.\n", __FUNCTION__);
+      XLOGD_ERROR("Voice command cannot be processed until initialization is complete.");
       return(CTRLM_HAL_RESULT_ERROR);
    }
 
    if(!(command_id >= MSO_VOICE_CMD_ID_DATA_ADPCM_BEGIN      && command_id <= MSO_VOICE_CMD_ID_DATA_ADPCM_END) &&
       !(command_id >= MSO_VOICE_CMD_ID_VOICE_SESSION_REQUEST && command_id <= MSO_VOICE_CMD_ID_VOICE_SESSION_STOP)) {
-      LOG_ERROR("%s: Unsupported command id 0x%02X\n", __FUNCTION__, command_id);
+      XLOGD_ERROR("Unsupported command id 0x%02X", command_id);
       return(CTRLM_HAL_RESULT_ERROR);
    }
    if(command_id == MSO_VOICE_CMD_ID_VOICE_SESSION_REQUEST) {
@@ -365,7 +365,7 @@ ctrlm_hal_result_t ctrlm_voice_ind_data_rf4ce(ctrlm_network_id_t network_id, ctr
       if(data_length >= 3) {
          if(NULL == data) {
             if(data_length != cb_data_read(data_length, local_data, cb_data_param)) {
-               LOG_ERROR("%s: unable to read data\n", __FUNCTION__);
+               XLOGD_ERROR("unable to read data");
             }
             data = local_data;
          }
@@ -374,7 +374,7 @@ ctrlm_hal_result_t ctrlm_voice_ind_data_rf4ce(ctrlm_network_id_t network_id, ctr
          if(type == VOICE_SESSION_TYPE_FAR_FIELD) {
             request_data_len = data_length - 3;
             if(request_data_len > VOICE_SESSION_REQ_DATA_LEN_MAX) {
-               LOG_ERROR("%s: data len exceeds max <%u>\n", __FUNCTION__, request_data_len);
+               XLOGD_ERROR("data len exceeds max <%u>", request_data_len);
                request_data_len = 0;
             } else {
                request_data = &data[3];
@@ -400,7 +400,7 @@ ctrlm_hal_result_t ctrlm_voice_ind_data_rf4ce(ctrlm_network_id_t network_id, ctr
       // Always disable frequency agility by default (if the session is denied for any reason, frequency agility will be enabled again)
       agility_state = CTRLM_HAL_FREQUENCY_AGILITY_DISABLE;
    } else if(command_id == MSO_VOICE_CMD_ID_CHANNEL_CHECK_REQUEST) {
-      LOG_INFO("%s: channel check request\n", __FUNCTION__);
+      XLOGD_INFO("channel check request");
       // Need to disable frequency agility (channel hopping)
       agility_state = CTRLM_HAL_FREQUENCY_AGILITY_DISABLE;
    } else if(command_id == MSO_VOICE_CMD_ID_VOICE_SESSION_STOP) {
@@ -415,12 +415,12 @@ ctrlm_hal_result_t ctrlm_voice_ind_data_rf4ce(ctrlm_network_id_t network_id, ctr
 
          ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::ind_process_voice_session_stop, &msg, sizeof(msg), NULL, network_id);
       } else if(data_length == 4) { // Remote supports enhanced stop command
-         LOG_INFO("%s: session stop - enhanced\n", __FUNCTION__);
+         XLOGD_INFO("session stop - enhanced");
          guchar local_data[data_length];
          if(data == NULL) {
             data = local_data;
             if(data_length != cb_data_read(data_length, local_data, cb_data_param)) {
-               LOG_ERROR("%s: unable to read data\n", __FUNCTION__);
+               XLOGD_ERROR("unable to read data");
                data[1] = CRTLM_VOICE_REMOTE_VOICE_END_MIC_KEY_RELEASE; // assume key release
             }
          }
@@ -458,7 +458,7 @@ ctrlm_hal_result_t ctrlm_voice_ind_data_rf4ce(ctrlm_network_id_t network_id, ctr
    if(NULL == data) {
       unsigned char buf[data_length] = {'\0'};
       if(data_length != cb_data_read(data_length, buf, cb_data_param)) {
-         LOG_WARN("%s: Did not read as much data as expected\n", __FUNCTION__);
+         XLOGD_WARN("Did not read as much data as expected");
       }
       voice_obj->voice_session_data(network_id, controller_id, (char *)buf, data_length, &timestamp, &lqi);
    } else {

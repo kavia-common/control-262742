@@ -86,7 +86,7 @@ ctrlm_obj_controller_ble_t::ctrlm_obj_controller_ble_t(ctrlm_controller_id_t con
    wakeup_custom_list_(),
    irdbs_supported_()
 {
-   LOG_INFO("%s: constructor - controller id <%u>\n", __FUNCTION__, controller_id);
+   XLOGD_INFO("constructor - controller id <%u>", controller_id);
 
    voice_metrics_->read_config();
    ieee_address_->set_num_bytes(6);
@@ -94,17 +94,17 @@ ctrlm_obj_controller_ble_t::ctrlm_obj_controller_ble_t(ctrlm_controller_id_t con
 }
 
 ctrlm_obj_controller_ble_t::ctrlm_obj_controller_ble_t() {
-   LOG_INFO("%s: default constructor\n", __FUNCTION__);
+   XLOGD_INFO("default constructor");
 }
 
 void ctrlm_obj_controller_ble_t::db_create() {
-   LOG_INFO("%s: Creating database for controller %u\n", __FUNCTION__, controller_id_get());
+   XLOGD_INFO("Creating database for controller %u", controller_id_get());
    ctrlm_db_ble_controller_create(network_id_get(), controller_id_get());
    stored_in_db_ = true;
 }
 
 void ctrlm_obj_controller_ble_t::db_destroy() {
-   LOG_INFO("%s: Destroying database for controller %u\n", __FUNCTION__, controller_id_get());
+   XLOGD_INFO("Destroying database for controller %u", controller_id_get());
    ctrlm_db_ble_controller_destroy(network_id_get(), controller_id_get());
    stored_in_db_ = false;
 }
@@ -186,7 +186,7 @@ void ctrlm_obj_controller_ble_t::setTypeFromProductName() {
    } else {
       controller_type_ = BLE_CONTROLLER_TYPE_UNKNOWN;
    }
-   LOG_DEBUG("%s: controller_type_ set to <%s>\n", __FUNCTION__, controller_type_str_get().c_str());
+   XLOGD_DEBUG("controller_type_ set to <%s>", controller_type_str_get().c_str());
 }
 
 bool ctrlm_obj_controller_ble_t::getOTAProductName(string &name) {
@@ -207,14 +207,14 @@ bool ctrlm_obj_controller_ble_t::getOTAProductName(string &name) {
          name = XCONF_PRODUCT_NAME_XR100;
          break;
       default:
-         LOG_ERROR("%s: controller of type %s not mapped to OTA product name\n", __FUNCTION__, controller_type_str_get().c_str());
+         XLOGD_ERROR("controller of type %s not mapped to OTA product name", controller_type_str_get().c_str());
          return false;
    }
    return true;
 }
 
 void ctrlm_obj_controller_ble_t::setDeviceMinorID(int device_minor_id) {
-   LOG_DEBUG("%s: Controller %u set device ID to %d\n", __FUNCTION__, controller_id_get(), device_minor_id);
+   XLOGD_DEBUG("Controller %u set device ID to %d", controller_id_get(), device_minor_id);
    device_minor_id_ = device_minor_id;
 }
 
@@ -223,7 +223,7 @@ int ctrlm_obj_controller_ble_t::getDeviceMinorID() {
 }
 
 void ctrlm_obj_controller_ble_t::setConnected(bool connected) {
-   LOG_DEBUG("%s: Controller %u set connected to <%d>\n", __FUNCTION__, controller_id_get(), connected);
+   XLOGD_DEBUG("Controller %u set connected to <%d>", controller_id_get(), connected);
    connected_ = connected;
 
    if (connected_ == true) {
@@ -236,7 +236,7 @@ bool ctrlm_obj_controller_ble_t::getConnected() {
 }
 
 void ctrlm_obj_controller_ble_t::setSerialNumber(string sn, bool write_to_db) {
-   LOG_DEBUG("%s: Controller %u set serial number to %s\n", __FUNCTION__, controller_id_get(), sn.c_str());
+   XLOGD_DEBUG("Controller %u set serial number to %s", controller_id_get(), sn.c_str());
    serial_number_->set_value(sn);
    if (write_to_db) {
       ctrlm_db_attr_write(serial_number_);
@@ -247,7 +247,7 @@ string ctrlm_obj_controller_ble_t::getSerialNumber() {
 }
 
 void ctrlm_obj_controller_ble_t::setName(string controller_name, bool write_to_db) {
-   LOG_DEBUG("%s: Controller %u set name to %s\n", __FUNCTION__, controller_id_get(), controller_name.c_str());
+   XLOGD_DEBUG("Controller %u set name to %s", controller_id_get(), controller_name.c_str());
    product_name_->set_value(controller_name);
    setTypeFromProductName();
    if (write_to_db) {
@@ -260,7 +260,7 @@ string ctrlm_obj_controller_ble_t::getName() {
 }
 
 void ctrlm_obj_controller_ble_t::setManufacturer(string controller_manufacturer, bool write_to_db) {
-   LOG_DEBUG("%s: Controller %u set manufacturer to %s\n", __FUNCTION__, controller_id_get(), controller_manufacturer.c_str());
+   XLOGD_DEBUG("Controller %u set manufacturer to %s", controller_id_get(), controller_manufacturer.c_str());
    manufacturer_->set_value(controller_manufacturer);
    if (write_to_db) {
       ctrlm_db_attr_write(manufacturer_);
@@ -271,7 +271,7 @@ string ctrlm_obj_controller_ble_t::getManufacturer() {
 }
 
 void ctrlm_obj_controller_ble_t::setModel(string controller_model, bool write_to_db) {
-   LOG_DEBUG("%s: Controller %u set model to %s\n", __FUNCTION__, controller_id_get(), controller_model.c_str());
+   XLOGD_DEBUG("Controller %u set model to %s", controller_id_get(), controller_model.c_str());
    model_->set_value(controller_model);
    if (write_to_db) {
       ctrlm_db_attr_write(model_);
@@ -282,7 +282,7 @@ string ctrlm_obj_controller_ble_t::getModel() {
 }
 
 void ctrlm_obj_controller_ble_t::setFwRevision(string rev, bool write_to_db) {
-   LOG_DEBUG("%s: Controller %u set FW Revision to %s\n", __FUNCTION__, controller_id_get(), rev.c_str());
+   XLOGD_DEBUG("Controller %u set FW Revision to %s", controller_id_get(), rev.c_str());
    fw_revision_->set_value(rev);
    if (write_to_db) {
       ctrlm_db_attr_write(fw_revision_);
@@ -293,7 +293,7 @@ string ctrlm_obj_controller_ble_t::getFwRevision() {
 }
 
 void ctrlm_obj_controller_ble_t::setHwRevision(string rev, bool write_to_db) {
-   LOG_DEBUG("%s: Controller %u set HW Revision to %s\n", __FUNCTION__, controller_id_get(), rev.c_str());
+   XLOGD_DEBUG("Controller %u set HW Revision to %s", controller_id_get(), rev.c_str());
    hw_revision_->from_string(rev);
    if (write_to_db) {
       ctrlm_db_attr_write(hw_revision_);
@@ -304,7 +304,7 @@ ctrlm_ble_hw_version_t ctrlm_obj_controller_ble_t::getHwRevision() {
 }
 
 void ctrlm_obj_controller_ble_t::setSwRevision(string rev, bool write_to_db) {
-   LOG_DEBUG("%s: Controller %u set SW Revision to %s\n", __FUNCTION__, controller_id_get(), rev.c_str());
+   XLOGD_DEBUG("Controller %u set SW Revision to %s", controller_id_get(), rev.c_str());
    sw_revision_->from_string(rev);
    if (write_to_db) {
       ctrlm_db_attr_write(sw_revision_);
@@ -315,7 +315,7 @@ ctrlm_ble_sw_version_t ctrlm_obj_controller_ble_t::getSwRevision() {
 }
 
 void ctrlm_obj_controller_ble_t::setBatteryPercent(uint8_t percent, bool write_to_db) {
-   LOG_DEBUG("%s: Controller %u set battery level percentage to %u\%\n", __FUNCTION__, controller_id_get(), percent);
+   XLOGD_DEBUG("Controller %u set battery level percentage to %u\%", controller_id_get(), percent);
    battery_percent_->set_value(percent);
    if (write_to_db) {
       ctrlm_db_attr_write(battery_percent_);
@@ -331,7 +331,7 @@ bool ctrlm_obj_controller_ble_t::swUpgradeRequired(ctrlm_sw_version_t newVersion
    } else {
       bool required = false;
       if (*sw_revision_ == newVersion) {
-         LOG_WARN("%s: Controller <%s> already has requested software installed\n", __FUNCTION__, ieee_address_->to_string().c_str());
+         XLOGD_WARN("Controller <%s> already has requested software installed", ieee_address_->to_string().c_str());
          ota_clear_all_failure_counters();
       } else if (upgrade_attempted_) {
          // A type Z OTA failure is recognized by the OTA downloading 100% and completing successfully,
@@ -346,14 +346,14 @@ bool ctrlm_obj_controller_ble_t::swUpgradeRequired(ctrlm_sw_version_t newVersion
          // Current rev is older and we haven't attempted an upgrade on this controller this session, so need upgrade
          required = true;
       }
-      LOG_DEBUG("%s: Controller %u: current rev = <%s>, new rev = <%s>, force = <%s>, upgrade_attempted_ = <%s>, required = <%s>\n", __FUNCTION__, 
+      XLOGD_DEBUG("Controller %u: current rev = <%s>, new rev = <%s>, force = <%s>, upgrade_attempted_ = <%s>, required = <%s>",
             controller_id_get(), sw_revision_->to_string().c_str(), newVersion.to_string().c_str(), force ? "TRUE" : "FALSE", upgrade_attempted_ ? "TRUE" : "FALSE", required ? "TRUE" : "FALSE");
       return required;
    }
 }
 
 void ctrlm_obj_controller_ble_t::setUpgradeAttempted(bool upgrade_attempted) {
-   LOG_DEBUG("%s: Controller %u set Upgrade Attempted to %d\n", __FUNCTION__, controller_id_get(), upgrade_attempted);
+   XLOGD_DEBUG("Controller %u set Upgrade Attempted to %d", controller_id_get(), upgrade_attempted);
    upgrade_attempted_ = upgrade_attempted;
 }
 
@@ -362,7 +362,7 @@ bool ctrlm_obj_controller_ble_t::getUpgradeAttempted(void) {
 }
 
 void ctrlm_obj_controller_ble_t::setUpgradeInProgress(bool upgrading) {
-   LOG_DEBUG("%s: Controller %u set Upgrade in Progress to %d\n", __FUNCTION__, controller_id_get(), upgrading);
+   XLOGD_DEBUG("Controller %u set Upgrade in Progress to %d", controller_id_get(), upgrading);
    upgrade_in_progress_ = upgrading;
 }
 
@@ -377,7 +377,7 @@ bool ctrlm_obj_controller_ble_t::needsBLEConnParamUpdateBeforeOTA(ctrlm_hal_ble_
       connParams.maxInterval = 7.5;
       connParams.latency = 0;
       connParams.supvTimeout = 15000;
-      LOG_WARN("%s: Controller <%s> is running a software version that requires a BLE connection parameter update before an OTA.\n", __FUNCTION__, ieee_address_->to_string().c_str());
+      XLOGD_WARN("Controller <%s> is running a software version that requires a BLE connection parameter update before an OTA.", ieee_address_->to_string().c_str());
       return true;
    }
    return false;
@@ -403,7 +403,7 @@ void ctrlm_obj_controller_ble_t::setUpgradeError(std::string error_str) {
    ctrlm_sw_version_t version_supported(string("5103.2.4"));
    if ( (controller_type_ == BLE_CONTROLLER_TYPE_LC103) && (*sw_revision_ < version_supported) ) {
       if (error_str.find("Timeout was reached") != std::string::npos) {
-         LOG_WARN("%s: Controller %u received timeout error from OTA attempt, it may be in stuck state.\n", __FUNCTION__, controller_id_get());
+         XLOGD_WARN("Controller %u received timeout error from OTA attempt, it may be in stuck state.", controller_id_get());
          upgrade_stuck_ = true;
       }
    }
@@ -416,14 +416,14 @@ bool ctrlm_obj_controller_ble_t::getUpgradeStuck() {
 void ctrlm_obj_controller_ble_t::ota_failure_cnt_incr() {
    ctrlm_obj_controller_t::ota_failure_cnt_incr();
    ctrlm_db_attr_write(ota_failure_cnt_from_last_success_);
-   LOG_DEBUG("%s: Controller %s <%s> OTA failure count since last successful upgrade = %d\n", __FUNCTION__, controller_type_str_get().c_str(), ieee_address_->to_string().c_str(), ota_failure_cnt_from_last_success_->get_value());
+   XLOGD_DEBUG("Controller %s <%s> OTA failure count since last successful upgrade = %d", controller_type_str_get().c_str(), ieee_address_->to_string().c_str(), ota_failure_cnt_from_last_success_->get_value());
 }
 
 void ctrlm_obj_controller_ble_t::ota_clear_all_failure_counters() {
    ctrlm_obj_controller_t::ota_clear_all_failure_counters();
    upgrade_stuck_ = false;
    ctrlm_db_attr_write(ota_failure_cnt_from_last_success_);
-   LOG_DEBUG("%s: Controller %s <%s> OTA failure count since last successful upgrade reset to 0.\n", __FUNCTION__, controller_type_str_get().c_str(), ieee_address_->to_string().c_str());
+   XLOGD_DEBUG("Controller %s <%s> OTA failure count since last successful upgrade reset to 0.", controller_type_str_get().c_str(), ieee_address_->to_string().c_str());
 }
 
 void ctrlm_obj_controller_ble_t::ota_failure_cnt_session_clear() {
@@ -436,16 +436,16 @@ void ctrlm_obj_controller_ble_t::ota_failure_type_z_cnt_set(uint8_t ota_failures
       return ;
    }
    if (ota_failure_type_z_cnt_get() < ota_failures) {
-      LOG_WARN("%s: Controller %s <%s> type Z OTA failure suspected, incrementing counter.\n", __FUNCTION__, controller_type_str_get().c_str(), ieee_address_->to_string().c_str());
+      XLOGD_WARN("Controller %s <%s> type Z OTA failure suspected, incrementing counter.", controller_type_str_get().c_str(), ieee_address_->to_string().c_str());
    }
    bool is_type_z_before = is_controller_type_z();
    ctrlm_obj_controller_t::ota_failure_type_z_cnt_set(ota_failures);
    bool is_type_z_after = is_controller_type_z();
    if (is_type_z_before != is_type_z_after) {
-      XLOGD_TELEMETRY("%s: Controller %s <%s> switched from %s to %s\n",__FUNCTION__, controller_type_str_get().c_str(), ieee_address_->to_string().c_str(), is_type_z_before ? "TYPE Z" : "NOT TYPE Z", is_type_z_after ? "TYPE Z" : "NOT TYPE Z");
+      XLOGD_TELEMETRY("Controller %s <%s> switched from %s to %s", controller_type_str_get().c_str(), ieee_address_->to_string().c_str(), is_type_z_before ? "TYPE Z" : "NOT TYPE Z", is_type_z_after ? "TYPE Z" : "NOT TYPE Z");
    }
    ctrlm_db_ble_write_ota_failure_type_z_count(network_id_get(), controller_id_get(), ota_failure_type_z_cnt_get());
-   LOG_INFO("%s: Controller %s <%s> OTA type Z failure count updated to %d.... is %s\n", __FUNCTION__, controller_type_str_get().c_str(), ieee_address_->to_string().c_str(), ota_failure_type_z_cnt_get(), is_controller_type_z() ? "TYPE Z" : "NOT TYPE Z");
+   XLOGD_INFO("Controller %s <%s> OTA type Z failure count updated to %d.... is %s", controller_type_str_get().c_str(), ieee_address_->to_string().c_str(), ota_failure_type_z_cnt_get(), is_controller_type_z() ? "TYPE Z" : "NOT TYPE Z");
 }
 
 uint8_t ctrlm_obj_controller_ble_t::ota_failure_type_z_cnt_get(void) const {
@@ -463,31 +463,31 @@ bool ctrlm_obj_controller_ble_t::is_controller_type_z(void) const {
 }
 
 void ctrlm_obj_controller_ble_t::setIrCode(int ircode) {
-   LOG_DEBUG("%s: Controller %u set IR 5 digit code to %d\n", __FUNCTION__, controller_id_get(), ircode);
+   XLOGD_DEBUG("Controller %u set IR 5 digit code to %d", controller_id_get(), ircode);
    ir_code_ = ircode;
 }
 
 void ctrlm_obj_controller_ble_t::setAudioStreaming(bool streaming) {
-   LOG_DEBUG("%s: Controller %u set Audio Streaming to %s\n", __FUNCTION__, controller_id_get(), streaming ? "TRUE" : "FALSE");
+   XLOGD_DEBUG("Controller %u set Audio Streaming to %s", controller_id_get(), streaming ? "TRUE" : "FALSE");
    audio_streaming_ = streaming;
 }
 
 void ctrlm_obj_controller_ble_t::setAudioGainLevel(guint8 gain) {
-   LOG_DEBUG("%s: Controller %u set Audio Gain level to %u\n", __FUNCTION__, controller_id_get(), gain);
+   XLOGD_DEBUG("Controller %u set Audio Gain level to %u", controller_id_get(), gain);
    audio_gain_level_ = gain;
 }
 
 void ctrlm_obj_controller_ble_t::setAudioCodecs(guint32 value) {
-   LOG_DEBUG("%s: Controller %u set Audio Codecs to 0x%X\n", __FUNCTION__, controller_id_get(), value);
+   XLOGD_DEBUG("Controller %u set Audio Codecs to 0x%X", controller_id_get(), value);
    audio_codecs_ = value;
 }
 
 void ctrlm_obj_controller_ble_t::setTouchMode(unsigned int param) {
-   LOG_DEBUG("%s: Controller %u set Touch Mode to %u\n", __FUNCTION__, controller_id_get(), param);
+   XLOGD_DEBUG("Controller %u set Touch Mode to %u", controller_id_get(), param);
    touch_mode_ = param;
 }
 void ctrlm_obj_controller_ble_t::setTouchModeSettable(bool param) {
-   LOG_DEBUG("%s: Controller %u set Touch Mode Settable to %s\n", __FUNCTION__, controller_id_get(), param ? "TRUE" : "FALSE");
+   XLOGD_DEBUG("Controller %u set Touch Mode Settable to %s", controller_id_get(), param ? "TRUE" : "FALSE");
    touch_mode_settable_ = param;
 }
 
@@ -511,7 +511,7 @@ ctrlm_rcu_wakeup_config_t ctrlm_obj_controller_ble_t::getWakeupConfig() {
 
 void ctrlm_obj_controller_ble_t::setWakeupCustomList(int *list, int size) {
    if (NULL == list) {
-      LOG_ERROR("%s: list is NULL\n", __FUNCTION__);
+      XLOGD_ERROR("list is NULL");
       return;
    }
    wakeup_custom_list_.clear();
@@ -536,7 +536,7 @@ std::string ctrlm_obj_controller_ble_t::wakeupCustomListToString() {
 bool ctrlm_obj_controller_ble_t::is_stale(time_t stale_time_threshold) const {
    time_t last_activity_time = this->last_activity_time_get();
    if(last_activity_time > 0 && last_activity_time < stale_time_threshold) {
-      LOG_DEBUG("%s: Controller <%s> has not had activity since %s, which is earlier than the stale threshold %s\n", __FUNCTION__, ieee_address_get().to_string().c_str(), ctrlm_utils_time_as_string(last_activity_time).c_str(), ctrlm_utils_time_as_string(stale_time_threshold).c_str());
+      XLOGD_DEBUG("Controller <%s> has not had activity since %s, which is earlier than the stale threshold %s", ieee_address_get().to_string().c_str(), ctrlm_utils_time_as_string(last_activity_time).c_str(), ctrlm_utils_time_as_string(stale_time_threshold).c_str());
       return true;
    }
    return false;
@@ -544,7 +544,7 @@ bool ctrlm_obj_controller_ble_t::is_stale(time_t stale_time_threshold) const {
 
 void ctrlm_obj_controller_ble_t::setSupportedIrdbs(ctrlm_irdb_vendor_t* vendors, int num_supported) {
    if (vendors == NULL) {
-      LOG_ERROR("%s: vendors is NULL\n", __FUNCTION__);
+      XLOGD_ERROR("vendors is NULL");
       return;
    }
    if (num_supported == 0)
@@ -554,7 +554,7 @@ void ctrlm_obj_controller_ble_t::setSupportedIrdbs(ctrlm_irdb_vendor_t* vendors,
    for (int i = 0; i < num_supported; i++) {
       this->irdbs_supported_.push_back(vendors[i]);
    }
-   LOG_INFO("%s: Controller <%s> IRDBs supported = <%s>\n", __FUNCTION__,
+   XLOGD_INFO("Controller <%s> IRDBs supported = <%s>",
          ieee_address_get().to_string().c_str(), ctrlm_ble_irdbs_supported_str(getSupportedIrdbs()).c_str());
 }
 
@@ -564,25 +564,25 @@ std::vector<ctrlm_irdb_vendor_t> ctrlm_obj_controller_ble_t::getSupportedIrdbs()
 
 bool ctrlm_obj_controller_ble_t::isSupportedIrdb(ctrlm_irdb_vendor_t vendor) {
    if (vendor == CTRLM_IRDB_VENDOR_INVALID) {
-      LOG_ERROR("%s: %s (%u) is not allowed\n",  __FUNCTION__, ctrlm_irdb_vendor_str(vendor), vendor);
+      XLOGD_ERROR("%s (%u) is not allowed", ctrlm_irdb_vendor_str(vendor), vendor);
       return false;
    }
    if (irdbs_supported_.empty()) {
-      LOG_WARN("%s: Controller %u likely does not support this feature yet - continuing...\n", __FUNCTION__, controller_id_get());
+      XLOGD_WARN("Controller %u likely does not support this feature yet - continuing...", controller_id_get());
       return true;
    }
    if (std::find(irdbs_supported_.begin(), irdbs_supported_.end(), vendor) != irdbs_supported_.end()) {
-      LOG_INFO("%s: Controller %u supports IRDB %s (%u)\n",  __FUNCTION__, controller_id_get(), ctrlm_irdb_vendor_str(vendor), vendor);
+      XLOGD_INFO("Controller %u supports IRDB %s (%u)", controller_id_get(), ctrlm_irdb_vendor_str(vendor), vendor);
       return true;
    }
-   LOG_WARN("%s: Controller %u does not support IRDB %s (%u)\n",  __FUNCTION__, controller_id_get(), ctrlm_irdb_vendor_str(vendor), vendor);
+   XLOGD_WARN("Controller %u does not support IRDB %s (%u)", controller_id_get(), ctrlm_irdb_vendor_str(vendor), vendor);
    return false;
 }
 
 void ctrlm_obj_controller_ble_t::getStatus(ctrlm_controller_status_t *status) {
    errno_t safec_rc = -1;
    if(status == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return;
    }
 
@@ -623,38 +623,38 @@ void ctrlm_obj_controller_ble_t::print_status() {
    string ota_product_name;
    getOTAProductName(ota_product_name);
 
-   LOG_WARN("------------------------------------------------------------\n");
-   LOG_INFO("%s: Controller ID                : %u\n", __FUNCTION__, controller_id_get());
-   LOG_INFO("%s: Friendly Name                : %s\n", __FUNCTION__, product_name_->to_string().c_str());
-   LOG_INFO("%s: OTA Product Name             : %s\n", __FUNCTION__, ota_product_name.c_str());
-   LOG_INFO("%s: Manufacturer                 : %s\n", __FUNCTION__, manufacturer_->to_string().c_str());
-   LOG_INFO("%s: Model                        : %s\n", __FUNCTION__, model_->to_string().c_str());
-   LOG_INFO("%s: MAC Address                  : %s\n", __FUNCTION__, ieee_address_->to_string().c_str());
-   LOG_INFO("%s: Device Minor ID              : %d\n", __FUNCTION__, device_minor_id_);
-   LOG_INFO("%s: Battery Level                : %u%%\n", __FUNCTION__, getBatteryPercent());
-   LOG_INFO("%s: HW Revision                  : %s\n", __FUNCTION__, hw_revision_->to_string().c_str());
-   LOG_INFO("%s: FW Revision                  : %s\n", __FUNCTION__, fw_revision_->to_string().c_str());
-   LOG_INFO("%s: SW Revision                  : %s\n", __FUNCTION__, sw_revision_->to_string().c_str());
-   LOG_INFO("%s: Serial Number                : %s\n", __FUNCTION__, serial_number_->to_string().c_str());
-   LOG_INFO("%s:\n", __FUNCTION__);
-   LOG_INFO("%s: Connected                    : %s\n", __FUNCTION__, (connected_==true) ? "true" : "false");
-   LOG_INFO("%s: Last Activity Time           : %s\n", __FUNCTION__, ctrlm_utils_time_as_string(this->last_activity_time_get()).c_str());
-   LOG_INFO("%s: Bound Time                   : %s\n", __FUNCTION__, ctrlm_utils_time_as_string(this->time_binding_get()).c_str());
-   LOG_INFO("%s:\n", __FUNCTION__);
-   LOG_INFO("%s: Last Key Code                : %u (%s key)\n", __FUNCTION__, this->last_key_code_get(), ctrlm_ble_key_code_str(this->last_key_code_get(), false));
-   LOG_INFO("%s: Last Key Time                : %s\n", __FUNCTION__, ctrlm_utils_time_as_string(this->last_key_time_get()).c_str());
-   LOG_INFO("%s:\n", __FUNCTION__);
-   LOG_INFO("%s: Last Wakeup Key              : %u (%s key)\n", __FUNCTION__, last_wakeup_key_code_, ctrlm_ble_key_code_str(last_wakeup_key_code_, false));
-   LOG_INFO("%s: Wakeup Config                : %s\n", __FUNCTION__, ctrlm_rcu_wakeup_config_str(wakeup_config_));
+   XLOGD_WARN("------------------------------------------------------------");
+   XLOGD_INFO("Controller ID                : %u", controller_id_get());
+   XLOGD_INFO("Friendly Name                : %s", product_name_->to_string().c_str());
+   XLOGD_INFO("OTA Product Name             : %s", ota_product_name.c_str());
+   XLOGD_INFO("Manufacturer                 : %s", manufacturer_->to_string().c_str());
+   XLOGD_INFO("Model                        : %s", model_->to_string().c_str());
+   XLOGD_INFO("MAC Address                  : %s", ieee_address_->to_string().c_str());
+   XLOGD_INFO("Device Minor ID              : %d", device_minor_id_);
+   XLOGD_INFO("Battery Level                : %u%%", getBatteryPercent());
+   XLOGD_INFO("HW Revision                  : %s", hw_revision_->to_string().c_str());
+   XLOGD_INFO("FW Revision                  : %s", fw_revision_->to_string().c_str());
+   XLOGD_INFO("SW Revision                  : %s", sw_revision_->to_string().c_str());
+   XLOGD_INFO("Serial Number                : %s", serial_number_->to_string().c_str());
+   XLOGD_INFO("");
+   XLOGD_INFO("Connected                    : %s", (connected_==true) ? "true" : "false");
+   XLOGD_INFO("Last Activity Time           : %s", ctrlm_utils_time_as_string(this->last_activity_time_get()).c_str());
+   XLOGD_INFO("Bound Time                   : %s", ctrlm_utils_time_as_string(this->time_binding_get()).c_str());
+   XLOGD_INFO("");
+   XLOGD_INFO("Last Key Code                : %u (%s key)", this->last_key_code_get(), ctrlm_ble_key_code_str(this->last_key_code_get(), false));
+   XLOGD_INFO("Last Key Time                : %s", ctrlm_utils_time_as_string(this->last_key_time_get()).c_str());
+   XLOGD_INFO("");
+   XLOGD_INFO("Last Wakeup Key              : %u (%s key)", last_wakeup_key_code_, ctrlm_ble_key_code_str(last_wakeup_key_code_, false));
+   XLOGD_INFO("Wakeup Config                : %s", ctrlm_rcu_wakeup_config_str(wakeup_config_));
    if (wakeup_config_ == CTRLM_RCU_WAKEUP_CONFIG_CUSTOM) {
-   LOG_INFO("%s: Wakeup Config Custom List    : %s\n", __FUNCTION__, wakeupCustomListToString().c_str());
+   XLOGD_INFO("Wakeup Config Custom List    : %s", wakeupCustomListToString().c_str());
    }
-   LOG_INFO("%s:\n", __FUNCTION__);
-   LOG_INFO("%s: Programmed TV IRDB Code      : %s\n", __FUNCTION__, irdb_entry_id_name_tv_->to_string().c_str());
-   LOG_INFO("%s: Programmed AVR IRDB Code     : %s\n", __FUNCTION__, irdb_entry_id_name_avr_->to_string().c_str());
-   LOG_INFO("%s:\n", __FUNCTION__);
+   XLOGD_INFO("");
+   XLOGD_INFO("Programmed TV IRDB Code      : %s", irdb_entry_id_name_tv_->to_string().c_str());
+   XLOGD_INFO("Programmed AVR IRDB Code     : %s", irdb_entry_id_name_avr_->to_string().c_str());
+   XLOGD_INFO("");
    voice_metrics_->print(__FUNCTION__);
-   LOG_WARN("------------------------------------------------------------\n");
+   XLOGD_WARN("------------------------------------------------------------");
 }
 
 // End Function Implementations

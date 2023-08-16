@@ -68,39 +68,39 @@ void ctrlm_rf4ce_rsp_time_t::legacy_rfc() {
     bool changed = false;
     ctrlm_tr181_result_t result = ctrlm_tr181_int_get(CTRLM_RF4CE_TR181_RSP_TIME_XRC, &value, RESPONSE_TIME_MIN, RESPONSE_TIME_MAX);
     if(result != CTRLM_TR181_RESULT_SUCCESS) {
-        LOG_INFO("%s: XRC Response Time not present\n", __FUNCTION__);
+        XLOGD_INFO("XRC Response Time not present");
     } else {
         if(value != this->rsp_times[RESPONSE_TIME_PROFILE_XRC]) {
             changed = true;
         }
         this->rsp_times[RESPONSE_TIME_PROFILE_XRC] = value;
-        LOG_INFO("%s: XRC Response Time %ums\n", __FUNCTION__, this->rsp_times[RESPONSE_TIME_PROFILE_XRC]);
+        XLOGD_INFO("XRC Response Time %ums", this->rsp_times[RESPONSE_TIME_PROFILE_XRC]);
     }
 
     result = ctrlm_tr181_int_get(CTRLM_RF4CE_TR181_RSP_TIME_XVP, &value, RESPONSE_TIME_MIN, RESPONSE_TIME_MAX);
     if(result != CTRLM_TR181_RESULT_SUCCESS) {
-        LOG_INFO("%s: XVP Response Time not present\n", __FUNCTION__);
+        XLOGD_INFO("XVP Response Time not present");
     } else {
         if(value != this->rsp_times[RESPONSE_TIME_PROFILE_XVP]) {
             changed = true;
         }
         this->rsp_times[RESPONSE_TIME_PROFILE_XVP] = value;
-        LOG_INFO("%s: XVP Response Time %ums\n", __FUNCTION__, this->rsp_times[RESPONSE_TIME_PROFILE_XVP]);
+        XLOGD_INFO("XVP Response Time %ums", this->rsp_times[RESPONSE_TIME_PROFILE_XVP]);
     }
 
     result = ctrlm_tr181_int_get(CTRLM_RF4CE_TR181_RSP_TIME_XDIU, &value, RESPONSE_TIME_MIN, RESPONSE_TIME_MAX);
     if(result != CTRLM_TR181_RESULT_SUCCESS) {
-        LOG_INFO("%s: XDIU Response Time not present\n", __FUNCTION__);
+        XLOGD_INFO("XDIU Response Time not present");
     } else {
         if(value != this->rsp_times[RESPONSE_TIME_PROFILE_XDIU]) {
             changed = true;
         }
         this->rsp_times[RESPONSE_TIME_PROFILE_XDIU] = value;
-        LOG_INFO("%s: XDIU Response Time %ums\n", __FUNCTION__, this->rsp_times[RESPONSE_TIME_PROFILE_XDIU]);
+        XLOGD_INFO("XDIU Response Time %ums", this->rsp_times[RESPONSE_TIME_PROFILE_XDIU]);
     }
 
     if(changed && this->updated_listener) {
-        LOG_INFO("%s: calling updated listener for %s\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_INFO("calling updated listener for %s", this->get_name().c_str());
         this->updated_listener(*this);
     }
 }
@@ -124,28 +124,28 @@ bool ctrlm_rf4ce_rsp_time_t::read_config() {
 
     if(xrc.get_config_value(temp, rsp_time_min, rsp_time_max)) {
         this->rsp_times[RESPONSE_TIME_PROFILE_XRC] = temp;
-        LOG_INFO("%s: XRC Response Time from config file: %ums\n", __FUNCTION__, this->rsp_times[RESPONSE_TIME_PROFILE_XRC]);
+        XLOGD_INFO("XRC Response Time from config file: %ums", this->rsp_times[RESPONSE_TIME_PROFILE_XRC]);
         ret = true;
     } else {
-        LOG_INFO("%s: XRC Response Time default: %ums\n", __FUNCTION__, this->rsp_times[RESPONSE_TIME_PROFILE_XRC]);
+        XLOGD_INFO("XRC Response Time default: %ums", this->rsp_times[RESPONSE_TIME_PROFILE_XRC]);
     }
     if(xvp.get_config_value(temp, rsp_time_min, rsp_time_max)) {
         this->rsp_times[RESPONSE_TIME_PROFILE_XVP] = temp;
-        LOG_INFO("%s: XVP Response Time from config file: %ums\n", __FUNCTION__, this->rsp_times[RESPONSE_TIME_PROFILE_XVP]);
+        XLOGD_INFO("XVP Response Time from config file: %ums", this->rsp_times[RESPONSE_TIME_PROFILE_XVP]);
         ret = true;
     } else {
-        LOG_INFO("%s: XVP Response Time default: %ums\n", __FUNCTION__, this->rsp_times[RESPONSE_TIME_PROFILE_XVP]);
+        XLOGD_INFO("XVP Response Time default: %ums", this->rsp_times[RESPONSE_TIME_PROFILE_XVP]);
     }
     if(xdiu.get_config_value(temp, rsp_time_min, rsp_time_max)) {
         this->rsp_times[RESPONSE_TIME_PROFILE_XDIU] = temp;
-        LOG_INFO("%s: XDIU Response Time from config file: %ums\n", __FUNCTION__, this->rsp_times[RESPONSE_TIME_PROFILE_XDIU]);
+        XLOGD_INFO("XDIU Response Time from config file: %ums", this->rsp_times[RESPONSE_TIME_PROFILE_XDIU]);
         ret = true;
     } else {
-        LOG_INFO("%s: XDIU Response Time default: %ums\n", __FUNCTION__, this->rsp_times[RESPONSE_TIME_PROFILE_XDIU]);
+        XLOGD_INFO("XDIU Response Time default: %ums", this->rsp_times[RESPONSE_TIME_PROFILE_XDIU]);
     }
 
     if(ret && this->updated_listener) {
-        LOG_INFO("%s: calling updated listener for %s\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_INFO("calling updated listener for %s", this->get_name().c_str());
         this->updated_listener(*this);
     }
 
@@ -156,27 +156,27 @@ void ctrlm_rf4ce_rsp_time_t::rfc_value_retrieved(const ctrlm_rfc_attr_t &attr) {
     bool changed      = false;
     unsigned int temp = this->rsp_times[RESPONSE_TIME_PROFILE_XRC];
     if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_RSP_TIME JSON_PATH_SEPERATOR "xrc",  this->rsp_times[RESPONSE_TIME_PROFILE_XRC],  RESPONSE_TIME_MIN, RESPONSE_TIME_MAX)) {
-        LOG_INFO("%s: XRC Response Time %ums\n", __FUNCTION__, this->rsp_times[RESPONSE_TIME_PROFILE_XRC]);
+        XLOGD_INFO("XRC Response Time %ums", this->rsp_times[RESPONSE_TIME_PROFILE_XRC]);
         if(temp != this->rsp_times[RESPONSE_TIME_PROFILE_XRC]) {
             changed = true;
         }
     }
     temp = this->rsp_times[RESPONSE_TIME_PROFILE_XVP];
     if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_RSP_TIME JSON_PATH_SEPERATOR "xvp",  this->rsp_times[RESPONSE_TIME_PROFILE_XVP],  RESPONSE_TIME_MIN, RESPONSE_TIME_MAX)) {
-        LOG_INFO("%s: XVP Response Time %ums\n", __FUNCTION__, this->rsp_times[RESPONSE_TIME_PROFILE_XVP]);
+        XLOGD_INFO("XVP Response Time %ums", this->rsp_times[RESPONSE_TIME_PROFILE_XVP]);
         if(temp != this->rsp_times[RESPONSE_TIME_PROFILE_XVP]) {
             changed = true;
         }
     }
     temp = this->rsp_times[RESPONSE_TIME_PROFILE_XDIU];
     if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_RSP_TIME JSON_PATH_SEPERATOR "xdiu", this->rsp_times[RESPONSE_TIME_PROFILE_XDIU], RESPONSE_TIME_MIN, RESPONSE_TIME_MAX)) {
-        LOG_INFO("%s: XDIU Response Time %ums\n", __FUNCTION__, this->rsp_times[RESPONSE_TIME_PROFILE_XDIU]);
+        XLOGD_INFO("XDIU Response Time %ums", this->rsp_times[RESPONSE_TIME_PROFILE_XDIU]);
         if(temp != this->rsp_times[RESPONSE_TIME_PROFILE_XDIU]) {
             changed = true;
         }
     }
     if(changed && this->updated_listener) {
-        LOG_INFO("%s: calling updated listener for %s\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_INFO("calling updated listener for %s", this->get_name().c_str());
         this->updated_listener(*this);
     }
 }
@@ -195,13 +195,13 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_rsp_time_t::read_rib(ctrlm_rf4ce_rib_
             data[1] = (this->rsp_times[index] >> 8) & 0xFF;
             *len = sizeof(uint16_t);
             ret = ctrlm_rf4ce_rib_attr_t::status::SUCCESS;
-            LOG_INFO("%s: %s read from RIB: Profile <0x%02X> Time <%ums>\n", __FUNCTION__, this->get_name().c_str(), index, this->rsp_times.at(index));
+            XLOGD_INFO("%s read from RIB: Profile <0x%02X> Time <%ums>", this->get_name().c_str(), index, this->rsp_times.at(index));
         } else {
-            LOG_ERROR("%s: invalid index <%02X>\n", __FUNCTION__, index);
+            XLOGD_ERROR("invalid index <%02X>", index);
             ret = ctrlm_rf4ce_rib_attr_t::status::INVALID_PARAM;
         }
     } else {
-        LOG_ERROR("%s: data and/or length is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("data and/or length is NULL");
         ret = ctrlm_rf4ce_rib_attr_t::status::INVALID_PARAM;
     }
     return(ret);

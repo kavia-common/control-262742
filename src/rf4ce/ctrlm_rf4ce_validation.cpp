@@ -30,10 +30,10 @@
 void ctrlm_obj_network_rf4ce_t::bind_validation_begin(ctrlm_main_queue_msg_bind_validation_begin_t *dqm) {
    THREAD_ID_VALIDATE();
    if(NULL == dqm) {
-      LOG_ERROR("%s: dqm is null\n", __FUNCTION__);
+      XLOGD_ERROR("dqm is null");
       return;
    }
-   LOG_INFO("%s: Controller Id %u 0x%016llX\n", __FUNCTION__, dqm->controller_id, dqm->ieee_address);
+   XLOGD_INFO("Controller Id %u 0x%016llX", dqm->controller_id, dqm->ieee_address);
    // Destroy the timeout because we switch the state at validation end
    ctrlm_timeout_destroy(&binding_in_progress_tag_);
 }
@@ -42,11 +42,11 @@ void ctrlm_obj_network_rf4ce_t::bind_validation_begin(ctrlm_main_queue_msg_bind_
 void ctrlm_obj_network_rf4ce_t::bind_validation_end(ctrlm_main_queue_msg_bind_validation_end_t *dqm) {
    THREAD_ID_VALIDATE();
    if(NULL == dqm) {
-      LOG_ERROR("%s: dqm is null\n", __FUNCTION__);
+      XLOGD_ERROR("dqm is null");
       return;
    }
 
-   LOG_INFO("%s: Controller Id %u result <%s>\n", __FUNCTION__, dqm->controller_id, ctrlm_rcu_validation_result_str(dqm->result));
+   XLOGD_INFO("Controller Id %u result <%s>", dqm->controller_id, ctrlm_rcu_validation_result_str(dqm->result));
 
    ctrlm_timeout_destroy(&binding_in_progress_tag_);
    g_atomic_int_set(&binding_in_progress_, FALSE);
@@ -70,7 +70,7 @@ void ctrlm_obj_network_rf4ce_t::bind_validation_end(ctrlm_main_queue_msg_bind_va
    }
 
    if(!controller_exists(dqm->controller_id)) { 
-      LOG_INFO("%s: Controller Id %u does not exist!\n", __FUNCTION__, dqm->controller_id);
+      XLOGD_INFO("Controller Id %u does not exist!", dqm->controller_id);
       return;
    }
 
@@ -87,18 +87,18 @@ void ctrlm_obj_network_rf4ce_t::bind_validation_end(ctrlm_main_queue_msg_bind_va
          guint interval = (3*auto_check_validation_period_)/1000 + (auto_check_validation_period_%1000 ? 1 : 0);
          timeout->timer_id = g_timeout_add_seconds(interval, bind_validation_failed, timeout);
          bind_validation_failed_timeout_.push_back(timeout);
-         LOG_DEBUG("%s: timer id=%u (%u,%u)\n", __FUNCTION__, timeout->timer_id, timeout->network_id, timeout->controller_id);
+         XLOGD_DEBUG("timer id=%u (%u,%u)", timeout->timer_id, timeout->network_id, timeout->controller_id);
       } else if((dqm->result == CTRLM_RCU_VALIDATION_RESULT_TIMEOUT) || (dqm->result == CTRLM_RCU_VALIDATION_RESULT_CTRLM_RESTART)) { // If the controller is bound and the validation timesout or was interrupted by a restart of ctrlm, it is duplicate pairing and needs to be restored
-         LOG_INFO("%s: Controller %u validation timed out or was interrupted by a restart of ctrlm and is already bound.. Restore previous pairing..\n", __FUNCTION__, dqm->controller_id);
+         XLOGD_INFO("Controller %u validation timed out or was interrupted by a restart of ctrlm and is already bound.. Restore previous pairing..", dqm->controller_id);
          controller_restore(dqm->controller_id);
       }
       // Indicate failed bind
       blackout_bind_fail();
-      LOG_INFO("%s: Failed pairing, MAC address: 0x%016llX\n", __FUNCTION__, controllers_[dqm->controller_id]->ieee_address_get());
+      XLOGD_INFO("Failed pairing, MAC address: 0x%016llX", controllers_[dqm->controller_id]->ieee_address_get());
    } else {
       if(controller_id_to_remove_ != CTRLM_HAL_CONTROLLER_ID_INVALID) {
          // no space in the pairing table
-         LOG_WARN("%s: Out of space in the pairing table.  Will kick out Controller Id <%d>\n", __FUNCTION__, controller_id_to_remove_);
+         XLOGD_WARN("Out of space in the pairing table.  Will kick out Controller Id <%d>", controller_id_to_remove_);
 
          // Unbind the last recently used controller
          controller_unbind(controller_id_to_remove_, CTRLM_UNBIND_REASON_TARGET_NO_SPACE);
@@ -150,7 +150,7 @@ gboolean ctrlm_obj_network_rf4ce_t::bind_validation_failed(gpointer user_data){
     ctrlm_main_queue_msg_bind_validation_failed_timeout_t *msg = (ctrlm_main_queue_msg_bind_validation_failed_timeout_t *)g_malloc(sizeof(ctrlm_main_queue_msg_bind_validation_failed_timeout_t));
 
     if(NULL == msg) {
-       LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+       XLOGD_FATAL("Out of memory");
        g_assert(0);
        return(FALSE);
     }

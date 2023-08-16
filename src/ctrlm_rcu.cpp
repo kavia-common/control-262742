@@ -29,14 +29,14 @@
 #include "rf4ce/ctrlm_rf4ce_network.h"
 
 void ctrlm_rcu_init(void) {
-   LOG_INFO("%s\n", __FUNCTION__);
+   XLOGD_INFO("");
    if(!ctrlm_rcu_init_iarm()) {
-      LOG_ERROR("%s: IARM init failed.\n", __FUNCTION__);
+      XLOGD_ERROR("IARM init failed.");
    }
 }
 
 void ctrlm_rcu_terminate(void) {
-   LOG_INFO("%s: clean up\n", __FUNCTION__);
+   XLOGD_INFO("clean up");
    ctrlm_rcu_terminate_iarm();
 }
 
@@ -44,11 +44,11 @@ gboolean ctrlm_rcu_validation_finish(ctrlm_rcu_iarm_call_validation_finish_t *pa
 
 #if 1 // ASYNCHRONOUS
    if(!ctrlm_controller_id_is_valid(params->network_id, params->controller_id)) {
-      LOG_ERROR("%s: invalid controller id (%u, %u)\n", __FUNCTION__, params->network_id, params->controller_id);
+      XLOGD_ERROR("invalid controller id (%u, %u)", params->network_id, params->controller_id);
       return(false);
    }
    if(params->validation_result >= CTRLM_RCU_VALIDATION_RESULT_MAX) {
-      LOG_ERROR("%s: invalid validation result (%d)\n", __FUNCTION__, params->validation_result);
+      XLOGD_ERROR("invalid validation result (%d)", params->validation_result);
       return(false);
    }
 
@@ -77,10 +77,10 @@ gboolean ctrlm_rcu_validation_finish(ctrlm_rcu_iarm_call_validation_finish_t *pa
 }
 
 gboolean ctrlm_rcu_controller_status(ctrlm_rcu_iarm_call_controller_status_t *params) {
-   LOG_INFO("%s: (%u, %u)\n", __FUNCTION__, params->network_id, params->controller_id);
+   XLOGD_INFO("(%u, %u)", params->network_id, params->controller_id);
 
    if(params->network_id == CTRLM_MAIN_NETWORK_ID_ALL || params->controller_id == CTRLM_MAIN_CONTROLLER_ID_ALL) {
-      LOG_ERROR("%s: Cannot get status for multiple controllers\n", __FUNCTION__);
+      XLOGD_ERROR("Cannot get status for multiple controllers");
       return(false);
    }
    sem_t semaphore;
@@ -110,13 +110,13 @@ gboolean ctrlm_rcu_controller_status(ctrlm_rcu_iarm_call_controller_status_t *pa
 
 gboolean ctrlm_rcu_rib_request_get(ctrlm_rcu_iarm_call_rib_request_t *params) {
    if(params->attribute_id == CTRLM_RCU_RIB_ATTR_ID_IR_RF_DATABASE) {
-      LOG_INFO("%s: (%u, %u) Attribute <%s> Index <%s> Length %u\n", __FUNCTION__, params->network_id, params->controller_id, ctrlm_rcu_rib_attr_id_str(params->attribute_id), ctrlm_key_code_str((ctrlm_key_code_t)params->attribute_index), params->length);
+      XLOGD_INFO("(%u, %u) Attribute <%s> Index <%s> Length %u", params->network_id, params->controller_id, ctrlm_rcu_rib_attr_id_str(params->attribute_id), ctrlm_key_code_str((ctrlm_key_code_t)params->attribute_index), params->length);
    } else {
-      LOG_INFO("%s: (%u, %u) Attribute <%s> Index %u Length %u\n", __FUNCTION__, params->network_id, params->controller_id, ctrlm_rcu_rib_attr_id_str(params->attribute_id), params->attribute_index, params->length);
+      XLOGD_INFO("(%u, %u) Attribute <%s> Index %u Length %u", params->network_id, params->controller_id, ctrlm_rcu_rib_attr_id_str(params->attribute_id), params->attribute_index, params->length);
    }
 
    if(params->network_id == CTRLM_MAIN_NETWORK_ID_ALL || params->controller_id == CTRLM_MAIN_CONTROLLER_ID_ALL) {
-      LOG_ERROR("%s: Cannot get multiple RIB entries\n", __FUNCTION__);
+      XLOGD_ERROR("Cannot get multiple RIB entries");
       return(false);
    }
    sem_t  semaphore;
@@ -149,7 +149,7 @@ gboolean ctrlm_rcu_rib_request_get(ctrlm_rcu_iarm_call_rib_request_t *params) {
    }
 
    params->length = 0;
-   LOG_ERROR("%s: Failed to get RIB entry\n", __FUNCTION__);
+   XLOGD_ERROR("Failed to get RIB entry");
 
    return(false);
 }
@@ -157,13 +157,13 @@ gboolean ctrlm_rcu_rib_request_get(ctrlm_rcu_iarm_call_rib_request_t *params) {
 gboolean ctrlm_rcu_rib_request_set(ctrlm_rcu_iarm_call_rib_request_t *params) {
 
    if(params->attribute_id == CTRLM_RCU_RIB_ATTR_ID_IR_RF_DATABASE) {
-      LOG_INFO("%s: (%u, %u) Attribute <%s> Index <%s> Length %u\n", __FUNCTION__, params->network_id, params->controller_id, ctrlm_rcu_rib_attr_id_str(params->attribute_id), ctrlm_key_code_str((ctrlm_key_code_t)params->attribute_index), params->length);
+      XLOGD_INFO("(%u, %u) Attribute <%s> Index <%s> Length %u", params->network_id, params->controller_id, ctrlm_rcu_rib_attr_id_str(params->attribute_id), ctrlm_key_code_str((ctrlm_key_code_t)params->attribute_index), params->length);
    } else {
-      LOG_INFO("%s: (%u, %u) Attribute <%s> Index %u Length %u\n", __FUNCTION__, params->network_id, params->controller_id, ctrlm_rcu_rib_attr_id_str(params->attribute_id), params->attribute_index, params->length);
+      XLOGD_INFO("(%u, %u) Attribute <%s> Index %u Length %u", params->network_id, params->controller_id, ctrlm_rcu_rib_attr_id_str(params->attribute_id), params->attribute_index, params->length);
    }
 
    if(params->length > CTRLM_RCU_MAX_RIB_ATTRIBUTE_SIZE) {
-      LOG_ERROR("%s: Invalid length %u\n", __FUNCTION__, params->length);
+      XLOGD_ERROR("Invalid length %u", params->length);
       return(false);
    }
    sem_t semaphore;
@@ -198,10 +198,10 @@ gboolean ctrlm_rcu_rib_request_set(ctrlm_rcu_iarm_call_rib_request_t *params) {
 }
 
 gboolean ctrlm_rcu_controller_link_key(ctrlm_rcu_iarm_call_controller_link_key_t *params) {
-   LOG_INFO("%s: (%u, %u)\n", __FUNCTION__, params->network_id, params->controller_id);
+   XLOGD_INFO("(%u, %u)", params->network_id, params->controller_id);
 
    if(params->network_id == CTRLM_MAIN_NETWORK_ID_ALL || params->controller_id == CTRLM_MAIN_CONTROLLER_ID_ALL) {
-      LOG_ERROR("%s: Cannot get status for multiple controllers\n", __FUNCTION__);
+      XLOGD_ERROR("Cannot get status for multiple controllers");
       return(false);
    }
    sem_t semaphore;
@@ -230,9 +230,9 @@ gboolean ctrlm_rcu_controller_link_key(ctrlm_rcu_iarm_call_controller_link_key_t
 }
 
 gboolean ctrlm_rcu_reverse_cmd(ctrlm_main_iarm_call_rcu_reverse_cmd_t *params) {
-   LOG_INFO("%s: (%s, %s)\n", __FUNCTION__, ctrlm_network_type_str(params->network_type).c_str(), ctrlm_controller_name_str(params->controller_id).c_str());
+   XLOGD_INFO("(%s, %s)", ctrlm_network_type_str(params->network_type).c_str(), ctrlm_controller_name_str(params->controller_id).c_str());
 #if (CTRLM_HAL_RF4CE_API_VERSION < 14)
-   LOG_ERROR("%s: Reverse command is supported with Ctrlm HAL API >= 14\n", __FUNCTION__);
+   XLOGD_ERROR("Reverse command is supported with Ctrlm HAL API >= 14");
    return(false);
 #endif
 
@@ -245,7 +245,7 @@ gboolean ctrlm_rcu_reverse_cmd(ctrlm_main_iarm_call_rcu_reverse_cmd_t *params) {
    ctrlm_main_queue_msg_rcu_reverse_cmd_t *msg = (ctrlm_main_queue_msg_rcu_reverse_cmd_t *)g_malloc(msg_size);
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return(false);
    }
@@ -278,10 +278,10 @@ gboolean ctrlm_rcu_reverse_cmd(ctrlm_main_iarm_call_rcu_reverse_cmd_t *params) {
 
 
 gboolean ctrlm_rcu_controller_type_get(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, ctrlm_rcu_controller_type_t *type) {
-   LOG_INFO("%s: (%u, %u)\n", __FUNCTION__, network_id, controller_id);
+   XLOGD_INFO("(%u, %u)", network_id, controller_id);
 
    if(network_id == CTRLM_MAIN_NETWORK_ID_ALL || controller_id == CTRLM_MAIN_CONTROLLER_ID_ALL) {
-      LOG_ERROR("%s: Cannot get type for multiple controllers\n", __FUNCTION__);
+      XLOGD_ERROR("Cannot get type for multiple controllers");
       return(false);
    }
 
@@ -292,7 +292,7 @@ gboolean ctrlm_rcu_controller_type_get(ctrlm_network_id_t network_id, ctrlm_cont
    ctrlm_main_queue_msg_controller_type_get_t *msg = (ctrlm_main_queue_msg_controller_type_get_t *)g_malloc(sizeof(ctrlm_main_queue_msg_controller_type_get_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return(false);
    }
@@ -319,7 +319,7 @@ gboolean ctrlm_rcu_controller_type_get(ctrlm_network_id_t network_id, ctrlm_cont
 }
 
 gboolean ctrlm_rcu_rf4ce_polling_action(ctrlm_rcu_iarm_call_rf4ce_polling_action_t *params) {
-   LOG_INFO("%s: (%u, %u)\n", __FUNCTION__, params->network_id, params->controller_id);
+   XLOGD_INFO("(%u, %u)", params->network_id, params->controller_id);
 
    errno_t safec_rc = -1;
    sem_t semaphore;

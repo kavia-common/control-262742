@@ -406,7 +406,7 @@ static gboolean ctrlm_memory_profile(gpointer user_data) {
 
 #ifdef BREAKPAD_SUPPORT
 static bool ctrlm_minidump_callback(const google_breakpad::MinidumpDescriptor& descriptor, void* context, bool succeeded) {
-  LOG_FATAL("Minidump location: %s Status: %s\n", descriptor.path(), succeeded ? "SUCCEEDED" : "FAILED");
+  XLOGD_FATAL("Minidump location: %s Status: %s", descriptor.path(), succeeded ? "SUCCEEDED" : "FAILED");
   return succeeded;
 }
 #endif
@@ -420,19 +420,19 @@ int main(int argc, char *argv[]) {
    // Set stdout to be line buffered
    setvbuf(stdout, NULL, _IOLBF, 0);
 
-   LOG_INFO("ctrlm_main: name <%-24s> version <%-7s> branch <%-20s> commit <%s>\n", "ctrlm-main", CTRLM_MAIN_VERSION, CTRLM_MAIN_BRANCH, CTRLM_MAIN_COMMIT_ID);
+   XLOGD_INFO("name <%-24s> version <%-7s> branch <%-20s> commit <%s>", "ctrlm-main", CTRLM_MAIN_VERSION, CTRLM_MAIN_BRANCH, CTRLM_MAIN_COMMIT_ID);
 
 #ifdef MEMORY_LOCK
    clnl_init();
    for(unsigned int i = 0; i < (sizeof(memory_lock_progs) / sizeof(memory_lock_progs[0])); i++) {
       if(ctrlm_file_exists(memory_lock_progs[i])) {
          if(clnl_lock(memory_lock_progs[i], SECTION_TEXT)) {
-            LOG_ERROR("%s: failed to lock instructions to memory <%s>\n", __FUNCTION__, memory_lock_progs[i]);
+            XLOGD_ERROR("failed to lock instructions to memory <%s>", memory_lock_progs[i]);
          } else {
-            LOG_INFO("%s: successfully locked to memory <%s>\n", __FUNCTION__, memory_lock_progs[i]);
+            XLOGD_INFO("successfully locked to memory <%s>", memory_lock_progs[i]);
          }
       } else {
-         LOG_DEBUG("%s: file doesn't exist, cannot lock to memory <%s>\n", memory_lock_progs[i]);
+         XLOGD_DEBUG("file doesn't exist, cannot lock to memory <%s>", memory_lock_progs[i]);
       }
    }
 #endif
@@ -457,26 +457,26 @@ int main(int argc, char *argv[]) {
    //ctrlm_crash();
 #endif
 
-   LOG_INFO("ctrlm_main: glib     run-time version... %d.%d.%d\n", glib_major_version, glib_minor_version, glib_micro_version);
-   LOG_INFO("ctrlm_main: glib compile-time version... %d.%d.%d\n", GLIB_MAJOR_VERSION, GLIB_MINOR_VERSION, GLIB_MICRO_VERSION);
+   XLOGD_INFO("glib     run-time version... %d.%d.%d", glib_major_version, glib_minor_version, glib_micro_version);
+   XLOGD_INFO("glib compile-time version... %d.%d.%d", GLIB_MAJOR_VERSION, GLIB_MINOR_VERSION, GLIB_MICRO_VERSION);
    const char *error = glib_check_version(GLIB_MAJOR_VERSION, GLIB_MINOR_VERSION, GLIB_MICRO_VERSION);
 
    if(NULL != error) {
-      LOG_FATAL("ctrlm_main: Glib not compatible: %s\n", error);
+      XLOGD_FATAL("Glib not compatible: %s", error);
       return(-1);
    } else {
-      LOG_INFO("ctrlm_main: Glib run-time library is compatible\n");
+      XLOGD_INFO("Glib run-time library is compatible");
    }
 
 #ifdef MEM_DEBUG
-   LOG_WARN("ctrlm_main: Memory debug is ENABLED.\n");
+   XLOGD_WARN("Memory debug is ENABLED.");
    g_mem_set_vtable(glib_mem_profiler_table);
 #endif
 
    sem_init(&g_ctrlm.ctrlm_utils_sem, 0, 1);
 
    if(!ctrlm_iarm_init()) {
-      LOG_FATAL("ctrlm_main: Unable to initialize IARM bus.\n");
+      XLOGD_FATAL("Unable to initialize IARM bus.");
       // TODO handle this failure such that it retries
       return(-1);
    }
@@ -492,7 +492,7 @@ int main(int argc, char *argv[]) {
    for(uint32_t index = 0; index < qty_vsdk; index++) {
       vsdk_version_info_t *entry = &version_info[index];
       if(entry->name != NULL) {
-         LOG_INFO("ctrlm_main: name <%-24s> version <%-7s> branch <%-20s> commit <%s>\n", entry->name ? entry->name : "NULL", entry->version ? entry->version : "NULL", entry->branch ? entry->branch : "NULL", entry->commit_id ? entry->commit_id : "NULL");
+         XLOGD_INFO("name <%-24s> version <%-7s> branch <%-20s> commit <%s>", entry->name ? entry->name : "NULL", entry->version ? entry->version : "NULL", entry->branch ? entry->branch : "NULL", entry->commit_id ? entry->commit_id : "NULL");
       }
    }
    vsdk_init();
@@ -500,7 +500,7 @@ int main(int argc, char *argv[]) {
    //struct sched_param param;
    //param.sched_priority = 10;
    //if(0 != sched_setscheduler(0, SCHED_FIFO, &param)) {
-   //   printf("Error: Unable to set scheduler priority!\n");
+   //   XLOGD_ERROR("Unable to set scheduler priority!");
    //}
 
    // Initialize control manager global structure
@@ -583,9 +583,9 @@ int main(int argc, char *argv[]) {
    g_timeout_add_seconds(10, ctrlm_memory_profile, NULL);
 #endif
 
-   LOG_INFO("ctrlm_main: load version\n");
+   XLOGD_INFO("load version");
    if(!ctrlm_load_version()) {
-      LOG_FATAL("ctrlm_main: failed to load version\n");
+      XLOGD_FATAL("failed to load version");
       return(-1);
    }
 
@@ -596,14 +596,14 @@ int main(int argc, char *argv[]) {
    g_ctrlm.mask_pii = ctrlm_is_production_build() ? JSON_ARRAY_VAL_BOOL_CTRLM_GLOBAL_MASK_PII_0 : JSON_ARRAY_VAL_BOOL_CTRLM_GLOBAL_MASK_PII_1;
 
 #ifdef TELEMETRY_SUPPORT
-   LOG_INFO("ctrlm_main: create Telemetry object\n");
+   XLOGD_INFO("create Telemetry object");
    g_ctrlm.telemetry = ctrlm_telemetry_t::get_instance();
 #endif
 
-   LOG_INFO("ctrlm_main: create Voice object\n");
+   XLOGD_INFO("create Voice object");
    g_ctrlm.voice_session = new ctrlm_voice_generic_t();
 
-   LOG_INFO("ctrlm_main: ctrlm_rfc init\n");
+   XLOGD_INFO("ctrlm_rfc init");
    // This tells the RFC component to go fetch all the enabled attributes once
    // we are fully initialized. This brings us to parity with the current RFC/TR181
    // implementation.
@@ -617,19 +617,19 @@ int main(int argc, char *argv[]) {
    // Check if recently booted
    struct sysinfo s_info;
    if(sysinfo(&s_info) != 0) {
-      LOG_ERROR("ctrlm_main: Unable to get system uptime\n");
+      XLOGD_ERROR("Unable to get system uptime");
    } else {
-      LOG_INFO("ctrlm_main: System up for %lu seconds\n", s_info.uptime);
+      XLOGD_INFO("System up for %lu seconds", s_info.uptime);
       if(s_info.uptime < CTRLM_MAIN_FIRST_BOOT_TIME_MAX) { // System first boot
-         XLOGD_TELEMETRY("ctrlm_main: System first boot\n");
+         XLOGD_TELEMETRY("ctrlm_main: System first boot");
       }
       if(s_info.uptime < (long)(g_ctrlm.recently_booted_timeout_val / 1000)) { // System just booted
-         LOG_INFO("ctrlm_main: Setting recently booted to true\n");
+         XLOGD_INFO("Setting recently booted to true");
          g_ctrlm.recently_booted = TRUE;
       }
    }
 
-   LOG_INFO("ctrlm_main: load config\n");
+   XLOGD_INFO("load config");
    // Load configuration from the filesystem
    json_t *json_obj_root, *json_obj_net_rf4ce, *json_obj_voice, *json_obj_device_update, *json_obj_validation, *json_obj_vsdk;
    json_obj_root          = NULL;
@@ -645,14 +645,14 @@ int main(int argc, char *argv[]) {
    g_ctrlm.telemetry->set_duration(g_ctrlm.telemetry_report_interval);
 #endif
 
-   LOG_INFO("ctrlm_main: load device mac\n");
+   XLOGD_INFO("load device mac");
    if(!ctrlm_load_device_mac()) {
-      LOG_ERROR("ctrlm_main: failed to load device mac\n");
+      XLOGD_ERROR("failed to load device mac");
       // Do not crash the program here
    }
 
    #ifdef IRDB_ENABLED
-   LOG_INFO("ctrlm_main: create IRDB object\n");
+   XLOGD_INFO("create IRDB object");
    #ifdef PLATFORM_TV
    bool platform_tv = true;
    #else
@@ -662,26 +662,26 @@ int main(int argc, char *argv[]) {
    #endif
 
 #ifdef AUTH_ENABLED
-   LOG_INFO("ctrlm_main: ctrlm_auth init\n");
+   XLOGD_INFO("ctrlm_auth init");
    g_ctrlm.authservice = ctrlm_auth_service_create(g_ctrlm.server_url_authservice);
 
    ctrlm_voice_cert_t device_cert;
    bool ocsp_verify = false;
 
    if(!g_ctrlm.authservice->device_cert_get(device_cert, ocsp_verify)) {
-      LOG_ERROR("ctrlm_main: unable to get device certificate\n");
+      XLOGD_ERROR("unable to get device certificate");
    } else {
       if(!g_ctrlm.voice_session->voice_stb_data_device_certificate_set(device_cert, ocsp_verify)) {
-         LOG_ERROR("ctrlm_main: unable to set device certificate\n");
+         XLOGD_ERROR("unable to set device certificate");
       }
    }
 
    if (!ctrlm_has_authservice_data()) {
       if (!g_ctrlm.authservice->is_ready()) {
-         LOG_WARN("%s: Authservice not ready, no reason to poll\n", __FUNCTION__);
+         XLOGD_WARN("Authservice not ready, no reason to poll");
       } else {
          if (!ctrlm_load_authservice_data()) {
-            LOG_INFO("%s: Starting polling authservice for device data\n", __FUNCTION__);
+            XLOGD_INFO("Starting polling authservice for device data");
             g_ctrlm.authservice_poll_tag = ctrlm_timeout_create(g_ctrlm.recently_booted ? g_ctrlm.authservice_fast_poll_val : g_ctrlm.authservice_poll_val,
                                                                 ctrlm_authservice_poll,
                                                                 NULL);
@@ -704,10 +704,10 @@ int main(int argc, char *argv[]) {
 #endif
 
    // Database init must occur after network qty and type are known
-   LOG_INFO("ctrlm_main: pre-init networks\n");
+   XLOGD_INFO("pre-init networks");
    ctrlm_networks_pre_init(json_obj_net_rf4ce, json_obj_root);
 
-   LOG_INFO("ctrlm_main: init recovery\n");
+   XLOGD_INFO("init recovery");
    ctrlm_recovery_init();
 
 #if CTRLM_HAL_RF4CE_API_VERSION >= 9
@@ -715,7 +715,7 @@ int main(int argc, char *argv[]) {
    ctrlm_crash_recovery_check();
 #endif
 
-   LOG_INFO("ctrlm_main: init database\n");
+   XLOGD_INFO("init database");
    if(!ctrlm_db_init(g_ctrlm.db_path.c_str())) {
 #if CTRLM_HAL_RF4CE_API_VERSION >= 9
       uint32_t invalid_db = 1;
@@ -742,14 +742,14 @@ int main(int argc, char *argv[]) {
 
    ctrlm_timeout_create(CTRLM_RESTART_UPDATE_TIMEOUT, ctrlm_timeout_systemd_restart_delay, NULL);
 
-   LOG_INFO("ctrlm_main: init validation\n");
+   XLOGD_INFO("init validation");
    ctrlm_validation_init(json_obj_validation);
 
-   LOG_INFO("ctrlm_main: init rcu\n");
+   XLOGD_INFO("init rcu");
    ctrlm_rcu_init();
 
    // Device update components needs to be initialized after controllers are loaded
-   LOG_INFO("ctrlm_main: init device update\n");
+   XLOGD_INFO("init device update");
    ctrlm_device_update_init(json_obj_device_update);
 
    // Initialize semaphore
@@ -758,10 +758,10 @@ int main(int argc, char *argv[]) {
    g_ctrlm.main_thread = g_thread_new("ctrlm_main", ctrlm_main_thread, NULL);
 
    // Block until initialization is complete or a timeout occurs
-   LOG_INFO("ctrlm_main: Waiting for ctrlm main thread initialization...\n");
+   XLOGD_INFO("Waiting for ctrlm main thread initialization...");
    sem_wait(&g_ctrlm.semaphore);
 
-   LOG_INFO("ctrlm_main: init IR controller object\n");
+   XLOGD_INFO("init IR controller object");
    g_ctrlm.ir_controller = ctrlm_ir_controller_t::get_instance();
    g_ctrlm.ir_controller->mask_key_codes_set(g_ctrlm.mask_pii);
    string ir_db_table;
@@ -770,15 +770,15 @@ int main(int argc, char *argv[]) {
    g_ctrlm.ir_controller->db_load();
    g_ctrlm.ir_controller->print_status();
 
-   LOG_INFO("ctrlm_main: init networks\n");
+   XLOGD_INFO("init networks");
    if(!ctrlm_networks_init()) {
-      LOG_FATAL("ctrlm_main: Unable to initialize networks\n");
+      XLOGD_FATAL("Unable to initialize networks");
       return(-1);
    }
 
-   LOG_INFO("ctrlm_main: init voice\n");
+   XLOGD_INFO("init voice");
    g_ctrlm.voice_session->voice_configure_config_file_json(json_obj_voice, json_obj_vsdk, g_ctrlm.local_conf );
-   LOG_INFO("ctrlm_main: networks init complete\n");
+   XLOGD_INFO("networks init complete");
 
 #if CTRLM_HAL_RF4CE_API_VERSION >= 9
    // Init was successful, create backups of all NVM files
@@ -792,7 +792,7 @@ int main(int argc, char *argv[]) {
    }
 
    //export device list for all devices on all networks for xconf update checks
-   LOG_INFO("ctrlm_main: init xconf device list\n");
+   XLOGD_INFO("init xconf device list");
    ctrlm_main_update_export_controller_list();
 
    // Thread monitor
@@ -805,15 +805,15 @@ int main(int argc, char *argv[]) {
    IARM_Result_t iarm_result = IARM_Bus_Call(IARM_BUS_SYSMGR_NAME, IARM_BUS_SYSMGR_API_GetKeyCodeLoggingPref, &param, sizeof(IARM_BUS_SYSMGR_KEYCodeLoggingInfo_Param_t));
    if(IARM_RESULT_SUCCESS == iarm_result) {
       g_ctrlm.mask_key_codes_iarm = (param.logStatus == 0);
-      LOG_INFO("%s: Keycode mask logging iarm <%s>.\n", __FUNCTION__, g_ctrlm.mask_key_codes_iarm ? "ON" : "OFF");
+      XLOGD_INFO("Keycode mask logging iarm <%s>.", g_ctrlm.mask_key_codes_iarm ? "ON" : "OFF");
    } else {
-      LOG_WARN("%s: IARM Bus Call Failed <%s>. Starting polling SYSMgr for keycode logging status\n", __FUNCTION__, ctrlm_iarm_result_str(iarm_result));
+      XLOGD_WARN("IARM Bus Call Failed <%s>. Starting polling SYSMgr for keycode logging status", ctrlm_iarm_result_str(iarm_result));
       g_ctrlm.keycode_logging_poll_tag = ctrlm_timeout_create(g_ctrlm.keycode_logging_poll_val, ctrlm_keycode_logging_poll, NULL);
    }
 
    ctrlm_trigger_startup_actions();
 
-   LOG_INFO("ctrlm_main: Enter main loop\n");
+   XLOGD_INFO("Enter main loop");
    g_main_loop_run(g_ctrlm.main_loop);
 
    //Save the shutdown time if it is valid
@@ -822,10 +822,10 @@ int main(int argc, char *argv[]) {
       g_ctrlm.shutdown_time = current_time;
       ctrlm_property_write_shutdown_time();
    } else {
-      LOG_WARN("%s: Current Time <%ld> is less than the last shutdown time <%ld>.  Ignoring.\n", __FUNCTION__, current_time, g_ctrlm.shutdown_time);
+      XLOGD_WARN("Current Time <%ld> is less than the last shutdown time <%ld>.  Ignoring.", current_time, g_ctrlm.shutdown_time);
    }
 
-   LOG_INFO("ctrlm_main: main loop exited\n");
+   XLOGD_INFO("main loop exited");
    ctrlm_terminate();
 
    ctrlm_dsmgr_deinit();
@@ -869,7 +869,7 @@ int main(int argc, char *argv[]) {
    ctrlm_telemetry_t::destroy_instance();
    ctrlm_ir_controller_t::destroy_instance();
 
-   LOG_INFO("ctrlm_main: exit program\n");
+   XLOGD_INFO("exit program");
    return (g_ctrlm.return_code);
 }
 
@@ -879,7 +879,7 @@ std::string ctrlm_main_ir_controller_name_get() {
 
 void ctrlm_main_ir_last_keypress_get(ctrlm_ir_last_keypress_t *last_key_info) {
    if (g_ctrlm.main_thread != g_thread_self ()) {
-      LOG_ERROR("%s: not called from ctrlm_main_thread!!!!!\n", __FUNCTION__);
+      XLOGD_ERROR("not called from ctrlm_main_thread!!!!!");
       if(!ctrlm_is_production_build()) {
          g_assert(0);
       }
@@ -953,9 +953,9 @@ void ctrlm_thread_monitor_init(void) {
    g_ctrlm.monitor_threads.shrink_to_fit();
 
    if(CTRLM_TR181_RESULT_SUCCESS != ctrlm_tr181_bool_get(CTRLM_RF4CE_TR181_THREAD_MONITOR_MINIDUMP_ENABLE, &g_ctrlm.thread_monitor_minidump)) {
-      LOG_INFO("%s: Thread Monitor Minidump is <%s> (TR181 not present)\n", __FUNCTION__, (g_ctrlm.thread_monitor_minidump ? "ENABLED" : "DISABLED"));
+      XLOGD_INFO("Thread Monitor Minidump is <%s> (TR181 not present)", (g_ctrlm.thread_monitor_minidump ? "ENABLED" : "DISABLED"));
    } else {
-      LOG_INFO("%s: Thread Monitor Minidump is <%s>\n", __FUNCTION__, (g_ctrlm.thread_monitor_minidump ? "ENABLED" : "DISABLED"));
+      XLOGD_INFO("Thread Monitor Minidump is <%s>", (g_ctrlm.thread_monitor_minidump ? "ENABLED" : "DISABLED"));
    }
 
    // Run once to kick off the first poll
@@ -964,11 +964,11 @@ void ctrlm_thread_monitor_init(void) {
 
 gboolean ctrlm_thread_monitor(gpointer user_data) {
    if(g_ctrlm.thread_monitor_index < (60 * 60 * 1000)) { // One hour in milliseconds
-      printf("."); fflush(stdout);
+      XLOG_RAW("."); XLOG_FLUSH();
       g_ctrlm.thread_monitor_index += g_ctrlm.thread_monitor_timeout_val;
    } else {
-      printf("\n");
-      LOG_INFO("%s: .", __FUNCTION__); fflush(stdout);
+      XLOG_RAW("\n");
+      XLOGD_NO_LF(XLOG_LEVEL_INFO, "."); XLOG_FLUSH();
       g_ctrlm.thread_monitor_index = 0;
    }
 
@@ -977,30 +977,30 @@ gboolean ctrlm_thread_monitor(gpointer user_data) {
    uint32_t limit_hard = FD_SETSIZE - 20;
    int32_t rc = xr_fdc_check(limit_soft, limit_hard, true);
    if(rc < 0) {
-      LOG_ERROR("%s: xr_fdc_check\n", __FUNCTION__);
+      XLOGD_ERROR("xr_fdc_check");
    } else if(rc > 0) {
-      LOG_FATAL("%s: xr_fdc_check hard limit\n", __FUNCTION__);
+      XLOGD_FATAL("xr_fdc_check hard limit");
       ctrlm_quit_main_loop();
       return(FALSE);
    }
    #endif
 
    if(ctrlm_was_cpu_halted()) {
-      LOG_INFO("%s: skipping response check due to power state <%s>\n", __FUNCTION__,ctrlm_power_state_str(g_ctrlm.power_state));
+      XLOGD_INFO("skipping response check due to power state <%s>",ctrlm_power_state_str(g_ctrlm.power_state));
       g_ctrlm.thread_monitor_active = false; // Deactivate thread monitoring
    } else if(!g_ctrlm.thread_monitor_active) {
-      LOG_INFO("%s: activate due to power state <%s>\n", __FUNCTION__,ctrlm_power_state_str(g_ctrlm.power_state));
+      XLOGD_INFO("activate due to power state <%s>",ctrlm_power_state_str(g_ctrlm.power_state));
       g_ctrlm.thread_monitor_active = true;  // Activate thread monitoring again
    } else {
       // Check the response from each thread on the previous attempt
       for(vector<ctrlm_thread_monitor_t>::iterator it = g_ctrlm.monitor_threads.begin(); it != g_ctrlm.monitor_threads.end(); it++) {
-         LOG_DEBUG("%s: Checking %s\n", __FUNCTION__, it->name);
+         XLOGD_DEBUG("Checking %s", it->name);
 
          if(it->response != CTRLM_THREAD_MONITOR_RESPONSE_ALIVE) {
-            XLOGD_TELEMETRY("%s: Thread %s is unresponsive\n", __FUNCTION__, it->name);
+            XLOGD_TELEMETRY("Thread %s is unresponsive", it->name);
             #ifdef BREAKPAD_SUPPORT
             if(g_ctrlm.thread_monitor_minidump) {
-               LOG_FATAL("%s: Thread Monitor Minidump is enabled\n", __FUNCTION__);
+               XLOGD_FATAL("Thread Monitor Minidump is enabled");
 
                if(       0 == strncmp(it->name, CTRLM_THREAD_NAME_MAIN,          sizeof(CTRLM_THREAD_NAME_MAIN))) {
                   ctrlm_crash_ctrlm_main();
@@ -1032,14 +1032,14 @@ gboolean ctrlm_thread_monitor(gpointer user_data) {
    if(g_ctrlm.thread_monitor_active) { // Thread monitoring is active
       // Send a message to each thread to respond
       for(vector<ctrlm_thread_monitor_t>::iterator it = g_ctrlm.monitor_threads.begin(); it != g_ctrlm.monitor_threads.end(); it++) {
-         LOG_DEBUG("%s: Sending %s\n", __FUNCTION__, it->name);
+         XLOGD_DEBUG("Sending %s", it->name);
          it->response = CTRLM_THREAD_MONITOR_RESPONSE_DEAD;
 
          if(it->queue_push != NULL) { // Allocate a message and send it to the thread's queue
             ctrlm_thread_monitor_msg_t *msg = (ctrlm_thread_monitor_msg_t *)g_malloc(sizeof(ctrlm_thread_monitor_msg_t));
 
             if(NULL == msg) {
-               LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+               XLOGD_FATAL("Out of memory");
                g_assert(0);
                ctrlm_quit_main_loop();
                return(FALSE);
@@ -1052,7 +1052,7 @@ gboolean ctrlm_thread_monitor(gpointer user_data) {
             ctrlm_thread_monitor_msg_t *msg = (ctrlm_thread_monitor_msg_t *)g_malloc(sizeof(ctrlm_thread_monitor_msg_t));
 
             if(NULL == msg) {
-               LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+               XLOGD_FATAL("Out of memory");
                g_assert(0);
                ctrlm_quit_main_loop();
                return(FALSE);
@@ -1101,7 +1101,7 @@ void ctrlm_ir_controller_thread_poll(void *data) {
 #ifdef AUTH_ENABLED
 #ifdef AUTH_SAT_TOKEN
 static gboolean ctrlm_authservice_expired(gpointer user_data) {
-   XLOGD_TELEMETRY("%s: SAT Token is expired...\n", __FUNCTION__);
+   XLOGD_TELEMETRY("SAT Token is expired...");
    ctrlm_main_invalidate_service_access_token();
    return(FALSE);
 }
@@ -1113,7 +1113,7 @@ gboolean ctrlm_authservice_poll(gpointer user_data) {
    gboolean switch_poll_interval = FALSE;
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       ctrlm_quit_main_loop();
       ctrlm_timeout_destroy(&g_ctrlm.authservice_poll_tag);
@@ -1151,17 +1151,17 @@ gboolean ctrlm_keycode_logging_poll(gpointer user_data) {
    IARM_Result_t iarm_result = IARM_Bus_Call(IARM_BUS_SYSMGR_NAME, IARM_BUS_SYSMGR_API_GetKeyCodeLoggingPref, &param, sizeof(IARM_BUS_SYSMGR_KEYCodeLoggingInfo_Param_t));
    if(IARM_RESULT_SUCCESS == iarm_result) {
       g_ctrlm.mask_key_codes_iarm = (param.logStatus == 0);
-      LOG_INFO("%s: Keycode mask logging iarm <%s>.\n", __FUNCTION__, g_ctrlm.mask_key_codes_iarm ? "ON" : "OFF");
+      XLOGD_INFO("Keycode mask logging iarm <%s>.", g_ctrlm.mask_key_codes_iarm ? "ON" : "OFF");
       g_ctrlm.keycode_logging_poll_tag = 0;
       return false;
    }
 
    g_ctrlm.keycode_logging_retries += 1;
    if(g_ctrlm.keycode_logging_max_retries > g_ctrlm.keycode_logging_retries) {
-      LOG_WARN("%s: IARM Bus Call Failed <%s>. Keep the keycode logging timer going.  Retries <%d>.\n", __FUNCTION__, ctrlm_iarm_result_str(iarm_result), g_ctrlm.keycode_logging_retries);
+      XLOGD_WARN("IARM Bus Call Failed <%s>. Keep the keycode logging timer going.  Retries <%d>.", ctrlm_iarm_result_str(iarm_result), g_ctrlm.keycode_logging_retries);
       return true;
    } else {
-      LOG_WARN("%s: IARM Bus Call Failed <%s>. Stop the keycode logging timer.  Retries <%d>.\n", __FUNCTION__, ctrlm_iarm_result_str(iarm_result), g_ctrlm.keycode_logging_retries);
+      XLOGD_WARN("IARM Bus Call Failed <%s>. Stop the keycode logging timer.  Retries <%d>.", ctrlm_iarm_result_str(iarm_result), g_ctrlm.keycode_logging_retries);
       g_ctrlm.keycode_logging_poll_tag = 0;
       return false;
    }
@@ -1169,21 +1169,21 @@ gboolean ctrlm_keycode_logging_poll(gpointer user_data) {
 
 void ctrlm_signals_register(void) {
    // Handle these signals
-   LOG_INFO("%s: Registering SIGINT...\n", __FUNCTION__);
+   XLOGD_INFO("Registering SIGINT...");
    if(signal(SIGINT, ctrlm_signal_handler) == SIG_ERR) {
-      LOG_ERROR("%s: Unable to register for SIGINT.\n", __FUNCTION__);
+      XLOGD_ERROR("Unable to register for SIGINT.");
    }
-   LOG_INFO("%s: Registering SIGTERM...\n", __FUNCTION__);
+   XLOGD_INFO("Registering SIGTERM...");
    if(signal(SIGTERM, ctrlm_signal_handler) == SIG_ERR) {
-      LOG_ERROR("%s: Unable to register for SIGTERM.\n", __FUNCTION__);
+      XLOGD_ERROR("Unable to register for SIGTERM.");
    }
-   LOG_INFO("%s: Registering SIGQUIT...\n", __FUNCTION__);
+   XLOGD_INFO("Registering SIGQUIT...");
    if(signal(SIGQUIT, ctrlm_signal_handler) == SIG_ERR) {
-      LOG_ERROR("%s: Unable to register for SIGQUIT.\n", __FUNCTION__);
+      XLOGD_ERROR("Unable to register for SIGQUIT.");
    }
-   LOG_INFO("%s: Registering SIGPIPE...\n", __FUNCTION__);
+   XLOGD_INFO("Registering SIGPIPE...");
    if(signal(SIGPIPE, ctrlm_signal_handler) == SIG_ERR) {
-      LOG_ERROR("%s: Unable to register for SIGPIPE.\n", __FUNCTION__);
+      XLOGD_ERROR("Unable to register for SIGPIPE.");
    }
 }
 
@@ -1191,23 +1191,23 @@ void ctrlm_signal_handler(int signal) {
    switch(signal) {
       case SIGTERM:
       case SIGINT: {
-         LOG_INFO("%s: Received %s\n", __FUNCTION__, signal == SIGINT ? "SIGINT" : "SIGTERM");
+         XLOGD_INFO("Received %s", signal == SIGINT ? "SIGINT" : "SIGTERM");
          ctrlm_quit_main_loop();
          break;
       }
       case SIGQUIT: {
-         LOG_INFO("%s: Received SIGQUIT\n", __FUNCTION__);
+         XLOGD_INFO("Received SIGQUIT");
 #ifdef BREAKPAD_SUPPORT
          ctrlm_crash();
 #endif
          break;
       }
       case SIGPIPE: {
-         LOG_ERROR("%s: Received SIGPIPE. Pipe is broken\n", __FUNCTION__);
+         XLOGD_ERROR("Received SIGPIPE. Pipe is broken");
          break;
       }
       default:
-         LOG_ERROR("%s: Received unhandled signal %d\n", __FUNCTION__, signal);
+         XLOGD_ERROR("Received unhandled signal %d", signal);
          break;
    }
 }
@@ -1220,15 +1220,15 @@ void ctrlm_quit_main_loop() {
 
 
 void ctrlm_terminate(void) {
-   LOG_INFO("%s: IARM\n", __FUNCTION__);
+   XLOGD_INFO("IARM");
    ctrlm_main_iarm_terminate();
 
-   LOG_INFO("%s: Main\n", __FUNCTION__);
+   XLOGD_INFO("Main");
    // Now clean up control manager main
    if(g_ctrlm.main_thread != NULL) {
       ctrlm_main_queue_msg_header_t *msg = (ctrlm_main_queue_msg_header_t *)g_malloc(sizeof(ctrlm_main_queue_msg_header_t));
       if(msg == NULL) {
-         LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+         XLOGD_ERROR("Out of memory");
       } else {
          struct timespec end_time;
          clock_gettime(CLOCK_REALTIME, &end_time);
@@ -1238,45 +1238,45 @@ void ctrlm_terminate(void) {
          ctrlm_main_queue_msg_push((gpointer)msg);
 
          // Block until termination is acknowledged or a timeout occurs
-         LOG_INFO("%s: Waiting for main thread termination...\n", __FUNCTION__);
+         XLOGD_INFO("Waiting for main thread termination...");
          int acknowledged = sem_timedwait(&g_ctrlm.semaphore, &end_time); 
 
          if(acknowledged==-1) { // no response received
-            LOG_INFO("%s: Do NOT wait for thread to exit\n", __FUNCTION__);
+            XLOGD_INFO("Do NOT wait for thread to exit");
          } else {
             // Wait for thread to exit
-            LOG_INFO("%s: Waiting for thread to exit\n", __FUNCTION__);
+            XLOGD_INFO("Waiting for thread to exit");
             g_thread_join(g_ctrlm.main_thread);
-            LOG_INFO("%s: thread exited.\n", __FUNCTION__);
+            XLOGD_INFO("thread exited.");
          }
       }
    }
 
-   LOG_INFO("%s: Recovery\n", __FUNCTION__);
+   XLOGD_INFO("Recovery");
    ctrlm_recovery_terminate(false);
 
-   LOG_INFO("%s: Validation\n", __FUNCTION__);
+   XLOGD_INFO("Validation");
    ctrlm_validation_terminate();
 
-   LOG_INFO("%s: Rcu\n", __FUNCTION__);
+   XLOGD_INFO("Rcu");
    ctrlm_rcu_terminate();
 
-   LOG_INFO("%s: Device Update\n", __FUNCTION__);
+   XLOGD_INFO("Device Update");
    ctrlm_device_update_terminate();
 
-   LOG_INFO("%s: Networks\n", __FUNCTION__);
+   XLOGD_INFO("Networks");
    ctrlm_networks_terminate();
 
-   LOG_INFO("%s: Database\n", __FUNCTION__);
+   XLOGD_INFO("Database");
    ctrlm_db_terminate();
 
-   LOG_INFO("%s: IARM\n", __FUNCTION__);
+   XLOGD_INFO("IARM");
    ctrlm_iarm_terminate();
 }
 
 #if CTRLM_HAL_RF4CE_API_VERSION >= 15
 void ctrlm_on_network_assert(ctrlm_network_id_t network_id, const char* assert_info) {
-   LOG_INFO("%s: Assert \'%s\' on %s(%u) network.\n", __FUNCTION__, assert_info, ctrlm_network_type_str(ctrlm_network_type_get(network_id)).c_str(), network_id);
+   XLOGD_INFO("Assert \'%s\' on %s(%u) network.", assert_info, ctrlm_network_type_str(ctrlm_network_type_get(network_id)).c_str(), network_id);
    if (CTRLM_NETWORK_TYPE_RF4CE == ctrlm_network_type_get(network_id)) {
       ctrlm_obj_network_t* net = NULL;
       if(g_ctrlm.networks.count(network_id) > 0) {
@@ -1294,7 +1294,7 @@ void ctrlm_on_network_assert(ctrlm_network_id_t network_id, const char* assert_i
 #endif
 
 void ctrlm_on_network_assert(ctrlm_network_id_t network_id) {
-   XLOGD_TELEMETRY("%s: Assert on network %u. Terminating...\n", __FUNCTION__, network_id);
+   XLOGD_TELEMETRY("Assert on network %u. Terminating...", network_id);
    if(g_ctrlm.networks.count(network_id) > 0) {
       g_ctrlm.networks[network_id]->disable_hal_calls();
    }
@@ -1316,7 +1316,7 @@ gboolean ctrlm_load_version(void) {
    int ret_val = rdk_version_parse_version(&info);
 
    if(ret_val != 0) {
-      LOG_ERROR("%s: parse error <%s>\n", __FUNCTION__, info.parse_error == NULL ? "" : info.parse_error);
+      XLOGD_ERROR("parse error <%s>", info.parse_error == NULL ? "" : info.parse_error);
    } else {
       g_ctrlm.image_name       = info.image_name;
       g_ctrlm.stb_name         = info.stb_name;
@@ -1325,7 +1325,7 @@ gboolean ctrlm_load_version(void) {
       g_ctrlm.image_build_time = info.image_build_time;
       g_ctrlm.production_build = info.production_build;
 
-      LOG_INFO("%s: STB Name <%s> Image Type <%s> Version <%s> Branch <%s> Build Time <%s>\n", __FUNCTION__, g_ctrlm.stb_name.c_str(), g_ctrlm.production_build ? "PROD" : "DEV", g_ctrlm.image_version.c_str(), g_ctrlm.image_branch.c_str(), g_ctrlm.image_build_time.c_str());
+      XLOGD_INFO("STB Name <%s> Image Type <%s> Version <%s> Branch <%s> Build Time <%s>", g_ctrlm.stb_name.c_str(), g_ctrlm.production_build ? "PROD" : "DEV", g_ctrlm.image_version.c_str(), g_ctrlm.image_branch.c_str(), g_ctrlm.image_build_time.c_str());
    }
 
    rdk_version_object_free(&info);
@@ -1351,9 +1351,9 @@ gboolean ctrlm_load_device_mac(void) {
       std::transform(mac.begin(), mac.end(), mac.begin(), ::toupper);
       g_ctrlm.device_mac = mac;
       ret = true;
-      LOG_INFO("%s: Device Mac set to <%s>\n", __FUNCTION__, ctrlm_is_pii_mask_enabled() ? "***" : mac.c_str());
+      XLOGD_INFO("Device Mac set to <%s>", ctrlm_is_pii_mask_enabled() ? "***" : mac.c_str());
    } else {
-      LOG_ERROR("%s: Failed to get MAC address for device mac\n", __FUNCTION__);
+      XLOGD_ERROR("Failed to get MAC address for device mac");
       g_ctrlm.device_mac = "UNKNOWN";
    }
 
@@ -1517,19 +1517,19 @@ gboolean ctrlm_load_service_access_token(void) {
    }
    time_t current = time(NULL);
    if(g_ctrlm.service_access_token_expiration - current <= 0) {
-      LOG_WARN("%s: SAT Token retrieved is already expired...\n", __FUNCTION__);
+      XLOGD_WARN("SAT Token retrieved is already expired...");
       ctrlm_main_has_service_access_token_set(false);
       return(false);
    }
 
    ctrlm_main_has_service_access_token_set(true);
-   LOG_INFO("%s: SAT Token retrieved and expires in %ld seconds\n", __FUNCTION__, g_ctrlm.service_access_token_expiration - current);
-   LOG_DEBUG("%s: <%s>\n", __FUNCTION__, g_ctrlm.service_access_token.c_str());
+   XLOGD_INFO("SAT Token retrieved and expires in %ld seconds", g_ctrlm.service_access_token_expiration - current);
+   XLOGD_DEBUG("<%s>", g_ctrlm.service_access_token.c_str());
    g_ctrlm.voice_session->voice_stb_data_sat_set(g_ctrlm.service_access_token);
 
    if(!g_ctrlm.authservice->supports_sat_expiration()) {
       time_t timeout = g_ctrlm.service_access_token_expiration - current;
-      LOG_INFO("%s: Setting SAT Timer for %ld seconds\n", __FUNCTION__, timeout);
+      XLOGD_INFO("Setting SAT Timer for %ld seconds", timeout);
       g_ctrlm.service_access_token_expiration_tag = ctrlm_timeout_create(timeout * 1000, ctrlm_authservice_expired, NULL);
    }
    return(true);
@@ -1586,79 +1586,79 @@ gboolean ctrlm_load_authservice_data(void) {
    if(g_ctrlm.authservice->is_ready()) {
 #ifdef AUTH_RECEIVER_ID
    if(!ctrlm_main_has_receiver_id_get()) {
-      LOG_INFO("%s: load receiver id\n", __FUNCTION__);
+      XLOGD_INFO("load receiver id");
       if(!ctrlm_load_receiver_id()) {
-         XLOGD_TELEMETRY("%s: failed to load receiver id\n", __FUNCTION__);
+         XLOGD_TELEMETRY("failed to load receiver id");
          ret = FALSE;
       } else {
-         LOG_INFO("%s: load receiver id successfully <%s>\n", __FUNCTION__, ctrlm_is_pii_mask_enabled() ? "***" : g_ctrlm.receiver_id.c_str());
+         XLOGD_INFO("load receiver id successfully <%s>", ctrlm_is_pii_mask_enabled() ? "***" : g_ctrlm.receiver_id.c_str());
       }
    }
 #endif
 
 #ifdef AUTH_DEVICE_ID
    if(!ctrlm_main_has_device_id_get()) {
-      LOG_INFO("%s: load device id\n", __FUNCTION__);
+      XLOGD_INFO("load device id");
       if(!ctrlm_load_device_id()) {
-         XLOGD_TELEMETRY("%s: failed to load device id\n", __FUNCTION__);
+         XLOGD_TELEMETRY("failed to load device id");
          ret = FALSE;
       } else {
-         LOG_INFO("%s: load device id successfully <%s>\n", __FUNCTION__, ctrlm_is_pii_mask_enabled() ? "***" : g_ctrlm.device_id.c_str());
+         XLOGD_INFO("load device id successfully <%s>", ctrlm_is_pii_mask_enabled() ? "***" : g_ctrlm.device_id.c_str());
       }
    }
 #endif
 
 #ifdef AUTH_ACCOUNT_ID
    if(!ctrlm_main_has_service_account_id_get()) {
-      LOG_INFO("%s: load account id\n", __FUNCTION__);
+      XLOGD_INFO("load account id");
       if(!ctrlm_load_service_account_id(NULL)) {
-         XLOGD_TELEMETRY("%s: failed to load account id\n", __FUNCTION__);
+         XLOGD_TELEMETRY("failed to load account id");
          ret = FALSE;
       } else {
-         LOG_INFO("%s: load account id successfully <%s>\n", __FUNCTION__, ctrlm_is_pii_mask_enabled() ? "***" : g_ctrlm.service_account_id.c_str());
+         XLOGD_INFO("load account id successfully <%s>", ctrlm_is_pii_mask_enabled() ? "***" : g_ctrlm.service_account_id.c_str());
       }
    }
 #endif
 
 #ifdef AUTH_PARTNER_ID
    if(!ctrlm_main_has_partner_id_get()) {
-      LOG_INFO("%s: load partner id\n", __FUNCTION__);
+      XLOGD_INFO("load partner id");
       if(!ctrlm_load_partner_id()) {
-         XLOGD_TELEMETRY("%s: failed to load partner id\n", __FUNCTION__);
+         XLOGD_TELEMETRY("failed to load partner id");
          ret = FALSE;
       } else {
-         LOG_INFO("%s: load partner id successfully <%s>\n", __FUNCTION__, ctrlm_is_pii_mask_enabled() ? "***" : g_ctrlm.partner_id.c_str());
+         XLOGD_INFO("load partner id successfully <%s>", ctrlm_is_pii_mask_enabled() ? "***" : g_ctrlm.partner_id.c_str());
       }
    }
 #endif
 
 #ifdef AUTH_EXPERIENCE
    if(!ctrlm_main_has_experience_get()) {
-      LOG_INFO("%s: load experience\n", __FUNCTION__);
+      XLOGD_INFO("load experience");
       if(!ctrlm_load_experience()) {
-         XLOGD_TELEMETRY("%s: failed to load experience\n", __FUNCTION__);
+         XLOGD_TELEMETRY("failed to load experience");
          ret = FALSE;
       } else {
-         LOG_INFO("%s: load experience successfully <%s>\n", __FUNCTION__, ctrlm_is_pii_mask_enabled() ? "***" : g_ctrlm.experience.c_str());
+         XLOGD_INFO("load experience successfully <%s>", ctrlm_is_pii_mask_enabled() ? "***" : g_ctrlm.experience.c_str());
       }
    }
 #endif
 
 #ifdef AUTH_SAT_TOKEN
    if(ctrlm_main_needs_service_access_token_get()) {
-      LOG_INFO("%s: load sat token\n", __FUNCTION__);
+      XLOGD_INFO("load sat token");
       if(!ctrlm_load_service_access_token()) {
-         XLOGD_TELEMETRY("%s: failed to load sat token\n", __FUNCTION__);
+         XLOGD_TELEMETRY("failed to load sat token");
          if(!g_ctrlm.authservice->supports_sat_expiration()) { // Do not continue to poll just for SAT if authservice supports onChange event
             ret = FALSE;
          }
       } else {
-         LOG_INFO("%s: load sat token successfully\n", __FUNCTION__);
+         XLOGD_INFO("load sat token successfully");
       }
    }
 #endif
    } else {
-      LOG_WARN("%s: Authservice is not ready...\n", __FUNCTION__);
+      XLOGD_WARN("Authservice is not ready...");
    }
 #endif
 
@@ -1672,29 +1672,29 @@ gboolean ctrlm_load_config(json_t **json_obj_root, json_t **json_obj_net_rf4ce, 
    ctrlm_config_t *ctrlm_config = ctrlm_config_t::get_instance();
    gboolean local_conf = false;
    
-   LOG_INFO("%s\n", __FUNCTION__);
+   XLOGD_INFO("");
 
    if(ctrlm_config == NULL) {
-      LOG_ERROR("%s: Failed to get config manager instance\n", __FUNCTION__);
+      XLOGD_ERROR("Failed to get config manager instance");
       return(false);
    } else if(!ctrlm_is_production_build() && g_file_test(config_fn_opt.c_str(), G_FILE_TEST_EXISTS) && ctrlm_config->load_config(config_fn_opt)) {
-      LOG_INFO("%s: Read configuration from <%s>\n", __FUNCTION__, config_fn_opt.c_str());
+      XLOGD_INFO("Read configuration from <%s>", config_fn_opt.c_str());
       local_conf = true;
    } else if(g_file_test(config_fn_etc.c_str(), G_FILE_TEST_EXISTS) && ctrlm_config->load_config(config_fn_etc)) {
-      LOG_INFO("%s: Read configuration from <%s>\n", __FUNCTION__, config_fn_etc.c_str());
+      XLOGD_INFO("Read configuration from <%s>", config_fn_etc.c_str());
    } else {
-      LOG_WARN("%s: Configuration error. Configuration file(s) missing, using defaults\n", __FUNCTION__);
+      XLOGD_WARN("Configuration error. Configuration file(s) missing, using defaults");
       return(false);
    }
 
    // Parse the JSON data
    *json_obj_root = ctrlm_config->json_from_path("", true); // Get root AND add ref to it, since this code derefs it
    if(*json_obj_root == NULL) {
-      LOG_ERROR("%s: JSON object from config manager is NULL\n", __FUNCTION__);
+      XLOGD_ERROR("JSON object from config manager is NULL");
       return(false);
    } else if(!json_is_object(*json_obj_root)) {
       // invalid response data
-      LOG_INFO("%s: received invalid json response data - not a json object\n", __FUNCTION__);
+      XLOGD_INFO("received invalid json response data - not a json object");
       json_decref(*json_obj_root);
       *json_obj_root = NULL;
       return(false);
@@ -1703,70 +1703,70 @@ gboolean ctrlm_load_config(json_t **json_obj_root, json_t **json_obj_net_rf4ce, 
    // Extract the RF4CE network configuration object
    *json_obj_net_rf4ce = json_object_get(*json_obj_root, JSON_OBJ_NAME_NETWORK_RF4CE);
    if(*json_obj_net_rf4ce == NULL || !json_is_object(*json_obj_net_rf4ce)) {
-      LOG_WARN("%s: RF4CE network object not found\n", __FUNCTION__);
+      XLOGD_WARN("RF4CE network object not found");
    }
 
    // Extract the voice configuration object
    *json_obj_voice = json_object_get(*json_obj_root, JSON_OBJ_NAME_VOICE);
    if(*json_obj_voice == NULL || !json_is_object(*json_obj_voice)) {
-      LOG_WARN("%s: voice object not found\n", __FUNCTION__);
+      XLOGD_WARN("voice object not found");
    }
 
    // Extract the device update configuration object
    *json_obj_device_update = json_object_get(*json_obj_root, JSON_OBJ_NAME_DEVICE_UPDATE);
    if(*json_obj_device_update == NULL || !json_is_object(*json_obj_device_update)) {
-      LOG_WARN("%s: device update object not found\n", __FUNCTION__);
+      XLOGD_WARN("device update object not found");
    }
 
   //Extract the vsdk configuration object
    *json_obj_vsdk = json_object_get( *json_obj_root, JSON_OBJ_NAME_VSDK);
    if(*json_obj_vsdk == NULL || !json_is_object(*json_obj_vsdk)) {
-      LOG_WARN("%s: vsdk object not found\n", __FUNCTION__);
+      XLOGD_WARN("vsdk object not found");
       json_obj_vsdk = NULL;
    }
 
    // Extract the ctrlm global configuration object
    json_obj_ctrlm = json_object_get(*json_obj_root, JSON_OBJ_NAME_CTRLM_GLOBAL);
    if(json_obj_ctrlm == NULL || !json_is_object(json_obj_ctrlm)) {
-      LOG_WARN("%s: control manger object not found\n", __FUNCTION__);
+      XLOGD_WARN("control manger object not found");
    } else {
       json_config conf_global;
       if(!conf_global.config_object_set(json_obj_ctrlm)) {
-         LOG_ERROR("%s: unable to set config object\n", __FUNCTION__);
+         XLOGD_ERROR("unable to set config object");
       }
 
       // Extract the validation configuration object
       *json_obj_validation = json_object_get(json_obj_ctrlm, JSON_OBJ_NAME_CTRLM_GLOBAL_VALIDATION_CONFIG);
       if(*json_obj_validation == NULL || !json_is_object(*json_obj_validation)) {
-         LOG_WARN("%s: validation object not found\n", __FUNCTION__);
+         XLOGD_WARN("validation object not found");
       }
 
       // Now parse the control manager object
       json_t *json_obj = json_object_get(json_obj_ctrlm, JSON_STR_NAME_CTRLM_GLOBAL_DB_PATH);
       const char *text = "Database Path";
       if(json_obj != NULL && json_is_string(json_obj)) {
-         LOG_INFO("%s: %-24s - PRESENT <%s>\n", __FUNCTION__, text, json_string_value(json_obj));
+         XLOGD_INFO("%-24s - PRESENT <%s>", text, json_string_value(json_obj));
          g_ctrlm.db_path = json_string_value(json_obj);
       } else {
-         LOG_INFO("%s: %-24s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-24s - ABSENT", text);
       }
       json_obj = json_object_get(json_obj_ctrlm, JSON_STR_NAME_CTRLM_GLOBAL_MINIDUMP_PATH);
       text = "Minidump Path";
       if(json_obj != NULL && json_is_string(json_obj)) {
-         LOG_INFO("%s: %-24s - PRESENT <%s>\n", __FUNCTION__, text, json_string_value(json_obj));
+         XLOGD_INFO("%-24s - PRESENT <%s>", text, json_string_value(json_obj));
          g_ctrlm.minidump_path = json_string_value(json_obj);
       } else {
-         LOG_INFO("%s: %-24s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-24s - ABSENT", text);
       }
       json_obj = json_object_get(json_obj_ctrlm, JSON_INT_NAME_CTRLM_GLOBAL_THREAD_MONITOR_PERIOD);
       text = "Thread Monitor Period";
       if(json_obj == NULL || !json_is_integer(json_obj)) {
-         LOG_INFO("%s: %-24s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-24s - ABSENT", text);
       } else {
          json_int_t value = json_integer_value(json_obj);
-         LOG_INFO("%s: %-24s - PRESENT <%lld>\n", __FUNCTION__, text, value);
+         XLOGD_INFO("%-24s - PRESENT <%lld>", text, value);
          if(value < 1) {
-            LOG_INFO("%s: %-24s - OUT OF RANGE %lld\n", __FUNCTION__, text, value);
+            XLOGD_INFO("%-24s - OUT OF RANGE %lld", text, value);
          } else {
             g_ctrlm.thread_monitor_timeout_val = value * 1000;
          }
@@ -1774,32 +1774,32 @@ gboolean ctrlm_load_config(json_t **json_obj_root, json_t **json_obj_net_rf4ce, 
       json_obj = json_object_get(json_obj_ctrlm, JSON_BOOL_NAME_CTRLM_GLOBAL_THREAD_MONITOR_MINIDUMP);
       text     = "Thread Monitor Minidump";
       if(json_obj != NULL && json_is_boolean(json_obj)) {
-         LOG_INFO("%s: %-28s - PRESENT <%s>\n", __FUNCTION__, text, json_is_true(json_obj) ? "true" : "false");
+         XLOGD_INFO("%-28s - PRESENT <%s>", text, json_is_true(json_obj) ? "true" : "false");
          if(json_is_true(json_obj)) {
             g_ctrlm.thread_monitor_minidump = true;
          } else {
             g_ctrlm.thread_monitor_minidump = false;
          }
       } else {
-         LOG_INFO("%s: %-28s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-28s - ABSENT", text);
       }
       json_obj = json_object_get(json_obj_ctrlm, JSON_STR_NAME_CTRLM_GLOBAL_URL_AUTH_SERVICE);
       text     = "Auth Service URL";
       if(json_obj == NULL || !json_is_string(json_obj)) {
-         LOG_INFO("%s: %-25s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-25s - ABSENT", text);
       } else {
-         LOG_INFO("%s: %-25s - PRESENT <%s>\n", __FUNCTION__, text, json_string_value(json_obj));
+         XLOGD_INFO("%-25s - PRESENT <%s>", text, json_string_value(json_obj));
          g_ctrlm.server_url_authservice = json_string_value(json_obj);
       }
       json_obj = json_object_get(json_obj_ctrlm, JSON_INT_NAME_CTRLM_GLOBAL_AUTHSERVICE_POLL_PERIOD);
       text = "Authservice Poll Period";
       if(json_obj == NULL || !json_is_integer(json_obj)) {
-         LOG_INFO("%s: %-24s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-24s - ABSENT", text);
       } else {
          json_int_t value = json_integer_value(json_obj);
-         LOG_INFO("%s: %-24s - PRESENT <%lld>\n", __FUNCTION__, text, value);
+         XLOGD_INFO("%-24s - PRESENT <%lld>", text, value);
          if(value < 1) {
-            LOG_INFO("%s: %-24s - OUT OF RANGE %lld\n", __FUNCTION__, text, value);
+            XLOGD_INFO("%-24s - OUT OF RANGE %lld", text, value);
          } else {
             g_ctrlm.authservice_poll_val = value * 1000;
          }
@@ -1807,12 +1807,12 @@ gboolean ctrlm_load_config(json_t **json_obj_root, json_t **json_obj_net_rf4ce, 
       json_obj = json_object_get(json_obj_ctrlm, JSON_INT_NAME_CTRLM_GLOBAL_AUTHSERVICE_FAST_POLL_PERIOD);
       text = "Authservice Fast Poll Period";
       if(json_obj == NULL || !json_is_integer(json_obj)) {
-         LOG_INFO("%s: %-24s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-24s - ABSENT", text);
       } else {
          json_int_t value = json_integer_value(json_obj);
-         LOG_INFO("%s: %-24s - PRESENT <%lld>\n", __FUNCTION__, text, value);
+         XLOGD_INFO("%-24s - PRESENT <%lld>", text, value);
          if(value < 1) {
-            LOG_INFO("%s: %-24s - OUT OF RANGE %lld\n", __FUNCTION__, text, value);
+            XLOGD_INFO("%-24s - OUT OF RANGE %lld", text, value);
          } else {
             g_ctrlm.authservice_fast_poll_val = value;
          }
@@ -1820,12 +1820,12 @@ gboolean ctrlm_load_config(json_t **json_obj_root, json_t **json_obj_net_rf4ce, 
       json_obj = json_object_get(json_obj_ctrlm, JSON_INT_NAME_CTRLM_GLOBAL_AUTHSERVICE_FAST_MAX_RETRIES);
       text = "Authservice Fast Max Retries";
       if(json_obj == NULL || !json_is_integer(json_obj)) {
-         LOG_INFO("%s: %-24s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-24s - ABSENT", text);
       } else {
          json_int_t value = json_integer_value(json_obj);
-         LOG_INFO("%s: %-24s - PRESENT <%lld>\n", __FUNCTION__, text, value);
+         XLOGD_INFO("%-24s - PRESENT <%lld>", text, value);
          if(value < 1) {
-            LOG_INFO("%s: %-24s - OUT OF RANGE %lld\n", __FUNCTION__, text, value);
+            XLOGD_INFO("%-24s - OUT OF RANGE %lld", text, value);
          } else {
             g_ctrlm.authservice_fast_retries_max = value;
          }
@@ -1833,12 +1833,12 @@ gboolean ctrlm_load_config(json_t **json_obj_root, json_t **json_obj_net_rf4ce, 
       json_obj = json_object_get(json_obj_ctrlm, JSON_INT_NAME_CTRLM_GLOBAL_KEYCODE_LOGGING_POLL_PERIOD);
       text = "Keycode Logging Poll Period";
       if(json_obj == NULL || !json_is_integer(json_obj)) {
-         LOG_INFO("%s: %-24s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-24s - ABSENT", text);
       } else {
          json_int_t value = json_integer_value(json_obj);
-         LOG_INFO("%s: %-24s - PRESENT <%lld>\n", __FUNCTION__, text, value);
+         XLOGD_INFO("%-24s - PRESENT <%lld>", text, value);
          if(value < 1) {
-            LOG_INFO("%s: %-24s - OUT OF RANGE %lld\n", __FUNCTION__, text, value);
+            XLOGD_INFO("%-24s - OUT OF RANGE %lld", text, value);
          } else {
             g_ctrlm.keycode_logging_poll_val = value * 1000;
          }
@@ -1846,12 +1846,12 @@ gboolean ctrlm_load_config(json_t **json_obj_root, json_t **json_obj_net_rf4ce, 
       json_obj = json_object_get(json_obj_ctrlm, JSON_INT_NAME_CTRLM_GLOBAL_KEYCODE_LOGGING_MAX_RETRIES);
       text = "Keycode Logging Max Retries";
       if(json_obj == NULL || !json_is_integer(json_obj)) {
-         LOG_INFO("%s: %-24s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-24s - ABSENT", text);
       } else {
          json_int_t value = json_integer_value(json_obj);
-         LOG_INFO("%s: %-24s - PRESENT <%lld>\n", __FUNCTION__, text, value);
+         XLOGD_INFO("%-24s - PRESENT <%lld>", text, value);
          if(value < 1) {
-            LOG_INFO("%s: %-24s - OUT OF RANGE %lld\n", __FUNCTION__, text, value);
+            XLOGD_INFO("%-24s - OUT OF RANGE %lld", text, value);
          } else {
             g_ctrlm.keycode_logging_max_retries = value;
          }
@@ -1859,12 +1859,12 @@ gboolean ctrlm_load_config(json_t **json_obj_root, json_t **json_obj_net_rf4ce, 
       json_obj = json_object_get(json_obj_ctrlm, JSON_INT_NAME_CTRLM_GLOBAL_TIMEOUT_RECENTLY_BOOTED);
       text = "Timeout Recently Booted";
       if(json_obj == NULL || !json_is_integer(json_obj)) {
-         LOG_INFO("%s: %-24s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-24s - ABSENT", text);
       } else {
          json_int_t value = json_integer_value(json_obj);
-         LOG_INFO("%s: %-24s - PRESENT <%lld>\n", __FUNCTION__, text, value);
+         XLOGD_INFO("%-24s - PRESENT <%lld>", text, value);
          if(value < 0) {
-            LOG_INFO("%s: %-24s - OUT OF RANGE %lld\n", __FUNCTION__, text, value);
+            XLOGD_INFO("%-24s - OUT OF RANGE %lld", text, value);
          } else {
             g_ctrlm.recently_booted_timeout_val = value;
          }
@@ -1872,12 +1872,12 @@ gboolean ctrlm_load_config(json_t **json_obj_root, json_t **json_obj_net_rf4ce, 
       json_obj = json_object_get(json_obj_ctrlm, JSON_INT_NAME_CTRLM_GLOBAL_TIMEOUT_LINE_OF_SIGHT);
       text     = "Timeout Line of Sight";
       if(json_obj == NULL || !json_is_integer(json_obj)) {
-         LOG_INFO("%s: %-24s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-24s - ABSENT", text);
       } else {
          json_int_t value = json_integer_value(json_obj);
-         LOG_INFO("%s: %-24s - PRESENT <%lld>\n", __FUNCTION__, text, value);
+         XLOGD_INFO("%-24s - PRESENT <%lld>", text, value);
          if(value < 0) {
-            LOG_INFO("%s: %-24s - OUT OF RANGE %lld\n", __FUNCTION__, text, value);
+            XLOGD_INFO("%-24s - OUT OF RANGE %lld", text, value);
          } else {
             g_ctrlm.line_of_sight_timeout_val = value;
          }
@@ -1885,12 +1885,12 @@ gboolean ctrlm_load_config(json_t **json_obj_root, json_t **json_obj_net_rf4ce, 
       json_obj = json_object_get(json_obj_ctrlm, JSON_INT_NAME_CTRLM_GLOBAL_TIMEOUT_AUTOBIND);
       text     = "Timeout Autobind";
       if(json_obj == NULL || !json_is_integer(json_obj)) {
-         LOG_INFO("%s: %-24s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-24s - ABSENT", text);
       } else {
          json_int_t value = json_integer_value(json_obj);
-         LOG_INFO("%s: %-24s - PRESENT <%lld>\n", __FUNCTION__, text, value);
+         XLOGD_INFO("%-24s - PRESENT <%lld>", text, value);
          if(value < 0) {
-            LOG_INFO("%s: %-24s - OUT OF RANGE %lld\n", __FUNCTION__, text, value);
+            XLOGD_INFO("%-24s - OUT OF RANGE %lld", text, value);
          } else {
             g_ctrlm.autobind_timeout_val = value;
          }
@@ -1898,12 +1898,12 @@ gboolean ctrlm_load_config(json_t **json_obj_root, json_t **json_obj_net_rf4ce, 
       json_obj = json_object_get(json_obj_ctrlm, JSON_INT_NAME_CTRLM_GLOBAL_TIMEOUT_BUTTON_BINDING);
       text     = "Timeout Button Binding";
       if(json_obj == NULL || !json_is_integer(json_obj)) {
-         LOG_INFO("%s: %-24s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-24s - ABSENT", text);
       } else {
          json_int_t value = json_integer_value(json_obj);
-         LOG_INFO("%s: %-24s - PRESENT <%lld>\n", __FUNCTION__, text, value);
+         XLOGD_INFO("%-24s - PRESENT <%lld>", text, value);
          if(value < 0) {
-            LOG_INFO("%s: %-24s - OUT OF RANGE %lld\n", __FUNCTION__, text, value);
+            XLOGD_INFO("%-24s - OUT OF RANGE %lld", text, value);
          } else {
             g_ctrlm.binding_button_timeout_val = value;
          }
@@ -1911,12 +1911,12 @@ gboolean ctrlm_load_config(json_t **json_obj_root, json_t **json_obj_net_rf4ce, 
       json_obj = json_object_get(json_obj_ctrlm, JSON_INT_NAME_CTRLM_GLOBAL_TIMEOUT_SCREEN_BIND);
       text     = "Timeout Screen Bind";
       if(json_obj == NULL || !json_is_integer(json_obj)) {
-         LOG_INFO("%s: %-24s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-24s - ABSENT", text);
       } else {
          json_int_t value = json_integer_value(json_obj);
-         LOG_INFO("%s: %-24s - PRESENT <%lld>\n", __FUNCTION__, text, value);
+         XLOGD_INFO("%-24s - PRESENT <%lld>", text, value);
          if(value < 0) {
-            LOG_INFO("%s: %-24s - OUT OF RANGE %lld\n", __FUNCTION__, text, value);
+            XLOGD_INFO("%-24s - OUT OF RANGE %lld", text, value);
          } else {
             g_ctrlm.screen_bind_timeout_val = value;
          }
@@ -1924,12 +1924,12 @@ gboolean ctrlm_load_config(json_t **json_obj_root, json_t **json_obj_net_rf4ce, 
       json_obj = json_object_get(json_obj_ctrlm, JSON_INT_NAME_CTRLM_GLOBAL_TIMEOUT_ONE_TOUCH_AUTOBIND);
       text     = "Timeout One Touch Autobind";
       if(json_obj == NULL || !json_is_integer(json_obj)) {
-         LOG_INFO("%s: %-24s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-24s - ABSENT", text);
       } else {
          json_int_t value = json_integer_value(json_obj);
-         LOG_INFO("%s: %-24s - PRESENT <%lld>\n", __FUNCTION__, text, value);
+         XLOGD_INFO("%-24s - PRESENT <%lld>", text, value);
          if(value < 0) {
-            LOG_INFO("%s: %-24s - OUT OF RANGE %lld\n", __FUNCTION__, text, value);
+            XLOGD_INFO("%-24s - OUT OF RANGE %lld", text, value);
          } else {
             g_ctrlm.one_touch_autobind_timeout_val = value;
          }
@@ -1937,79 +1937,79 @@ gboolean ctrlm_load_config(json_t **json_obj_root, json_t **json_obj_net_rf4ce, 
       json_obj = json_object_get(json_obj_ctrlm, JSON_BOOL_NAME_CTRLM_GLOBAL_MASK_KEY_CODES);
       text     = "Mask Key Codes";
       if(json_obj != NULL && json_is_boolean(json_obj)) {
-         LOG_INFO("%s: %-28s - PRESENT <%s>\n", __FUNCTION__, text, json_is_true(json_obj) ? "true" : "false");
+         XLOGD_INFO("%-28s - PRESENT <%s>", text, json_is_true(json_obj) ? "true" : "false");
          if(json_is_true(json_obj)) {
             g_ctrlm.mask_key_codes_json = true;
          } else {
             g_ctrlm.mask_key_codes_json = false;
          }
       } else {
-         LOG_INFO("%s: %-28s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-28s - ABSENT", text);
       }
 
       text     = "Mask PII";
       if(conf_global.config_value_get(JSON_ARRAY_NAME_CTRLM_GLOBAL_MASK_PII, g_ctrlm.mask_pii, ctrlm_is_production_build() ? CTRLM_JSON_ARRAY_INDEX_PRD : CTRLM_JSON_ARRAY_INDEX_DEV)) {
-         LOG_INFO("%s: %-28s - PRESENT <%s>\n", __FUNCTION__, text, g_ctrlm.mask_pii ? "true" : "false");
+         XLOGD_INFO("%-28s - PRESENT <%s>", text, g_ctrlm.mask_pii ? "true" : "false");
       } else {
-         LOG_INFO("%s: %-28s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-28s - ABSENT", text);
       }
       json_obj = json_object_get(json_obj_ctrlm, JSON_INT_NAME_CTRLM_GLOBAL_CRASH_RECOVERY_THRESHOLD);
       text     = "Crash Recovery Threshold";
       if(json_obj != NULL && json_is_integer(json_obj)) {
          json_int_t value = json_integer_value(json_obj);
-         LOG_INFO("%s: %-24s - PRESENT <%lld>\n", __FUNCTION__, text, value);
+         XLOGD_INFO("%-24s - PRESENT <%lld>", text, value);
          if(value < 0) {
-            LOG_INFO("%s: %-24s - OUT OF RANGE %lld\n", __FUNCTION__, text, value);
+            XLOGD_INFO("%-24s - OUT OF RANGE %lld", text, value);
          } else {
             g_ctrlm.crash_recovery_threshold = value;
          }
       } else {
-         LOG_INFO("%s: %-28s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-28s - ABSENT", text);
       }
 
       json_obj = json_object_get(json_obj_ctrlm, JSON_INT_NAME_CTRLM_GLOBAL_TELEMETRY_REPORT_INTERVAL);
       text     = "Telemetry Report Interval";
       if(json_obj != NULL && json_is_integer(json_obj)) {
          json_int_t value = json_integer_value(json_obj);
-         LOG_INFO("%s: %-24s - PRESENT <%lld>\n", __FUNCTION__, text, value);
+         XLOGD_INFO("%-24s - PRESENT <%lld>", text, value);
          if(value <= 0) {
-            LOG_INFO("%s: %-24s - OUT OF RANGE %lld\n", __FUNCTION__, text, value);
+            XLOGD_INFO("%-24s - OUT OF RANGE %lld", text, value);
          } else {
             g_ctrlm.telemetry_report_interval = value;
          }
       } else {
-         LOG_INFO("%s: %-28s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-28s - ABSENT", text);
       }
 
 #if defined(AUTH_ENABLED) && defined(AUTH_DEVICE_ID)
       json_obj = json_object_get(json_obj_ctrlm, JSON_STR_NAME_CTRLM_GLOBAL_DEVICE_ID);
       text = "Device ID";
       if(json_obj != NULL && json_is_string(json_obj) && (strlen(json_string_value(json_obj)) != 0)) {
-         LOG_INFO("%s: %-24s - PRESENT <%s>\n", __FUNCTION__, text, json_string_value(json_obj));
+         XLOGD_INFO("%-24s - PRESENT <%s>", text, json_string_value(json_obj));
          g_ctrlm.device_id = json_string_value(json_obj);
          ctrlm_main_has_device_id_set(true);
       } else {
-         LOG_INFO("%s: %-24s - ABSENT\n", __FUNCTION__, text);
+         XLOGD_INFO("%-24s - ABSENT", text);
       }
 #endif
    }
 
-   LOG_INFO("%s: Database Path                <%s>\n",  __FUNCTION__, g_ctrlm.db_path.c_str());
-   LOG_INFO("%s: Minidump Path                <%s>\n",  __FUNCTION__, g_ctrlm.minidump_path.c_str());
-   LOG_INFO("%s: Thread Monitor Period        %u ms\n", __FUNCTION__, g_ctrlm.thread_monitor_timeout_val);
-   LOG_INFO("%s: Authservice Poll Period      %u ms\n", __FUNCTION__, g_ctrlm.authservice_poll_val);
-   LOG_INFO("%s: Keycode Logging Poll Period  %u ms\n", __FUNCTION__, g_ctrlm.keycode_logging_poll_val);
-   LOG_INFO("%s: Keycode Logging Max Retries  <%u>\n",  __FUNCTION__, g_ctrlm.keycode_logging_max_retries);
-   LOG_INFO("%s: Timeout Recently Booted      %u ms\n", __FUNCTION__, g_ctrlm.recently_booted_timeout_val);
-   LOG_INFO("%s: Timeout Line of Sight        %u ms\n", __FUNCTION__, g_ctrlm.line_of_sight_timeout_val);
-   LOG_INFO("%s: Timeout Autobind             %u ms\n", __FUNCTION__, g_ctrlm.autobind_timeout_val);
-   LOG_INFO("%s: Timeout Screen Bind          %u ms\n", __FUNCTION__, g_ctrlm.screen_bind_timeout_val);
-   LOG_INFO("%s: Timeout One Touch Autobind   %u ms\n", __FUNCTION__, g_ctrlm.one_touch_autobind_timeout_val);
-   LOG_INFO("%s: Mask Key Codes               <%s>\n",  __FUNCTION__, g_ctrlm.mask_key_codes_json ? "YES" : "NO");
-   LOG_INFO("%s: Mask PII                     <%s>\n",  __FUNCTION__, g_ctrlm.mask_pii ? "YES" : "NO");
-   LOG_INFO("%s: Crash Recovery Threshold     <%u>\n",  __FUNCTION__, g_ctrlm.crash_recovery_threshold);
-   LOG_INFO("%s: Auth Service URL             <%s>\n",  __FUNCTION__, g_ctrlm.server_url_authservice.c_str());
-   LOG_INFO("%s: Telemetry Report Interval    %u ms\n", __FUNCTION__, g_ctrlm.telemetry_report_interval);
+   XLOGD_INFO("Database Path                <%s>", g_ctrlm.db_path.c_str());
+   XLOGD_INFO("Minidump Path                <%s>", g_ctrlm.minidump_path.c_str());
+   XLOGD_INFO("Thread Monitor Period        %u ms", g_ctrlm.thread_monitor_timeout_val);
+   XLOGD_INFO("Authservice Poll Period      %u ms", g_ctrlm.authservice_poll_val);
+   XLOGD_INFO("Keycode Logging Poll Period  %u ms", g_ctrlm.keycode_logging_poll_val);
+   XLOGD_INFO("Keycode Logging Max Retries  <%u>", g_ctrlm.keycode_logging_max_retries);
+   XLOGD_INFO("Timeout Recently Booted      %u ms", g_ctrlm.recently_booted_timeout_val);
+   XLOGD_INFO("Timeout Line of Sight        %u ms", g_ctrlm.line_of_sight_timeout_val);
+   XLOGD_INFO("Timeout Autobind             %u ms", g_ctrlm.autobind_timeout_val);
+   XLOGD_INFO("Timeout Screen Bind          %u ms", g_ctrlm.screen_bind_timeout_val);
+   XLOGD_INFO("Timeout One Touch Autobind   %u ms", g_ctrlm.one_touch_autobind_timeout_val);
+   XLOGD_INFO("Mask Key Codes               <%s>", g_ctrlm.mask_key_codes_json ? "YES" : "NO");
+   XLOGD_INFO("Mask PII                     <%s>", g_ctrlm.mask_pii ? "YES" : "NO");
+   XLOGD_INFO("Crash Recovery Threshold     <%u>", g_ctrlm.crash_recovery_threshold);
+   XLOGD_INFO("Auth Service URL             <%s>", g_ctrlm.server_url_authservice.c_str());
+   XLOGD_INFO("Telemetry Report Interval    %u ms", g_ctrlm.telemetry_report_interval);
 
    g_ctrlm.local_conf = local_conf;
 
@@ -2030,7 +2030,7 @@ void ctrlm_global_rfc_values_retrieved(const ctrlm_rfc_attr_t &attr) {
    }
 
    if(attr.get_rfc_value(JSON_BOOL_NAME_CTRLM_GLOBAL_THREAD_MONITOR_MINIDUMP, g_ctrlm.thread_monitor_minidump)) {
-      LOG_INFO("%s: Thread Monitor Minidump is <%s>\n", __FUNCTION__, (g_ctrlm.thread_monitor_minidump ? "ENABLED" : "DISABLED"));
+      XLOGD_INFO("Thread Monitor Minidump is <%s>", (g_ctrlm.thread_monitor_minidump ? "ENABLED" : "DISABLED"));
    }
 
    if(attr.get_rfc_value(JSON_INT_NAME_CTRLM_GLOBAL_AUTHSERVICE_POLL_PERIOD, g_ctrlm.authservice_poll_val, 1)) {
@@ -2064,21 +2064,21 @@ gboolean ctrlm_iarm_init(void) {
    // Initialize the IARM Bus
    result = IARM_Bus_Init(CTRLM_MAIN_IARM_BUS_NAME);
    if(IARM_RESULT_SUCCESS != result) {
-      LOG_FATAL("%s: Unable to initialize IARM bus!\n", __FUNCTION__);
+      XLOGD_FATAL("Unable to initialize IARM bus!");
       return(false);
    }
 
    // Connect to IARM Bus
    result = IARM_Bus_Connect();
    if(IARM_RESULT_SUCCESS != result) {
-      LOG_FATAL("%s: Unable to connect IARM bus!\n", __FUNCTION__);
+      XLOGD_FATAL("Unable to connect IARM bus!");
       return(false);
    }
 
    // Register all events that can be generated by Control Manager
    result = IARM_Bus_RegisterEvent(CTRLM_MAIN_IARM_EVENT_MAX);
    if(IARM_RESULT_SUCCESS != result) {
-      LOG_FATAL("%s: Unable to register events!\n", __FUNCTION__);
+      XLOGD_FATAL("Unable to register events!");
       return(false);
    }
 
@@ -2092,14 +2092,14 @@ void ctrlm_iarm_terminate(void) {
    // Disconnect from IARM Bus
    result = IARM_Bus_Disconnect();
    if(IARM_RESULT_SUCCESS != result) {
-      LOG_FATAL("%s: Unable to disconnect IARM bus!\n", __FUNCTION__);
+      XLOGD_FATAL("Unable to disconnect IARM bus!");
    }
 
    // Terminate the IARM Bus
    #if 0 // TODO may need to enable this when running in the RDK
    result = IARM_Bus_Term();
    if(IARM_RESULT_SUCCESS != result) {
-      LOG_FATAL("%s: Unable to terminate IARM bus!\n", __FUNCTION__);
+      XLOGD_FATAL("Unable to terminate IARM bus!");
    }
    #endif
 }
@@ -2116,7 +2116,7 @@ ctrlm_network_id_t network_id_get_next(ctrlm_network_type_t network_type) {
          network_id = network_id_rf4ce++;
          if(NETWORK_ID_BASE_IP == network_id)
          {
-             LOG_WARN("%s: RF4CE network ID wraparound\n", __FUNCTION__ );
+             XLOGD_WARN("RF4CE network ID wraparound" );
              network_id = NETWORK_ID_BASE_RF4CE;
          }
          break;
@@ -2124,7 +2124,7 @@ ctrlm_network_id_t network_id_get_next(ctrlm_network_type_t network_type) {
          network_id = network_id_ip++;
          if(NETWORK_ID_BASE_BLE == network_id)
          {
-             LOG_WARN("%s: IP network ID wraparound\n", __FUNCTION__ );
+             XLOGD_WARN("IP network ID wraparound" );
              network_id = NETWORK_ID_BASE_IP;
          }
          break;
@@ -2132,7 +2132,7 @@ ctrlm_network_id_t network_id_get_next(ctrlm_network_type_t network_type) {
          network_id = network_id_ble++;
          if(NETWORK_ID_BASE_CUSTOM == network_id)
          {
-             LOG_WARN("%s: BLE network ID wraparound\n", __FUNCTION__ );
+             XLOGD_WARN("BLE network ID wraparound" );
              network_id = NETWORK_ID_BASE_BLE;
          }
          break;
@@ -2142,7 +2142,7 @@ ctrlm_network_id_t network_id_get_next(ctrlm_network_type_t network_type) {
          network_id = network_id_custom++;
          if(CTRLM_MAIN_NETWORK_ID_DSP == network_id_custom)
          {
-             LOG_WARN("%s: Custom network ID wraparound\n", __FUNCTION__ );
+             XLOGD_WARN("Custom network ID wraparound" );
              network_id_custom = NETWORK_ID_BASE_CUSTOM;
          }
          break;
@@ -2215,7 +2215,7 @@ gboolean ctrlm_networks_init(void) {
 void ctrlm_networks_terminate(void) {
    g_ctrlm.successful_init = false;
    for(auto const &itr : g_ctrlm.networks) {
-      LOG_INFO("%s: Terminating %s network\n", __FUNCTION__, itr.second->name_get());
+      XLOGD_INFO("Terminating %s network", itr.second->name_get());
 
       itr.second->network_destroy();
 
@@ -2226,14 +2226,14 @@ void ctrlm_networks_terminate(void) {
 
 void ctrlm_network_list_get(vector<ctrlm_network_id_t> *list) {
    if(list == NULL || list->size() != 0) {
-      LOG_WARN("%s: Invalid list.\n", __FUNCTION__);
+      XLOGD_WARN("Invalid list.");
       return;
    }
    vector<ctrlm_network_id_t>::iterator it_vector;
    it_vector = list->begin();
 
    for(auto const &itr : g_ctrlm.networks) {
-      LOG_INFO("%s: Network id %u\n", __FUNCTION__, itr.first);
+      XLOGD_INFO("Network id %u", itr.first);
       it_vector = list->insert(it_vector, itr.first);
    }
 }
@@ -2242,7 +2242,7 @@ void ctrlm_network_list_get(vector<ctrlm_network_id_t> *list) {
 gboolean ctrlm_network_id_is_valid(ctrlm_network_id_t network_id) {
    if(g_ctrlm.networks.count(network_id) == 0) {
       if(network_id != CTRLM_MAIN_NETWORK_ID_DSP) {
-         XLOGD_TELEMETRY("%s: Invalid Network Id %u\n", __FUNCTION__, network_id);
+         XLOGD_TELEMETRY("Invalid Network Id %u", network_id);
       }
       return(false);
    }
@@ -2254,7 +2254,7 @@ gboolean ctrlm_controller_id_is_valid(ctrlm_network_id_t network_id, ctrlm_contr
 
    if(ctrlm_network_id_is_valid(network_id)) {
       if(g_ctrlm.main_thread == g_thread_self()) {
-         LOG_DEBUG("%s: main thread\n", __FUNCTION__);
+         XLOGD_DEBUG("main thread");
          ret = g_ctrlm.networks[network_id]->controller_exists(controller_id);
       } else {
          ctrlm_main_queue_msg_controller_exists_t dqm = {0};
@@ -2278,7 +2278,7 @@ gboolean ctrlm_controller_id_is_valid(ctrlm_network_id_t network_id, ctrlm_contr
 ctrlm_network_type_t ctrlm_network_type_get(ctrlm_network_id_t network_id) {
    if(!ctrlm_network_id_is_valid(network_id)) {
       if(network_id != CTRLM_MAIN_NETWORK_ID_DSP) {
-         LOG_ERROR("%s: Invalid Network Id\n", __FUNCTION__);
+         XLOGD_ERROR("Invalid Network Id");
       }
       return(CTRLM_NETWORK_TYPE_INVALID);
    }
@@ -2333,23 +2333,23 @@ void ctrlm_main_queue_msg_push(gpointer msg) {
 
 void ctrlm_queue_msg_destroy(gpointer msg) {
    if(msg) {
-      LOG_DEBUG("%s: Free %p\n", __FUNCTION__, msg);
+      XLOGD_DEBUG("Free %p", msg);
       g_free(msg);
    }
 }
 
 void ctrlm_main_update_export_controller_list() {
 
-   LOG_DEBUG("%s: entering\n", __FUNCTION__);
+   XLOGD_DEBUG("entering");
    device_update_check_locations_t update_locations_valid = ctrlm_device_update_check_locations_get();
    string xconf_path = ctrlm_device_update_get_xconf_path();
 
    // we create the list if the check location is set to xconf or both
    if (update_locations_valid == DEVICE_UPDATE_CHECK_FILESYSTEM) {
-      LOG_WARN("%s: set for file system updates.  Do not process controller list\n", __FUNCTION__);
+      XLOGD_WARN("set for file system updates.  Do not process controller list");
       return;
    }
-   LOG_DEBUG("%s: doing xconf json create\n", __FUNCTION__);
+   XLOGD_DEBUG("doing xconf json create");
 
    xconf_path += "/rc-proxy-params.json";
 
@@ -2359,13 +2359,13 @@ void ctrlm_main_update_export_controller_list() {
       if(temp && json_is_array(temp)) {
          json_array_extend(controller_list, temp);
       } else {
-         LOG_WARN("%s: Network %d did not supply a valid controller list\n", __FUNCTION__, itr.first);
+         XLOGD_WARN("Network %d did not supply a valid controller list", itr.first);
       }
    }
    // CUSTOM FORMATTING CODE
    if(json_array_size(controller_list) >= 0) {
       if(json_array_size(controller_list) == 0) {
-         LOG_INFO("%s: No controller information for XCONF, writing empty file\n", __FUNCTION__);
+         XLOGD_INFO("No controller information for XCONF, writing empty file");
       }
       std::string output = "";
 
@@ -2383,63 +2383,63 @@ void ctrlm_main_update_export_controller_list() {
       }
       output += "]";
       if(false == g_file_set_contents(xconf_path.c_str(), output.c_str(), output.length(), NULL)) {
-         LOG_ERROR("%s: Failed to dump xconf controller list\n", __FUNCTION__);
+         XLOGD_ERROR("Failed to dump xconf controller list");
       }
    }
 
    // END CUSTOM FORMATTING CODE
    json_decref(controller_list);
 
-   LOG_DEBUG("%s: exiting\n", __FUNCTION__);
+   XLOGD_DEBUG("exiting");
 
 }
 
 void ctrlm_main_update_check_update_complete_all(ctrlm_main_queue_msg_update_file_check_t *msg) {
 
-   LOG_DEBUG("%s: entering\n", __FUNCTION__);
+   XLOGD_DEBUG("entering");
 #ifdef CTRLM_NETWORK_RF4CE
    try {
       for(auto const &itr : g_ctrlm.networks) {
          ctrlm_obj_network_t *obj_net = itr.second;
          ctrlm_network_type_t network_type = obj_net->type_get();
-         LOG_INFO("%s: network %s\n", __FUNCTION__, obj_net->name_get());
+         XLOGD_INFO("network %s", obj_net->name_get());
          if(network_type == CTRLM_NETWORK_TYPE_RF4CE) {
             ((ctrlm_obj_network_rf4ce_t *)obj_net)->check_if_update_file_still_needed(msg);
          }
       }
 
    } catch (exception& e) {
-      LOG_ERROR("%s: exception %s\n", __FUNCTION__, e.what());
+      XLOGD_ERROR("exception %s", e.what());
    }
 #endif
-   LOG_DEBUG("%s: exiting\n", __FUNCTION__);
+   XLOGD_DEBUG("exiting");
 
 }
 
 gpointer ctrlm_main_thread(gpointer param) {
    bool running = true;
-   LOG_INFO("%s: Started\n", __FUNCTION__);
+   XLOGD_INFO("Started");
    // Unblock the caller that launched this thread
    sem_post(&g_ctrlm.semaphore);
 
-   LOG_INFO("%s: Enter main loop\n", __FUNCTION__);
+   XLOGD_INFO("Enter main loop");
    do {
       gpointer msg = g_async_queue_pop(g_ctrlm.queue);
 
       if(msg == NULL) {
-         LOG_ERROR("%s: NULL message received\n", __FUNCTION__);
+         XLOGD_ERROR("NULL message received");
          continue;
       }
 
       ctrlm_main_queue_msg_header_t *hdr = (ctrlm_main_queue_msg_header_t *)msg;
       ctrlm_obj_network_t           *obj_net       = NULL;
 
-      LOG_DEBUG("%s: Type <%s> Network Id %u\n", __FUNCTION__, ctrlm_main_queue_msg_type_str(hdr->type), hdr->network_id);
+      XLOGD_DEBUG("Type <%s> Network Id %u", ctrlm_main_queue_msg_type_str(hdr->type), hdr->network_id);
       if(0 == (hdr->type & CTRLM_MAIN_QUEUE_MSG_TYPE_GLOBAL)) { // Network specific message
          // This check has to occur before assigning the network objects,
          // since the object will be created if it doesn't exist already.
          if(!ctrlm_network_id_is_valid(hdr->network_id)) {
-            LOG_ERROR("%s: INVALID Network Id! %u\n", __FUNCTION__, hdr->network_id);
+            XLOGD_ERROR("INVALID Network Id! %u", hdr->network_id);
             ctrlm_queue_msg_destroy(msg);
             continue;
          }
@@ -2447,7 +2447,7 @@ gpointer ctrlm_main_thread(gpointer param) {
          obj_net       = g_ctrlm.networks[hdr->network_id];
 
          if (!obj_net->is_ready()) {
-            LOG_ERROR("%s: Network %s not ready\n", __FUNCTION__, obj_net->name_get());
+            XLOGD_ERROR("Network %s not ready", obj_net->name_get());
             ctrlm_queue_msg_destroy(msg);
             continue;
          }
@@ -2455,25 +2455,25 @@ gpointer ctrlm_main_thread(gpointer param) {
 
       switch(hdr->type) {
          case CTRLM_MAIN_QUEUE_MSG_TYPE_TICKLE: {
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_TICKLE\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_TICKLE");
             ctrlm_thread_monitor_msg_t *thread_monitor_msg = (ctrlm_thread_monitor_msg_t *) msg;
             *thread_monitor_msg->response = CTRLM_THREAD_MONITOR_RESPONSE_ALIVE;
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_TERMINATE: {
-            LOG_INFO("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_TERMINATE\n", __FUNCTION__);
+            XLOGD_INFO("message type CTRLM_MAIN_QUEUE_MSG_TYPE_TERMINATE");
             sem_post(&g_ctrlm.semaphore);
             running = false;
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_EXPORT_CONTROLLER_LIST: {
-            LOG_DEBUG("%s: message type %s\n", __FUNCTION__, ctrlm_main_queue_msg_type_str(hdr->type));
+            XLOGD_DEBUG("message type %s", ctrlm_main_queue_msg_type_str(hdr->type));
             ctrlm_main_update_export_controller_list();
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_BIND_VALIDATION_BEGIN: {
             ctrlm_main_queue_msg_bind_validation_begin_t *dqm = (ctrlm_main_queue_msg_bind_validation_begin_t *)msg;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_BIND_VALIDATION_BEGIN\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_BIND_VALIDATION_BEGIN");
 
             ctrlm_validation_begin(hdr->network_id, dqm->controller_id, obj_net->ctrlm_controller_type_get(dqm->controller_id));
             obj_net->bind_validation_begin(dqm);
@@ -2481,7 +2481,7 @@ gpointer ctrlm_main_thread(gpointer param) {
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_BIND_VALIDATION_END: {
             ctrlm_main_queue_msg_bind_validation_end_t *dqm = (ctrlm_main_queue_msg_bind_validation_end_t *)msg;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_BIND_VALIDATION_END\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_BIND_VALIDATION_END");
 
             ctrlm_validation_end(hdr->network_id, dqm->controller_id, obj_net->ctrlm_controller_type_get(dqm->controller_id), dqm->binding_type, dqm->validation_type, dqm->result, dqm->semaphore, dqm->cmd_result);
             obj_net->bind_validation_end(dqm);
@@ -2489,7 +2489,7 @@ gpointer ctrlm_main_thread(gpointer param) {
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_BIND_VALIDATION_FAILED_TIMEOUT: {
               ctrlm_main_queue_msg_bind_validation_failed_timeout_t *dqm = (ctrlm_main_queue_msg_bind_validation_failed_timeout_t *)msg;
-              LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_BIND_VALIDATION_FAILED_TIMEOUT\n", __FUNCTION__);
+              XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_BIND_VALIDATION_FAILED_TIMEOUT");
               obj_net->bind_validation_timeout(dqm->controller_id);
               if(g_ctrlm.pairing_window.active) {
                  ctrlm_pairing_window_bind_status_set_(CTRLM_BIND_STATUS_VALILDATION_FAILURE);
@@ -2498,7 +2498,7 @@ gpointer ctrlm_main_thread(gpointer param) {
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_BIND_CONFIGURATION_COMPLETE: {
             ctrlm_main_queue_msg_bind_configuration_complete_t *dqm = (ctrlm_main_queue_msg_bind_configuration_complete_t *)msg;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_BIND_CONFIGURATION_COMPLETE\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_BIND_CONFIGURATION_COMPLETE");
             ctrlm_controller_status_t status;
             if(dqm->result == CTRLM_RCU_CONFIGURATION_RESULT_SUCCESS) {
                obj_net->ctrlm_controller_status_get(dqm->controller_id, &status);
@@ -2512,17 +2512,17 @@ gpointer ctrlm_main_thread(gpointer param) {
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_NETWORK_PROPERTY_SET: {
             ctrlm_main_queue_msg_network_property_set_t *dqm = (ctrlm_main_queue_msg_network_property_set_t *)msg;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_NETWORK_PROPERTY_SET\n", __FUNCTION__);
-            LOG_INFO("%s: Setting network property <%s>\n", __FUNCTION__, ctrlm_hal_network_property_str(dqm->property));
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_NETWORK_PROPERTY_SET");
+            XLOGD_INFO("Setting network property <%s>", ctrlm_hal_network_property_str(dqm->property));
             ctrlm_hal_result_t result = obj_net->property_set(dqm->property, dqm->value);
             if(result != CTRLM_HAL_RESULT_SUCCESS) {
-                  LOG_ERROR("%s: Unable to set network property <%s>\n", __FUNCTION__, ctrlm_hal_network_property_str(dqm->property));
+                  XLOGD_ERROR("Unable to set network property <%s>", ctrlm_hal_network_property_str(dqm->property));
             }
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_STATUS: {
             ctrlm_main_queue_msg_main_status_t *dqm = (ctrlm_main_queue_msg_main_status_t *) msg;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_STATUS\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_STATUS");
             ctrlm_main_iarm_call_status_get_(dqm->status);
             if(dqm->semaphore != NULL && dqm->cmd_result != NULL) {
                // Signal the semaphore to indicate that the result is present
@@ -2533,7 +2533,7 @@ gpointer ctrlm_main_thread(gpointer param) {
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_PROPERTY_SET: {
             ctrlm_main_queue_msg_main_property_t *dqm = (ctrlm_main_queue_msg_main_property_t *) msg;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_PROPERTY_SET\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_PROPERTY_SET");
             ctrlm_main_iarm_call_property_set_(dqm->property);
             if(dqm->semaphore != NULL && dqm->cmd_result != NULL) {
                // Signal the semaphore to indicate that the result is present
@@ -2544,7 +2544,7 @@ gpointer ctrlm_main_thread(gpointer param) {
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_PROPERTY_GET: {
             ctrlm_main_queue_msg_main_property_t *dqm = (ctrlm_main_queue_msg_main_property_t *) msg;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_PROPERTY_GET\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_PROPERTY_GET");
             ctrlm_main_iarm_call_property_get_(dqm->property);
             if(dqm->semaphore != NULL && dqm->cmd_result != NULL) {
                // Signal the semaphore to indicate that the result is present
@@ -2555,7 +2555,7 @@ gpointer ctrlm_main_thread(gpointer param) {
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_DISCOVERY_CONFIG_SET: {
             ctrlm_main_queue_msg_main_discovery_config_t *dqm = (ctrlm_main_queue_msg_main_discovery_config_t *) msg;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_DISCOVERY_CONFIG_SET\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_DISCOVERY_CONFIG_SET");
             ctrlm_main_iarm_call_discovery_config_set_(dqm->config);
             if(dqm->semaphore != NULL && dqm->cmd_result != NULL) {
                // Signal the semaphore to indicate that the result is present
@@ -2566,7 +2566,7 @@ gpointer ctrlm_main_thread(gpointer param) {
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_AUTOBIND_CONFIG_SET: {
             ctrlm_main_queue_msg_main_autobind_config_t *dqm = (ctrlm_main_queue_msg_main_autobind_config_t *) msg;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_AUTOBIND_CONFIG_SET\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_AUTOBIND_CONFIG_SET");
             ctrlm_main_iarm_call_autobind_config_set_(dqm->config);
             if(dqm->semaphore != NULL && dqm->cmd_result != NULL) {
                // Signal the semaphore to indicate that the result is present
@@ -2577,7 +2577,7 @@ gpointer ctrlm_main_thread(gpointer param) {
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_PRECOMMISSION_CONFIG_SET: {
             ctrlm_main_queue_msg_main_precommision_config_t *dqm = (ctrlm_main_queue_msg_main_precommision_config_t *) msg;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_PRECOMMISSION_CONFIG_SET\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_PRECOMMISSION_CONFIG_SET");
             ctrlm_main_iarm_call_precommission_config_set_(dqm->config);
             if(dqm->semaphore != NULL && dqm->cmd_result != NULL) {
                // Signal the semaphore to indicate that the result is present
@@ -2588,7 +2588,7 @@ gpointer ctrlm_main_thread(gpointer param) {
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_FACTORY_RESET: {
             ctrlm_main_queue_msg_main_factory_reset_t *dqm = (ctrlm_main_queue_msg_main_factory_reset_t *) msg;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_FACTORY_RESET\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_FACTORY_RESET");
             ctrlm_main_iarm_call_factory_reset_(dqm->reset);
             if(dqm->semaphore != NULL && dqm->cmd_result != NULL) {
                // Signal the semaphore to indicate that the result is present
@@ -2599,7 +2599,7 @@ gpointer ctrlm_main_thread(gpointer param) {
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROLLER_UNBIND: {
             ctrlm_main_queue_msg_main_controller_unbind_t *dqm = (ctrlm_main_queue_msg_main_controller_unbind_t *) msg;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROLLER_UNBIND\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROLLER_UNBIND");
             ctrlm_main_iarm_call_controller_unbind_(dqm->unbind);
             if(dqm->semaphore != NULL && dqm->cmd_result != NULL) {
                // Signal the semaphore to indicate that the result is present
@@ -2609,21 +2609,21 @@ gpointer ctrlm_main_thread(gpointer param) {
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_TIMEOUT_LINE_OF_SIGHT: {
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_TIMEOUT_LINE_OF_SIGHT\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_TIMEOUT_LINE_OF_SIGHT");
             g_ctrlm.line_of_sight             = FALSE;
             g_ctrlm.line_of_sight_timeout_tag = 0;
             ctrlm_main_iarm_event_binding_line_of_sight(FALSE);
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_TIMEOUT_AUTOBIND: {
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_TIMEOUT_AUTOBIND\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_TIMEOUT_AUTOBIND");
             g_ctrlm.autobind             = FALSE;
             g_ctrlm.autobind_timeout_tag = 0;
             ctrlm_main_iarm_event_autobind_line_of_sight(FALSE);
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_STOP_BINDING_BUTTON: {
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_STOP_BINDING_BUTTON\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_STOP_BINDING_BUTTON");
             if (g_ctrlm.binding_button) {
                ctrlm_timeout_destroy(&g_ctrlm.binding_button_timeout_tag);
                g_ctrlm.binding_button = FALSE;
@@ -2632,7 +2632,7 @@ gpointer ctrlm_main_thread(gpointer param) {
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_STOP_BINDING_SCREEN: {
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_STOP_BINDING_SCREEN\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_STOP_BINDING_SCREEN");
             if (g_ctrlm.binding_screen_active) {
                ctrlm_timeout_destroy(&g_ctrlm.screen_bind_timeout_tag);
                g_ctrlm.binding_screen_active = FALSE;
@@ -2641,43 +2641,43 @@ gpointer ctrlm_main_thread(gpointer param) {
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_STOP_ONE_TOUCH_AUTOBIND: {
             ctrlm_stop_one_touch_autobind_(hdr->network_id);
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_STOP_ONE_TOUCH_AUTOBIND\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_STOP_ONE_TOUCH_AUTOBIND");
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CLOSE_PAIRING_WINDOW: {
             ctrlm_main_queue_msg_close_pairing_window_t *dqm = (ctrlm_main_queue_msg_close_pairing_window_t *) msg;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CLOSE_PAIRING_WINDOW\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CLOSE_PAIRING_WINDOW");
             ctrlm_close_pairing_window_(dqm->network_id, dqm->reason);
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_BIND_STATUS_SET: {
             ctrlm_main_queue_msg_pairing_window_bind_status_t *dqm = (ctrlm_main_queue_msg_pairing_window_bind_status_t *) msg;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_BIND_STATUS_SET\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_BIND_STATUS_SET");
             ctrlm_pairing_window_bind_status_set_(dqm->bind_status);
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_DISCOVERY_REMOTE_TYPE_SET: {
             ctrlm_main_queue_msg_discovery_remote_type_t *dqm = (ctrlm_main_queue_msg_discovery_remote_type_t *) msg;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_DISCOVERY_REMOTE_TYPE_SET\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_DISCOVERY_REMOTE_TYPE_SET");
             ctrlm_discovery_remote_type_set_(dqm->remote_type_str);
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_CHECK_UPDATE_FILE_NEEDED:
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_CHECK_UPDATE_FILE_NEEDED\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_CHECK_UPDATE_FILE_NEEDED");
             ctrlm_main_update_check_update_complete_all((ctrlm_main_queue_msg_update_file_check_t *)msg);
             break;
          case CTRLM_MAIN_QUEUE_MSG_TYPE_THREAD_MONITOR_POLL: {
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_THREAD_MONITOR_POLL\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_THREAD_MONITOR_POLL");
             ctrlm_thread_monitor_msg_t *thread_monitor_msg = (ctrlm_thread_monitor_msg_t *) msg;
             ctrlm_obj_network_t        *obj_net            = thread_monitor_msg->obj_network;
             obj_net->thread_monitor_poll(thread_monitor_msg->response);
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_POWER_STATE_CHANGE: {
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_POWER_STATE_CHANGE\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_POWER_STATE_CHANGE");
             ctrlm_main_queue_power_state_change_t *dqm = (ctrlm_main_queue_power_state_change_t *)msg;
             if(NULL == dqm) {
-               LOG_ERROR("%s: Power State Change msg NULL\n", __FUNCTION__);
+               XLOGD_ERROR("Power State Change msg NULL");
                break;
             }
             
@@ -2693,31 +2693,31 @@ gpointer ctrlm_main_thread(gpointer param) {
             if(dqm->system) {
                 //If Power Manager has sent STANDBY, then ctrlm is either in ON or STANDBY and should remain so until next Power Manager message
                if(dqm->new_state == CTRLM_POWER_STATE_STANDBY) {
-                    LOG_INFO("%s: system STANDBY, skip\n", __FUNCTION__);
+                    XLOGD_INFO("system STANDBY, skip");
                     dqm->new_state = g_ctrlm.power_state;
                 }
 
                 if(dqm->new_state == CTRLM_POWER_STATE_DEEP_SLEEP && ctrlm_main_iarm_networked_standby())  {
-                    LOG_INFO("%s: deep sleep message set Network Standby flag\n", __FUNCTION__);
+                    XLOGD_INFO("deep sleep message set Network Standby flag");
                     dqm->new_state = CTRLM_POWER_STATE_STANDBY;
                 }
  
                 //Sky EPG sends excess ON messages, filter them. Will not adversely affect other EPGs
                 if(dqm->new_state == CTRLM_POWER_STATE_ON && g_ctrlm.power_state == CTRLM_POWER_STATE_STANDBY_VOICE_SESSION) {
-                    LOG_INFO("%s: handling standby voice, ignore ON\n", __FUNCTION__);
+                    XLOGD_INFO("handling standby voice, ignore ON");
                     dqm->new_state = g_ctrlm.power_state;
                 }
             }
             #endif
 
             if(g_ctrlm.power_state == dqm->new_state) {
-               LOG_INFO("%s: already in power state %s\n", __FUNCTION__, ctrlm_power_state_str(g_ctrlm.power_state));
+               XLOGD_INFO("already in power state %s", ctrlm_power_state_str(g_ctrlm.power_state));
                break;
             }
 
             g_ctrlm.power_state = dqm->new_state;
 
-            LOG_INFO("%s: enter power state %s\n", __FUNCTION__, ctrlm_power_state_str(g_ctrlm.power_state));
+            XLOGD_INFO("enter power state %s", ctrlm_power_state_str(g_ctrlm.power_state));
 
             #ifdef ENABLE_DEEP_SLEEP
             /* We have a problem in that if a voice command fails and the EPG does not come up, then
@@ -2741,7 +2741,7 @@ gpointer ctrlm_main_thread(gpointer param) {
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_AUTHSERVICE_POLL: {
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_AUTHSERVICE_POLL\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_AUTHSERVICE_POLL");
             ctrlm_main_queue_msg_authservice_poll_t *dqm = (ctrlm_main_queue_msg_authservice_poll_t *) msg;
 
             if(!ctrlm_load_authservice_data()) {
@@ -2757,7 +2757,7 @@ gpointer ctrlm_main_thread(gpointer param) {
                   *dqm->ret = FALSE;
                   *dqm->switch_poll_interval = TRUE;
                   g_ctrlm.authservice_fast_retries = 0;
-                  LOG_INFO("%s: Switching to normal authservice poll interval\n", __FUNCTION__);
+                  XLOGD_INFO("Switching to normal authservice poll interval");
                }
             }
 
@@ -2769,7 +2769,7 @@ gpointer ctrlm_main_thread(gpointer param) {
          }
 #ifdef CTRLM_NETWORK_RF4CE
          case CTRLM_MAIN_QUEUE_MSG_TYPE_NOTIFY_FIRMWARE: {
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_NOTIFY_FIRMWARE\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_NOTIFY_FIRMWARE");
             if(ctrlm_main_successful_init_get()) {
                ctrlm_main_queue_msg_notify_firmware_t *dqm = (ctrlm_main_queue_msg_notify_firmware_t *)msg;
                for(auto const &itr : g_ctrlm.networks) {
@@ -2789,7 +2789,7 @@ gpointer ctrlm_main_thread(gpointer param) {
          case CTRLM_MAIN_QUEUE_MSG_TYPE_IR_REMOTE_USAGE: {
             gboolean day_changed = false;
             ctrlm_main_queue_msg_ir_remote_usage_t *dqm = (ctrlm_main_queue_msg_ir_remote_usage_t *) msg;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_IR_REMOTE_USAGE\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_IR_REMOTE_USAGE");
             //Check if the day changed
             day_changed = ctrlm_main_handle_day_change_ir_remote_usage();
             if(day_changed) {
@@ -2805,7 +2805,7 @@ gpointer ctrlm_main_thread(gpointer param) {
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_PAIRING_METRICS: {
             ctrlm_main_queue_msg_pairing_metrics_t *dqm = (ctrlm_main_queue_msg_pairing_metrics_t *) msg;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_PAIRING_METRICS\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_PAIRING_METRICS");
             ctrlm_main_iarm_call_pairing_metrics_get_(dqm->pairing_metrics);
             if(dqm->semaphore != NULL && dqm->cmd_result != NULL) {
                // Signal the semaphore to indicate that the result is present
@@ -2816,7 +2816,7 @@ gpointer ctrlm_main_thread(gpointer param) {
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_LAST_KEY_INFO: {
             ctrlm_main_queue_msg_last_key_info_t *dqm = (ctrlm_main_queue_msg_last_key_info_t *) msg;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_LAST_KEY_INFO\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_LAST_KEY_INFO");
             ctrlm_main_iarm_call_last_key_info_get_(dqm->last_key_info);
             if(dqm->semaphore != NULL && dqm->cmd_result != NULL) {
                // Signal the semaphore to indicate that the result is present
@@ -2828,7 +2828,7 @@ gpointer ctrlm_main_thread(gpointer param) {
          case CTRLM_MAIN_QUEUE_MSG_TYPE_CONTROLLER_TYPE_GET: {
             bool result = false;
             ctrlm_main_queue_msg_controller_type_get_t *dqm = (ctrlm_main_queue_msg_controller_type_get_t *) msg;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_CONTROLLER_TYPE_GET\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_CONTROLLER_TYPE_GET");
             if(dqm->controller_type) {
                *dqm->controller_type = obj_net->ctrlm_controller_type_get(dqm->controller_id);
                result = (*dqm->controller_type != CTRLM_RCU_CONTROLLER_TYPE_INVALID ? true : false);
@@ -2843,64 +2843,64 @@ gpointer ctrlm_main_thread(gpointer param) {
          case CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_SET_VALUES: {
             ctrlm_main_queue_msg_main_control_service_settings_t *dqm = (ctrlm_main_queue_msg_main_control_service_settings_t *) msg;
             ctrlm_main_iarm_call_control_service_settings_t *settings = dqm->settings;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_SET_VALUES\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_SET_VALUES");
 
             if(settings->available & CTRLM_MAIN_CONTROL_SERVICE_SETTINGS_ASB_ENABLED) {
 #ifdef ASB
                // Write new asb_enabled flag to NVM
                ctrlm_db_asb_enabled_write(&settings->asb_enabled, CTRLM_ASB_ENABLED_LEN); 
                g_ctrlm.cs_values.asb_enable = settings->asb_enabled;
-               LOG_INFO("%s: ASB Enabled Set Values <%s>\n", __FUNCTION__, g_ctrlm.cs_values.asb_enable ? "true" : "false");
+               XLOGD_INFO("ASB Enabled Set Values <%s>", g_ctrlm.cs_values.asb_enable ? "true" : "false");
 #else
-               LOG_INFO("%s: ASB Enabled Set Values <false>, ASB Not Supported\n", __FUNCTION__);
+               XLOGD_INFO("ASB Enabled Set Values <false>, ASB Not Supported");
 #endif
             }
             if(settings->available & CTRLM_MAIN_CONTROL_SERVICE_SETTINGS_OPEN_CHIME_ENABLED) {
                // Write new open_chime_enabled flag to NVM
                ctrlm_db_open_chime_enabled_write(&settings->open_chime_enabled, CTRLM_OPEN_CHIME_ENABLED_LEN);
                g_ctrlm.cs_values.chime_open_enable = settings->open_chime_enabled;
-               LOG_INFO("%s: Open Chime Enabled <%s>\n", __FUNCTION__, settings->open_chime_enabled ? "true" : "false");
+               XLOGD_INFO("Open Chime Enabled <%s>", settings->open_chime_enabled ? "true" : "false");
             }
             if(settings->available & CTRLM_MAIN_CONTROL_SERVICE_SETTINGS_CLOSE_CHIME_ENABLED) {
                // Write new close_chime_enabled flag to NVM
                ctrlm_db_close_chime_enabled_write(&settings->close_chime_enabled, CTRLM_CLOSE_CHIME_ENABLED_LEN); 
                g_ctrlm.cs_values.chime_close_enable = settings->close_chime_enabled;
-               LOG_INFO("%s: Close Chime Enabled <%s>\n", __FUNCTION__, settings->close_chime_enabled ? "true" : "false");
+               XLOGD_INFO("Close Chime Enabled <%s>", settings->close_chime_enabled ? "true" : "false");
             }
             if(settings->available & CTRLM_MAIN_CONTROL_SERVICE_SETTINGS_PRIVACY_CHIME_ENABLED) {
                // Write new privacy_chime_enabled flag to NVM
                ctrlm_db_privacy_chime_enabled_write(&settings->privacy_chime_enabled, CTRLM_PRIVACY_CHIME_ENABLED_LEN); 
                g_ctrlm.cs_values.chime_privacy_enable = settings->privacy_chime_enabled;
-               LOG_INFO("%s: Privacy Chime Enabled <%s>\n", __FUNCTION__, settings->privacy_chime_enabled ? "true" : "false");
+               XLOGD_INFO("Privacy Chime Enabled <%s>", settings->privacy_chime_enabled ? "true" : "false");
             }
             if(settings->available & CTRLM_MAIN_CONTROL_SERVICE_SETTINGS_CONVERSATIONAL_MODE) {
                if((settings->conversational_mode < CTRLM_MIN_CONVERSATIONAL_MODE) || (settings->conversational_mode > CTRLM_MAX_CONVERSATIONAL_MODE)) {
-                  LOG_WARN("%s: Conversational Mode Invalid <%d>.  Ignoring.\n", __FUNCTION__, settings->conversational_mode);
+                  XLOGD_WARN("Conversational Mode Invalid <%d>.  Ignoring.", settings->conversational_mode);
                } else {
                   // Write new conversational mode to NVM
                   ctrlm_db_conversational_mode_write((guchar *)&settings->conversational_mode, CTRLM_CONVERSATIONAL_MODE_LEN); 
                   g_ctrlm.cs_values.conversational_mode = settings->conversational_mode;
-                  LOG_INFO("%s: Conversational Mode Set <%d>\n", __FUNCTION__, settings->conversational_mode);
+                  XLOGD_INFO("Conversational Mode Set <%d>", settings->conversational_mode);
                }
             }
             if(settings->available & CTRLM_MAIN_CONTROL_SERVICE_SETTINGS_SET_CHIME_VOLUME) {
                if(settings->chime_volume >= CTRLM_CHIME_VOLUME_INVALID) {
-                  LOG_WARN("%s: Chime Volume Invalid <%d>.  Ignoring.\n", __FUNCTION__, settings->chime_volume);
+                  XLOGD_WARN("Chime Volume Invalid <%d>.  Ignoring.", settings->chime_volume);
                } else {
                   // Write new chime_volume to NVM
                   ctrlm_db_chime_volume_write((guchar *)&settings->chime_volume, CTRLM_CHIME_VOLUME_LEN); 
                   g_ctrlm.cs_values.chime_volume = settings->chime_volume;
-                  LOG_INFO("%s: Chime Volume Set <%d>\n", __FUNCTION__, settings->chime_volume);
+                  XLOGD_INFO("Chime Volume Set <%d>", settings->chime_volume);
                }
             }
             if(settings->available & CTRLM_MAIN_CONTROL_SERVICE_SETTINGS_SET_IR_COMMAND_REPEATS) {
                if((settings->ir_command_repeats < CTRLM_MIN_IR_COMMAND_REPEATS) || (settings->ir_command_repeats > CTRLM_MAX_IR_COMMAND_REPEATS)) {
-                  LOG_WARN("%s: IR command repeats Invalid <%d>.  Ignoring.\n", __FUNCTION__, settings->ir_command_repeats);
+                  XLOGD_WARN("IR command repeats Invalid <%d>.  Ignoring.", settings->ir_command_repeats);
                } else {
                   // Write new ir_command_repeats to NVM
                   ctrlm_db_ir_command_repeats_write(&settings->ir_command_repeats, CTRLM_IR_COMMAND_REPEATS_LEN); 
                   g_ctrlm.cs_values.ir_repeats = settings->ir_command_repeats;
-                  LOG_INFO("%s: IR Command Repeats Set <%d>\n", __FUNCTION__, settings->ir_command_repeats);
+                  XLOGD_INFO("IR Command Repeats Set <%d>", settings->ir_command_repeats);
                }
             }
 
@@ -2919,7 +2919,7 @@ gpointer ctrlm_main_thread(gpointer param) {
          case CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_GET_VALUES: {
             ctrlm_main_queue_msg_main_control_service_settings_t *dqm = (ctrlm_main_queue_msg_main_control_service_settings_t *) msg;
             ctrlm_main_iarm_call_control_service_settings_t *settings = dqm->settings;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_GET_VALUES\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_GET_VALUES");
 #ifdef ASB
             settings->asb_supported = true;
 #else
@@ -2932,8 +2932,8 @@ gpointer ctrlm_main_thread(gpointer param) {
             settings->conversational_mode         = g_ctrlm.cs_values.conversational_mode;
             settings->chime_volume                = g_ctrlm.cs_values.chime_volume;
             settings->ir_command_repeats          = g_ctrlm.cs_values.ir_repeats;
-            LOG_INFO("%s: ASB Get Values: Supported <%s>  ASB Enabled <%s>  Open Chime Enabled <%s>  Close Chime Enabled <%s>  Privacy Chime Enabled <%s>  Conversational Mode <%u>  Chime Volume <%d>  IR Command Repeats <%d>\n", 
-               __FUNCTION__, settings->asb_supported ? "true" : "false", settings->asb_enabled ? "true" : "false", settings->open_chime_enabled ? "true" : "false",
+            XLOGD_INFO("ASB Get Values: Supported <%s>  ASB Enabled <%s>  Open Chime Enabled <%s>  Close Chime Enabled <%s>  Privacy Chime Enabled <%s>  Conversational Mode <%u>  Chime Volume <%d>  IR Command Repeats <%d>",
+               settings->asb_supported ? "true" : "false", settings->asb_enabled ? "true" : "false", settings->open_chime_enabled ? "true" : "false",
                settings->close_chime_enabled ? "true" : "false", settings->privacy_chime_enabled ? "true" : "false", settings->conversational_mode, settings->chime_volume, settings->ir_command_repeats);
             
             if(dqm->semaphore != NULL && dqm->cmd_result != NULL) {
@@ -2946,10 +2946,10 @@ gpointer ctrlm_main_thread(gpointer param) {
          case CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_CAN_FIND_MY_REMOTE: {
             ctrlm_main_queue_msg_main_control_service_can_find_my_remote_t *dqm = (ctrlm_main_queue_msg_main_control_service_can_find_my_remote_t *) msg;
             ctrlm_main_iarm_call_control_service_can_find_my_remote_t *can_find_my_remote = dqm->can_find_my_remote;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_CAN_FIND_MY_REMOTE\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_CAN_FIND_MY_REMOTE");
             obj_net = g_ctrlm.networks[hdr->network_id];
             can_find_my_remote->is_supported = obj_net->is_fmr_supported();
-            LOG_INFO("%s: Can find My Remote: Supported <%s>\n", __FUNCTION__, can_find_my_remote->is_supported ? "true" : "false");
+            XLOGD_INFO("Can find My Remote: Supported <%s>", can_find_my_remote->is_supported ? "true" : "false");
             
             if(dqm->semaphore != NULL && dqm->cmd_result != NULL) {
                // Signal the semaphore to indicate that the result is present
@@ -2960,7 +2960,7 @@ gpointer ctrlm_main_thread(gpointer param) {
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_START_PAIRING_MODE: {
             ctrlm_main_queue_msg_main_control_service_pairing_mode_t *dqm = (ctrlm_main_queue_msg_main_control_service_pairing_mode_t *) msg;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_START_PAIRING_MODE\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_START_PAIRING_MODE");
             ctrlm_main_iarm_call_control_service_start_pairing_mode_(dqm->pairing);
             if(dqm->semaphore != NULL && dqm->cmd_result != NULL) {
                // Signal the semaphore to indicate that the result is present
@@ -2971,7 +2971,7 @@ gpointer ctrlm_main_thread(gpointer param) {
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_END_PAIRING_MODE: {
             ctrlm_main_queue_msg_main_control_service_pairing_mode_t *dqm = (ctrlm_main_queue_msg_main_control_service_pairing_mode_t *) msg;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_END_PAIRING_MODE\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_END_PAIRING_MODE");
             ctrlm_main_iarm_call_control_service_end_pairing_mode_(dqm->pairing);
             if(dqm->semaphore != NULL && dqm->cmd_result != NULL) {
                // Signal the semaphore to indicate that the result is present
@@ -2982,22 +2982,22 @@ gpointer ctrlm_main_thread(gpointer param) {
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_BATTERY_MILESTONE_EVENT: {
             ctrlm_main_queue_msg_rf4ce_battery_milestone_t *dqm = (ctrlm_main_queue_msg_rf4ce_battery_milestone_t *) msg;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_BATTERY_MILESTONE_EVENT\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_BATTERY_MILESTONE_EVENT");
             ctrlm_rcu_iarm_event_battery_milestone(dqm->network_id, dqm->controller_id, dqm->battery_event, dqm->percent);
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_REMOTE_REBOOT_EVENT: {
             ctrlm_main_queue_msg_remote_reboot_t *dqm = (ctrlm_main_queue_msg_remote_reboot_t *) msg;
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_REMOTE_REBOOT_EVENT\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_REMOTE_REBOOT_EVENT");
             ctrlm_rcu_iarm_event_remote_reboot(dqm->network_id, dqm->controller_id, dqm->voltage, dqm->reason, dqm->assert_number);
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_NTP_CHECK: {
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_NTP_CHECK\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_NTP_CHECK");
             if(time(NULL) < ctrlm_shutdown_time_get()) {
                ctrlm_timeout_create(5000, ctrlm_ntp_check, NULL);
             } else {
-               LOG_INFO("%s: Time is correct, calling functions that depend on time at boot\n", __FUNCTION__);
+               XLOGD_INFO("Time is correct, calling functions that depend on time at boot");
                for(auto const &itr : g_ctrlm.networks) {
                   itr.second->set_timers();
                }
@@ -3008,7 +3008,7 @@ gpointer ctrlm_main_thread(gpointer param) {
             if(ctrlm_main_successful_init_get()) {
                ctrlm_main_queue_msg_rcu_reverse_cmd_t *dqm = (ctrlm_main_queue_msg_rcu_reverse_cmd_t *) msg;
                ctrlm_controller_status_cmd_result_t      cmd_result = CTRLM_CONTROLLER_STATUS_REQUEST_ERROR;
-               LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_CONTROLLER_REVERSE_CMD\n", __FUNCTION__);
+               XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_CONTROLLER_REVERSE_CMD");
                cmd_result = obj_net->req_process_reverse_cmd(dqm);
                if(dqm->semaphore != NULL && dqm->cmd_result != NULL) {
                   // Signal the semaphore to indicate that the result is present
@@ -3022,18 +3022,18 @@ gpointer ctrlm_main_thread(gpointer param) {
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_AUDIO_CAPTURE_START: {
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_AUDIO_CAPTURE_START\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_AUDIO_CAPTURE_START");
             ctrlm_main_queue_msg_audio_capture_start_t *start_msg = (ctrlm_main_queue_msg_audio_capture_start_t *)msg;
             g_ctrlm.voice_session->ctrlm_voice_xrsr_session_capture_start(start_msg);
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_AUDIO_CAPTURE_STOP: {
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_AUDIO_CAPTURE_STOP\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_AUDIO_CAPTURE_STOP");
             g_ctrlm.voice_session->ctrlm_voice_xrsr_session_capture_stop();
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_ACCOUNT_ID_UPDATE: {
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_ACCOUNT_ID_UPDATE\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_ACCOUNT_ID_UPDATE");
             #ifdef AUTH_ENABLED
             #ifdef AUTH_ACCOUNT_ID
             ctrlm_main_queue_msg_account_id_update_t *dqm = (ctrlm_main_queue_msg_account_id_update_t *)msg;
@@ -3045,7 +3045,7 @@ gpointer ctrlm_main_thread(gpointer param) {
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_STARTUP: {
-            LOG_DEBUG("%s: message type CTRLM_MAIN_QUEUE_MSG_TYPE_STARTUP\n", __FUNCTION__);
+            XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_STARTUP");
             // All main thread startup activities can be placed here.
             // RFC Retrieval, NTP check, register for IARM calls
             ctrlm_start_iarm(NULL);
@@ -3074,7 +3074,7 @@ gpointer ctrlm_main_thread(gpointer param) {
                         nets.push_back(g_ctrlm.networks[dqm->header.network_id]);
                      } else {
                         if(dqm->header.network_id != CTRLM_MAIN_NETWORK_ID_DSP) {
-                           LOG_ERROR("%s: Invalid Network ID! %u\n", __FUNCTION__, dqm->header.network_id);
+                           XLOGD_ERROR("Invalid Network ID! %u", dqm->header.network_id);
                         }
                         break;
                      }
@@ -3094,12 +3094,12 @@ gpointer ctrlm_main_thread(gpointer param) {
                  if(controller) {
                     (controller->*dqm->msg_handler.c)(dqm->data, dqm->data_len);
                  } else {
-                    LOG_ERROR("%s: Controller object NULL!\n", __FUNCTION__);
+                    XLOGD_ERROR("Controller object NULL!");
                  }
                  break;
                }
                default: {
-                  LOG_ERROR("%s: unnkown handler type\n", __FUNCTION__);
+                  XLOGD_ERROR("unnkown handler type");
                   break;
                }
             }
@@ -3107,7 +3107,7 @@ gpointer ctrlm_main_thread(gpointer param) {
          }
          default: {
             if (obj_net == 0 || !obj_net->message_dispatch(msg)) {
-               LOG_ERROR("%s: Network: %s. Unknown message type %u\n", __FUNCTION__, (obj_net !=0?obj_net->name_get():"N/A"), hdr->type);
+               XLOGD_ERROR("Network: %s. Unknown message type %u", (obj_net !=0?obj_net->name_get():"N/A"), hdr->type);
             }
             break;
          }
@@ -3131,24 +3131,24 @@ bool ctrlm_is_pii_mask_enabled(void) {
 }
 
 gboolean ctrlm_timeout_recently_booted(gpointer user_data) {
-   LOG_INFO("%s: Timeout - Recently booted.\n", __FUNCTION__);
+   XLOGD_INFO("Timeout - Recently booted.");
    g_ctrlm.recently_booted             = FALSE;
    g_ctrlm.recently_booted_timeout_tag = 0;
    return(FALSE);
 }
 
 gboolean ctrlm_timeout_systemd_restart_delay(gpointer user_data) {
-   LOG_INFO("%s: Timeout - Update systemd restart delay to " CTRLM_RESTART_DELAY_SHORT "\n", __FUNCTION__);
+   XLOGD_INFO("Timeout - Update systemd restart delay to " CTRLM_RESTART_DELAY_SHORT "");
    v_secure_system("systemctl set-environment CTRLM_RESTART_DELAY=" CTRLM_RESTART_DELAY_SHORT);
    return(FALSE);
 }
 
 gboolean ctrlm_main_iarm_call_status_get(ctrlm_main_iarm_call_status_t *status) {
    if(status == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(false);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -3158,7 +3158,7 @@ gboolean ctrlm_main_iarm_call_status_get(ctrlm_main_iarm_call_status_t *status) 
    ctrlm_main_queue_msg_main_status_t *msg = (ctrlm_main_queue_msg_main_status_t *)g_malloc(sizeof(ctrlm_main_queue_msg_main_status_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return(false);
    }
@@ -3174,7 +3174,7 @@ gboolean ctrlm_main_iarm_call_status_get(ctrlm_main_iarm_call_status_t *status) 
    ctrlm_main_queue_msg_push(msg);
 
    // Wait for the result semaphore to be signaled
-   LOG_DEBUG("%s: Waiting for main thread to process STATUS_GET request\n", __FUNCTION__);
+   XLOGD_DEBUG("Waiting for main thread to process STATUS_GET request");
    sem_wait(&semaphore);
    sem_destroy(&semaphore);
 
@@ -3218,10 +3218,10 @@ void ctrlm_main_iarm_call_status_get_(ctrlm_main_iarm_call_status_t *status) {
 
 gboolean ctrlm_main_iarm_call_ir_remote_usage_get(ctrlm_main_iarm_call_ir_remote_usage_t *ir_remote_usage) {
    if(ir_remote_usage == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(false);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -3231,7 +3231,7 @@ gboolean ctrlm_main_iarm_call_ir_remote_usage_get(ctrlm_main_iarm_call_ir_remote
    ctrlm_main_queue_msg_ir_remote_usage_t *msg = (ctrlm_main_queue_msg_ir_remote_usage_t *)g_malloc(sizeof(ctrlm_main_queue_msg_ir_remote_usage_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return(false);
    }
@@ -3246,7 +3246,7 @@ gboolean ctrlm_main_iarm_call_ir_remote_usage_get(ctrlm_main_iarm_call_ir_remote
    ctrlm_main_queue_msg_push(msg);
 
    // Wait for the result semaphore to be signaled
-   LOG_DEBUG("%s: Waiting for main thread to process IR_REMOTE_USAGE_GET request\n", __FUNCTION__);
+   XLOGD_DEBUG("Waiting for main thread to process IR_REMOTE_USAGE_GET request");
    sem_wait(&semaphore);
    sem_destroy(&semaphore);
 
@@ -3273,10 +3273,10 @@ void ctrlm_main_iarm_call_ir_remote_usage_get_(ctrlm_main_iarm_call_ir_remote_us
 
 gboolean ctrlm_main_iarm_call_pairing_metrics_get(ctrlm_main_iarm_call_pairing_metrics_t *pairing_metrics) {
    if(pairing_metrics == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(false);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -3286,7 +3286,7 @@ gboolean ctrlm_main_iarm_call_pairing_metrics_get(ctrlm_main_iarm_call_pairing_m
    ctrlm_main_queue_msg_pairing_metrics_t *msg = (ctrlm_main_queue_msg_pairing_metrics_t *)g_malloc(sizeof(ctrlm_main_queue_msg_pairing_metrics_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return(false);
    }
@@ -3301,7 +3301,7 @@ gboolean ctrlm_main_iarm_call_pairing_metrics_get(ctrlm_main_iarm_call_pairing_m
    ctrlm_main_queue_msg_push(msg);
 
    // Wait for the result semaphore to be signaled
-   LOG_DEBUG("%s: Waiting for main thread to process IR_REMOTE_USAGE_GET request\n", __FUNCTION__);
+   XLOGD_DEBUG("Waiting for main thread to process IR_REMOTE_USAGE_GET request");
    sem_wait(&semaphore);
    sem_destroy(&semaphore);
 
@@ -3329,21 +3329,21 @@ void ctrlm_main_iarm_call_pairing_metrics_get_(ctrlm_main_iarm_call_pairing_metr
    safec_rc = strncpy_s(pairing_metrics->last_non_screenbind_remote_type, sizeof(pairing_metrics->last_non_screenbind_remote_type), g_ctrlm.pairing_metrics.last_non_screenbind_remote_type, CTRLM_MAIN_SOURCE_NAME_MAX_LENGTH - 1);
    ERR_CHK(safec_rc);
    pairing_metrics->last_non_screenbind_remote_type[CTRLM_MAIN_SOURCE_NAME_MAX_LENGTH - 1] = '\0';
-   LOG_INFO("%s: num_screenbind_failures <%lu>  last_screenbind_error_timestamp <%lums> last_screenbind_error_code <%s> last_screenbind_remote_type <%s>\n", 
-      __FUNCTION__, pairing_metrics->num_screenbind_failures, pairing_metrics->last_screenbind_error_timestamp, 
+   XLOGD_INFO("num_screenbind_failures <%lu>  last_screenbind_error_timestamp <%lums> last_screenbind_error_code <%s> last_screenbind_remote_type <%s>",
+      pairing_metrics->num_screenbind_failures, pairing_metrics->last_screenbind_error_timestamp,
       ctrlm_bind_status_str(pairing_metrics->last_screenbind_error_code), pairing_metrics->last_non_screenbind_remote_type);
-   LOG_INFO("%s: num_non_screenbind_failures <%lu>  last_non_screenbind_error_timestamp <%lums> last_non_screenbind_error_code <%s> last_non_screenbind_remote_type <%s> last_non_screenbind_error_binding_type <%s>\n", 
-      __FUNCTION__, pairing_metrics->num_non_screenbind_failures, pairing_metrics->last_non_screenbind_error_timestamp, 
+   XLOGD_INFO("num_non_screenbind_failures <%lu>  last_non_screenbind_error_timestamp <%lums> last_non_screenbind_error_code <%s> last_non_screenbind_remote_type <%s> last_non_screenbind_error_binding_type <%s>",
+      pairing_metrics->num_non_screenbind_failures, pairing_metrics->last_non_screenbind_error_timestamp,
       ctrlm_bind_status_str(pairing_metrics->last_non_screenbind_error_code), pairing_metrics->last_non_screenbind_remote_type,
       ctrlm_rcu_binding_type_str((ctrlm_rcu_binding_type_t)pairing_metrics->last_non_screenbind_error_binding_type));
 }
 
 gboolean ctrlm_main_iarm_call_last_key_info_get(ctrlm_main_iarm_call_last_key_info_t *last_key_info) {
    if(last_key_info == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(false);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -3353,7 +3353,7 @@ gboolean ctrlm_main_iarm_call_last_key_info_get(ctrlm_main_iarm_call_last_key_in
    ctrlm_main_queue_msg_last_key_info_t *msg = (ctrlm_main_queue_msg_last_key_info_t *)g_malloc(sizeof(ctrlm_main_queue_msg_last_key_info_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return(false);
    }
@@ -3368,7 +3368,7 @@ gboolean ctrlm_main_iarm_call_last_key_info_get(ctrlm_main_iarm_call_last_key_in
    ctrlm_main_queue_msg_push(msg);
 
    // Wait for the result semaphore to be signaled
-   LOG_DEBUG("%s: Waiting for main thread to process LAST_KEY_INFO_GET request\n", __FUNCTION__);
+   XLOGD_DEBUG("Waiting for main thread to process LAST_KEY_INFO_GET request");
    sem_wait(&semaphore);
    sem_destroy(&semaphore);
 
@@ -3396,20 +3396,18 @@ void ctrlm_main_iarm_call_last_key_info_get_(ctrlm_main_iarm_call_last_key_info_
    ERR_CHK(safec_rc);
 
    if(ctrlm_is_key_code_mask_enabled()) {
-      LOG_INFO("%s: controller_id <%d>, key_code <*>, key_src <%d>, timestamp <%lldms>, is_screen_bind_mode <%d>, remote_keypad_config <%d>, sourceName <%s>\n",
-       __FUNCTION__, last_key_info->controller_id, last_key_info->source_type, last_key_info->timestamp, last_key_info->is_screen_bind_mode, last_key_info->remote_keypad_config, last_key_info->source_name);
+      XLOGD_INFO("controller_id <%d>, key_code <*>, key_src <%d>, timestamp <%lldms>, is_screen_bind_mode <%d>, remote_keypad_config <%d>, sourceName <%s>", last_key_info->controller_id, last_key_info->source_type, last_key_info->timestamp, last_key_info->is_screen_bind_mode, last_key_info->remote_keypad_config, last_key_info->source_name);
    } else {
-      LOG_INFO("%s: controller_id <%d>, key_code <%ld>, key_src <%d>, timestamp <%lldms>, is_screen_bind_mode <%d>, remote_keypad_config <%d>, sourceName <%s>\n",
-       __FUNCTION__, last_key_info->controller_id, last_key_info->source_key_code, last_key_info->source_type, last_key_info->timestamp, last_key_info->is_screen_bind_mode, last_key_info->remote_keypad_config, last_key_info->source_name);
+      XLOGD_INFO("controller_id <%d>, key_code <%ld>, key_src <%d>, timestamp <%lldms>, is_screen_bind_mode <%d>, remote_keypad_config <%d>, sourceName <%s>", last_key_info->controller_id, last_key_info->source_key_code, last_key_info->source_type, last_key_info->timestamp, last_key_info->is_screen_bind_mode, last_key_info->remote_keypad_config, last_key_info->source_name);
    }
 }
 
 gboolean ctrlm_main_iarm_call_network_status_get(ctrlm_main_iarm_call_network_status_t *status) {
    if(status == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(false);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -3428,7 +3426,7 @@ gboolean ctrlm_main_iarm_call_network_status_get(ctrlm_main_iarm_call_network_st
    ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::req_process_network_status, &msg, sizeof(msg), NULL, status->network_id);
 
    // Wait for the result semaphore to be signaled
-   LOG_DEBUG("%s: Waiting for main thread to process NETWORK_STATUS_GET request\n", __FUNCTION__);
+   XLOGD_DEBUG("Waiting for main thread to process NETWORK_STATUS_GET request");
    sem_wait(&semaphore);
    sem_destroy(&semaphore);
 
@@ -3440,10 +3438,10 @@ gboolean ctrlm_main_iarm_call_network_status_get(ctrlm_main_iarm_call_network_st
 
 gboolean ctrlm_main_iarm_call_property_set(ctrlm_main_iarm_call_property_t *property) {
    if(property == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(false);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -3453,7 +3451,7 @@ gboolean ctrlm_main_iarm_call_property_set(ctrlm_main_iarm_call_property_t *prop
    ctrlm_main_queue_msg_main_property_t *msg = (ctrlm_main_queue_msg_main_property_t *)g_malloc(sizeof(ctrlm_main_queue_msg_main_property_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return(false);
    }
@@ -3469,7 +3467,7 @@ gboolean ctrlm_main_iarm_call_property_set(ctrlm_main_iarm_call_property_t *prop
    ctrlm_main_queue_msg_push(msg);
 
    // Wait for the result semaphore to be signaled
-   LOG_DEBUG("%s: Waiting for main thread to process PROPERTY_SET request\n", __FUNCTION__);
+   XLOGD_DEBUG("Waiting for main thread to process PROPERTY_SET request");
    sem_wait(&semaphore);
    sem_destroy(&semaphore);
 
@@ -3482,7 +3480,7 @@ gboolean ctrlm_main_iarm_call_property_set(ctrlm_main_iarm_call_property_t *prop
 void ctrlm_main_iarm_call_property_set_(ctrlm_main_iarm_call_property_t *property) {
    if(property->network_id != CTRLM_MAIN_NETWORK_ID_ALL && !ctrlm_network_id_is_valid(property->network_id)) {
       property->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
-      LOG_ERROR("%s: network id - Out of range %u\n", __FUNCTION__, property->network_id);
+      XLOGD_ERROR("network id - Out of range %u", property->network_id);
       return;
    }
 
@@ -3496,7 +3494,7 @@ void ctrlm_main_iarm_call_property_set_(ctrlm_main_iarm_call_property_t *propert
                ctrlm_main_iarm_event_binding_button(false);
             }
             g_ctrlm.binding_button = false;
-            LOG_INFO("%s: BINDING BUTTON <INACTIVE>\n", __FUNCTION__);
+            XLOGD_INFO("BINDING BUTTON <INACTIVE>");
          } else if(property->value == 1) {
             property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
             ctrlm_timeout_destroy(&g_ctrlm.binding_button_timeout_tag);
@@ -3508,14 +3506,14 @@ void ctrlm_main_iarm_call_property_set_(ctrlm_main_iarm_call_property_t *propert
             // If screenbind is enabled, disable it
             if(g_ctrlm.binding_screen_active == true) {
                g_ctrlm.binding_screen_active = false;
-               LOG_INFO("%s: BINDING SCREEN <INACTIVE> -- Due to entering button button mode\n", __FUNCTION__);
+               XLOGD_INFO("BINDING SCREEN <INACTIVE> -- Due to entering button button mode");
             }
             // Set a timer to stop binding button mode
             g_ctrlm.binding_button_timeout_tag = ctrlm_timeout_create(g_ctrlm.binding_button_timeout_val, ctrlm_timeout_binding_button, NULL);
-            LOG_INFO("%s: BINDING BUTTON <ACTIVE>\n", __FUNCTION__);
+            XLOGD_INFO("BINDING BUTTON <ACTIVE>");
          } else {
             property->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
-            LOG_ERROR("%s: BINDING BUTTON ACTIVE - Invalid parameter 0x%08lX\n", __FUNCTION__, property->value);
+            XLOGD_ERROR("BINDING BUTTON ACTIVE - Invalid parameter 0x%08lX", property->value);
          }
          break;
       }
@@ -3524,7 +3522,7 @@ void ctrlm_main_iarm_call_property_set_(ctrlm_main_iarm_call_property_t *propert
             property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
             ctrlm_timeout_destroy(&g_ctrlm.screen_bind_timeout_tag);
             g_ctrlm.binding_screen_active = false;
-            LOG_INFO("%s: SCREEN BIND STATE <INACTIVE>\n", __FUNCTION__);
+            XLOGD_INFO("SCREEN BIND STATE <INACTIVE>");
          } else if(property->value == 1) {
             property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
             ctrlm_timeout_destroy(&g_ctrlm.screen_bind_timeout_tag);
@@ -3532,118 +3530,118 @@ void ctrlm_main_iarm_call_property_set_(ctrlm_main_iarm_call_property_t *propert
             // If binding button is enabled, disable it
             if(g_ctrlm.binding_button == true) {
                g_ctrlm.binding_button = false;
-               LOG_INFO("%s: BINDING SCREEN <INACTIVE> -- Due to entering button button mode\n", __FUNCTION__);
+               XLOGD_INFO("BINDING SCREEN <INACTIVE> -- Due to entering button button mode");
             }
             // Set a timer to stop screen bind mode
             g_ctrlm.screen_bind_timeout_tag = ctrlm_timeout_create(g_ctrlm.screen_bind_timeout_val, ctrlm_timeout_screen_bind, NULL);
-            LOG_INFO("%s: SCREEN BIND STATE <ACTIVE>\n", __FUNCTION__);
+            XLOGD_INFO("SCREEN BIND STATE <ACTIVE>");
          } else {
             property->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
-            LOG_ERROR("%s: SCREEN BIND STATE - Invalid parameter 0x%08lX\n", __FUNCTION__, property->value);
+            XLOGD_ERROR("SCREEN BIND STATE - Invalid parameter 0x%08lX", property->value);
          }
          break;
       }
       case CTRLM_PROPERTY_BINDING_LINE_OF_SIGHT_ACTIVE: {
          property->result = CTRLM_IARM_CALL_RESULT_ERROR_READ_ONLY;
-         LOG_ERROR("%s: BINDING LINE OF SIGHT ACTIVE - Read only\n", __FUNCTION__);
+         XLOGD_ERROR("BINDING LINE OF SIGHT ACTIVE - Read only");
          break;
       }
       case CTRLM_PROPERTY_AUTOBIND_LINE_OF_SIGHT_ACTIVE:{
          property->result = CTRLM_IARM_CALL_RESULT_ERROR_READ_ONLY;
-         LOG_ERROR("%s: AUTOBIND LINE OF SIGHT ACTIVE - Read only\n", __FUNCTION__);
+         XLOGD_ERROR("AUTOBIND LINE OF SIGHT ACTIVE - Read only");
          break;
       }
       case CTRLM_PROPERTY_ACTIVE_PERIOD_BUTTON: {
          if(property->value < CTRLM_PROPERTY_ACTIVE_PERIOD_BUTTON_VALUE_MIN || property->value > CTRLM_PROPERTY_ACTIVE_PERIOD_BUTTON_VALUE_MAX) {
             property->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
-            LOG_ERROR("%s: ACTIVE PERIOD BUTTON - Out of range %lu\n", __FUNCTION__, property->value);
+            XLOGD_ERROR("ACTIVE PERIOD BUTTON - Out of range %lu", property->value);
          } else {
             g_ctrlm.binding_button_timeout_val = property->value;
             property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-            LOG_INFO("%s: ACTIVE PERIOD BUTTON %lu ms\n", __FUNCTION__, property->value);
+            XLOGD_INFO("ACTIVE PERIOD BUTTON %lu ms", property->value);
          }
          break;
       }
       case CTRLM_PROPERTY_ACTIVE_PERIOD_SCREENBIND: {
          if(property->value < CTRLM_PROPERTY_ACTIVE_PERIOD_SCREENBIND_VALUE_MIN || property->value > CTRLM_PROPERTY_ACTIVE_PERIOD_SCREENBIND_VALUE_MAX) {
             property->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
-            LOG_ERROR("%s: ACTIVE PERIOD SCREENBIND - Out of range %lu\n", __FUNCTION__, property->value);
+            XLOGD_ERROR("ACTIVE PERIOD SCREENBIND - Out of range %lu", property->value);
          } else {
             g_ctrlm.screen_bind_timeout_val = property->value;
             property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-            LOG_INFO("%s: ACTIVE PERIOD SCREENBIND %lu ms\n", __FUNCTION__, property->value);
+            XLOGD_INFO("ACTIVE PERIOD SCREENBIND %lu ms", property->value);
          }
          break;
       }
       case CTRLM_PROPERTY_ACTIVE_PERIOD_ONE_TOUCH_AUTOBIND: {
          if(property->value < CTRLM_PROPERTY_ACTIVE_PERIOD_ONE_TOUCH_AUTOBIND_VALUE_MIN || property->value > CTRLM_PROPERTY_ACTIVE_PERIOD_ONE_TOUCH_AUTOBIND_VALUE_MAX) {
             property->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
-            XLOGD_TELEMETRY("%s: ACTIVE PERIOD ONE-TOUCH AUTOBIND - Out of range %lu\n", __FUNCTION__, property->value);
+            XLOGD_TELEMETRY("ACTIVE PERIOD ONE-TOUCH AUTOBIND - Out of range %lu", property->value);
          } else {
             g_ctrlm.one_touch_autobind_timeout_val = property->value;
             property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-            LOG_INFO("%s: ACTIVE PERIOD ONE-TOUCH AUTOBIND %lu ms\n", __FUNCTION__, property->value);
+            XLOGD_INFO("ACTIVE PERIOD ONE-TOUCH AUTOBIND %lu ms", property->value);
          }
          break;
       }
       case CTRLM_PROPERTY_ACTIVE_PERIOD_LINE_OF_SIGHT: {
          if(property->value < CTRLM_PROPERTY_ACTIVE_PERIOD_LINE_OF_SIGHT_VALUE_MIN || property->value > CTRLM_PROPERTY_ACTIVE_PERIOD_LINE_OF_SIGHT_VALUE_MAX) {
             property->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
-            LOG_ERROR("%s: ACTIVE PERIOD LINE OF SIGHT - Out of range %lu\n", __FUNCTION__, property->value);
+            XLOGD_ERROR("ACTIVE PERIOD LINE OF SIGHT - Out of range %lu", property->value);
          } else {
             g_ctrlm.line_of_sight_timeout_val = property->value;
             property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-            LOG_INFO("%s: ACTIVE PERIOD LINE OF SIGHT %lu ms\n", __FUNCTION__, property->value);
+            XLOGD_INFO("ACTIVE PERIOD LINE OF SIGHT %lu ms", property->value);
          }
          break;
       }
       case CTRLM_PROPERTY_VALIDATION_TIMEOUT_INITIAL: {
          if(property->value < CTRLM_PROPERTY_VALIDATION_TIMEOUT_MIN || property->value > CTRLM_PROPERTY_VALIDATION_TIMEOUT_MAX) {
             property->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
-            LOG_ERROR("%s: VALIDATION TIMEOUT INITIAL - Out of range %lu\n", __FUNCTION__, property->value);
+            XLOGD_ERROR("VALIDATION TIMEOUT INITIAL - Out of range %lu", property->value);
          } else {
             ctrlm_validation_timeout_initial_set(property->value);
             property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-            LOG_INFO("%s: VALIDATION TIMEOUT INITIAL %lu ms\n", __FUNCTION__, property->value);
+            XLOGD_INFO("VALIDATION TIMEOUT INITIAL %lu ms", property->value);
          }
          break;
       }
       case CTRLM_PROPERTY_VALIDATION_TIMEOUT_DURING: {
          if(property->value < CTRLM_PROPERTY_VALIDATION_TIMEOUT_MIN || property->value > CTRLM_PROPERTY_VALIDATION_TIMEOUT_MAX) {
             property->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
-            LOG_ERROR("%s: VALIDATION TIMEOUT DURING - Out of range %lu\n", __FUNCTION__, property->value);
+            XLOGD_ERROR("VALIDATION TIMEOUT DURING - Out of range %lu", property->value);
          } else {
             ctrlm_validation_timeout_subsequent_set(property->value);
             property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-            LOG_INFO("%s: VALIDATION TIMEOUT DURING %lu ms\n", __FUNCTION__, property->value);
+            XLOGD_INFO("VALIDATION TIMEOUT DURING %lu ms", property->value);
          }
          break;
       }
       case CTRLM_PROPERTY_VALIDATION_MAX_ATTEMPTS: {
          if(property->value > CTRLM_PROPERTY_VALIDATION_MAX_ATTEMPTS_MAX) {
             property->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
-            LOG_ERROR("%s: VALIDATION MAX ATTEMPTS - Out of range %lu\n", __FUNCTION__, property->value);
+            XLOGD_ERROR("VALIDATION MAX ATTEMPTS - Out of range %lu", property->value);
          } else {
             ctrlm_validation_max_attempts_set(property->value);
             property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-            LOG_INFO("%s: VALIDATION MAX ATTEMPTS %lu times\n", __FUNCTION__, property->value);
+            XLOGD_INFO("VALIDATION MAX ATTEMPTS %lu times", property->value);
          }
          break;
       }
       case CTRLM_PROPERTY_CONFIGURATION_TIMEOUT: {
          if(property->value < CTRLM_PROPERTY_CONFIGURATION_TIMEOUT_MIN || property->value > CTRLM_PROPERTY_CONFIGURATION_TIMEOUT_MAX) {
             property->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
-            LOG_ERROR("%s: CONFIGURATION TIMEOUT - Out of range %lu\n", __FUNCTION__, property->value);
+            XLOGD_ERROR("CONFIGURATION TIMEOUT - Out of range %lu", property->value);
          } else {
             ctrlm_validation_timeout_configuration_set(property->value);
             property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-            LOG_INFO("%s: CONFIGURATION TIMEOUT %lu ms\n", __FUNCTION__, property->value);
+            XLOGD_INFO("CONFIGURATION TIMEOUT %lu ms", property->value);
          }
          break;
       }
       case CTRLM_PROPERTY_AUTO_ACK: {
          if(ctrlm_is_production_build()) {
-            LOG_ERROR("%s: AUTO ACK - unable to set in prod build\n", __FUNCTION__);
+            XLOGD_ERROR("AUTO ACK - unable to set in prod build");
          } else {
             g_ctrlm.auto_ack = property->value ? true : false;
 
@@ -3658,12 +3656,12 @@ void ctrlm_main_iarm_call_property_set_(ctrlm_main_iarm_call_property_t *propert
             #endif
 
             property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-            LOG_INFO("%s: AUTO ACK <%s>\n", __FUNCTION__, property->value ? "enabled" : "disabled");
+            XLOGD_INFO("AUTO ACK <%s>", property->value ? "enabled" : "disabled");
          }
          break;
       }
       default: {
-         LOG_ERROR("%s: Invalid Property %d\n", __FUNCTION__, property->name);
+         XLOGD_ERROR("Invalid Property %d", property->name);
          property->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
       }
    }
@@ -3671,10 +3669,10 @@ void ctrlm_main_iarm_call_property_set_(ctrlm_main_iarm_call_property_t *propert
 
 gboolean ctrlm_main_iarm_call_property_get(ctrlm_main_iarm_call_property_t *property) {
    if(property == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(false);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -3684,7 +3682,7 @@ gboolean ctrlm_main_iarm_call_property_get(ctrlm_main_iarm_call_property_t *prop
    ctrlm_main_queue_msg_main_property_t *msg = (ctrlm_main_queue_msg_main_property_t *)g_malloc(sizeof(ctrlm_main_queue_msg_main_property_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return(false);
    }
@@ -3701,7 +3699,7 @@ gboolean ctrlm_main_iarm_call_property_get(ctrlm_main_iarm_call_property_t *prop
 
 
    // Wait for the result semaphore to be signaled
-   LOG_DEBUG("%s: Waiting for main thread to process PROPERTY_GET request\n", __FUNCTION__);
+   XLOGD_DEBUG("Waiting for main thread to process PROPERTY_GET request");
    sem_wait(&semaphore);
    sem_destroy(&semaphore);
 
@@ -3714,7 +3712,7 @@ gboolean ctrlm_main_iarm_call_property_get(ctrlm_main_iarm_call_property_t *prop
 void ctrlm_main_iarm_call_property_get_(ctrlm_main_iarm_call_property_t *property) {
    if(property->network_id != CTRLM_MAIN_NETWORK_ID_ALL && !ctrlm_network_id_is_valid(property->network_id)) {
       property->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
-      LOG_ERROR("%s: network id - Out of range %u\n", __FUNCTION__, property->network_id);
+      XLOGD_ERROR("network id - Out of range %u", property->network_id);
       return;
    }
 
@@ -3722,83 +3720,83 @@ void ctrlm_main_iarm_call_property_get_(ctrlm_main_iarm_call_property_t *propert
       case CTRLM_PROPERTY_BINDING_BUTTON_ACTIVE: {
          property->value  = g_ctrlm.binding_button;
          property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-         LOG_INFO("%s: BINDING BUTTON <%s>\n", __FUNCTION__, g_ctrlm.binding_button ? "ACTIVE" : "INACTIVE");
+         XLOGD_INFO("BINDING BUTTON <%s>", g_ctrlm.binding_button ? "ACTIVE" : "INACTIVE");
          break;
       }
       case CTRLM_PROPERTY_BINDING_SCREEN_ACTIVE: {
          property->value  = g_ctrlm.binding_screen_active;
          property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-         LOG_INFO("%s: BINDING SCREEN <%s>\n", __FUNCTION__, g_ctrlm.binding_screen_active ? "ACTIVE" : "INACTIVE");
+         XLOGD_INFO("BINDING SCREEN <%s>", g_ctrlm.binding_screen_active ? "ACTIVE" : "INACTIVE");
          break;
       }
       case CTRLM_PROPERTY_BINDING_LINE_OF_SIGHT_ACTIVE: {
          property->value  = g_ctrlm.line_of_sight;
          property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-         LOG_INFO("%s: BINDING LINE OF SIGHT <%s>\n", __FUNCTION__, g_ctrlm.line_of_sight ? "ACTIVE" : "INACTIVE");
+         XLOGD_INFO("BINDING LINE OF SIGHT <%s>", g_ctrlm.line_of_sight ? "ACTIVE" : "INACTIVE");
          break;
       }
       case CTRLM_PROPERTY_AUTOBIND_LINE_OF_SIGHT_ACTIVE: {
          property->value  = g_ctrlm.autobind;
          property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-         LOG_INFO("%s: AUTOBIND LINE OF SIGHT <%s>\n", __FUNCTION__, g_ctrlm.autobind ? "ACTIVE" : "INACTIVE");
+         XLOGD_INFO("AUTOBIND LINE OF SIGHT <%s>", g_ctrlm.autobind ? "ACTIVE" : "INACTIVE");
          break;
       }
       case CTRLM_PROPERTY_ACTIVE_PERIOD_BUTTON: {
          property->value  = g_ctrlm.binding_button_timeout_val;
          property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-         LOG_INFO("%s: ACTIVE PERIOD BUTTON %lu ms\n", __FUNCTION__, property->value);
+         XLOGD_INFO("ACTIVE PERIOD BUTTON %lu ms", property->value);
          break;
       }
       case CTRLM_PROPERTY_ACTIVE_PERIOD_SCREENBIND: {
          property->value  = g_ctrlm.screen_bind_timeout_val;
          property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-         LOG_INFO("%s: ACTIVE PERIOD SCREENBIND %lu ms\n", __FUNCTION__, property->value);
+         XLOGD_INFO("ACTIVE PERIOD SCREENBIND %lu ms", property->value);
          break;
       }
       case CTRLM_PROPERTY_ACTIVE_PERIOD_ONE_TOUCH_AUTOBIND: {
          property->value  = g_ctrlm.one_touch_autobind_timeout_val;
          property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-         LOG_INFO("%s: ACTIVE PERIOD ONE-TOUCH AUTOBIND %lu ms\n", __FUNCTION__, property->value);
+         XLOGD_INFO("ACTIVE PERIOD ONE-TOUCH AUTOBIND %lu ms", property->value);
          break;
       }
       case CTRLM_PROPERTY_ACTIVE_PERIOD_LINE_OF_SIGHT: {
          property->value  = g_ctrlm.line_of_sight_timeout_val;
          property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-         LOG_INFO("%s: ACTIVE PERIOD LINE OF SIGHT %lu ms\n", __FUNCTION__, property->value);
+         XLOGD_INFO("ACTIVE PERIOD LINE OF SIGHT %lu ms", property->value);
          break;
       }
       case CTRLM_PROPERTY_VALIDATION_TIMEOUT_INITIAL: {
          property->value  = ctrlm_validation_timeout_initial_get();
          property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-         LOG_INFO("%s: VALIDATION TIMEOUT INITIAL %lu ms\n", __FUNCTION__, property->value);
+         XLOGD_INFO("VALIDATION TIMEOUT INITIAL %lu ms", property->value);
          break;
       }
       case CTRLM_PROPERTY_VALIDATION_TIMEOUT_DURING: {
          property->value  = ctrlm_validation_timeout_subsequent_get();
          property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-         LOG_INFO("%s: VALIDATION TIMEOUT DURING %lu ms\n", __FUNCTION__, property->value);
+         XLOGD_INFO("VALIDATION TIMEOUT DURING %lu ms", property->value);
          break;
       }
       case CTRLM_PROPERTY_VALIDATION_MAX_ATTEMPTS: {
          property->value  = ctrlm_validation_max_attempts_get();
          property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-         LOG_INFO("%s: VALIDATION MAX ATTEMPTS %lu times\n", __FUNCTION__, property->value);
+         XLOGD_INFO("VALIDATION MAX ATTEMPTS %lu times", property->value);
          break;
       }
       case CTRLM_PROPERTY_CONFIGURATION_TIMEOUT: {
          property->value  = ctrlm_validation_timeout_configuration_get();
          property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-         LOG_INFO("%s: CONFIGURATION TIMEOUT %lu ms\n", __FUNCTION__, property->value);
+         XLOGD_INFO("CONFIGURATION TIMEOUT %lu ms", property->value);
          break;
       }
       case CTRLM_PROPERTY_AUTO_ACK: {
          property->value  = g_ctrlm.auto_ack;
          property->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-         LOG_INFO("%s: AUTO ACK <%s>\n", __FUNCTION__, property->value ? "enabled" : "disabled");
+         XLOGD_INFO("AUTO ACK <%s>", property->value ? "enabled" : "disabled");
          break;
       }
       default: {
-         LOG_ERROR("%s: Invalid Property %d\n", __FUNCTION__, property->name);
+         XLOGD_ERROR("Invalid Property %d", property->name);
          property->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
       }
    }
@@ -3807,10 +3805,10 @@ void ctrlm_main_iarm_call_property_get_(ctrlm_main_iarm_call_property_t *propert
 
 gboolean ctrlm_main_iarm_call_discovery_config_set(ctrlm_main_iarm_call_discovery_config_t *config) {
    if(config == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(false);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -3820,7 +3818,7 @@ gboolean ctrlm_main_iarm_call_discovery_config_set(ctrlm_main_iarm_call_discover
    ctrlm_main_queue_msg_main_discovery_config_t *msg = (ctrlm_main_queue_msg_main_discovery_config_t *)g_malloc(sizeof(ctrlm_main_queue_msg_main_discovery_config_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return(false);
    }
@@ -3836,7 +3834,7 @@ gboolean ctrlm_main_iarm_call_discovery_config_set(ctrlm_main_iarm_call_discover
    ctrlm_main_queue_msg_push(msg);
 
    // Wait for the result semaphore to be signaled
-   LOG_DEBUG("%s: Waiting for main thread to process DISCOVERY_CONFIG_SET request\n", __FUNCTION__);
+   XLOGD_DEBUG("Waiting for main thread to process DISCOVERY_CONFIG_SET request");
    sem_wait(&semaphore);
    sem_destroy(&semaphore);
 
@@ -3849,7 +3847,7 @@ gboolean ctrlm_main_iarm_call_discovery_config_set(ctrlm_main_iarm_call_discover
 void ctrlm_main_iarm_call_discovery_config_set_(ctrlm_main_iarm_call_discovery_config_t *config) {
    if(config->network_id != CTRLM_MAIN_NETWORK_ID_ALL && !ctrlm_network_id_is_valid(config->network_id)) {
       config->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
-      LOG_ERROR("%s: network id - Out of range %u\n", __FUNCTION__, config->network_id);
+      XLOGD_ERROR("network id - Out of range %u", config->network_id);
       return;
    }
    config->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
@@ -3867,10 +3865,10 @@ void ctrlm_main_iarm_call_discovery_config_set_(ctrlm_main_iarm_call_discovery_c
 
 gboolean ctrlm_main_iarm_call_autobind_config_set(ctrlm_main_iarm_call_autobind_config_t *config) {
    if(config == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(false);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -3880,7 +3878,7 @@ gboolean ctrlm_main_iarm_call_autobind_config_set(ctrlm_main_iarm_call_autobind_
    ctrlm_main_queue_msg_main_autobind_config_t *msg = (ctrlm_main_queue_msg_main_autobind_config_t *)g_malloc(sizeof(ctrlm_main_queue_msg_main_autobind_config_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return(false);
    }
@@ -3896,7 +3894,7 @@ gboolean ctrlm_main_iarm_call_autobind_config_set(ctrlm_main_iarm_call_autobind_
    ctrlm_main_queue_msg_push(msg);
 
    // Wait for the result semaphore to be signaled
-   LOG_DEBUG("%s: Waiting for main thread to process AUTOBIND_CONFIG_SET request\n", __FUNCTION__);
+   XLOGD_DEBUG("Waiting for main thread to process AUTOBIND_CONFIG_SET request");
    sem_wait(&semaphore);
    sem_destroy(&semaphore);
 
@@ -3909,7 +3907,7 @@ gboolean ctrlm_main_iarm_call_autobind_config_set(ctrlm_main_iarm_call_autobind_
 void ctrlm_main_iarm_call_autobind_config_set_(ctrlm_main_iarm_call_autobind_config_t *config) {
    if(config->network_id != CTRLM_MAIN_NETWORK_ID_ALL && !ctrlm_network_id_is_valid(config->network_id)) {
       config->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
-      LOG_ERROR("%s: network id - Out of range %u\n", __FUNCTION__, config->network_id);
+      XLOGD_ERROR("network id - Out of range %u", config->network_id);
       return;
    }
 
@@ -3917,15 +3915,15 @@ void ctrlm_main_iarm_call_autobind_config_set_(ctrlm_main_iarm_call_autobind_con
 
    if(config->threshold_pass < CTRLM_AUTOBIND_THRESHOLD_MIN || config->threshold_pass > CTRLM_AUTOBIND_THRESHOLD_MAX) {
       config->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
-      LOG_ERROR("%s: threshold pass - Out of range %u\n", __FUNCTION__, config->threshold_pass);
+      XLOGD_ERROR("threshold pass - Out of range %u", config->threshold_pass);
    } else if(config->threshold_fail < CTRLM_AUTOBIND_THRESHOLD_MIN || config->threshold_fail > CTRLM_AUTOBIND_THRESHOLD_MAX) {
       config->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
-      LOG_ERROR("%s: threshold fail - Out of range %u\n", __FUNCTION__, config->threshold_fail);
+      XLOGD_ERROR("threshold fail - Out of range %u", config->threshold_fail);
    } else {
       // If screenbind is enabled, disable it
       if(g_ctrlm.binding_screen_active == true) {
          g_ctrlm.binding_screen_active = false;
-         LOG_INFO("%s: BINDING SCREEN <INACTIVE> -- Due to autobind config being set\n", __FUNCTION__);
+         XLOGD_INFO("BINDING SCREEN <INACTIVE> -- Due to autobind config being set");
       }
 
       config->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
@@ -3949,10 +3947,10 @@ void ctrlm_main_iarm_call_autobind_config_set_(ctrlm_main_iarm_call_autobind_con
 
 gboolean ctrlm_main_iarm_call_precommission_config_set(ctrlm_main_iarm_call_precommision_config_t *config) {
    if(config == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(false);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -3962,7 +3960,7 @@ gboolean ctrlm_main_iarm_call_precommission_config_set(ctrlm_main_iarm_call_prec
    ctrlm_main_queue_msg_main_precommision_config_t *msg = (ctrlm_main_queue_msg_main_precommision_config_t *)g_malloc(sizeof(ctrlm_main_queue_msg_main_precommision_config_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return(false);
    }
@@ -3978,7 +3976,7 @@ gboolean ctrlm_main_iarm_call_precommission_config_set(ctrlm_main_iarm_call_prec
    ctrlm_main_queue_msg_push(msg);
 
    // Wait for the result semaphore to be signaled
-   LOG_DEBUG("%s: Waiting for main thread to process PRECOMISSION_CONFIG_SET request\n", __FUNCTION__);
+   XLOGD_DEBUG("Waiting for main thread to process PRECOMISSION_CONFIG_SET request");
    sem_wait(&semaphore);
    sem_destroy(&semaphore);
 
@@ -3991,29 +3989,29 @@ gboolean ctrlm_main_iarm_call_precommission_config_set(ctrlm_main_iarm_call_prec
 void ctrlm_main_iarm_call_precommission_config_set_(ctrlm_main_iarm_call_precommision_config_t *config) {
    if(config->network_id != CTRLM_MAIN_NETWORK_ID_ALL && !ctrlm_network_id_is_valid(config->network_id)) {
       config->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
-      LOG_ERROR("%s: network id - Out of range %u\n", __FUNCTION__, config->network_id);
+      XLOGD_ERROR("network id - Out of range %u", config->network_id);
       return;
    }
    if(config->controller_qty > CTRLM_MAIN_MAX_BOUND_CONTROLLERS) {
       config->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
-      LOG_ERROR("%s: controller qty - Out of range %lu\n", __FUNCTION__, config->controller_qty);
+      XLOGD_ERROR("controller qty - Out of range %lu", config->controller_qty);
       return;
    }
    unsigned long index;
 
    for(index = 0; index < config->controller_qty; index++) {
       g_ctrlm.precomission_table[config->controllers[index]] = true;
-      LOG_INFO("%s: Adding 0x%016llX\n", __FUNCTION__, config->controllers[index]);
+      XLOGD_INFO("Adding 0x%016llX", config->controllers[index]);
    }
    config->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
 }
 
 gboolean ctrlm_main_iarm_call_factory_reset(ctrlm_main_iarm_call_factory_reset_t *reset) {
    if(reset == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(false);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -4023,7 +4021,7 @@ gboolean ctrlm_main_iarm_call_factory_reset(ctrlm_main_iarm_call_factory_reset_t
    ctrlm_main_queue_msg_main_factory_reset_t *msg = (ctrlm_main_queue_msg_main_factory_reset_t *)g_malloc(sizeof(ctrlm_main_queue_msg_main_factory_reset_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return(false);
    }
@@ -4039,7 +4037,7 @@ gboolean ctrlm_main_iarm_call_factory_reset(ctrlm_main_iarm_call_factory_reset_t
    ctrlm_main_queue_msg_push(msg);
 
    // Wait for the result semaphore to be signaled
-   LOG_DEBUG("%s: Waiting for main thread to process FACTORY_RESET request\n", __FUNCTION__);
+   XLOGD_DEBUG("Waiting for main thread to process FACTORY_RESET request");
    sem_wait(&semaphore);
    sem_destroy(&semaphore);
 
@@ -4052,7 +4050,7 @@ gboolean ctrlm_main_iarm_call_factory_reset(ctrlm_main_iarm_call_factory_reset_t
 void ctrlm_main_iarm_call_factory_reset_(ctrlm_main_iarm_call_factory_reset_t *reset) {
    if(reset->network_id != CTRLM_MAIN_NETWORK_ID_ALL && !ctrlm_network_id_is_valid(reset->network_id)) {
       reset->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
-      LOG_ERROR("%s: network id - Out of range %u\n", __FUNCTION__, reset->network_id);
+      XLOGD_ERROR("network id - Out of range %u", reset->network_id);
       return;
    }
 
@@ -4069,10 +4067,10 @@ void ctrlm_main_iarm_call_factory_reset_(ctrlm_main_iarm_call_factory_reset_t *r
 
 gboolean ctrlm_main_iarm_call_controller_unbind(ctrlm_main_iarm_call_controller_unbind_t *unbind) {
    if(unbind == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(false);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -4082,7 +4080,7 @@ gboolean ctrlm_main_iarm_call_controller_unbind(ctrlm_main_iarm_call_controller_
    ctrlm_main_queue_msg_main_controller_unbind_t *msg = (ctrlm_main_queue_msg_main_controller_unbind_t *)g_malloc(sizeof(ctrlm_main_queue_msg_main_controller_unbind_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return(false);
    }
@@ -4098,7 +4096,7 @@ gboolean ctrlm_main_iarm_call_controller_unbind(ctrlm_main_iarm_call_controller_
    ctrlm_main_queue_msg_push(msg);
 
    // Wait for the result semaphore to be signaled
-   LOG_DEBUG("%s: Waiting for main thread to process CONTROLLER_UNBIND request\n", __FUNCTION__);
+   XLOGD_DEBUG("Waiting for main thread to process CONTROLLER_UNBIND request");
    sem_wait(&semaphore);
    sem_destroy(&semaphore);
 
@@ -4111,7 +4109,7 @@ gboolean ctrlm_main_iarm_call_controller_unbind(ctrlm_main_iarm_call_controller_
 void ctrlm_main_iarm_call_controller_unbind_(ctrlm_main_iarm_call_controller_unbind_t *unbind) {
    if(!ctrlm_network_id_is_valid(unbind->network_id)) {
       unbind->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
-      LOG_ERROR("%s: network id - Out of range %u\n", __FUNCTION__, unbind->network_id);
+      XLOGD_ERROR("network id - Out of range %u", unbind->network_id);
       return;
    }
 
@@ -4123,10 +4121,10 @@ void ctrlm_main_iarm_call_controller_unbind_(ctrlm_main_iarm_call_controller_unb
 
 gboolean ctrlm_main_iarm_call_chip_status_get(ctrlm_main_iarm_call_chip_status_t *status) {
    if(status == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(false);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -4158,7 +4156,7 @@ void ctrlm_event_handler_ir(const char *owner, IARM_EventId_t event_id, void *da
          int key_code = ir_event->data.irkey.keyCode;
          int key_type = ir_event->data.irkey.keyType;
          if(key_code == KED_SETUP && key_type == KET_KEYDOWN) { // Received IR Line of sight code
-            LOG_INFO("%s: Setup IR code received.\n", __FUNCTION__);
+            XLOGD_INFO("Setup IR code received.");
             // Cancel active line of sight timer (if active)
             ctrlm_timeout_destroy(&g_ctrlm.line_of_sight_timeout_tag);
 
@@ -4172,7 +4170,7 @@ void ctrlm_event_handler_ir(const char *owner, IARM_EventId_t event_id, void *da
             g_ctrlm.line_of_sight_timeout_tag = ctrlm_timeout_create(g_ctrlm.line_of_sight_timeout_val, ctrlm_timeout_line_of_sight, NULL);
             return;
          } else if(key_code == KED_RF_PAIR_GHOST && key_type == KET_KEYDOWN) { // Received IR autobinding ghost code
-            LOG_INFO("%s: Autobind ghost code received.\n", __FUNCTION__);
+            XLOGD_INFO("Autobind ghost code received.");
             // Cancel active autobind timer (if active)
             ctrlm_timeout_destroy(&g_ctrlm.autobind_timeout_tag);
 
@@ -4205,11 +4203,11 @@ void ctrlm_event_handler_ir(const char *owner, IARM_EventId_t event_id, void *da
          return;
       }
       case IARM_BUS_IRMGR_KEYSRC_RF: {
-         LOG_DEBUG("%s: RF key source received.\n", __FUNCTION__);
+         XLOGD_DEBUG("RF key source received.");
          break;
       }
       default: {
-         LOG_WARN("%s: Other key source received. 0x%08x\n", __FUNCTION__, ir_event->data.irkey.keySrc);
+         XLOGD_WARN("Other key source received. 0x%08x", ir_event->data.irkey.keySrc);
          break;
       }
    }
@@ -4249,8 +4247,7 @@ void ctrlm_event_handler_ir(const char *owner, IARM_EventId_t event_id, void *da
       need_to_update_db = ctrlm_main_handle_day_change_ir_remote_usage();
 
       if (len != sizeof(IARM_Bus_IRMgr_EventData_t)) {
-         LOG_ERROR("%s: ERROR - Got IARM_BUS_IRMGR_EVENT_CONTROL event with bad data length <%u>, should be <%u>!!\n",
-                       __FUNCTION__, len, sizeof(IARM_Bus_IRMgr_EventData_t));
+         XLOGD_ERROR("ERROR - Got IARM_BUS_IRMGR_EVENT_CONTROL event with bad data length <%u>, should be <%u>!!", len, sizeof(IARM_Bus_IRMgr_EventData_t));
          return;
       }
 
@@ -4299,7 +4296,7 @@ void ctrlm_event_handler_ir(const char *owner, IARM_EventId_t event_id, void *da
             g_ctrlm.last_key_info.remote_keypad_config = CTRLM_REMOTE_KEYPAD_CONFIG_HAS_SETUP_KEY_WITH_NUMBER_KEYS;
             g_ctrlm.last_key_info.source_type          = IARM_BUS_IRMGR_KEYSRC_IR;
             g_ctrlm.last_key_info.is_screen_bind_mode  = false;
-            LOG_INFO("%s: Received KED_XR11_NOTIFY\n", __FUNCTION__);
+            XLOGD_INFO("Received KED_XR11_NOTIFY");
             if((!g_ctrlm.ir_remote_usage_today.has_ir_remote) || (old_remote_type != g_ctrlm.last_key_info.last_ir_remote_type) || (old_remote_keypad_config != g_ctrlm.last_key_info.remote_keypad_config)) {
                //Don't use has_ir_xr11 because this could be XR2 or XR5.  Use has_ir_remote.
                g_ctrlm.ir_remote_usage_today.has_ir_remote = true;
@@ -4310,7 +4307,7 @@ void ctrlm_event_handler_ir(const char *owner, IARM_EventId_t event_id, void *da
             g_ctrlm.last_key_info.last_ir_remote_type  = CTRLM_IR_REMOTE_TYPE_XR15V1;
             g_ctrlm.last_key_info.remote_keypad_config = CTRLM_REMOTE_KEYPAD_CONFIG_HAS_NO_SETUP_KEY_WITH_NUMBER_KEYS;
             g_ctrlm.last_key_info.source_type          = IARM_BUS_IRMGR_KEYSRC_IR;
-            LOG_INFO("%s: Received KED_XR15V1_NOTIFY\n", __FUNCTION__);
+            XLOGD_INFO("Received KED_XR15V1_NOTIFY");
             if((!g_ctrlm.ir_remote_usage_today.has_ir_xr15) || (old_remote_type != g_ctrlm.last_key_info.last_ir_remote_type) || (old_remote_keypad_config != g_ctrlm.last_key_info.remote_keypad_config)) {
                g_ctrlm.ir_remote_usage_today.has_ir_xr15 = true;
                need_to_update_db = true;
@@ -4320,7 +4317,7 @@ void ctrlm_event_handler_ir(const char *owner, IARM_EventId_t event_id, void *da
             g_ctrlm.last_key_info.last_ir_remote_type  = CTRLM_IR_REMOTE_TYPE_NA;
             g_ctrlm.last_key_info.remote_keypad_config = CTRLM_REMOTE_KEYPAD_CONFIG_HAS_NO_SETUP_KEY_WITH_NO_NUMBER_KEYS;
             g_ctrlm.last_key_info.source_type          = IARM_BUS_IRMGR_KEYSRC_IR;
-            LOG_INFO("%s: Received KED_XR16V1_NOTIFY\n", __FUNCTION__);
+            XLOGD_INFO("Received KED_XR16V1_NOTIFY");
             if((!g_ctrlm.ir_remote_usage_today.has_ir_remote) || (old_remote_type != g_ctrlm.last_key_info.last_ir_remote_type) || (old_remote_keypad_config != g_ctrlm.last_key_info.remote_keypad_config)) {
                g_ctrlm.ir_remote_usage_today.has_ir_remote = true;
                need_to_update_db = true;
@@ -4328,7 +4325,7 @@ void ctrlm_event_handler_ir(const char *owner, IARM_EventId_t event_id, void *da
             break;
          case KED_SCREEN_BIND_NOTIFY:
             g_ctrlm.last_key_info.is_screen_bind_mode = true;
-            LOG_INFO("%s: Received KED_SCREEN_BIND_NOTIFY\n", __FUNCTION__);
+            XLOGD_INFO("Received KED_SCREEN_BIND_NOTIFY");
             break;
          case KED_VOLUMEUP:
          case KED_VOLUMEDOWN:
@@ -4365,8 +4362,7 @@ void ctrlm_event_handler_ir(const char *owner, IARM_EventId_t event_id, void *da
          ERR_CHK(safec_rc);
       }
 
-      LOG_INFO("%s: Got IARM_BUS_IRMGR_EVENT_CONTROL event, controller_id <%d>, controlCode <0x%02X>, src <%d>.\n",
-                  __FUNCTION__, controller_id, (unsigned int)key_code, key_src);
+      XLOGD_INFO("Got IARM_BUS_IRMGR_EVENT_CONTROL event, controller_id <%d>, controlCode <0x%02X>, src <%d>.", controller_id, (unsigned int)key_code, key_src);
 
       //Only save the last key info to the db if the source type (IR or RF) or the source name (XR11, XR15) have changed
       //It's not worth the writes to the db for every key.  It is important to know if we are IR/RF and XR11/XR15
@@ -4435,8 +4431,7 @@ void ctrlm_event_handler_ir(const char *owner, IARM_EventId_t event_id, void *da
       }
 
       if (len != sizeof(IARM_Bus_IRMgr_EventData_t)) {
-         LOG_ERROR("%s: ERROR - Got IARM_BUS_IRMGR_EVENT_IRKEY event with bad data length <%u>, should be <%u>!!\n",
-                         __FUNCTION__, len, sizeof(IARM_Bus_IRMgr_EventData_t));
+         XLOGD_ERROR("ERROR - Got IARM_BUS_IRMGR_EVENT_IRKEY event with bad data length <%u>, should be <%u>!!", len, sizeof(IARM_Bus_IRMgr_EventData_t));
          return;
       }
 
@@ -4491,7 +4486,7 @@ void ctrlm_check_for_key_tag(int key_tag) {
       }
    }
    if(key_tag != XMP_TAG_COMCAST) {
-      LOG_INFO("%s: key_tag <%s>\n", __FUNCTION__, ctrlm_rcu_ir_remote_types_str(g_ctrlm.last_key_info.last_ir_remote_type));
+      XLOGD_INFO("key_tag <%s>", ctrlm_rcu_ir_remote_types_str(g_ctrlm.last_key_info.last_ir_remote_type));
    }
 }
 
@@ -4504,27 +4499,27 @@ void ctrlm_event_handler_system(const char *owner, IARM_EventId_t event_id, void
                IARM_Bus_SYSMgr_EventData_t *system_event = (IARM_Bus_SYSMgr_EventData_t *)data;
 
                g_ctrlm.mask_key_codes_iarm = (system_event->data.keyCodeLogData.logStatus == 0);
-               LOG_INFO("%s: Keycode mask logging change event <%s>.\n", __FUNCTION__, g_ctrlm.mask_key_codes_iarm ? "ON" : "OFF");
+               XLOGD_INFO("Keycode mask logging change event <%s>.", g_ctrlm.mask_key_codes_iarm ? "ON" : "OFF");
                break;
          }
          default: {
-            LOG_INFO("%s: SYSMGR Event ID %u is not implemented\n", __FUNCTION__, event_id);
+            XLOGD_INFO("SYSMGR Event ID %u is not implemented", event_id);
             break;
          }
       }
    } 
    else {
-      LOG_INFO("%s: Event handler for component %s are not implemented\n", __FUNCTION__, owner);
+      XLOGD_INFO("Event handler for component %s are not implemented", owner);
    }
 }
 
 gboolean ctrlm_timeout_line_of_sight(gpointer user_data) {
-   LOG_INFO("%s: Timeout - Line of sight.\n", __FUNCTION__);
+   XLOGD_INFO("Timeout - Line of sight.");
    // Allocate a message and send it to Control Manager's queue
    ctrlm_main_queue_msg_header_t *msg = (ctrlm_main_queue_msg_header_t *)g_malloc(sizeof(ctrlm_main_queue_msg_header_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       g_ctrlm.line_of_sight_timeout_tag = 0;
       return(FALSE);
@@ -4539,12 +4534,12 @@ gboolean ctrlm_timeout_line_of_sight(gpointer user_data) {
 }
 
 gboolean ctrlm_timeout_autobind(gpointer user_data) {
-   XLOGD_TELEMETRY("%s: Timeout - Autobind.\n", __FUNCTION__);
+   XLOGD_TELEMETRY("Timeout - Autobind.");
    // Allocate a message and send it to Control Manager's queue
    ctrlm_main_queue_msg_header_t *msg = (ctrlm_main_queue_msg_header_t *)g_malloc(sizeof(ctrlm_main_queue_msg_header_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       g_ctrlm.autobind_timeout_tag = 0;
       return(FALSE);
@@ -4559,12 +4554,12 @@ gboolean ctrlm_timeout_autobind(gpointer user_data) {
 }
 
 gboolean ctrlm_timeout_binding_button(gpointer user_data) {
-   LOG_INFO("%s: Timeout - Binding button.\n", __FUNCTION__);
+   XLOGD_INFO("Timeout - Binding button.");
    // Allocate a message and send it to Control Manager's queue
    ctrlm_main_queue_msg_close_pairing_window_t *msg = (ctrlm_main_queue_msg_close_pairing_window_t *)g_malloc(sizeof(ctrlm_main_queue_msg_close_pairing_window_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       g_ctrlm.binding_button_timeout_tag = 0;
       return(FALSE);
@@ -4580,12 +4575,12 @@ gboolean ctrlm_timeout_binding_button(gpointer user_data) {
 }
 
 gboolean ctrlm_timeout_screen_bind(gpointer user_data) {
-   LOG_INFO("%s: Timeout - Screen Bind.\n", __FUNCTION__);
+   XLOGD_INFO("Timeout - Screen Bind.");
    // Allocate a message and send it to Control Manager's queue
    ctrlm_main_queue_msg_close_pairing_window_t *msg = (ctrlm_main_queue_msg_close_pairing_window_t *)g_malloc(sizeof(ctrlm_main_queue_msg_close_pairing_window_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       g_ctrlm.screen_bind_timeout_tag = 0;
       return(FALSE);
@@ -4601,12 +4596,12 @@ gboolean ctrlm_timeout_screen_bind(gpointer user_data) {
 }
 
 gboolean ctrlm_timeout_one_touch_autobind(gpointer user_data) {
-   LOG_INFO("%s: Timeout - One touch Autobind.\n", __FUNCTION__);
+   XLOGD_INFO("Timeout - One touch Autobind.");
    // Allocate a message and send it to Control Manager's queue
    ctrlm_main_queue_msg_close_pairing_window_t *msg = (ctrlm_main_queue_msg_close_pairing_window_t *)g_malloc(sizeof(ctrlm_main_queue_msg_close_pairing_window_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       g_ctrlm.one_touch_autobind_timeout_tag = 0;
       return(FALSE);
@@ -4622,12 +4617,12 @@ gboolean ctrlm_timeout_one_touch_autobind(gpointer user_data) {
 }
 
 void ctrlm_stop_binding_button(void) {
-   LOG_INFO("%s: Binding button stopped.\n", __FUNCTION__);
+   XLOGD_INFO("Binding button stopped.");
    // Allocate a message and send it to Control Manager's queue
    ctrlm_main_queue_msg_header_t *msg = (ctrlm_main_queue_msg_header_t *)g_malloc(sizeof(ctrlm_main_queue_msg_header_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return;
    }
@@ -4639,12 +4634,12 @@ void ctrlm_stop_binding_button(void) {
 }
 
 void ctrlm_stop_binding_screen(void) {
-   LOG_INFO("%s: Screen bind mode stopped.\n", __FUNCTION__);
+   XLOGD_INFO("Screen bind mode stopped.");
    // Allocate a message and send it to Control Manager's queue
    ctrlm_main_queue_msg_header_t *msg = (ctrlm_main_queue_msg_header_t *)g_malloc(sizeof(ctrlm_main_queue_msg_header_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return;
    }
@@ -4660,7 +4655,7 @@ void ctrlm_stop_one_touch_autobind(void) {
    ctrlm_main_queue_msg_header_t *msg = (ctrlm_main_queue_msg_header_t *)g_malloc(sizeof(ctrlm_main_queue_msg_header_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return;
    }
@@ -4676,7 +4671,7 @@ void ctrlm_close_pairing_window(ctrlm_close_pairing_window_reason reason) {
    ctrlm_main_queue_msg_close_pairing_window_t *msg = (ctrlm_main_queue_msg_close_pairing_window_t *)g_malloc(sizeof(ctrlm_main_queue_msg_close_pairing_window_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return;
    }
@@ -4693,7 +4688,7 @@ void ctrlm_pairing_window_bind_status_set(ctrlm_bind_status_t bind_status) {
    ctrlm_main_queue_msg_pairing_window_bind_status_t *msg = (ctrlm_main_queue_msg_pairing_window_bind_status_t *)g_malloc(sizeof(ctrlm_main_queue_msg_pairing_window_bind_status_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       g_ctrlm.binding_button_timeout_tag = 0;
       return;
@@ -4710,7 +4705,7 @@ void ctrlm_discovery_remote_type_set(const char *remote_type_str) {
    ctrlm_main_queue_msg_discovery_remote_type_t *msg = (ctrlm_main_queue_msg_discovery_remote_type_t *)g_malloc(sizeof(ctrlm_main_queue_msg_discovery_remote_type_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return;
    }
@@ -4734,7 +4729,7 @@ void ctrlm_main_invalidate_service_access_token(void) {
    if(g_ctrlm.sat_enabled) {
       sem_wait(&g_ctrlm.service_access_token_semaphore);
       // We want to poll for SAT token whether we have it or not
-      LOG_INFO("%s: Invalidating SAT Token...\n", __FUNCTION__);
+      XLOGD_INFO("Invalidating SAT Token...");
       g_ctrlm.has_service_access_token = false;
       #ifdef AUTH_ENABLED
       ctrlm_timeout_destroy(&g_ctrlm.service_access_token_expiration_tag);
@@ -4786,12 +4781,12 @@ string ctrlm_device_mac_get() {
 gboolean ctrlm_main_handle_day_change_ir_remote_usage() {
    time_t time_in_seconds = time(NULL);
    if(time_in_seconds < g_ctrlm.shutdown_time) {
-      LOG_WARN("%s: Current Time <%ld> is less than the last shutdown time <%ld>.  Wait until time updates.\n", __FUNCTION__, time_in_seconds, g_ctrlm.shutdown_time);
+      XLOGD_WARN("Current Time <%ld> is less than the last shutdown time <%ld>.  Wait until time updates.", time_in_seconds, g_ctrlm.shutdown_time);
       return(false);
    }
    guint32 today = time_in_seconds / (60 * 60 * 24);
    guint32 day_change = today - g_ctrlm.today;
-   LOG_INFO("%s: today <%u> g_ctrlm.today <%u>.\n", __FUNCTION__, today, g_ctrlm.today);
+   XLOGD_INFO("today <%u> g_ctrlm.today <%u>.", today, g_ctrlm.today);
 
    //If this is a different day...
    if(day_change != 0) {
@@ -4841,18 +4836,18 @@ void ctrlm_property_write_ir_remote_usage(void) {
    data[12] = (guchar)(g_ctrlm.today >> 16);
    data[13] = (guchar)(g_ctrlm.today >> 24);
 
-   LOG_INFO("%s: Has XR2  IR today <%d> yesterday <%d>\n", __FUNCTION__, g_ctrlm.ir_remote_usage_today.has_ir_xr2, g_ctrlm.ir_remote_usage_yesterday.has_ir_xr2);
-   LOG_INFO("%s: Has XR5  IR today <%d> yesterday <%d>\n", __FUNCTION__, g_ctrlm.ir_remote_usage_today.has_ir_xr5, g_ctrlm.ir_remote_usage_yesterday.has_ir_xr5);
-   LOG_INFO("%s: Has XR11 IR today <%d> yesterday <%d>\n", __FUNCTION__, g_ctrlm.ir_remote_usage_today.has_ir_xr11, g_ctrlm.ir_remote_usage_yesterday.has_ir_xr11);
-   LOG_INFO("%s: Has XR15 IR today <%d> yesterday <%d>\n", __FUNCTION__, g_ctrlm.ir_remote_usage_today.has_ir_xr15, g_ctrlm.ir_remote_usage_yesterday.has_ir_xr15);
-   LOG_INFO("%s: Has IR Remote: today <%d> yesterday <%d>\n", __FUNCTION__, g_ctrlm.ir_remote_usage_today.has_ir_remote, g_ctrlm.ir_remote_usage_yesterday.has_ir_remote);
+   XLOGD_INFO("Has XR2  IR today <%d> yesterday <%d>", g_ctrlm.ir_remote_usage_today.has_ir_xr2, g_ctrlm.ir_remote_usage_yesterday.has_ir_xr2);
+   XLOGD_INFO("Has XR5  IR today <%d> yesterday <%d>", g_ctrlm.ir_remote_usage_today.has_ir_xr5, g_ctrlm.ir_remote_usage_yesterday.has_ir_xr5);
+   XLOGD_INFO("Has XR11 IR today <%d> yesterday <%d>", g_ctrlm.ir_remote_usage_today.has_ir_xr11, g_ctrlm.ir_remote_usage_yesterday.has_ir_xr11);
+   XLOGD_INFO("Has XR15 IR today <%d> yesterday <%d>", g_ctrlm.ir_remote_usage_today.has_ir_xr15, g_ctrlm.ir_remote_usage_yesterday.has_ir_xr15);
+   XLOGD_INFO("Has IR Remote: today <%d> yesterday <%d>", g_ctrlm.ir_remote_usage_today.has_ir_remote, g_ctrlm.ir_remote_usage_yesterday.has_ir_remote);
 
    ctrlm_db_ir_remote_usage_write(data, CTRLM_RF4CE_LEN_IR_REMOTE_USAGE);
 }
 
 guchar ctrlm_property_write_ir_remote_usage(guchar *data, guchar length) {
    if(data == NULL || length != CTRLM_RF4CE_LEN_IR_REMOTE_USAGE) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    ctrlm_ir_remote_usage ir_remote_usage_today;
@@ -4914,18 +4909,18 @@ void ctrlm_property_read_ir_remote_usage(void) {
    ctrlm_db_ir_remote_usage_read(&data, &length);
 
    if(data == NULL) {
-      LOG_WARN("%s: Not read from DB - IR Remote Usage\n", __FUNCTION__);
+      XLOGD_WARN("Not read from DB - IR Remote Usage");
    } else {
       ctrlm_property_write_ir_remote_usage(data, length);
       ctrlm_db_free(data);
       data = NULL;
    }
 
-   LOG_INFO("%s: Has XR2  IR today <%d> yesterday <%d>\n", __FUNCTION__, g_ctrlm.ir_remote_usage_today.has_ir_xr2, g_ctrlm.ir_remote_usage_yesterday.has_ir_xr2);
-   LOG_INFO("%s: Has XR5  IR today <%d> yesterday <%d>\n", __FUNCTION__, g_ctrlm.ir_remote_usage_today.has_ir_xr5, g_ctrlm.ir_remote_usage_yesterday.has_ir_xr5);
-   LOG_INFO("%s: Has XR11 IR today <%d> yesterday <%d>\n", __FUNCTION__, g_ctrlm.ir_remote_usage_today.has_ir_xr11, g_ctrlm.ir_remote_usage_yesterday.has_ir_xr11);
-   LOG_INFO("%s: Has XR15 IR today <%d> yesterday <%d>\n", __FUNCTION__, g_ctrlm.ir_remote_usage_today.has_ir_xr15, g_ctrlm.ir_remote_usage_yesterday.has_ir_xr15);
-   LOG_INFO("%s: Has IR Remote:  today <%d> yesterday <%d>\n", __FUNCTION__, g_ctrlm.ir_remote_usage_today.has_ir_remote, g_ctrlm.ir_remote_usage_yesterday.has_ir_remote);
+   XLOGD_INFO("Has XR2  IR today <%d> yesterday <%d>", g_ctrlm.ir_remote_usage_today.has_ir_xr2, g_ctrlm.ir_remote_usage_yesterday.has_ir_xr2);
+   XLOGD_INFO("Has XR5  IR today <%d> yesterday <%d>", g_ctrlm.ir_remote_usage_today.has_ir_xr5, g_ctrlm.ir_remote_usage_yesterday.has_ir_xr5);
+   XLOGD_INFO("Has XR11 IR today <%d> yesterday <%d>", g_ctrlm.ir_remote_usage_today.has_ir_xr11, g_ctrlm.ir_remote_usage_yesterday.has_ir_xr11);
+   XLOGD_INFO("Has XR15 IR today <%d> yesterday <%d>", g_ctrlm.ir_remote_usage_today.has_ir_xr15, g_ctrlm.ir_remote_usage_yesterday.has_ir_xr15);
+   XLOGD_INFO("Has IR Remote:  today <%d> yesterday <%d>", g_ctrlm.ir_remote_usage_today.has_ir_remote, g_ctrlm.ir_remote_usage_yesterday.has_ir_remote);
 }
 
 void ctrlm_property_write_pairing_metrics(void) {
@@ -4933,11 +4928,9 @@ void ctrlm_property_write_pairing_metrics(void) {
    errno_t safec_rc = memcpy_s(data, sizeof(data), &g_ctrlm.pairing_metrics, CTRLM_RF4CE_LEN_PAIRING_METRICS);
    ERR_CHK(safec_rc);
 
-   LOG_INFO("%s: num_screenbind_failures <%lu>, last_screenbind_error_timestamp <%lums>, last_screenbind_error_code <%d>, last_screenbind_remote_type <%s>\n",
-      __FUNCTION__, g_ctrlm.pairing_metrics.num_screenbind_failures, g_ctrlm.pairing_metrics.last_screenbind_error_timestamp, g_ctrlm.pairing_metrics.last_screenbind_error_code, g_ctrlm.pairing_metrics.last_screenbind_remote_type);
+   XLOGD_INFO("num_screenbind_failures <%lu>, last_screenbind_error_timestamp <%lums>, last_screenbind_error_code <%d>, last_screenbind_remote_type <%s>", g_ctrlm.pairing_metrics.num_screenbind_failures, g_ctrlm.pairing_metrics.last_screenbind_error_timestamp, g_ctrlm.pairing_metrics.last_screenbind_error_code, g_ctrlm.pairing_metrics.last_screenbind_remote_type);
 
-   LOG_INFO("%s: num_non_screenbind_failures <%lu>, last_non_screenbind_error_timestamp <%lums>, last_non_screenbind_error_code <%d>, last_non_screenbind_error_binding_type <%d> last_screenbind_remote_type <%s>\n",
-      __FUNCTION__, g_ctrlm.pairing_metrics.num_non_screenbind_failures, g_ctrlm.pairing_metrics.last_non_screenbind_error_timestamp, g_ctrlm.pairing_metrics.last_non_screenbind_error_code, g_ctrlm.pairing_metrics.last_non_screenbind_error_binding_type, g_ctrlm.pairing_metrics.last_non_screenbind_remote_type);
+   XLOGD_INFO("num_non_screenbind_failures <%lu>, last_non_screenbind_error_timestamp <%lums>, last_non_screenbind_error_code <%d>, last_non_screenbind_error_binding_type <%d> last_screenbind_remote_type <%s>", g_ctrlm.pairing_metrics.num_non_screenbind_failures, g_ctrlm.pairing_metrics.last_non_screenbind_error_timestamp, g_ctrlm.pairing_metrics.last_non_screenbind_error_code, g_ctrlm.pairing_metrics.last_non_screenbind_error_binding_type, g_ctrlm.pairing_metrics.last_non_screenbind_remote_type);
 
    ctrlm_db_pairing_metrics_write(data, CTRLM_RF4CE_LEN_PAIRING_METRICS);
 }
@@ -4946,7 +4939,7 @@ guchar ctrlm_property_write_pairing_metrics(guchar *data, guchar length) {
    errno_t safec_rc = -1;
    int ind = -1;
    if(data == NULL || length != CTRLM_RF4CE_LEN_PAIRING_METRICS) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    ctrlm_pairing_metrics_t pairing_metrics;
@@ -4972,18 +4965,16 @@ void ctrlm_property_read_pairing_metrics(void) {
    ctrlm_db_pairing_metrics_read(&data, &length);
 
    if(data == NULL) {
-      LOG_WARN("%s: Not read from DB - Pairing Metrics\n", __FUNCTION__);
+      XLOGD_WARN("Not read from DB - Pairing Metrics");
    } else {
       ctrlm_property_write_pairing_metrics(data, length);
       ctrlm_db_free(data);
       data = NULL;
    }
 
-   LOG_INFO("%s: num_screenbind_failures <%lu>, last_screenbind_error_timestamp <%lums>, last_screenbind_error_code <%d>, last_screenbind_remote_type <%s>\n",
-      __FUNCTION__, g_ctrlm.pairing_metrics.num_screenbind_failures, g_ctrlm.pairing_metrics.last_screenbind_error_timestamp, g_ctrlm.pairing_metrics.last_screenbind_error_code, g_ctrlm.pairing_metrics.last_screenbind_remote_type);
+   XLOGD_INFO("num_screenbind_failures <%lu>, last_screenbind_error_timestamp <%lums>, last_screenbind_error_code <%d>, last_screenbind_remote_type <%s>", g_ctrlm.pairing_metrics.num_screenbind_failures, g_ctrlm.pairing_metrics.last_screenbind_error_timestamp, g_ctrlm.pairing_metrics.last_screenbind_error_code, g_ctrlm.pairing_metrics.last_screenbind_remote_type);
 
-   LOG_INFO("%s: num_non_screenbind_failures <%lu>, last_non_screenbind_error_timestamp <%lums>, last_non_screenbind_error_code <%d>, last_non_screenbind_error_binding_type <%d> last_screenbind_remote_type <%s>\n",
-      __FUNCTION__, g_ctrlm.pairing_metrics.num_non_screenbind_failures, g_ctrlm.pairing_metrics.last_non_screenbind_error_timestamp, g_ctrlm.pairing_metrics.last_non_screenbind_error_code, g_ctrlm.pairing_metrics.last_non_screenbind_error_binding_type, g_ctrlm.pairing_metrics.last_non_screenbind_remote_type);
+   XLOGD_INFO("num_non_screenbind_failures <%lu>, last_non_screenbind_error_timestamp <%lums>, last_non_screenbind_error_code <%d>, last_non_screenbind_error_binding_type <%d> last_screenbind_remote_type <%s>", g_ctrlm.pairing_metrics.num_non_screenbind_failures, g_ctrlm.pairing_metrics.last_non_screenbind_error_timestamp, g_ctrlm.pairing_metrics.last_non_screenbind_error_code, g_ctrlm.pairing_metrics.last_non_screenbind_error_binding_type, g_ctrlm.pairing_metrics.last_non_screenbind_remote_type);
 }
 void ctrlm_property_write_last_key_info(void) {
    guchar data[CTRLM_RF4CE_LEN_LAST_KEY_INFO];
@@ -4992,13 +4983,11 @@ void ctrlm_property_write_last_key_info(void) {
 
    if(ctrlm_is_key_code_mask_enabled()) {
       if(g_ctrlm.last_key_info.controller_id == 0){
-         XLOGD_TELEMETRY("%s: controller_id <%d>\n", __FUNCTION__, g_ctrlm.last_key_info.controller_id);
+         XLOGD_TELEMETRY("controller_id <%d>", g_ctrlm.last_key_info.controller_id);
       } 
-      LOG_INFO("%s: controller_id <%d>, key_code <*>, key_src <%d>, timestamp <%lldms>, is_screen_bind_mode <%d>, remote_keypad_config <%d>, sourceName <%s>\n",
-       __FUNCTION__, g_ctrlm.last_key_info.controller_id, g_ctrlm.last_key_info.source_type, g_ctrlm.last_key_info.timestamp, g_ctrlm.last_key_info.is_screen_bind_mode, g_ctrlm.last_key_info.remote_keypad_config, g_ctrlm.last_key_info.source_name);
+      XLOGD_INFO("controller_id <%d>, key_code <*>, key_src <%d>, timestamp <%lldms>, is_screen_bind_mode <%d>, remote_keypad_config <%d>, sourceName <%s>", g_ctrlm.last_key_info.controller_id, g_ctrlm.last_key_info.source_type, g_ctrlm.last_key_info.timestamp, g_ctrlm.last_key_info.is_screen_bind_mode, g_ctrlm.last_key_info.remote_keypad_config, g_ctrlm.last_key_info.source_name);
    } else {
-      LOG_INFO("%s: controller_id <%d>, key_code <%d>, key_src <%d>, timestamp <%lldms>, is_screen_bind_mode <%d>, remote_keypad_config <%d>, sourceName <%s>\n",
-       __FUNCTION__, g_ctrlm.last_key_info.controller_id, g_ctrlm.last_key_info.source_key_code, g_ctrlm.last_key_info.source_type, g_ctrlm.last_key_info.timestamp, g_ctrlm.last_key_info.is_screen_bind_mode, g_ctrlm.last_key_info.remote_keypad_config, g_ctrlm.last_key_info.source_name);
+      XLOGD_INFO("controller_id <%d>, key_code <%d>, key_src <%d>, timestamp <%lldms>, is_screen_bind_mode <%d>, remote_keypad_config <%d>, sourceName <%s>", g_ctrlm.last_key_info.controller_id, g_ctrlm.last_key_info.source_key_code, g_ctrlm.last_key_info.source_type, g_ctrlm.last_key_info.timestamp, g_ctrlm.last_key_info.is_screen_bind_mode, g_ctrlm.last_key_info.remote_keypad_config, g_ctrlm.last_key_info.source_name);
    }
 
    ctrlm_db_last_key_info_write(data, CTRLM_RF4CE_LEN_LAST_KEY_INFO);
@@ -5008,7 +4997,7 @@ guchar ctrlm_property_write_last_key_info(guchar *data, guchar length) {
    errno_t safec_rc = -1;
    int ind = -1;
    if(data == NULL || length != CTRLM_RF4CE_LEN_LAST_KEY_INFO) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    ctrlm_last_key_info last_key_info;
@@ -5034,7 +5023,7 @@ void ctrlm_property_read_last_key_info(void) {
    ctrlm_db_last_key_info_read(&data, &length);
 
    if(data == NULL) {
-      LOG_WARN("%s: Not read from DB - Last Key Info\n", __FUNCTION__);
+      XLOGD_WARN("Not read from DB - Last Key Info");
    } else {
       ctrlm_property_write_last_key_info(data, length);
       ctrlm_db_free(data);
@@ -5045,10 +5034,10 @@ void ctrlm_property_read_last_key_info(void) {
    g_ctrlm.last_key_info.is_screen_bind_mode = false;
 
    if(ctrlm_is_key_code_mask_enabled()) {
-      XLOGD_TELEMETRY("%s: controller_id <%d>, key_code <*>, key_src <%d>, timestamp <%lldms>, is_screen_bind_mode <%d>, remote_keypad_config <%d>, sourceName <%s>\n",
+      XLOGD_TELEMETRY("controller_id <%d>, key_code <*>, key_src <%d>, timestamp <%lldms>, is_screen_bind_mode <%d>, remote_keypad_config <%d>, sourceName <%s>",
        __FUNCTION__, g_ctrlm.last_key_info.controller_id, g_ctrlm.last_key_info.source_type, g_ctrlm.last_key_info.timestamp, g_ctrlm.last_key_info.is_screen_bind_mode, g_ctrlm.last_key_info.remote_keypad_config, g_ctrlm.last_key_info.source_name);
    } else {
-      XLOGD_TELEMETRY("%s: controller_id <%d>, key_code <%d>, key_src <%d>, timestamp <%lldms>, is_screen_bind_mode <%d>, remote_keypad_config <%d>, sourceName <%s>\n",
+      XLOGD_TELEMETRY("controller_id <%d>, key_code <%d>, key_src <%d>, timestamp <%lldms>, is_screen_bind_mode <%d>, remote_keypad_config <%d>, sourceName <%s>",
        __FUNCTION__, g_ctrlm.last_key_info.controller_id, g_ctrlm.last_key_info.source_key_code, g_ctrlm.last_key_info.source_type, g_ctrlm.last_key_info.timestamp, g_ctrlm.last_key_info.is_screen_bind_mode, g_ctrlm.last_key_info.remote_keypad_config, g_ctrlm.last_key_info.source_name);
    }
 }
@@ -5089,11 +5078,9 @@ void ctrlm_update_last_key_info(int controller_id, guchar source_type, guint32 s
 #endif
 
    if(ctrlm_is_key_code_mask_enabled()) {
-      LOG_INFO("%s: controller_id <%d>, key_code <*>, key_src <%d>, timestamp <%lldms>, is_screen_bind_mode <%d>, remote_keypad_config <%d>, sourceName <%s>\n",
-       __FUNCTION__, g_ctrlm.last_key_info.controller_id, g_ctrlm.last_key_info.source_type, g_ctrlm.last_key_info.timestamp, is_screen_bind_mode, remote_keypad_config, g_ctrlm.last_key_info.source_name);
+      XLOGD_INFO("controller_id <%d>, key_code <*>, key_src <%d>, timestamp <%lldms>, is_screen_bind_mode <%d>, remote_keypad_config <%d>, sourceName <%s>", g_ctrlm.last_key_info.controller_id, g_ctrlm.last_key_info.source_type, g_ctrlm.last_key_info.timestamp, is_screen_bind_mode, remote_keypad_config, g_ctrlm.last_key_info.source_name);
    } else {
-      LOG_INFO("%s: controller_id <%d>, key_code <%d>, key_src <%d>, timestamp <%lldms>, is_screen_bind_mode <%d>, remote_keypad_config <%d>, sourceName <%s>\n",
-       __FUNCTION__, g_ctrlm.last_key_info.controller_id, g_ctrlm.last_key_info.source_key_code, g_ctrlm.last_key_info.source_type, g_ctrlm.last_key_info.timestamp, is_screen_bind_mode, remote_keypad_config, g_ctrlm.last_key_info.source_name);
+      XLOGD_INFO("controller_id <%d>, key_code <%d>, key_src <%d>, timestamp <%lldms>, is_screen_bind_mode <%d>, remote_keypad_config <%d>, sourceName <%s>", g_ctrlm.last_key_info.controller_id, g_ctrlm.last_key_info.source_key_code, g_ctrlm.last_key_info.source_type, g_ctrlm.last_key_info.timestamp, is_screen_bind_mode, remote_keypad_config, g_ctrlm.last_key_info.source_name);
    }
 
    if(write_last_key_info) {
@@ -5103,10 +5090,10 @@ void ctrlm_update_last_key_info(int controller_id, guchar source_type, guint32 s
 
 gboolean ctrlm_main_iarm_call_control_service_set_values(ctrlm_main_iarm_call_control_service_settings_t *settings) {
    if(settings == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(false);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -5116,7 +5103,7 @@ gboolean ctrlm_main_iarm_call_control_service_set_values(ctrlm_main_iarm_call_co
    ctrlm_main_queue_msg_main_control_service_settings_t *msg = (ctrlm_main_queue_msg_main_control_service_settings_t *)g_malloc(sizeof(ctrlm_main_queue_msg_main_control_service_settings_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return(false);
    }
@@ -5132,7 +5119,7 @@ gboolean ctrlm_main_iarm_call_control_service_set_values(ctrlm_main_iarm_call_co
    ctrlm_main_queue_msg_push(msg);
 
    // Wait for the result semaphore to be signaled
-   LOG_DEBUG("%s: Waiting for main thread to process CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_SET_VALUES request\n", __FUNCTION__);
+   XLOGD_DEBUG("Waiting for main thread to process CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_SET_VALUES request");
    sem_wait(&semaphore);
    sem_destroy(&semaphore);
 
@@ -5144,10 +5131,10 @@ gboolean ctrlm_main_iarm_call_control_service_set_values(ctrlm_main_iarm_call_co
 
 gboolean ctrlm_main_iarm_call_control_service_get_values(ctrlm_main_iarm_call_control_service_settings_t *settings) {
    if(settings == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(false);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -5157,7 +5144,7 @@ gboolean ctrlm_main_iarm_call_control_service_get_values(ctrlm_main_iarm_call_co
    ctrlm_main_queue_msg_main_control_service_settings_t *msg = (ctrlm_main_queue_msg_main_control_service_settings_t *)g_malloc(sizeof(ctrlm_main_queue_msg_main_control_service_settings_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return(false);
    }
@@ -5173,7 +5160,7 @@ gboolean ctrlm_main_iarm_call_control_service_get_values(ctrlm_main_iarm_call_co
    ctrlm_main_queue_msg_push(msg);
 
    // Wait for the result semaphore to be signaled
-   LOG_DEBUG("%s: Waiting for main thread to process CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_GET_VALUES request\n", __FUNCTION__);
+   XLOGD_DEBUG("Waiting for main thread to process CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_GET_VALUES request");
    sem_wait(&semaphore);
    sem_destroy(&semaphore);
 
@@ -5185,10 +5172,10 @@ gboolean ctrlm_main_iarm_call_control_service_get_values(ctrlm_main_iarm_call_co
 
 gboolean ctrlm_main_iarm_call_control_service_can_find_my_remote(ctrlm_main_iarm_call_control_service_can_find_my_remote_t *can_find_my_remote) {
    if(can_find_my_remote == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(false);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -5198,7 +5185,7 @@ gboolean ctrlm_main_iarm_call_control_service_can_find_my_remote(ctrlm_main_iarm
    ctrlm_main_queue_msg_main_control_service_can_find_my_remote_t *msg = (ctrlm_main_queue_msg_main_control_service_can_find_my_remote_t *)g_malloc(sizeof(ctrlm_main_queue_msg_main_control_service_can_find_my_remote_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return(false);
    }
@@ -5214,7 +5201,7 @@ gboolean ctrlm_main_iarm_call_control_service_can_find_my_remote(ctrlm_main_iarm
    ctrlm_main_queue_msg_push(msg);
 
    // Wait for the result semaphore to be signaled
-   LOG_DEBUG("%s: Waiting for main thread to process CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_CAN_FIND_MY_REMOTE request\n", __FUNCTION__);
+   XLOGD_DEBUG("Waiting for main thread to process CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_CAN_FIND_MY_REMOTE request");
    sem_wait(&semaphore);
    sem_destroy(&semaphore);
 
@@ -5226,10 +5213,10 @@ gboolean ctrlm_main_iarm_call_control_service_can_find_my_remote(ctrlm_main_iarm
 
 gboolean ctrlm_main_iarm_call_control_service_start_pairing_mode(ctrlm_main_iarm_call_control_service_pairing_mode_t *pairing) {
    if(pairing == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(false);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -5239,7 +5226,7 @@ gboolean ctrlm_main_iarm_call_control_service_start_pairing_mode(ctrlm_main_iarm
    ctrlm_main_queue_msg_main_control_service_pairing_mode_t *msg = (ctrlm_main_queue_msg_main_control_service_pairing_mode_t *)g_malloc(sizeof(ctrlm_main_queue_msg_main_control_service_pairing_mode_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return(false);
    }
@@ -5255,7 +5242,7 @@ gboolean ctrlm_main_iarm_call_control_service_start_pairing_mode(ctrlm_main_iarm
    ctrlm_main_queue_msg_push(msg);
 
    // Wait for the result semaphore to be signaled
-   LOG_DEBUG("%s: Waiting for main thread to process CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_START_PAIRING_MODE request\n", __FUNCTION__);
+   XLOGD_DEBUG("Waiting for main thread to process CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_START_PAIRING_MODE request");
    sem_wait(&semaphore);
    sem_destroy(&semaphore);
 
@@ -5267,10 +5254,10 @@ gboolean ctrlm_main_iarm_call_control_service_start_pairing_mode(ctrlm_main_iarm
 
 gboolean ctrlm_main_iarm_call_control_service_end_pairing_mode(ctrlm_main_iarm_call_control_service_pairing_mode_t *pairing) {
    if(pairing == NULL) {
-      LOG_ERROR("%s: NULL parameter\n", __FUNCTION__);
+      XLOGD_ERROR("NULL parameter");
       return(false);
    }
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
 
    // Signal completion of the operation
    sem_t semaphore;
@@ -5280,7 +5267,7 @@ gboolean ctrlm_main_iarm_call_control_service_end_pairing_mode(ctrlm_main_iarm_c
    ctrlm_main_queue_msg_main_control_service_pairing_mode_t *msg = (ctrlm_main_queue_msg_main_control_service_pairing_mode_t *)g_malloc(sizeof(ctrlm_main_queue_msg_main_control_service_pairing_mode_t));
 
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return(false);
    }
@@ -5296,7 +5283,7 @@ gboolean ctrlm_main_iarm_call_control_service_end_pairing_mode(ctrlm_main_iarm_c
    ctrlm_main_queue_msg_push(msg);
 
    // Wait for the result semaphore to be signaled
-   LOG_DEBUG("%s: Waiting for main thread to process CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_END_PAIRING_MODE request\n", __FUNCTION__);
+   XLOGD_DEBUG("Waiting for main thread to process CTRLM_MAIN_QUEUE_MSG_TYPE_MAIN_CONTROL_SERVICE_END_PAIRING_MODE request");
    sem_wait(&semaphore);
    sem_destroy(&semaphore);
 
@@ -5309,7 +5296,7 @@ gboolean ctrlm_main_iarm_call_control_service_end_pairing_mode(ctrlm_main_iarm_c
 void ctrlm_main_iarm_call_control_service_start_pairing_mode_(ctrlm_main_iarm_call_control_service_pairing_mode_t *pairing) {
    if(pairing->network_id != CTRLM_MAIN_NETWORK_ID_ALL && !ctrlm_network_id_is_valid(pairing->network_id)) {
       pairing->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
-      LOG_ERROR("%s: network id - Out of range %u\n", __FUNCTION__, pairing->network_id);
+      XLOGD_ERROR("network id - Out of range %u", pairing->network_id);
       return;
    }
 
@@ -5320,16 +5307,16 @@ void ctrlm_main_iarm_call_control_service_start_pairing_mode_(ctrlm_main_iarm_ca
    if(g_ctrlm.binding_button) {
       ctrlm_timeout_destroy(&g_ctrlm.binding_button_timeout_tag);
       g_ctrlm.binding_button = false;
-      LOG_INFO("%s: BINDING BUTTON <INACTIVE>\n", __FUNCTION__);
+      XLOGD_INFO("BINDING BUTTON <INACTIVE>");
    }
    if(g_ctrlm.binding_screen_active) {
       ctrlm_timeout_destroy(&g_ctrlm.screen_bind_timeout_tag);
       g_ctrlm.binding_screen_active = false;
-      LOG_INFO("%s: SCREEN BIND STATE <INACTIVE>\n", __FUNCTION__);
+      XLOGD_INFO("SCREEN BIND STATE <INACTIVE>");
    }
    if(g_ctrlm.one_touch_autobind_active) {
       ctrlm_stop_one_touch_autobind_(CTRLM_MAIN_NETWORK_ID_ALL);
-      LOG_INFO("%s: ONE TOUCH AUTOBIND <INACTIVE>\n", __FUNCTION__);
+      XLOGD_INFO("ONE TOUCH AUTOBIND <INACTIVE>");
    }
    g_ctrlm.pairing_window.active = true;
    g_ctrlm.pairing_window.pairing_mode = (ctrlm_pairing_modes_t)pairing->pairing_mode;
@@ -5343,7 +5330,7 @@ void ctrlm_main_iarm_call_control_service_start_pairing_mode_(ctrlm_main_iarm_ca
          g_ctrlm.binding_button = true;
          // Set a timer to limit the binding mode window
          g_ctrlm.binding_button_timeout_tag = ctrlm_timeout_create(g_ctrlm.binding_button_timeout_val, ctrlm_timeout_binding_button, NULL);
-         LOG_INFO("%s: BINDING BUTTON <ACTIVE>\n", __FUNCTION__);
+         XLOGD_INFO("BINDING BUTTON <ACTIVE>");
          break;
       }
       case CTRLM_PAIRING_MODE_SCREEN_BIND: {
@@ -5351,7 +5338,7 @@ void ctrlm_main_iarm_call_control_service_start_pairing_mode_(ctrlm_main_iarm_ca
          g_ctrlm.binding_screen_active = true;
          // Set a timer to limit the binding mode window
          g_ctrlm.screen_bind_timeout_tag = ctrlm_timeout_create(g_ctrlm.screen_bind_timeout_val, ctrlm_timeout_screen_bind, NULL);
-         LOG_INFO("%s: SCREEN BIND STATE <ACTIVE>\n", __FUNCTION__);
+         XLOGD_INFO("SCREEN BIND STATE <ACTIVE>");
          break;
       }
       case CTRLM_PAIRING_MODE_ONE_TOUCH_AUTO_BIND: {
@@ -5374,7 +5361,7 @@ void ctrlm_main_iarm_call_control_service_start_pairing_mode_(ctrlm_main_iarm_ca
          break;
       }
       default: {
-         LOG_ERROR("%s: Invalid Pairing Mode %d\n", __FUNCTION__, pairing->pairing_mode);
+         XLOGD_ERROR("Invalid Pairing Mode %d", pairing->pairing_mode);
          pairing->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
       }
    }
@@ -5383,7 +5370,7 @@ void ctrlm_main_iarm_call_control_service_start_pairing_mode_(ctrlm_main_iarm_ca
 void ctrlm_main_iarm_call_control_service_end_pairing_mode_(ctrlm_main_iarm_call_control_service_pairing_mode_t *pairing) {
    if(pairing->network_id != CTRLM_MAIN_NETWORK_ID_ALL && !ctrlm_network_id_is_valid(pairing->network_id)) {
       pairing->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
-      LOG_ERROR("%s: network id - Out of range %u\n", __FUNCTION__, pairing->network_id);
+      XLOGD_ERROR("network id - Out of range %u", pairing->network_id);
       return;
    }
    ctrlm_close_pairing_window_(pairing->network_id, CTRLM_CLOSE_PAIRING_WINDOW_REASON_END);
@@ -5393,19 +5380,19 @@ void ctrlm_main_iarm_call_control_service_end_pairing_mode_(ctrlm_main_iarm_call
 
    switch(g_ctrlm.pairing_window.pairing_mode) {
       case CTRLM_PAIRING_MODE_BUTTON_BUTTON_BIND: {
-         LOG_INFO("%s: BINDING BUTTON <INACTIVE>\n", __FUNCTION__);
+         XLOGD_INFO("BINDING BUTTON <INACTIVE>");
          break;
       }
       case CTRLM_PAIRING_MODE_SCREEN_BIND: {
-         LOG_INFO("%s: SCREEN BIND STATE <INACTIVE>\n", __FUNCTION__);
+         XLOGD_INFO("SCREEN BIND STATE <INACTIVE>");
          break;
       }
       case CTRLM_PAIRING_MODE_ONE_TOUCH_AUTO_BIND: {
-         LOG_INFO("%s: ONE TOUCH AUTOBIND STATE <INACTIVE>\n", __FUNCTION__);
+         XLOGD_INFO("ONE TOUCH AUTOBIND STATE <INACTIVE>");
          break;
       }
       default: {
-         LOG_ERROR("%s: Invalid Pairing Mode %d\n", __FUNCTION__, g_ctrlm.pairing_window.pairing_mode);
+         XLOGD_ERROR("Invalid Pairing Mode %d", g_ctrlm.pairing_window.pairing_mode);
       }
    }
 }
@@ -5420,7 +5407,7 @@ ctrlm_pairing_restrict_by_remote_t restrict_pairing_by_remote_get() {
 
 void ctrlm_stop_one_touch_autobind_(ctrlm_network_id_t network_id) {
    if (g_ctrlm.one_touch_autobind_active) {
-      LOG_INFO("%s: One Touch Autobind mode stopped.\n", __FUNCTION__);
+      XLOGD_INFO("One Touch Autobind mode stopped.");
       ctrlm_timeout_destroy(&g_ctrlm.one_touch_autobind_timeout_tag);
       g_ctrlm.one_touch_autobind_active = FALSE;
       ctrlm_controller_bind_config_t config;
@@ -5461,7 +5448,7 @@ void ctrlm_close_pairing_window_(ctrlm_network_id_t network_id, ctrlm_close_pair
             break;
          }
       }
-      LOG_INFO("%s: reason <%s>, bind status <%s>\n", __FUNCTION__, ctrlm_close_pairing_window_reason_str(reason), ctrlm_bind_status_str(g_ctrlm.pairing_window.bind_status));
+      XLOGD_INFO("reason <%s>, bind status <%s>", ctrlm_close_pairing_window_reason_str(reason), ctrlm_bind_status_str(g_ctrlm.pairing_window.bind_status));
    }
    if (g_ctrlm.binding_button) {
       ctrlm_timeout_destroy(&g_ctrlm.binding_button_timeout_tag);
@@ -5520,7 +5507,7 @@ void ctrlm_close_pairing_window_(ctrlm_network_id_t network_id, ctrlm_close_pair
 void ctrlm_pairing_window_bind_status_set_(ctrlm_bind_status_t bind_status) {
    // Don't overwrite the ASB failure with HAL failure
    if((bind_status == CTRLM_BIND_STATUS_HAL_FAILURE) && (g_ctrlm.pairing_window.bind_status == CTRLM_BIND_STATUS_ASB_FAILURE)) {
-      LOG_INFO("%s: Ignore Binding Status <%s>.  This is really an <%s>.\n", __FUNCTION__, ctrlm_bind_status_str(bind_status), ctrlm_bind_status_str(g_ctrlm.pairing_window.bind_status));
+      XLOGD_INFO("Ignore Binding Status <%s>.  This is really an <%s>.", ctrlm_bind_status_str(bind_status), ctrlm_bind_status_str(g_ctrlm.pairing_window.bind_status));
       return;
    }
 
@@ -5529,7 +5516,7 @@ void ctrlm_pairing_window_bind_status_set_(ctrlm_bind_status_t bind_status) {
       case CTRLM_BIND_STATUS_NO_PAIRING_REQUEST:
       case CTRLM_BIND_STATUS_UNKNOWN_FAILURE:
          //These are likely intermediate or temporary status's.  Only log with DEBUG on.
-         LOG_DEBUG("%s: Binding Status <%s>.\n", __FUNCTION__, ctrlm_bind_status_str(bind_status));
+         XLOGD_DEBUG("Binding Status <%s>.", ctrlm_bind_status_str(bind_status));
          break;
       case CTRLM_BIND_STATUS_SUCCESS:
       case CTRLM_BIND_STATUS_HAL_FAILURE:
@@ -5540,7 +5527,7 @@ void ctrlm_pairing_window_bind_status_set_(ctrlm_bind_status_t bind_status) {
       case CTRLM_BIND_STATUS_VALILDATION_FAILURE:
       case CTRLM_BIND_STATUS_RIB_UPDATE_FAILURE:
       case CTRLM_BIND_STATUS_BIND_WINDOW_TIMEOUT:
-         LOG_INFO("%s: Binding Status <%s>.\n", __FUNCTION__, ctrlm_bind_status_str(bind_status));
+         XLOGD_INFO("Binding Status <%s>.", ctrlm_bind_status_str(bind_status));
          break;
       default:
          break;
@@ -5551,13 +5538,13 @@ void ctrlm_pairing_window_bind_status_set_(ctrlm_bind_status_t bind_status) {
 void ctrlm_discovery_remote_type_set_(const char *remote_type_str) {
    // Don't overwrite the ASB failure with HAL failure
    if(remote_type_str == NULL) {
-      LOG_ERROR("%s: remote_type_str is NULL.\n", __FUNCTION__);
+      XLOGD_ERROR("remote_type_str is NULL.");
       return;
    }
    errno_t safec_rc = strcpy_s(g_ctrlm.discovery_remote_type, sizeof(g_ctrlm.discovery_remote_type), remote_type_str);
    ERR_CHK(safec_rc);
    g_ctrlm.discovery_remote_type[CTRLM_HAL_RF4CE_USER_STRING_SIZE-1] = '\0';
-   LOG_INFO("%s: discovery_remote_type <%s>.\n", __FUNCTION__, g_ctrlm.discovery_remote_type);
+   XLOGD_INFO("discovery_remote_type <%s>.", g_ctrlm.discovery_remote_type);
 }
 
 void ctrlm_property_write_shutdown_time(void) {
@@ -5572,7 +5559,7 @@ void ctrlm_property_write_shutdown_time(void) {
 
 guchar ctrlm_property_write_shutdown_time(guchar *data, guchar length) {
    if(data == NULL || length != CTRLM_RF4CE_LEN_SHUTDOWN_TIME) {
-      LOG_ERROR("%s: INVALID PARAMETERS\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID PARAMETERS");
       return(0);
    }
    time_t shutdown_time = ((data[3] << 24) | (data[2] << 16) | (data[1] << 8) | data[0]);
@@ -5595,7 +5582,7 @@ void ctrlm_property_read_shutdown_time(void) {
    ctrlm_db_shutdown_time_read(&data, &length);
 
    if(data == NULL) {
-      LOG_WARN("%s: Not read from DB - IR shutdown time\n", __FUNCTION__);
+      XLOGD_WARN("Not read from DB - IR shutdown time");
    } else {
       ctrlm_property_write_shutdown_time(data, length);
       ctrlm_db_free(data);
@@ -5614,7 +5601,7 @@ void ctrlm_crash_recovery_check() {
    uint32_t invalid_hal_nvm  = 0;
    uint32_t invalid_ctrlm_db = 0;
 
-   LOG_INFO("%s: Checking if recovering from pre-init crash\n", __FUNCTION__);
+   XLOGD_INFO("Checking if recovering from pre-init crash");
 
 #ifdef CTRLM_NETWORK_HAS_HAL_NVM
    ctrlm_recovery_property_get(CTRLM_RECOVERY_INVALID_HAL_NVM, &invalid_hal_nvm);
@@ -5633,10 +5620,10 @@ void ctrlm_crash_recovery_check() {
 
    // Start logic for recovery
    if(crash_count >= 2 * g_ctrlm.crash_recovery_threshold && (invalid_hal_nvm || invalid_ctrlm_db)) { // Using the backup did not work.. Worst case scenario
-      LOG_FATAL("%s: failed to recover with backup NVM, %s\n", __FUNCTION__, (invalid_hal_nvm ? "failure due to hal NVM.. Worst case scenario removing HAL NVM and ctrlm DB" : "failure due to ctrlm DB.. Removing ctrlm DB"));
+      XLOGD_FATAL("failed to recover with backup NVM, %s", (invalid_hal_nvm ? "failure due to hal NVM.. Worst case scenario removing HAL NVM and ctrlm DB" : "failure due to ctrlm DB.. Removing ctrlm DB"));
       // Remove both NVM and ctrlm DB
       if(!ctrlm_file_delete(g_ctrlm.db_path.c_str(), true)) {
-         LOG_WARN("%s: Failed to remove ctrlm DB.. It is possible it no longer exists\n", __FUNCTION__);
+         XLOGD_WARN("Failed to remove ctrlm DB.. It is possible it no longer exists");
       }
       // Set recovery mode in rf4ce object
       if(invalid_hal_nvm) {
@@ -5656,10 +5643,10 @@ void ctrlm_crash_recovery_check() {
       ctrlm_recovery_property_set(CTRLM_RECOVERY_CRASH_COUNT, &crash_count);
    }
    else if(crash_count >= 2 * g_ctrlm.crash_recovery_threshold) {
-      XLOGD_TELEMETRY("%s: Entered a reboot loop in which both NVM and ctrlm DB are valid\n", __FUNCTION__);
+      XLOGD_TELEMETRY("Entered a reboot loop in which both NVM and ctrlm DB are valid");
    }
    else if(crash_count >= g_ctrlm.crash_recovery_threshold) { // We entered a rebooting loop and met the threshold
-      LOG_ERROR("%s: Failed to initialize %u times, trying to restore backup of HAL NVM and ctrlm DB\n", __FUNCTION__, crash_count);
+      XLOGD_ERROR("Failed to initialize %u times, trying to restore backup of HAL NVM and ctrlm DB", crash_count);
 
       // Check Timestamps to ensure consistency across backup files
       guint64    hal_nvm_ts  = 0;
@@ -5667,7 +5654,7 @@ void ctrlm_crash_recovery_check() {
 
 #ifdef CTRLM_NETWORK_HAS_HAL_NVM
       if(FALSE == ctrlm_file_timestamp_get(HAL_NVM_BACKUP, &hal_nvm_ts)) {
-         LOG_ERROR("%s: Failed to read timestamp of HAL NVM backup\n", __FUNCTION__);
+         XLOGD_ERROR("Failed to read timestamp of HAL NVM backup");
          // Increment crash count
          crash_count = crash_count + 1;
          ctrlm_recovery_property_set(CTRLM_RECOVERY_CRASH_COUNT, &crash_count);
@@ -5675,7 +5662,7 @@ void ctrlm_crash_recovery_check() {
       }
 #endif
       if(FALSE == ctrlm_file_timestamp_get(CTRLM_NVM_BACKUP, &ctrlm_db_ts)) {
-         LOG_ERROR("%s: Failed to read timestamp of ctrlm db backup\n", __FUNCTION__);
+         XLOGD_ERROR("Failed to read timestamp of ctrlm db backup");
          // Increment crash count
          crash_count = crash_count + 1;
          ctrlm_recovery_property_set(CTRLM_RECOVERY_CRASH_COUNT, &crash_count);
@@ -5684,7 +5671,7 @@ void ctrlm_crash_recovery_check() {
 
       // Compare the timestamps
       if(hal_nvm_ts != ctrlm_db_ts) {
-         LOG_ERROR("%s: The timestamps of the hal nvm and ctrlm db files do not match.. Cannot restore inconsistent backups\n", __FUNCTION__);
+         XLOGD_ERROR("The timestamps of the hal nvm and ctrlm db files do not match.. Cannot restore inconsistent backups");
          crash_count = 2 * g_ctrlm.crash_recovery_threshold;
          ctrlm_recovery_property_set(CTRLM_RECOVERY_CRASH_COUNT, &crash_count);
          return;
@@ -5698,7 +5685,7 @@ void ctrlm_crash_recovery_check() {
       }
       // Restore backup for ctrlm NVM
       if(FALSE == ctrlm_file_copy(CTRLM_NVM_BACKUP, g_ctrlm.db_path.c_str(), TRUE, TRUE)) {
-         LOG_WARN("%s: Failed to restore ctrlm DB backup, removing current DB...\n", __FUNCTION__);
+         XLOGD_WARN("Failed to restore ctrlm DB backup, removing current DB...");
          ctrlm_file_delete(g_ctrlm.db_path.c_str(), true);
       }
       // Increment crash count
@@ -5706,7 +5693,7 @@ void ctrlm_crash_recovery_check() {
       ctrlm_recovery_property_set(CTRLM_RECOVERY_CRASH_COUNT, &crash_count);
    }
    else {
-      LOG_WARN("%s: Failed to initialize %u times\n", __FUNCTION__, crash_count);
+      XLOGD_WARN("Failed to initialize %u times", crash_count);
       // Increment crash count
       crash_count = crash_count + 1;
       ctrlm_recovery_property_set(CTRLM_RECOVERY_CRASH_COUNT, &crash_count);
@@ -5725,7 +5712,7 @@ void ctrlm_backup_data() {
    for(auto const &itr : g_ctrlm.networks) {
       if(itr.second->type_get() == CTRLM_NETWORK_TYPE_RF4CE) {
          if(FALSE == itr.second->backup_hal_nvm()) {
-            LOG_ERROR("%s: Failed to back up RF4CE HAL NVM\n", __FUNCTION__);
+            XLOGD_ERROR("Failed to back up RF4CE HAL NVM");
             return;
          }
       }
@@ -5780,7 +5767,7 @@ gboolean ctrlm_ntp_check(gpointer user_data) {
       msg->network_id = CTRLM_MAIN_NETWORK_ID_ALL;
       ctrlm_main_queue_msg_push(msg);
    } else {
-      LOG_ERROR("%s: failed to allocate time check\n", __FUNCTION__);
+      XLOGD_ERROR("failed to allocate time check");
    }
    return(false);
 }
@@ -5789,7 +5776,7 @@ gboolean ctrlm_power_state_change(ctrlm_power_state_t power_state, gboolean syst
    //Allocate a message and send it to Control Manager's queue
    ctrlm_main_queue_power_state_change_t *msg = (ctrlm_main_queue_power_state_change_t *)g_malloc(sizeof(ctrlm_main_queue_power_state_change_t));
    if(NULL == msg) {
-      LOG_FATAL("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_FATAL("Out of memory");
       g_assert(0);
       return(false);
    }
@@ -5806,7 +5793,7 @@ ctrlm_controller_id_t ctrlm_last_used_controller_get(ctrlm_network_type_t networ
    if (network_type == CTRLM_NETWORK_TYPE_RF4CE) {
       return g_ctrlm.last_key_info.controller_id;
    }
-   LOG_ERROR("%s: Not supported for %s\n", __FUNCTION__, ctrlm_network_type_str(network_type).c_str());
+   XLOGD_ERROR("Not supported for %s", ctrlm_network_type_str(network_type).c_str());
    return CTRLM_MAIN_CONTROLLER_ID_INVALID;
 }
 
@@ -5829,12 +5816,12 @@ void ctrlm_controller_product_name_get(ctrlm_controller_id_t controller_id, char
    ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::req_process_controller_product_name, &msg, sizeof(msg), NULL, 1); // TODO: Hack, using default RF4CE network ID.
 
    // Wait for the result semaphore to be signaled
-   LOG_DEBUG("%s: Waiting for main thread to process CONTROLLER_TYPE request\n", __FUNCTION__);
+   XLOGD_DEBUG("Waiting for main thread to process CONTROLLER_TYPE request");
    sem_wait(&semaphore);
    sem_destroy(&semaphore);
 
    if(cmd_result != CTRLM_MAIN_STATUS_REQUEST_SUCCESS) {
-      LOG_ERROR("%s: ERROR getting product name!!\n", __FUNCTION__);
+      XLOGD_ERROR("ERROR getting product name!!");
       return;
    }
 }
@@ -5848,14 +5835,14 @@ void control_service_values_read_from_db() {
    gboolean asb_enabled = CTRLM_ASB_ENABLED_DEFAULT;
    ctrlm_db_asb_enabled_read(&data, &length);
    if(data == NULL) {
-      LOG_WARN("%s: Not read from DB - ASB Enabled.  Using default of <%s>.\n", __FUNCTION__, asb_enabled ? "true" : "false");
+      XLOGD_WARN("Not read from DB - ASB Enabled.  Using default of <%s>.", asb_enabled ? "true" : "false");
       // Write new asb_enabled flag to NVM
       ctrlm_db_asb_enabled_write((guchar *)&asb_enabled, CTRLM_ASB_ENABLED_LEN); 
    } else {
       asb_enabled = data[0];
       ctrlm_db_free(data);
       data = NULL;
-      LOG_INFO("%s: ASB Enabled read from DB <%s>\n", __FUNCTION__, asb_enabled ? "YES" : "NO");
+      XLOGD_INFO("ASB Enabled read from DB <%s>", asb_enabled ? "YES" : "NO");
    }
    g_ctrlm.cs_values.asb_enable = asb_enabled;
 #endif
@@ -5863,14 +5850,14 @@ void control_service_values_read_from_db() {
    gboolean open_chime_enabled = CTRLM_OPEN_CHIME_ENABLED_DEFAULT;
    ctrlm_db_open_chime_enabled_read(&data, &length);
    if(data == NULL) {
-      LOG_WARN("%s: Not read from DB - Open Chime Enabled.  Using default of <%s>.\n", __FUNCTION__, open_chime_enabled ? "true" : "false");
+      XLOGD_WARN("Not read from DB - Open Chime Enabled.  Using default of <%s>.", open_chime_enabled ? "true" : "false");
       // Write new open_chime_enabled flag to NVM
       ctrlm_db_open_chime_enabled_write((guchar *)&open_chime_enabled, CTRLM_OPEN_CHIME_ENABLED_LEN); 
    } else {
       open_chime_enabled = data[0];
       ctrlm_db_free(data);
       data = NULL;
-      LOG_INFO("%s: Open Chime Enabled read from DB <%s>\n", __FUNCTION__, open_chime_enabled ? "YES" : "NO");
+      XLOGD_INFO("Open Chime Enabled read from DB <%s>", open_chime_enabled ? "YES" : "NO");
    }
    g_ctrlm.cs_values.chime_open_enable = open_chime_enabled;
 
@@ -5878,14 +5865,14 @@ void control_service_values_read_from_db() {
    gboolean close_chime_enabled = CTRLM_CLOSE_CHIME_ENABLED_DEFAULT;
    ctrlm_db_close_chime_enabled_read(&data, &length);
    if(data == NULL) {
-      LOG_WARN("%s: Not read from DB - Close Chime Enabled.  Using default of <%s>.\n", __FUNCTION__, close_chime_enabled ? "true" : "false");
+      XLOGD_WARN("Not read from DB - Close Chime Enabled.  Using default of <%s>.", close_chime_enabled ? "true" : "false");
       // Write new close_chime_enabled flag to NVM
       ctrlm_db_close_chime_enabled_write((guchar *)&close_chime_enabled, CTRLM_CLOSE_CHIME_ENABLED_LEN); 
    } else {
       close_chime_enabled = data[0];
       ctrlm_db_free(data);
       data = NULL;
-      LOG_INFO("%s: Close Chime Enabled read from DB <%s>\n", __FUNCTION__, close_chime_enabled ? "YES" : "NO");
+      XLOGD_INFO("Close Chime Enabled read from DB <%s>", close_chime_enabled ? "YES" : "NO");
    }
    g_ctrlm.cs_values.chime_close_enable = close_chime_enabled;
 
@@ -5893,14 +5880,14 @@ void control_service_values_read_from_db() {
    gboolean privacy_chime_enabled = CTRLM_PRIVACY_CHIME_ENABLED_DEFAULT;
    ctrlm_db_privacy_chime_enabled_read(&data, &length);
    if(data == NULL) {
-      LOG_WARN("%s: Not read from DB - Privacy Chime Enabled.  Using default of <%s>.\n", __FUNCTION__, privacy_chime_enabled ? "true" : "false");
+      XLOGD_WARN("Not read from DB - Privacy Chime Enabled.  Using default of <%s>.", privacy_chime_enabled ? "true" : "false");
       // Write new privacy_chime_enabled flag to NVM
       ctrlm_db_privacy_chime_enabled_write((guchar *)&privacy_chime_enabled, CTRLM_PRIVACY_CHIME_ENABLED_LEN); 
    } else {
       privacy_chime_enabled = data[0];
       ctrlm_db_free(data);
       data = NULL;
-      LOG_INFO("%s: Privacy Chime Enabled read from DB <%s>\n", __FUNCTION__, privacy_chime_enabled ? "YES" : "NO");
+      XLOGD_INFO("Privacy Chime Enabled read from DB <%s>", privacy_chime_enabled ? "YES" : "NO");
    }
    g_ctrlm.cs_values.chime_privacy_enable = privacy_chime_enabled;
 
@@ -5908,7 +5895,7 @@ void control_service_values_read_from_db() {
    unsigned char conversational_mode = CTRLM_CONVERSATIONAL_MODE_DEFAULT;
    ctrlm_db_conversational_mode_read(&data, &length);
    if(data == NULL) {
-      LOG_WARN("%s: Not read from DB - Conversational Mode.  Using default of <%u>.\n", __FUNCTION__, conversational_mode);
+      XLOGD_WARN("Not read from DB - Conversational Mode.  Using default of <%u>.", conversational_mode);
       // Write new conversational mode to NVM
       ctrlm_db_conversational_mode_write((guchar *)&conversational_mode, CTRLM_CONVERSATIONAL_MODE_LEN); 
    } else {
@@ -5917,9 +5904,9 @@ void control_service_values_read_from_db() {
       data = NULL;
       if((conversational_mode < CTRLM_MIN_CONVERSATIONAL_MODE) || (conversational_mode > CTRLM_MAX_CONVERSATIONAL_MODE)) {
          conversational_mode = CTRLM_MAX_CONVERSATIONAL_MODE;
-         LOG_WARN("%s: Conversational Mode from DB was out of range, falling back to default <%u>\n", __FUNCTION__, conversational_mode);
+         XLOGD_WARN("Conversational Mode from DB was out of range, falling back to default <%u>", conversational_mode);
       } else {
-         LOG_INFO("%s: Conversational Mode read from DB <%u>\n", __FUNCTION__, conversational_mode);
+         XLOGD_INFO("Conversational Mode read from DB <%u>", conversational_mode);
       }
    }
    g_ctrlm.cs_values.conversational_mode = conversational_mode;
@@ -5928,7 +5915,7 @@ void control_service_values_read_from_db() {
    ctrlm_chime_volume_t chime_volume = CTRLM_CHIME_VOLUME_DEFAULT;
    ctrlm_db_chime_volume_read(&data, &length);
    if(data == NULL) {
-      LOG_WARN("%s: Not read from DB - Chime Volume.  Using default of <%u>.\n", __FUNCTION__, chime_volume);
+      XLOGD_WARN("Not read from DB - Chime Volume.  Using default of <%u>.", chime_volume);
       // Write new chime_volume to NVM
       ctrlm_db_chime_volume_write((guchar *)&chime_volume, CTRLM_CHIME_VOLUME_LEN); 
    } else {
@@ -5937,9 +5924,9 @@ void control_service_values_read_from_db() {
       data = NULL;
       if((chime_volume < CTRLM_CHIME_VOLUME_LOW) || (chime_volume > CTRLM_CHIME_VOLUME_HIGH)) {
          chime_volume = CTRLM_CHIME_VOLUME_DEFAULT;
-         LOG_WARN("%s: Chime Volume from DB was out of range, falling back to default <%u>\n", __FUNCTION__, chime_volume);
+         XLOGD_WARN("Chime Volume from DB was out of range, falling back to default <%u>", chime_volume);
       } else {
-         LOG_INFO("%s: Chime Volume read from DB <%u>\n", __FUNCTION__, chime_volume);
+         XLOGD_INFO("Chime Volume read from DB <%u>", chime_volume);
       }
    }
    g_ctrlm.cs_values.chime_volume = chime_volume;
@@ -5948,7 +5935,7 @@ void control_service_values_read_from_db() {
    unsigned char ir_command_repeats = CTRLM_IR_COMMAND_REPEATS_DEFAULT;
    ctrlm_db_ir_command_repeats_read(&data, &length);
    if(data == NULL) {
-      LOG_WARN("%s: Not read from DB - IR Command Repeats.  Using default of <%u>.\n", __FUNCTION__, ir_command_repeats);
+      XLOGD_WARN("Not read from DB - IR Command Repeats.  Using default of <%u>.", ir_command_repeats);
       // Write new ir_command_repeats to NVM
       ctrlm_db_ir_command_repeats_write((guchar *)&ir_command_repeats, CTRLM_IR_COMMAND_REPEATS_LEN); 
    } else {
@@ -5957,9 +5944,9 @@ void control_service_values_read_from_db() {
       data = NULL;
       if((ir_command_repeats < CTRLM_MIN_IR_COMMAND_REPEATS) || (ir_command_repeats > CTRLM_MAX_IR_COMMAND_REPEATS)) {
          ir_command_repeats = CTRLM_IR_COMMAND_REPEATS_DEFAULT;
-         LOG_WARN("%s: IR Command Repeats from DB was out of range, falling back to default <%u>\n", __FUNCTION__, ir_command_repeats);
+         XLOGD_WARN("IR Command Repeats from DB was out of range, falling back to default <%u>", ir_command_repeats);
       } else {
-         LOG_INFO("%s: IR Command Repeats read from DB <%u>\n", __FUNCTION__, ir_command_repeats);
+         XLOGD_INFO("IR Command Repeats read from DB <%u>", ir_command_repeats);
       }
    }
    g_ctrlm.cs_values.ir_repeats = ir_command_repeats;
@@ -5980,7 +5967,7 @@ ctrlm_telemetry_t *ctrlm_get_telemetry_obj() {
 
 gboolean ctrlm_start_iarm(gpointer user_data) {
    // Register iarm calls and events
-   LOG_INFO("%s : Register iarm calls and events\n", __FUNCTION__);
+   XLOGD_INFO(": Register iarm calls and events");
    // IARM Events that we are listening to from other processes
    IARM_Bus_RegisterEventHandler(IARM_BUS_IRMGR_NAME, IARM_BUS_IRMGR_EVENT_IRKEY, ctrlm_event_handler_ir);
    IARM_Bus_RegisterEventHandler(IARM_BUS_IRMGR_NAME, IARM_BUS_IRMGR_EVENT_CONTROL, ctrlm_event_handler_ir);
@@ -5988,7 +5975,7 @@ gboolean ctrlm_start_iarm(gpointer user_data) {
    IARM_Bus_RegisterEventHandler(IARM_BUS_DSMGR_NAME, IARM_BUS_DSMGR_EVENT_HDMI_HOTPLUG, ctrlm_event_handler_system);
    ctrlm_main_iarm_init();
 #ifdef SYSTEMD_NOTIFY
-   LOG_INFO("%s: Notifying systemd of successful initialization\n", __FUNCTION__);
+   XLOGD_INFO("Notifying systemd of successful initialization");
    sd_notifyf(0, "READY=1\nSTATUS=ctrlm-main has successfully initialized\nMAINPID=%lu", (unsigned long)getpid());
 #endif
    return false;
@@ -6001,7 +5988,7 @@ ctrlm_power_state_t ctrlm_main_get_power_state(void) {
 void ctrlm_trigger_startup_actions(void) {
    ctrlm_main_queue_msg_header_t *msg = (ctrlm_main_queue_msg_header_t *)g_malloc(sizeof(ctrlm_main_queue_msg_header_t));
    if(msg == NULL) {
-      LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_ERROR("Out of memory");
    } else {
       msg->type       = CTRLM_MAIN_QUEUE_MSG_TYPE_STARTUP;
       msg->network_id = CTRLM_MAIN_NETWORK_ID_ALL;

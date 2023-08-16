@@ -67,15 +67,15 @@ bool ctrlm_rf4ce_controller_audio_profiles_t::read_db(ctrlm_db_ctx_t ctx) {
             if(len == AUDIO_PROFILES_LEN) {
                 this->supported_profiles = (buf[1] << 8) | buf[0];
                 ret = true;
-                LOG_INFO("%s: %s read from database: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+                XLOGD_INFO("%s read from database: %s", this->get_name().c_str(), this->to_string().c_str());
             } else {
-                LOG_ERROR("%s: data from db too small <%s>\n", __FUNCTION__, this->get_name().c_str());
+                XLOGD_ERROR("data from db too small <%s>", this->get_name().c_str());
             }
         } else {
-            LOG_ERROR("%s: failed to convert blob to buffer <%s>\n", __FUNCTION__, this->get_name().c_str());
+            XLOGD_ERROR("failed to convert blob to buffer <%s>", this->get_name().c_str());
         }
     } else {
-        LOG_ERROR("%s: failed to read from db <%s>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_ERROR("failed to read from db <%s>", this->get_name().c_str());
     }
     return(ret);
 }
@@ -89,12 +89,12 @@ bool ctrlm_rf4ce_controller_audio_profiles_t::write_db(ctrlm_db_ctx_t ctx) {
     if(blob.from_buffer(buf, sizeof(buf))) {
         if(blob.write_db(ctx)) {
             ret = true;
-            LOG_INFO("%s: %s written to database: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s written to database: %s", this->get_name().c_str(), this->to_string().c_str());
         } else {
-            LOG_ERROR("%s: failed to write to db <%s>\n", __FUNCTION__, this->get_name().c_str());
+            XLOGD_ERROR("failed to write to db <%s>", this->get_name().c_str());
         }
     } else {
-        LOG_ERROR("%s: failed to convert buffer to blob <%s>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_ERROR("failed to convert buffer to blob <%s>", this->get_name().c_str());
     }
     return(ret);
 }
@@ -105,13 +105,13 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_controller_audio_profiles_t::read_rib
         if(this->to_buffer(data, *len)) {
             *len = AUDIO_PROFILES_LEN;
             ret = ctrlm_rf4ce_rib_attr_t::status::SUCCESS;
-            LOG_INFO("%s: %s read from RIB: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s read from RIB: %s", this->get_name().c_str(), this->to_string().c_str());
         } else {
-            LOG_ERROR("%s: buffer is not large enough <%d>\n", __FUNCTION__, *len);
+            XLOGD_ERROR("buffer is not large enough <%d>", *len);
             ret = ctrlm_rf4ce_rib_attr_t::status::WRONG_SIZE;
         }
     } else {
-        LOG_ERROR("%s: data and/or length is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("data and/or length is NULL");
         ret = ctrlm_rf4ce_rib_attr_t::status::INVALID_PARAM;
     }
     return(ret);
@@ -124,16 +124,16 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_controller_audio_profiles_t::write_ri
             int temp = this->supported_profiles;
             this->supported_profiles = data[0] + (data[1] << 8);
             ret = ctrlm_rf4ce_rib_attr_t::status::SUCCESS;
-            LOG_INFO("%s: %s written to RIB: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s written to RIB: %s", this->get_name().c_str(), this->to_string().c_str());
             if(temp != this->supported_profiles && false == importing) {
                 ctrlm_db_attr_write(shared_from_this());
             }
         } else {
-            LOG_ERROR("%s: buffer is wrong size <%d>\n", __FUNCTION__, len);
+            XLOGD_ERROR("buffer is wrong size <%d>", len);
             ret = ctrlm_rf4ce_rib_attr_t::status::WRONG_SIZE;
         }
     } else {
-        LOG_ERROR("%s: data is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("data is NULL");
         ret = ctrlm_rf4ce_rib_attr_t::status::INVALID_PARAM;
     }
     return(ret);
@@ -201,15 +201,15 @@ bool ctrlm_rf4ce_voice_statistics_t::read_db(ctrlm_db_ctx_t ctx) {
                 this->voice_sessions = (buf[3] << 24) | (buf[2] << 16) | (buf[1] << 8) | buf[0];
                 this->tx_time        = (buf[7] << 24) | (buf[6] << 16) | (buf[5] << 8) | buf[4];
                 ret = true;
-                LOG_INFO("%s: %s read from database: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+                XLOGD_INFO("%s read from database: %s", this->get_name().c_str(), this->to_string().c_str());
             } else {
-                LOG_ERROR("%s: data from db too small <%s>\n", __FUNCTION__, this->get_name().c_str());
+                XLOGD_ERROR("data from db too small <%s>", this->get_name().c_str());
             }
         } else {
-            LOG_ERROR("%s: failed to convert blob to buffer <%s>\n", __FUNCTION__, this->get_name().c_str());
+            XLOGD_ERROR("failed to convert blob to buffer <%s>", this->get_name().c_str());
         }
     } else {
-        LOG_ERROR("%s: failed to read from db <%s>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_ERROR("failed to read from db <%s>", this->get_name().c_str());
     }
     return(ret);
 }
@@ -223,12 +223,12 @@ bool ctrlm_rf4ce_voice_statistics_t::write_db(ctrlm_db_ctx_t ctx) {
     if(blob.from_buffer(buf, sizeof(buf))) {
         if(blob.write_db(ctx)) {
             ret = true;
-            LOG_INFO("%s: %s written to database: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s written to database: %s", this->get_name().c_str(), this->to_string().c_str());
         } else {
-            LOG_ERROR("%s: failed to write to db <%s>\n", __FUNCTION__, this->get_name().c_str());
+            XLOGD_ERROR("failed to write to db <%s>", this->get_name().c_str());
         }
     } else {
-        LOG_ERROR("%s: failed to convert buffer to blob <%s>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_ERROR("failed to convert buffer to blob <%s>", this->get_name().c_str());
     }
     return(ret);
 }
@@ -239,13 +239,13 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_voice_statistics_t::read_rib(ctrlm_rf
         if(this->to_buffer(data, *len)) {
             *len = VOICE_STATISTICS_LEN;
             ret = ctrlm_rf4ce_rib_attr_t::status::SUCCESS;
-            LOG_INFO("%s: %s read from RIB: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s read from RIB: %s", this->get_name().c_str(), this->to_string().c_str());
         } else {
-            LOG_ERROR("%s: buffer is not large enough <%d>\n", __FUNCTION__, *len);
+            XLOGD_ERROR("buffer is not large enough <%d>", *len);
             ret = ctrlm_rf4ce_rib_attr_t::status::WRONG_SIZE;
         }
     } else {
-        LOG_ERROR("%s: data and/or length is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("data and/or length is NULL");
         ret = ctrlm_rf4ce_rib_attr_t::status::INVALID_PARAM;
     }
     return(ret);
@@ -261,18 +261,18 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_voice_statistics_t::write_rib(ctrlm_r
             this->voice_sessions = (data[3] << 24) | (data[2] << 16) | (data[1] << 8) | data[0];
             this->tx_time        = (data[7] << 24) | (data[6] << 16) | (data[5] << 8) | data[4];
             ret = ctrlm_rf4ce_rib_attr_t::status::SUCCESS;
-            LOG_INFO("%s: %s written to RIB: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s written to RIB: %s", this->get_name().c_str(), this->to_string().c_str());
             if((temp_sessions != this->voice_sessions ||
                 temp_tx_time  != this->tx_time) &&
                 false == importing) {
                 ctrlm_db_attr_write(shared_from_this());
             }
         } else {
-            LOG_ERROR("%s: buffer is wrong size <%d>\n", __FUNCTION__, len);
+            XLOGD_ERROR("buffer is wrong size <%d>", len);
             ret = ctrlm_rf4ce_rib_attr_t::status::WRONG_SIZE;
         }
     } else {
-        LOG_ERROR("%s: data is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("data is NULL");
         ret = ctrlm_rf4ce_rib_attr_t::status::INVALID_PARAM;
     }
     return(ret);
@@ -323,10 +323,10 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_voice_session_statistics_t::write_rib
    
             // Write this data to the database??
 
-            LOG_INFO("%s: Voice Session Stats written to RIB: Total Packets %u Dropped %u (%5.2f%%) due to Retry %u (%5.2f%%) Buffer %u (%5.2f%%)\n", __FUNCTION__, total_packets, total_dropped, drop_percent, drop_retry, retry_percent, drop_buffer, buffer_percent);
+            XLOGD_INFO("Voice Session Stats written to RIB: Total Packets %u Dropped %u (%5.2f%%) due to Retry %u (%5.2f%%) Buffer %u (%5.2f%%)", total_packets, total_dropped, drop_percent, drop_retry, retry_percent, drop_buffer, buffer_percent);
 
             if(mac_retries != 0xFFFF || network_retries != 0xFFFF || cca_sense != 0xFFFF) {
-                LOG_INFO("%s: Total MAC Retries %u Network Retries %u CCA Sense Failures %u\n", __FUNCTION__, mac_retries, network_retries, cca_sense);
+                XLOGD_INFO("Total MAC Retries %u Network Retries %u CCA Sense Failures %u", mac_retries, network_retries, cca_sense);
             }
 
             // Send data to voice object
@@ -354,11 +354,11 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_voice_session_statistics_t::write_rib
             ret = ctrlm_rf4ce_rib_attr_t::status::SUCCESS;
 
         } else {
-            LOG_ERROR("%s: buffer is wrong size <%d>\n", __FUNCTION__, len);
+            XLOGD_ERROR("buffer is wrong size <%d>", len);
             ret = ctrlm_rf4ce_rib_attr_t::status::WRONG_SIZE;
         }
     } else {
-        LOG_ERROR("%s: data is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("data is NULL");
         ret = ctrlm_rf4ce_rib_attr_t::status::INVALID_PARAM;
     }
     return(ret);
@@ -469,7 +469,7 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_voice_command_status_t::read_rib(ctrl
                 *len = VOICE_COMMAND_STATUS_LEN_OLD;
             }
             ret = ctrlm_rf4ce_rib_attr_t::status::SUCCESS;
-            LOG_INFO("%s: %s read from RIB: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s read from RIB: %s", this->get_name().c_str(), this->to_string().c_str());
             if(this->vcs != ctrlm_rf4ce_voice_command_status_t::status::PENDING && accessor == ctrlm_rf4ce_rib_attr_t::CONTROLLER) {
                 ctrlm_voice_t *obj = ctrlm_get_voice_obj();
                 if(obj != NULL) {
@@ -478,11 +478,11 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_voice_command_status_t::read_rib(ctrl
                 this->reset();
             }
         } else {
-            LOG_ERROR("%s: buffer is not large enough <%d>\n", __FUNCTION__, *len);
+            XLOGD_ERROR("buffer is not large enough <%d>", *len);
             ret = ctrlm_rf4ce_rib_attr_t::status::WRONG_SIZE;
         }
     } else {
-        LOG_ERROR("%s: data and/or length is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("data and/or length is NULL");
         ret = ctrlm_rf4ce_rib_attr_t::status::INVALID_PARAM;
     }
     return(ret);
@@ -510,13 +510,13 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_voice_command_status_t::write_rib(ctr
                 }
             }
             ret = ctrlm_rf4ce_rib_attr_t::status::SUCCESS;
-            LOG_INFO("%s: %s written to RIB: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s written to RIB: %s", this->get_name().c_str(), this->to_string().c_str());
         } else {
-            LOG_ERROR("%s: buffer is wrong size <%d>\n", __FUNCTION__, len);
+            XLOGD_ERROR("buffer is wrong size <%d>", len);
             ret = ctrlm_rf4ce_rib_attr_t::status::WRONG_SIZE;
         }
     } else {
-        LOG_ERROR("%s: data is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("data is NULL");
         ret = ctrlm_rf4ce_rib_attr_t::status::INVALID_PARAM;
     }
     return(ret);
@@ -566,13 +566,13 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_voice_command_length_t::read_rib(ctrl
             data[0] = this->vcl & 0xFF;
             *len = VOICE_COMMAND_LENGTH_LEN;
             ret = ctrlm_rf4ce_rib_attr_t::status::SUCCESS;
-            LOG_INFO("%s: %s read from RIB: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s read from RIB: %s", this->get_name().c_str(), this->to_string().c_str());
         } else {
-            LOG_ERROR("%s: buffer is not large enough <%d>\n", __FUNCTION__, *len);
+            XLOGD_ERROR("buffer is not large enough <%d>", *len);
             ret = ctrlm_rf4ce_rib_attr_t::status::WRONG_SIZE;
         }
     } else {
-        LOG_ERROR("%s: data and/or length is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("data and/or length is NULL");
         ret = ctrlm_rf4ce_rib_attr_t::status::INVALID_PARAM;
     }
     return(ret);
@@ -585,18 +585,18 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_voice_command_length_t::write_rib(ctr
             ctrlm_rf4ce_voice_command_length_t::length old_length = this->vcl;
             this->vcl = (ctrlm_rf4ce_voice_command_length_t::length)data[0];
             ret = ctrlm_rf4ce_rib_attr_t::status::SUCCESS;
-            LOG_INFO("%s: %s written to RIB: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s written to RIB: %s", this->get_name().c_str(), this->to_string().c_str());
             if(this->vcl != old_length) {
                 if(this->updated_listener) {
                     this->updated_listener(*this);
                 }
             }
         } else {
-            LOG_ERROR("%s: buffer is wrong size <%d>\n", __FUNCTION__, len);
+            XLOGD_ERROR("buffer is wrong size <%d>", len);
             ret = ctrlm_rf4ce_rib_attr_t::status::WRONG_SIZE;
         }
     } else {
-        LOG_ERROR("%s: data is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("data is NULL");
         ret = ctrlm_rf4ce_rib_attr_t::status::INVALID_PARAM;
     }
     return(ret);

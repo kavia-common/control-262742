@@ -316,7 +316,7 @@ inline bool operator!=(const ctrlm_hw_version_t& v1, const ctrlm_hw_version_t& v
 inline bool operator>(const ctrlm_hw_version_t& v1, const ctrlm_hw_version_t& v2) {
     if((v1.get_manufacturer() != v2.get_manufacturer()) ||
        (v1.get_model()        != v2.get_model())) {
-        LOG_WARN("%s: manufacturer / model mismatch\n", __FUNCTION__);
+        XLOGD_WARN("manufacturer / model mismatch");
     }
     return(v1.get_revision() > v2.get_revision());
 }

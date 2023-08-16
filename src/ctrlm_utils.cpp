@@ -54,7 +54,7 @@ static char ctrlm_invalid_str[CTRLM_INVALID_STR_LEN];
 #ifdef BREAKPAD_SUPPORT
 
 void ctrlm_crash_ctrlm_device_update(void) {
-   XLOGD_TELEMETRY("%s: crash\n", __FUNCTION__);
+   XLOGD_TELEMETRY("crash");
    ctrlm_crash();
 }
 
@@ -63,27 +63,27 @@ void ctrlm_crash_rf4ce_qorvo(void) {
 #else
 void ctrlm_crash_rf4ce_ti(void) {
 #endif
-   XLOGD_TELEMETRY("%s: crash\n", __FUNCTION__);
+   XLOGD_TELEMETRY("crash");
    ctrlm_crash();
 }
 
 void ctrlm_crash_ble(void) {
-   XLOGD_TELEMETRY("%s: crash\n", __FUNCTION__);
+   XLOGD_TELEMETRY("crash");
    ctrlm_crash();
 }
 
 void ctrlm_crash_vsdk(void) {
-   XLOGD_TELEMETRY("%s: crash\n", __FUNCTION__);
+   XLOGD_TELEMETRY("crash");
    ctrlm_crash();
 }
 
 void ctrlm_crash_ctrlm_main(void) {
-   XLOGD_TELEMETRY("%s: crash\n", __FUNCTION__);
+   XLOGD_TELEMETRY("crash");
    ctrlm_crash();
 }
 
 void ctrlm_crash_ctrlm_database(void) {
-   XLOGD_TELEMETRY("%s: crash\n", __FUNCTION__);
+   XLOGD_TELEMETRY("crash");
    ctrlm_crash();
 }
 
@@ -116,7 +116,7 @@ void ctrlm_timeout_destroy(guint *p_timeout_tag) {
 
 void ctrlm_timestamp_get(ctrlm_timestamp_t *timestamp) {
    if(timestamp == NULL || clock_gettime(CLOCK_REALTIME, timestamp)) {
-      LOG_ERROR("%s: Unable to get time.\n", __FUNCTION__);
+      XLOGD_ERROR("Unable to get time.");
    }
 }
 
@@ -165,7 +165,7 @@ signed long long ctrlm_timestamp_subtract_ms(ctrlm_timestamp_t one, ctrlm_timest
 
 void ctrlm_timestamp_add_ns(ctrlm_timestamp_t *timestamp, unsigned long nanoseconds) {
    if(timestamp == NULL) {
-      LOG_ERROR("%s: Invalid timestamp\n", __FUNCTION__);
+      XLOGD_ERROR("Invalid timestamp");
       return;
    }
    unsigned long long nsecs = timestamp->tv_nsec + nanoseconds;
@@ -184,7 +184,7 @@ void ctrlm_timestamp_add_ms(ctrlm_timestamp_t *timestamp, unsigned long millisec
 
 void ctrlm_timestamp_add_secs(ctrlm_timestamp_t *timestamp, unsigned long seconds) {
    if(timestamp == NULL) {
-      LOG_ERROR("%s: Invalid timestamp\n", __FUNCTION__);
+      XLOGD_ERROR("Invalid timestamp");
       return;
    }
    timestamp->tv_sec += seconds;
@@ -231,9 +231,10 @@ static char nibble_to_hex[16] = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '
 void ctrlm_print_data_hex(const char *prefix, guchar *data, unsigned int length, unsigned int width) {
    #define MAX_WIDTH (64)
    if(prefix == NULL || data == NULL || length == 0 || width < 4 || width > MAX_WIDTH || width % 4) {
-      LOG_ERROR("%s: Invalid parameters %p %p %u %u\n", __FUNCTION__, prefix, data, length, width);
+      XLOGD_ERROR("Invalid parameters %p %p %u %u", prefix, data, length, width);
       return;
    }
+   const xlog_args_t xlog_args = {.options = XLOG_OPTS_DEFAULT, .color = XLOG_COLOR_NONE, .function = prefix, .line = XLOG_LINE_NONE, .level = XLOG_LEVEL_INFO, .id = XLOG_MODULE_ID, .size_max = XLOG_BUF_SIZE_DEFAULT};
    char buffer[MAX_WIDTH / 4 * 9];
    for(unsigned int index = 0; index < length; index += width) {
       char *p = buffer;
@@ -249,7 +250,8 @@ void ctrlm_print_data_hex(const char *prefix, guchar *data, unsigned int length,
          }
       }
       *p = '\0';
-      LOG_INFO("%s: 0x%04X: 0x%s\n", prefix, index, buffer);
+
+      xlog_fprintf(&xlog_args, XLOGD_OUTPUT, "0x%04X: 0x%s", index, buffer);
    }
    #undef MAX_WIDTH
 }
@@ -286,20 +288,24 @@ void ctrlm_print_controller_status(const char *prefix, ctrlm_controller_status_t
       strftime(time_battery_update_str, 20, "%F %T", localtime((time_t *)&status->time_battery_update));
    }
 
-   XLOGD_TELEMETRY("%s: Type <%s> Version Sw <%s> Hw <%s> Irdb Ver <%s> IEEE 0x%016llx\n", prefix, status->type, status->version_software, status->version_hardware, status->version_irdb, status->ieee_address);
-   if(!strncmp(status->type, "XR19-10", 7)) {
-      LOG_INFO("%s: Version Dsp <%s> Keyword Model <%s>\n", prefix, status->version_dsp, status->version_keyword_model);
-   }
-   LOG_INFO("%s: Version BuildID <%s>\n", prefix, status->version_build_id);
-   XLOGD_TELEMETRY("%s: Binding <%s> Validation <%s> Security <%s> Time <%s>\n", prefix, ctrlm_rcu_binding_type_str(status->binding_type), ctrlm_rcu_validation_type_str(status->validation_type), ctrlm_rcu_binding_security_type_str(status->security_type), time_binding_str);
-   LOG_INFO("%s: Command Count %lu Last Key Code <%s> Status <%s> Time <%s>\n", prefix, status->command_count, ctrlm_key_code_str(status->last_key_code), ctrlm_key_status_str(status->last_key_status), time_last_key_str);
-   LOG_INFO("%s: Link Quality %u\n", prefix, status->link_quality);
-   LOG_INFO("%s: Battery Voltage Loaded %4.2f V Unloaded %4.2f V Last updated <%s>\n", prefix, status->battery_voltage_loaded, status->battery_voltage_unloaded, time_battery_update_str);
+   const xlog_args_t xlog_args_info = {.options = XLOG_OPTS_DEFAULT, .color = XLOG_COLOR_NONE, .function = prefix, .line = XLOG_LINE_NONE, .level = XLOG_LEVEL_INFO, .id = XLOG_MODULE_ID, .size_max = XLOG_BUF_SIZE_DEFAULT};
+   const xlog_args_t xlog_args_tele = {.options = XLOG_OPTS_DEFAULT, .color = XLOG_COLOR_BLU,  .function = prefix, .line = XLOG_LINE_NONE, .level = XLOG_LEVEL_INFO, .id = XLOG_MODULE_ID, .size_max = XLOG_BUF_SIZE_DEFAULT};
 
-   LOG_INFO("%s: Voice Cmd Count Today %lu\n", prefix, status->voice_cmd_count_today);
-   LOG_INFO("%s: Voice Cmd Count Yesterday %lu\n", prefix, status->voice_cmd_count_yesterday);
-   LOG_INFO("%s: Voice Cmd Short Today %lu\n", prefix, status->voice_cmd_short_today);
-   LOG_INFO("%s: Voice Cmd Short Yesterday %lu\n", prefix, status->voice_cmd_short_yesterday);
+   // XLOGD_TELEMETRY
+   xlog_fprintf(&xlog_args_tele, XLOGD_OUTPUT, "Type <%s> Version Sw <%s> Hw <%s> Irdb Ver <%s> IEEE 0x%016llx", status->type, status->version_software, status->version_hardware, status->version_irdb, status->ieee_address);
+   if(!strncmp(status->type, "XR19-10", 7)) {
+      xlog_fprintf(&xlog_args_info, XLOGD_OUTPUT, "Version Dsp <%s> Keyword Model <%s>", status->version_dsp, status->version_keyword_model);
+   }
+   xlog_fprintf(&xlog_args_info, XLOGD_OUTPUT, "Version BuildID <%s>", status->version_build_id);
+   // XLOGD_TELEMETRY
+   xlog_fprintf(&xlog_args_tele, XLOGD_OUTPUT, "Binding <%s> Validation <%s> Security <%s> Time <%s>", ctrlm_rcu_binding_type_str(status->binding_type), ctrlm_rcu_validation_type_str(status->validation_type), ctrlm_rcu_binding_security_type_str(status->security_type), time_binding_str);
+   xlog_fprintf(&xlog_args_info, XLOGD_OUTPUT, "Command Count %lu Last Key Code <%s> Status <%s> Time <%s>", status->command_count, ctrlm_key_code_str(status->last_key_code), ctrlm_key_status_str(status->last_key_status), time_last_key_str);
+   xlog_fprintf(&xlog_args_info, XLOGD_OUTPUT, "Link Quality %u", status->link_quality);
+   xlog_fprintf(&xlog_args_info, XLOGD_OUTPUT, "Battery Voltage Loaded %4.2f V Unloaded %4.2f V Last updated <%s>", status->battery_voltage_loaded, status->battery_voltage_unloaded, time_battery_update_str);
+   xlog_fprintf(&xlog_args_info, XLOGD_OUTPUT, "Voice Cmd Count Today %lu", status->voice_cmd_count_today);
+   xlog_fprintf(&xlog_args_info, XLOGD_OUTPUT, "Voice Cmd Count Yesterday %lu", status->voice_cmd_count_yesterday);
+   xlog_fprintf(&xlog_args_info, XLOGD_OUTPUT, "Voice Cmd Short Today %lu", status->voice_cmd_short_today);
+   xlog_fprintf(&xlog_args_info, XLOGD_OUTPUT, "Voice Cmd Short Yesterday %lu", status->voice_cmd_short_yesterday);
 }
 
 const char *ctrlm_invalid_return(int value) {
@@ -1343,13 +1349,13 @@ bool ctrlm_file_copy(const char* src, const char* dst, bool overwrite, bool foll
          g_object_unref(g_dst);
          g_dst = g_file_new_for_path(link_target.c_str());
       } else {
-         LOG_WARN("%s: Failed to get link target for <%s>, not following symlink\n", __FUNCTION__, dst);
+         XLOGD_WARN("Failed to get link target for <%s>, not following symlink", dst);
       }
    }
 
    ret = g_file_copy(g_src, g_dst, (overwrite ? G_FILE_COPY_OVERWRITE : G_FILE_COPY_NONE), NULL, NULL, NULL, &error);
    if(FALSE == ret && error) {
-      LOG_ERROR("%s: Failed to copy file from <%s> to <%s> because %s\n", __FUNCTION__, src, dst, error->message);
+      XLOGD_ERROR("Failed to copy file from <%s> to <%s> because %s", src, dst, error->message);
       g_error_free(error);
    }
 
@@ -1370,13 +1376,13 @@ bool ctrlm_file_delete(const char* path, bool follow_symbolic_link) {
          g_object_unref(g_path);
          g_path = g_file_new_for_path(link_target.c_str());
       } else {
-         LOG_WARN("%s: Failed to get link target for <%s>, not following symlink\n", __FUNCTION__, path);
+         XLOGD_WARN("Failed to get link target for <%s>, not following symlink", path);
       }
    }
 
    ret = g_file_delete(g_path, NULL, &error);
    if(FALSE == ret && error) {
-      LOG_ERROR("%s: Failed to delete file <%s> because %s\n", __FUNCTION__, path, error->message);
+      XLOGD_ERROR("Failed to delete file <%s> because %s", path, error->message);
       g_error_free(error);
    }
 
@@ -1394,17 +1400,17 @@ bool ctrlm_file_get_symlink_target(const char* path, string &link_target) {
    int rc = lstat(path, &link_stat);
    if (rc != 0) {
       int errsv = errno;
-      LOG_WARN("%s: lstat failed on path <%s>, error = <%s>\n", __FUNCTION__, path, strerror(errsv));
+      XLOGD_WARN("lstat failed on path <%s>, error = <%s>", path, strerror(errsv));
    } else if (S_ISLNK(link_stat.st_mode)) {
       // get the target location of the link
       ssize_t len = readlink(path, link_dst, sizeof(link_dst)-1);
       if(len < 0) {
          int errsv = errno;
-         LOG_ERROR("%s: readlink failed on path <%s>, error = <%s>\n", __FUNCTION__, path, strerror(errsv));
+         XLOGD_ERROR("readlink failed on path <%s>, error = <%s>", path, strerror(errsv));
       } else {
          //readlink does not append a null byte
          link_dst[len] = '\0';
-         LOG_DEBUG("%s: path <%s> is a link pointing to <%s>\n", __FUNCTION__, path, link_dst);
+         XLOGD_DEBUG("path <%s> is a link pointing to <%s>", path, link_dst);
          link_target = link_dst;
          ret = true;
       }
@@ -1430,7 +1436,7 @@ bool ctrlm_file_timestamp_get(const char *path, guint64 *ts) {
    f    = g_file_new_for_path(path);
    info = g_file_query_info(f, G_FILE_ATTRIBUTE_TIME_MODIFIED, G_FILE_QUERY_INFO_NONE, NULL, &error);
    if(NULL == info) {
-      LOG_ERROR("%s: Failed to read timestamp for %s: %s\n", __FUNCTION__, path, (error ? error->message : "unknown error"));
+      XLOGD_ERROR("Failed to read timestamp for %s: %s", path, (error ? error->message : "unknown error"));
       if(error) {
          g_error_free(error);
       }
@@ -1448,7 +1454,7 @@ bool ctrlm_file_timestamp_set(const char *path, guint64  ts) {
 
    f = g_file_new_for_path(path);
    if(FALSE == g_file_set_attribute(f, G_FILE_ATTRIBUTE_TIME_MODIFIED, G_FILE_ATTRIBUTE_TYPE_UINT64, &ts, G_FILE_QUERY_INFO_NONE, NULL, &error)) {
-      LOG_ERROR("%s: Failed to set time created attribute for %s: %s\n", __FUNCTION__, path, (error ? error->message : "unknown error"));
+      XLOGD_ERROR("Failed to set time created attribute for %s: %s", path, (error ? error->message : "unknown error"));
       if(error) {
          g_error_free(error);
       }
@@ -1466,7 +1472,7 @@ char *ctrlm_get_file_contents(const char *path) {
 
    if(FALSE == g_file_get_contents(path, &contents, &len, &err)) {
       if(err != NULL) {
-         LOG_INFO("%s: Failed to open RFC file <%s>\n", __FUNCTION__, err->message);
+         XLOGD_INFO("Failed to open RFC file <%s>", err->message);
          g_error_free(err);
       }  //CID:127825 - forward null
       return NULL;
@@ -1481,13 +1487,13 @@ char *ctrlm_do_regex(char *re, char *str) {
 
    regex = g_regex_new(re, (GRegexCompileFlags)0, (GRegexMatchFlags)0, NULL);
    if(NULL == regex) {
-      LOG_ERROR("%s: Fail creating regex\n", __FUNCTION__);
+      XLOGD_ERROR("Fail creating regex");
       return NULL;
    }
 
    g_regex_match(regex, str, (GRegexMatchFlags)0, &mInfo);
    if(!g_match_info_matches(mInfo)) {
-      LOG_WARN("%s: No match for %s\n", __FUNCTION__, re);
+      XLOGD_WARN("No match for %s", re);
       g_free(regex);
       g_free(mInfo);
       return NULL;
@@ -1502,15 +1508,15 @@ char *ctrlm_do_regex(char *re, char *str) {
 
 bool ctrlm_dsmgr_init() {
    if(device::Manager::IsInitialized) {
-      LOG_INFO("%s: DSMgr already initialized\n", __FUNCTION__);
+      XLOGD_INFO("DSMgr already initialized");
       return true;
    }
    try {
       device::Manager::Initialize();
-      LOG_INFO("%s: DSMgr is initialized\n", __FUNCTION__);
+      XLOGD_INFO("DSMgr is initialized");
    }
    catch (...) {
-      LOG_WARN("%s: Failed to initialize DSMgr\n", __FUNCTION__);
+      XLOGD_WARN("Failed to initialize DSMgr");
       return false;
    }
    return true;
@@ -1523,7 +1529,7 @@ bool ctrlm_dsmgr_deinit() {
       }
    }
    catch(...) {
-      LOG_WARN("%s: Failed to deinitialize DSMgr\n", __FUNCTION__);
+      XLOGD_WARN("Failed to deinitialize DSMgr");
       return false;
    }
    return true;
@@ -1533,10 +1539,10 @@ bool ctrlm_dsmgr_mute_audio(bool mute) {
   try {
      dsAudioDuckingAction_t action = mute ? dsAUDIO_DUCKINGACTION_START : dsAUDIO_DUCKINGACTION_STOP;
      device::Host::getInstance().getAudioOutputPort("SPEAKER0").setAudioDucking(action, dsAUDIO_DUCKINGTYPE_ABSOLUTE, mute ? 0 : 100);
-     LOG_INFO("%s: Audio is %smuted\n", __FUNCTION__, mute?"":"un-");
+     XLOGD_INFO("Audio is %smuted", mute?"":"un-");
   }
   catch(std::exception& error) {
-    LOG_WARN("%s: Muting sound error : %s\n", __FUNCTION__, error.what());
+    XLOGD_WARN("Muting sound error : %s", error.what());
     return false;
   }
   return true;
@@ -1544,7 +1550,7 @@ bool ctrlm_dsmgr_mute_audio(bool mute) {
 
 bool ctrlm_dsmgr_duck_audio(bool enable, bool relative, double vol) {
   if(vol < 0 || vol > 1) {
-      LOG_ERROR("%s: Invalid volume\n", __FUNCTION__);
+      XLOGD_ERROR("Invalid volume");
       return false;
   }
   try {
@@ -1556,13 +1562,13 @@ bool ctrlm_dsmgr_duck_audio(bool enable, bool relative, double vol) {
      device::Host::getInstance().getAudioOutputPort("SPEAKER0").setAudioDucking(action, type, level);
 
      if(enable) {
-        LOG_INFO("%s: Audio ducking enabled - type <%s> level <%u%%>\n", __FUNCTION__, relative ? "RELATIVE" : "ABSOLUTE", level);
+        XLOGD_INFO("Audio ducking enabled - type <%s> level <%u%%>", relative ? "RELATIVE" : "ABSOLUTE", level);
      } else {
-        LOG_INFO("%s: Audio ducking disabled\n", __FUNCTION__);
+        XLOGD_INFO("Audio ducking disabled");
      }
   }
   catch(std::exception& error) {
-    LOG_WARN("%s: Ducking sound error : %s\n", __FUNCTION__, error.what());
+    XLOGD_WARN("Ducking sound error : %s", error.what());
     return false;
   }
   return true;
@@ -1578,7 +1584,7 @@ bool ctrlm_dsmgr_LED(bool on) {
     led.setState(on);
   }
   catch(std::exception& error) {
-    LOG_WARN("%s: LED error : %s\n", __FUNCTION__, error.what());
+    XLOGD_WARN("LED error : %s", error.what());
     return false;
   }
   return true;
@@ -1643,7 +1649,7 @@ unsigned long long ctrlm_convert_mac_string_to_long ( const char* apcDeviceMac) 
    lBTRCoreDevId = (unsigned long long) strtoll(lcDevHdlArr, NULL, 16);
    }
 
-//  LOG_DEBUG ("%s: converted to long long: <0x%012llX>\n", __FUNCTION__, lBTRCoreDevId);
+//  XLOGD_DEBUG ("converted to long long: <0x%012llX>", lBTRCoreDevId);
    return lBTRCoreDevId;
 }
 
@@ -1659,20 +1665,20 @@ std::string ctrlm_convert_mac_long_to_string ( const unsigned long long ieee_add
    if(safec_rc < EOK) {
        ERR_CHK(safec_rc);
    }
-   // LOG_DEBUG ("%s: ieee_address = <0x%llX>, converted to ASCII: <%s>\n", __FUNCTION__, ieee_address, ascii_mac);
+   // XLOGD_DEBUG ("ieee_address = <0x%llX>, converted to ASCII: <%s>", ieee_address, ascii_mac);
    return string(ascii_mac);
 }
 
 static bool ctrlm_rm_rf(std::string path, unsigned int recursive_depth = MAX_RECURSE_DEPTH) {
    /* This is the implementation for (rm -rf) command */
-   LOG_INFO("%s: Removing the directory <%s> \n", __FUNCTION__, path.c_str());
+   XLOGD_INFO("Removing the directory <%s> ", path.c_str());
    bool status = false;
 
    if(0 > recursive_depth){
-     LOG_ERROR("%s: Invalid recursion depth\n", __FUNCTION__);
+     XLOGD_ERROR("Invalid recursion depth");
      return false;
    } else if(0 == recursive_depth) {
-     LOG_ERROR("%s: Maximum recursion depth reached\n", __FUNCTION__);
+     XLOGD_ERROR("Maximum recursion depth reached");
      return false;
    }
 
@@ -1681,7 +1687,7 @@ static bool ctrlm_rm_rf(std::string path, unsigned int recursive_depth = MAX_REC
    DIR *handler = opendir(path.c_str());
    if(handler == NULL){
      int errsv = errno;
-     LOG_ERROR("%s: Failed opendir to %s, opendir call error (%s)\n", __FUNCTION__, path.c_str(), strerror(errsv));
+     XLOGD_ERROR("Failed opendir to %s, opendir call error (%s)", path.c_str(), strerror(errsv));
      return false;
    }
 
@@ -1709,11 +1715,11 @@ static bool ctrlm_rm_rf(std::string path, unsigned int recursive_depth = MAX_REC
      errno = 0;
      if (0 != stat(ctrlm_rm_rf_buf, &sbuf)) {
         int errsv = errno;
-        LOG_ERROR("%s: Failed to stat %s, stat call error (%s)\n", __FUNCTION__, ctrlm_rm_rf_buf, strerror(errsv));
+        XLOGD_ERROR("Failed to stat %s, stat call error (%s)", ctrlm_rm_rf_buf, strerror(errsv));
         errno = 0;
         if( 0 != closedir(handler)) {
           int errsv = errno;
-          LOG_ERROR("%s: Failed closedir to %s, closedir call error (%s)\n", __FUNCTION__, path.c_str(), strerror(errsv));
+          XLOGD_ERROR("Failed closedir to %s, closedir call error (%s)", path.c_str(), strerror(errsv));
         }
         return false;
      } else {
@@ -1724,7 +1730,7 @@ static bool ctrlm_rm_rf(std::string path, unsigned int recursive_depth = MAX_REC
          errno = 0;
          if(0 != unlink(ctrlm_rm_rf_buf)){
             int errsv = errno;
-            LOG_ERROR("%s: Failed unlink %s, unlink call error (%s)\n", __FUNCTION__, ctrlm_rm_rf_buf, strerror(errsv));
+            XLOGD_ERROR("Failed unlink %s, unlink call error (%s)", ctrlm_rm_rf_buf, strerror(errsv));
             recurse_status = false;
          } else {
             recurse_status = true;
@@ -1735,17 +1741,17 @@ static bool ctrlm_rm_rf(std::string path, unsigned int recursive_depth = MAX_REC
    }
 
    if(dir  == NULL && errno == 0){
-     LOG_INFO("%s: End of directory stream reached\n", __FUNCTION__);
+     XLOGD_INFO("End of directory stream reached");
    } else if(dir  == NULL && errno != 0){
      int errsv = errno;
-     LOG_ERROR("%s: Failed readdir to %s, readdir call error (%s)\n", __FUNCTION__, path.c_str(), strerror(errsv));
+     XLOGD_ERROR("Failed readdir to %s, readdir call error (%s)", path.c_str(), strerror(errsv));
      status = false;
    }
 
    errno = 0;
    if( 0 != closedir(handler)) {
      int errsv = errno;
-     LOG_ERROR("%s: Failed closedir to %s, closedir call error (%s)\n", __FUNCTION__, path.c_str(), strerror(errsv));
+     XLOGD_ERROR("Failed closedir to %s, closedir call error (%s)", path.c_str(), strerror(errsv));
      return false;
    }
 
@@ -1753,7 +1759,7 @@ static bool ctrlm_rm_rf(std::string path, unsigned int recursive_depth = MAX_REC
       errno = 0;
       if(0 != rmdir(path.c_str())){
         int errsv = errno;
-        LOG_ERROR("%s: Failed rmdir %s, rmdir call error (%s)\n", __FUNCTION__, path.c_str(), strerror(errsv));
+        XLOGD_ERROR("Failed rmdir %s, rmdir call error (%s)", path.c_str(), strerror(errsv));
         return false;
       }
    }
@@ -1769,7 +1775,7 @@ bool ctrlm_utils_rm_rf(std::string path){
 }
 
 bool ctrlm_tar_archive_extract(std::string archive_path, std::string dest_path) {
-   LOG_INFO("%s: extracting <%s> to <%s>\n", __FUNCTION__, archive_path.c_str(), dest_path.c_str());
+   XLOGD_INFO("extracting <%s> to <%s>", archive_path.c_str(), dest_path.c_str());
    bool status = false;
    struct archive *arch = NULL;
    struct archive_entry *entry;
@@ -1780,7 +1786,7 @@ bool ctrlm_tar_archive_extract(std::string archive_path, std::string dest_path) 
    errno = 0;
    if(getcwd(path, PATH_MAX) == NULL){
      int errsv = errno;
-     LOG_ERROR("%s: Failed to getcwd and getcwd call error (%s)\n", __FUNCTION__, strerror(errsv));
+     XLOGD_ERROR("Failed to getcwd and getcwd call error (%s)", strerror(errsv));
      return false;
    }
 
@@ -1788,30 +1794,30 @@ bool ctrlm_tar_archive_extract(std::string archive_path, std::string dest_path) 
    errno = 0;
    if(chdir (dest_path.c_str()) != 0) {
       int errsv = errno;
-      LOG_ERROR("%s: Failed chdir to %s and chdir call error (%s)\n", __FUNCTION__, dest_path.c_str(), strerror(errsv));
+      XLOGD_ERROR("Failed chdir to %s and chdir call error (%s)", dest_path.c_str(), strerror(errsv));
       return false;
    }
 
    /* we can only read tar achives */
    arch = archive_read_new ();
    if(arch == NULL){
-      LOG_ERROR("%s: Unable to create an archive handlers\n", __FUNCTION__);
+      XLOGD_ERROR("Unable to create an archive handlers");
       errno = 0;
       if(chdir (path) != 0) {
         int errsv = errno;
-        LOG_ERROR("%s: Failed chdir to %s and chdir call error (%s)\n", __FUNCTION__, path, strerror(errsv));
+        XLOGD_ERROR("Failed chdir to %s and chdir call error (%s)", path, strerror(errsv));
       }
       return false;
    }
 
    if(ARCHIVE_OK != archive_read_support_format_all (arch) || ARCHIVE_OK != archive_read_support_filter_all (arch)) {
-      LOG_WARN("%s: Unable to support archive / decompression formats\n", __FUNCTION__);
+      XLOGD_WARN("Unable to support archive / decompression formats");
       /*free the archie*/
       archive_read_free (arch);
       errno = 0;
       if(chdir (path) != 0) {
         int errsv = errno;
-        LOG_ERROR("%s: Failed chdir to %s and chdir call error (%s)\n", __FUNCTION__, path, strerror(errsv));
+        XLOGD_ERROR("Failed chdir to %s and chdir call error (%s)", path, strerror(errsv));
       }
       return false;
    }
@@ -1819,13 +1825,13 @@ bool ctrlm_tar_archive_extract(std::string archive_path, std::string dest_path) 
    /* open the tar file */
    result = archive_read_open_filename (arch, archive_path.c_str(), BLOCK_SIZE);
    if(result != ARCHIVE_OK) {
-      LOG_ERROR("%s: Cannot open %s\n", __FUNCTION__, archive_path.c_str());
+      XLOGD_ERROR("Cannot open %s", archive_path.c_str());
        /* free the archive */
       archive_read_free (arch);
       errno = 0;
       if(chdir (path) != 0) {
         int errsv = errno;
-        LOG_ERROR("%s: Failed chdir to %s and chdir call error (%s)\n", __FUNCTION__, path, strerror(errsv));
+        XLOGD_ERROR("Failed chdir to %s and chdir call error (%s)", path, strerror(errsv));
       }
       return false;
    }
@@ -1837,7 +1843,7 @@ bool ctrlm_tar_archive_extract(std::string archive_path, std::string dest_path) 
          break;
       }
       if (result != ARCHIVE_OK) {
-         LOG_ERROR("%s: Cannot read header  %s\n", __FUNCTION__, archive_error_string (arch));
+         XLOGD_ERROR("Cannot read header  %s", archive_error_string (arch));
          break;
       }
 
@@ -1846,7 +1852,7 @@ bool ctrlm_tar_archive_extract(std::string archive_path, std::string dest_path) 
          /* tar is extracted successfully*/
          status = true;
       } else {
-         LOG_ERROR("%s: Cannot extract %s\n", __FUNCTION__, archive_error_string (arch));
+         XLOGD_ERROR("Cannot extract %s", archive_error_string (arch));
          break;
       }
     } while(1);
@@ -1858,7 +1864,7 @@ bool ctrlm_tar_archive_extract(std::string archive_path, std::string dest_path) 
    errno = 0;
    if(chdir (path) != 0) {
       int errsv = errno;
-      LOG_ERROR("%s: Failed chdir to %s and chdir call error (%s)\n", __FUNCTION__, path, strerror(errsv));
+      XLOGD_ERROR("Failed chdir to %s and chdir call error (%s)", path, strerror(errsv));
       return false;
    }
 
@@ -1866,36 +1872,36 @@ bool ctrlm_tar_archive_extract(std::string archive_path, std::string dest_path) 
 }
 
 void ctrlm_archive_extract_tmp_dir_make(std::string tmp_dir_path) {
-   LOG_INFO("%s: <%s>\n", __FUNCTION__, tmp_dir_path.c_str());
+   XLOGD_INFO("<%s>", tmp_dir_path.c_str());
    errno = 0;
    if(0 != mkdir(tmp_dir_path.c_str(), S_IRWXU | S_IRWXG)){
       int errsv = errno;
-      LOG_ERROR("%s: Failed to mkdir, mkdir error (%s)\n", __FUNCTION__, strerror(errsv));
+      XLOGD_ERROR("Failed to mkdir, mkdir error (%s)", strerror(errsv));
       return;
    }
 }
 
 void ctrlm_archive_extract_ble_tmp_dir_make(std::string tmp_dir_path) {
    string dir = tmp_dir_path + "ctrlm/";
-   LOG_DEBUG("%s: <%s>\n", __FUNCTION__, dir.c_str());
+   XLOGD_DEBUG("<%s>", dir.c_str());
    errno = 0;
    if(0 != mkdir(dir.c_str(), S_IRWXU | S_IRWXG)){
       int errsv = errno;
-      LOG_ERROR("%s: Failed to mkdir, mkdir error (%s)\n", __FUNCTION__, strerror(errsv));
+      XLOGD_ERROR("Failed to mkdir, mkdir error (%s)", strerror(errsv));
       return;
    }
 }
 
 bool ctrlm_archive_extract_ble_check_dir_exists(string path){
    struct stat st;
-   LOG_DEBUG("%s: test for dir <%s>\n", __FUNCTION__, path.c_str());
+   XLOGD_DEBUG("test for dir <%s>", path.c_str());
 
    if(stat(path.c_str(),&st) == 0){
        if((st.st_mode & S_IFDIR) != 0){
            return true;
        }
    }
-   LOG_DEBUG("%s: dir not found <%s>\n", __FUNCTION__, path.c_str());
+   XLOGD_DEBUG("dir not found <%s>", path.c_str());
    return false;
 }
 
@@ -1910,21 +1916,21 @@ bool ctrlm_archive_extract(std::string file_path_archive, std::string tmp_dir_pa
    errno = 0;
    if(0 != mkdir(dest_path.c_str(), S_IRWXU | S_IRWXG)){
       int errsv = errno;
-      LOG_ERROR("%s: Failed to mkdir, mkdir error (%s)\n", __FUNCTION__, strerror(errsv));
+      XLOGD_ERROR("Failed to mkdir, mkdir error (%s)", strerror(errsv));
       return false;
    }
 
    if( true != ctrlm_tar_archive_extract(file_path_archive, dest_path)) {
-      LOG_WARN("%s: Failed to extract the archive due to ctrlm_tar_archive_extract call error\n", __FUNCTION__);
+      XLOGD_WARN("Failed to extract the archive due to ctrlm_tar_archive_extract call error");
       return false;
    }
    return true;
 }
 
 void ctrlm_archive_remove(std::string dir) {
-   LOG_INFO("%s: deleting directory <%s>\n", __FUNCTION__, dir.c_str());
+   XLOGD_INFO("deleting directory <%s>", dir.c_str());
    if( true != ctrlm_utils_rm_rf(dir)) {
-      LOG_WARN("%s: Failed to remove directory, ctrlm_rm_rf call error\n", __FUNCTION__);
+      XLOGD_WARN("Failed to remove directory, ctrlm_rm_rf call error");
    }
 }
 
@@ -1932,7 +1938,7 @@ std::string ctrlm_xml_tag_text_get(std::string xml, std::string tag) {
    // TODO currently this assume no spaces or tabs in the tag brackets. and no leading trailing spaces in text content
    size_t idx = xml.find("<" + tag);
    if(idx == std::string::npos) {
-      LOG_INFO("%s: tag <%s> not found in xml file\n", __FUNCTION__, tag.c_str());
+      XLOGD_INFO("tag <%s> not found in xml file", tag.c_str());
       return "";
    }
    // skip past the tag and its two brackets:
@@ -1982,7 +1988,7 @@ bool ctrlm_utils_calc_crc32( const char *filename, uLong *crc_ret ) {
       fp = fopen(filename, "r");
       if (NULL == fp) {
          int errsv = errno;
-         LOG_ERROR("%s: could not open %s, error = %d, <%s>\n", __FUNCTION__, filename, errsv, strerror(errsv));
+         XLOGD_ERROR("could not open %s, error = %d, <%s>", filename, errsv, strerror(errsv));
          status = false;
          break;
       }
@@ -1993,7 +1999,7 @@ bool ctrlm_utils_calc_crc32( const char *filename, uLong *crc_ret ) {
          if (read_size != CRC_BUFF_SIZE) {
             if (ferror(fp)) {
                //fread does not set errno
-               LOG_ERROR("%s: error reading file <%s>\n", __FUNCTION__, filename);
+               XLOGD_ERROR("error reading file <%s>", filename);
                status = false;
                break;
             }
@@ -2002,9 +2008,9 @@ bool ctrlm_utils_calc_crc32( const char *filename, uLong *crc_ret ) {
       } // end of crc calculation loop
 
       if (status) {
-         LOG_DEBUG("%s: file <%s> successfully calculated CRC = 0x%lx\n", __FUNCTION__, filename, crc);
+         XLOGD_DEBUG("file <%s> successfully calculated CRC = 0x%lx", filename, crc);
       } else {
-         LOG_ERROR("%s: failed to calculate CRC of file <%s>\n", __FUNCTION__, filename);
+         XLOGD_ERROR("failed to calculate CRC of file <%s>", filename);
       }
    } while (0);
 
@@ -2030,22 +2036,22 @@ bool ctrlm_utils_move_file_to_secure_nvm(const char *path) {
       rc = lstat(path, &link_stat);
       if(rc != 0) {
          int errsv = errno;
-         LOG_ERROR("%s: lstat failed on path <%s>, error = <%s>\n", __FUNCTION__, path, strerror(errsv));
+         XLOGD_ERROR("lstat failed on path <%s>, error = <%s>", path, strerror(errsv));
          return false;
       }
 
-      LOG_DEBUG("%s: path <%s> is regular file? <%s>, is symbolic link? <%s>\n", __FUNCTION__, path, S_ISREG(link_stat.st_mode) ? "TRUE":"FALSE", S_ISLNK(link_stat.st_mode) ? "TRUE":"FALSE");
+      XLOGD_DEBUG("path <%s> is regular file? <%s>, is symbolic link? <%s>", path, S_ISREG(link_stat.st_mode) ? "TRUE":"FALSE", S_ISLNK(link_stat.st_mode) ? "TRUE":"FALSE");
       if (S_ISLNK(link_stat.st_mode)) {
-         LOG_DEBUG("%s: File <%s> already is a link to secure area, nothing to be done.\n", __FUNCTION__, path);
+         XLOGD_DEBUG("File <%s> already is a link to secure area, nothing to be done.", path);
          return true;
       } else {
-         LOG_WARN("%s: Moving file <%s> to <%s>\n", __FUNCTION__, path, secure_path.c_str());
+         XLOGD_WARN("Moving file <%s> to <%s>", path, secure_path.c_str());
          uLong crc_src, crc_dest;
          // Calculate CRC of the file first
          for (retry = 0; retry < max_retries; retry++) {
             if (ctrlm_utils_calc_crc32(path, &crc_src)) { break; }
          }
-         if (retry >= max_retries) { LOG_ERROR("%s: Failed to calc CRC after <%d> retries, returning false.\n", __FUNCTION__, max_retries); return false; }
+         if (retry >= max_retries) { XLOGD_ERROR("Failed to calc CRC after <%d> retries, returning false.", max_retries); return false; }
 
          // Copy file to secure area and ensure CRCs match
          for (retry = 0; retry < max_retries; retry++) {
@@ -2054,10 +2060,10 @@ bool ctrlm_utils_move_file_to_secure_nvm(const char *path) {
             }
             if (ctrlm_utils_calc_crc32(secure_path.c_str(), &crc_dest)) {
                if (crc_src == crc_dest) {
-                  LOG_DEBUG("%s: CRCs match\n", __FUNCTION__);
+                  XLOGD_DEBUG("CRCs match");
                   break;
                } else {
-                  LOG_ERROR("%s: CRCs do NOT match, try copy again!!!!!!!!!!!!\n", __FUNCTION__);
+                  XLOGD_ERROR("CRCs do NOT match, try copy again!!!!!!!!!!!!");
                   continue;
                }
             } else {
@@ -2065,58 +2071,58 @@ bool ctrlm_utils_move_file_to_secure_nvm(const char *path) {
             }
          }
          if (retry >= max_retries) {
-            LOG_ERROR("%s: Failed to copy file to secure area after <%d> retries, deleting it and returning false.\n", __FUNCTION__, max_retries);
+            XLOGD_ERROR("Failed to copy file to secure area after <%d> retries, deleting it and returning false.", max_retries);
             rc = remove(secure_path.c_str());
             if (rc != 0) {
-               int errsv = errno; LOG_ERROR("%s: failed to delete <%s>, error = <%s>\n", __FUNCTION__, secure_path.c_str(), strerror(errsv));
+               int errsv = errno; XLOGD_ERROR("failed to delete <%s>, error = <%s>", secure_path.c_str(), strerror(errsv));
             }
             return false; 
          }
 
-         LOG_INFO("%s: Successfully copied file <%s> to <%s>\n", __FUNCTION__, path, secure_path.c_str());
+         XLOGD_INFO("Successfully copied file <%s> to <%s>", path, secure_path.c_str());
 
          // Delete the file in unsecure area
          for (retry = 0; retry < max_retries; retry++) {
             rc = remove(path);
             if (rc != 0) {
-               int errsv = errno; LOG_ERROR("%s: failed to delete <%s>, error = <%s>\n", __FUNCTION__, path, strerror(errsv));
+               int errsv = errno; XLOGD_ERROR("failed to delete <%s>, error = <%s>", path, strerror(errsv));
             } else {
                break;
             }
          }
-         if (retry >= max_retries) { LOG_ERROR("%s: Failed to remove <%s> after <%d> retries, returning false.\n", __FUNCTION__, path, max_retries); return false; }
+         if (retry >= max_retries) { XLOGD_ERROR("Failed to remove <%s> after <%d> retries, returning false.", path, max_retries); return false; }
 
-         LOG_INFO("%s: Successfully deleted file <%s>, creating symlink.\n", __FUNCTION__, path);
+         XLOGD_INFO("Successfully deleted file <%s>, creating symlink.", path);
          for (retry = 0; retry < max_retries; retry++) {
             rc = symlink(secure_path.c_str(), path);
             if (rc != 0) {
-               int errsv = errno; LOG_ERROR("%s: failed to create symbolic link <%s> -> <%s>, error = <%s>\n", __FUNCTION__, path, secure_path.c_str(), strerror(errsv));
+               int errsv = errno; XLOGD_ERROR("failed to create symbolic link <%s> -> <%s>, error = <%s>", path, secure_path.c_str(), strerror(errsv));
             } else {
                break;
             }
          }
          if (retry >= max_retries) {
-            LOG_ERROR("%s: Failed to create symlink after <%d> retries, moving file back to <%s>\n", __FUNCTION__, max_retries, path);
+            XLOGD_ERROR("Failed to create symlink after <%d> retries, moving file back to <%s>", max_retries, path);
             ctrlm_file_copy(secure_path.c_str(), path, true, false);
             rc = remove(secure_path.c_str());
             if (rc != 0) {
-               int errsv = errno; LOG_ERROR("%s: failed to delete <%s>, error = <%s>\n", __FUNCTION__, secure_path.c_str(), strerror(errsv));
+               int errsv = errno; XLOGD_ERROR("failed to delete <%s>, error = <%s>", secure_path.c_str(), strerror(errsv));
             }
             return false;
          }
-         LOG_INFO("%s: Successfully moved file to secure area and created symbolic link <%s> -> <%s>\n", __FUNCTION__, path, secure_path.c_str());
+         XLOGD_INFO("Successfully moved file to secure area and created symbolic link <%s> -> <%s>", path, secure_path.c_str());
       }
    } else {
-      LOG_INFO("%s: file <%s> does not exist, creating link to secure area.\n", __FUNCTION__, path);
+      XLOGD_INFO("file <%s> does not exist, creating link to secure area.", path);
       for (retry = 0; retry < max_retries; retry++) {
          rc = symlink(secure_path.c_str(), path);
          if (rc != 0) {
-            int errsv = errno; LOG_ERROR("%s: failed to create symbolic link <%s> -> <%s>, error = <%s>\n", __FUNCTION__, path, secure_path.c_str(), strerror(errsv));
+            int errsv = errno; XLOGD_ERROR("failed to create symbolic link <%s> -> <%s>, error = <%s>", path, secure_path.c_str(), strerror(errsv));
          } else {
             break;
          }
       }
-      if (retry >= max_retries) { LOG_ERROR("%s: Failed to create symlink after <%d> retries, returning false.\n", __FUNCTION__, max_retries); return false; } 
+      if (retry >= max_retries) { XLOGD_ERROR("Failed to create symlink after <%d> retries, returning false.", max_retries); return false; }
    }
    return true;
 }
@@ -2174,7 +2180,7 @@ std::string ctrlm_utils_json_string_from_path(json_t *root, std::string path) {
             }
         }
     } else {
-        LOG_ERROR("%s: config json object is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("config json object is NULL");
     }
     return(ret);
 }
@@ -2183,16 +2189,16 @@ std::string ctrlm_utils_json_string_from_path(json_t *root, std::string path) {
 bool ctrlm_utils_thread_create(ctrlm_thread_t *thread, void *(*start_routine) (void *), void *arg, pthread_attr_t *attr) {
    thread->running = false;
    if(0 != pthread_create(&thread->id, attr, start_routine, arg)) {
-      LOG_ERROR("%s: unable to launch thread <%s>\n", __FUNCTION__, thread->name==NULL ? "" : thread->name);
+      XLOGD_ERROR("unable to launch thread <%s>", thread->name==NULL ? "" : thread->name);
       return(false);
    }
 
    if(thread->name != NULL) {
       char name_max[16];
       snprintf(name_max, sizeof(name_max), "%s", thread->name);
-      LOG_DEBUG("%s: setting name of thread to <%s>\n", __FUNCTION__, name_max);
+      XLOGD_DEBUG("setting name of thread to <%s>", name_max);
       if(pthread_setname_np(thread->id, name_max) != 0) {
-         LOG_WARN("%s: pthread_setname_np() failed to set name of thread to <%s>\n", __FUNCTION__, name_max);
+         XLOGD_WARN("pthread_setname_np() failed to set name of thread to <%s>", name_max);
       }
    }
 
@@ -2202,22 +2208,22 @@ bool ctrlm_utils_thread_create(ctrlm_thread_t *thread, void *(*start_routine) (v
 
 bool ctrlm_utils_thread_join(ctrlm_thread_t *thread, uint32_t timeout_secs) {
    if(!thread->running) {
-      LOG_WARN("%s: Thread <%s> not running.\n", __FUNCTION__, thread->name);
+      XLOGD_WARN("Thread <%s> not running.", thread->name);
       return(true);
    }
 
-   LOG_INFO("%s: Waiting for thread <%s> to exit\n", __FUNCTION__, thread->name);
+   XLOGD_INFO("Waiting for thread <%s> to exit", thread->name);
 
    struct timespec end_time;
    clock_gettime(CLOCK_REALTIME, &end_time);
    end_time.tv_sec += timeout_secs;
 
    if (0 != pthread_timedjoin_np(thread->id, NULL, &end_time)) {
-      LOG_ERROR("%s: Thread <%s> join timed-out, not waiting any longer for it to exit.\n", __FUNCTION__, thread->name);
+      XLOGD_ERROR("Thread <%s> join timed-out, not waiting any longer for it to exit.", thread->name);
       return false;
    }
 
-   LOG_INFO("%s: Thread <%s> join successful.\n", __FUNCTION__, thread->name);
+   XLOGD_INFO("Thread <%s> join successful.", thread->name);
    thread->running = false;
    return(true);
 }
@@ -2239,14 +2245,14 @@ void ctrlm_utils_message_queue_close(int *msgq) {
 }
 
 bool ctrlm_utils_queue_msg_push(int msgq, const char *msg, size_t msg_len) {
-   LOG_DEBUG("%s: msgq %d size %d msg %p\n", __FUNCTION__, msgq, msg_len, msg);
+   XLOGD_DEBUG("msgq %d size %d msg %p", msgq, msg_len, msg);
    if(msgq < 0) {
-      LOG_WARN("%s: message queue invalid\n", __FUNCTION__);
+      XLOGD_WARN("message queue invalid");
       return(false);
    }
 
    if(!xr_mq_push(msgq, msg, msg_len)) {
-      LOG_ERROR("%s: failed to push msg\n", __FUNCTION__);
+      XLOGD_ERROR("failed to push msg");
       return(false);
    }
    return(true);

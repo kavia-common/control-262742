@@ -56,12 +56,12 @@ static volatile int running = 0;
 
 gboolean ctrlm_rcu_init_iarm(void) {
    IARM_Result_t rc;
-   LOG_INFO("%s\n", __FUNCTION__);
+   XLOGD_INFO("");
 
    for (const iarm_call_handler_t& handler :  handlers) {
       rc = IARM_Bus_RegisterCall(handler.iarm_call_name, handler.iarm_call_handler);
    if(rc != IARM_RESULT_SUCCESS) {
-         LOG_ERROR("%s: %s %d\n", __FUNCTION__, handler.iarm_call_name, rc);
+         XLOGD_ERROR("%s %d", handler.iarm_call_name, rc);
       return(false);
    }
    }
@@ -89,7 +89,7 @@ void ctrlm_rcu_iarm_event_key_press(ctrlm_network_id_t network_id, ctrlm_control
 
    // Handle atomic keypresses as key down and key up until atomic is supported in API
    if(CTRLM_KEY_STATUS_ATOMIC == key_status) {
-      LOG_INFO("%s: Atomic Keypress\n", __FUNCTION__);
+      XLOGD_INFO("Atomic Keypress");
       ctrlm_rcu_iarm_event_key_press(network_id, controller_id, CTRLM_KEY_STATUS_DOWN, key_code);
       ctrlm_rcu_iarm_event_key_press(network_id, controller_id, CTRLM_KEY_STATUS_UP, key_code);
       return;
@@ -100,13 +100,13 @@ void ctrlm_rcu_iarm_event_key_press(ctrlm_network_id_t network_id, ctrlm_control
    msg.key_status    = key_status;
    msg.key_code      = key_code;
    if(ctrlm_is_key_code_mask_enabled()) {
-      LOG_INFO("%s: (%u, %u) key %6s <*>\n", __FUNCTION__, network_id, controller_id, ctrlm_key_status_str(key_status));
+      XLOGD_INFO("(%u, %u) key %6s <*>", network_id, controller_id, ctrlm_key_status_str(key_status));
    } else {
-      LOG_INFO("%s: (%u, %u) key %6s (0x%02X) %s\n", __FUNCTION__, network_id, controller_id, ctrlm_key_status_str(key_status), (guchar)key_code, ctrlm_key_code_str(key_code));
+      XLOGD_INFO("(%u, %u) key %6s (0x%02X) %s", network_id, controller_id, ctrlm_key_status_str(key_status), (guchar)key_code, ctrlm_key_code_str(key_code));
    }
    IARM_Result_t result = IARM_Bus_BroadcastEvent(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_RCU_IARM_EVENT_KEY_PRESS, &msg, sizeof(msg));
    if(IARM_RESULT_SUCCESS != result) {
-      LOG_ERROR("%s: IARM Bus Error!\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Bus Error!");
    }
 }
 
@@ -120,13 +120,13 @@ void ctrlm_rcu_iarm_event_key_press_validation(ctrlm_network_id_t network_id, ct
    ERR_CHK(safec_rc);
    msg.controller_type[CTRLM_RCU_MAX_USER_STRING_LENGTH - 1] = '\0';
    if(ctrlm_is_key_code_mask_enabled()) {
-      LOG_INFO("%s: (%u, %u) Controller Type <%s> key %s *\n", __FUNCTION__, network_id, controller_id, msg.controller_type, ctrlm_key_status_str(key_status));
+      XLOGD_INFO("(%u, %u) Controller Type <%s> key %s *", network_id, controller_id, msg.controller_type, ctrlm_key_status_str(key_status));
    } else {
-      LOG_INFO("%s: (%u, %u) Controller Type <%s> key %s (0x%02X) %s\n", __FUNCTION__, network_id, controller_id, msg.controller_type, ctrlm_key_status_str(key_status), (guchar)key_code, ctrlm_key_code_str(key_code));
+      XLOGD_INFO("(%u, %u) Controller Type <%s> key %s (0x%02X) %s", network_id, controller_id, msg.controller_type, ctrlm_key_status_str(key_status), (guchar)key_code, ctrlm_key_code_str(key_code));
    }
    IARM_Result_t result = IARM_Bus_BroadcastEvent(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_RCU_IARM_EVENT_VALIDATION_KEY_PRESS, &msg, sizeof(msg));
    if(IARM_RESULT_SUCCESS != result) {
-      LOG_ERROR("%s: IARM Bus Error!\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Bus Error!");
    }
 }
 
@@ -148,10 +148,10 @@ void ctrlm_rcu_iarm_event_validation_begin(ctrlm_network_id_t network_id, ctrlm_
       }
    }
 
-   LOG_INFO("%s: (%u, %u) Binding type <%s> Validation Type <%s> Controller Type <%s>\n", __FUNCTION__, network_id, controller_id, ctrlm_rcu_binding_type_str(binding_type), ctrlm_rcu_validation_type_str(validation_type), msg.controller_type);
+   XLOGD_INFO("(%u, %u) Binding type <%s> Validation Type <%s> Controller Type <%s>", network_id, controller_id, ctrlm_rcu_binding_type_str(binding_type), ctrlm_rcu_validation_type_str(validation_type), msg.controller_type);
    IARM_Result_t result = IARM_Bus_BroadcastEvent(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_RCU_IARM_EVENT_VALIDATION_BEGIN, &msg, sizeof(msg));
    if(IARM_RESULT_SUCCESS != result) {
-      LOG_ERROR("%s: IARM Bus Error!\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Bus Error!");
    }
 }
 
@@ -165,10 +165,10 @@ void ctrlm_rcu_iarm_event_validation_end(ctrlm_network_id_t network_id, ctrlm_co
    ERR_CHK(safec_rc);
    msg.controller_type[CTRLM_RCU_MAX_USER_STRING_LENGTH - 1] = '\0';
 
-   LOG_INFO("%s: (%u, %u) Binding Type <%s> Validation Type <%s> Controller Type <%s> Result <%s>\n", __FUNCTION__, network_id, controller_id, ctrlm_rcu_binding_type_str(binding_type), ctrlm_rcu_validation_type_str(validation_type), msg.controller_type, ctrlm_rcu_validation_result_str(validation_result));
+   XLOGD_INFO("(%u, %u) Binding Type <%s> Validation Type <%s> Controller Type <%s> Result <%s>", network_id, controller_id, ctrlm_rcu_binding_type_str(binding_type), ctrlm_rcu_validation_type_str(validation_type), msg.controller_type, ctrlm_rcu_validation_result_str(validation_result));
    IARM_Result_t result = IARM_Bus_BroadcastEvent(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_RCU_IARM_EVENT_VALIDATION_END, &msg, sizeof(msg));
    if(IARM_RESULT_SUCCESS != result) {
-      LOG_ERROR("%s: IARM Bus Error!\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Bus Error!");
    }
 }
 
@@ -183,10 +183,10 @@ void ctrlm_rcu_iarm_event_configuration_complete(ctrlm_network_id_t network_id, 
    safec_rc = memcpy_s(&msg.status, sizeof(ctrlm_controller_status_t), status, sizeof(ctrlm_controller_status_t));
    ERR_CHK(safec_rc);
 
-   LOG_INFO("%s: (%u, %u) Controller Type <%s> Binding Type <%s> Result <%s>\n", __FUNCTION__, network_id, controller_id, msg.controller_type, ctrlm_rcu_binding_type_str(binding_type), ctrlm_rcu_configuration_result_str(configuration_result));
+   XLOGD_INFO("(%u, %u) Controller Type <%s> Binding Type <%s> Result <%s>", network_id, controller_id, msg.controller_type, ctrlm_rcu_binding_type_str(binding_type), ctrlm_rcu_configuration_result_str(configuration_result));
    IARM_Result_t result = IARM_Bus_BroadcastEvent(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_RCU_IARM_EVENT_CONFIGURATION_COMPLETE, &msg, sizeof(msg));
    if(IARM_RESULT_SUCCESS != result) {
-      LOG_ERROR("%s: IARM Bus Error!\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Bus Error!");
    }
 }
 
@@ -196,10 +196,10 @@ void ctrlm_rcu_iarm_event_function(ctrlm_network_id_t network_id, ctrlm_controll
    msg.function      = function;
    msg.value         = value;
 
-   LOG_INFO("%s: (%u, %u) Function <%s> Value %lu\n", __FUNCTION__, network_id, controller_id, ctrlm_rcu_function_str(function), value);
+   XLOGD_INFO("(%u, %u) Function <%s> Value %lu", network_id, controller_id, ctrlm_rcu_function_str(function), value);
    IARM_Result_t result = IARM_Bus_BroadcastEvent(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_RCU_IARM_EVENT_FUNCTION, &msg, sizeof(msg));
    if(IARM_RESULT_SUCCESS != result) {
-      LOG_ERROR("%s: IARM Bus Error!\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Bus Error!");
    }
 }
 
@@ -209,10 +209,10 @@ void ctrlm_rcu_iarm_event_key_ghost(ctrlm_network_id_t network_id, ctrlm_control
    msg.ghost_code           = ghost_code;
    msg.remote_keypad_config = remote_keypad_config;
 
-   LOG_INFO("%s: (%u, %u) Ghost Code <%s> Remote Keypad Config <%u>\n", __FUNCTION__, network_id, controller_id, ctrlm_rcu_ghost_code_str(ghost_code), remote_keypad_config);
+   XLOGD_INFO("(%u, %u) Ghost Code <%s> Remote Keypad Config <%u>", network_id, controller_id, ctrlm_rcu_ghost_code_str(ghost_code), remote_keypad_config);
    IARM_Result_t result = IARM_Bus_BroadcastEvent(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_RCU_IARM_EVENT_KEY_GHOST, &msg, sizeof(msg));
    if(IARM_RESULT_SUCCESS != result) {
-      LOG_ERROR("%s: IARM Bus Error!\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Bus Error!");
    }
 }
 
@@ -233,10 +233,10 @@ void ctrlm_rcu_iarm_event_control(int controller_id, const char *event_source, c
    ERR_CHK(safec_rc);
    msg.event_data[CTRLM_RCU_MAX_EVENT_DATA_LENGTH - 1] = '\0';
 
-   LOG_INFO("%s: Controller Id <%d> Source <%s> Type <%s> Data <%s> value <%u>\n", __FUNCTION__, controller_id, event_source, event_type, event_data, event_value);
+   XLOGD_INFO("Controller Id <%d> Source <%s> Type <%s> Data <%s> value <%u>", controller_id, event_source, event_type, event_data, event_value);
    IARM_Result_t result = IARM_Bus_BroadcastEvent(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_RCU_IARM_EVENT_CONTROL, &msg, sizeof(msg));
    if(IARM_RESULT_SUCCESS != result) {
-      LOG_ERROR("%s: IARM Bus Error!\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Bus Error!");
    }
 }
 
@@ -247,16 +247,16 @@ void ctrlm_rcu_iarm_event_rib_access_controller(ctrlm_network_id_t network_id, c
    msg.index         = index;
    msg.access_type   = access_type;
 
-   LOG_INFO("%s: (%u, %u) Attr <%s> Index %u Access Type <%s>\n", __FUNCTION__, network_id, controller_id, ctrlm_rcu_rib_attr_id_str(identifier), index, ctrlm_access_type_str(access_type));
+   XLOGD_INFO("(%u, %u) Attr <%s> Index %u Access Type <%s>", network_id, controller_id, ctrlm_rcu_rib_attr_id_str(identifier), index, ctrlm_access_type_str(access_type));
    IARM_Result_t result = IARM_Bus_BroadcastEvent(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_RCU_IARM_EVENT_RIB_ACCESS_CONTROLLER, &msg, sizeof(msg));
    if(IARM_RESULT_SUCCESS != result) {
-      LOG_ERROR("%s: IARM Bus Error!\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Bus Error!");
    }
 }
 
 void ctrlm_rcu_iarm_event_reverse_cmd(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, ctrlm_main_iarm_event_t event, ctrlm_rcu_reverse_cmd_result_t cmd_result, int result_data_size, const unsigned char* result_data) {
    if (event != CTRLM_RCU_IARM_EVENT_RCU_REVERSE_CMD_BEGIN && event != CTRLM_RCU_IARM_EVENT_RCU_REVERSE_CMD_END ) {
-      LOG_ERROR("%s: Unexpected IARM Event ID %d!\n", __FUNCTION__, event);
+      XLOGD_ERROR("Unexpected IARM Event ID %d!", event);
       return;
    }
    int msg_size = sizeof (ctrlm_rcu_iarm_event_reverse_cmd_t) + result_data_size;
@@ -275,29 +275,29 @@ void ctrlm_rcu_iarm_event_reverse_cmd(ctrlm_network_id_t network_id, ctrlm_contr
    }
    IARM_Result_t result = IARM_Bus_BroadcastEvent(CTRLM_MAIN_IARM_BUS_NAME, event, &msg, msg_size);
    if(IARM_RESULT_SUCCESS != result) {
-      LOG_ERROR("%s: IARM Bus Error!\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Bus Error!");
    }
 }
 
 template <typename iarm_call_struct>
 static IARM_Result_t ctrlm_rcu_iarm_call_dispatch(iarm_call_struct* params, gboolean (*iarm_call_handler)(iarm_call_struct*)) {
    if(0 == g_atomic_int_get(&running)) {
-      LOG_ERROR("%s: (%s) IARM Call received when IARM component in stopped/terminated state, reply with ERROR\n", __FUNCTION__, typeid(iarm_call_struct).name());
+      XLOGD_ERROR("(%s) IARM Call received when IARM component in stopped/terminated state, reply with ERROR", typeid(iarm_call_struct).name());
       return(IARM_RESULT_INVALID_STATE);
     }
 
    if(params == NULL) {
-      LOG_ERROR("%s: (%s) NULL parameters\n", __FUNCTION__, typeid(iarm_call_struct).name());
+      XLOGD_ERROR("(%s) NULL parameters", typeid(iarm_call_struct).name());
       return(IARM_RESULT_INVALID_PARAM);
    }
    if(params->api_revision != CTRLM_RCU_IARM_BUS_API_REVISION) {
-      LOG_INFO("%s: (%s) Unsupported API Revision (%u, %u)\n", __FUNCTION__, typeid(iarm_call_struct).name(), params->api_revision, CTRLM_RCU_IARM_BUS_API_REVISION);
+      XLOGD_INFO("(%s) Unsupported API Revision (%u, %u)", typeid(iarm_call_struct).name(), params->api_revision, CTRLM_RCU_IARM_BUS_API_REVISION);
       params->result = CTRLM_IARM_CALL_RESULT_ERROR_API_REVISION;
       return(IARM_RESULT_SUCCESS);
    }
 
    if(!iarm_call_handler(params)) {
-      LOG_ERROR("%s: (%s) Error \n", __FUNCTION__, typeid(iarm_call_struct).name());
+      XLOGD_ERROR("(%s) Error ", typeid(iarm_call_struct).name());
       params->result = CTRLM_IARM_CALL_RESULT_ERROR;
    } else {
       params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
@@ -308,7 +308,7 @@ static IARM_Result_t ctrlm_rcu_iarm_call_dispatch(iarm_call_struct* params, gboo
 
 IARM_Result_t ctrlm_rcu_iarm_call_validation_finish(void *arg) {
    ctrlm_rcu_iarm_call_validation_finish_t *params = (ctrlm_rcu_iarm_call_validation_finish_t *) arg;
-   LOG_INFO("%s: (%u, %u) Validation Result <%s>\n", __FUNCTION__, params->network_id, params->controller_id, ctrlm_rcu_validation_result_str(params->validation_result));
+   XLOGD_INFO("(%u, %u) Validation Result <%s>", params->network_id, params->controller_id, ctrlm_rcu_validation_result_str(params->validation_result));
    return ctrlm_rcu_iarm_call_dispatch(params, &ctrlm_rcu_validation_finish);
 }
 
@@ -347,10 +347,10 @@ void ctrlm_rcu_iarm_event_battery_milestone(ctrlm_network_id_t network_id, ctrlm
    init_iarm_event_struct(msg, network_id, controller_id);
    msg.battery_event = battery_event;
    msg.percent       = percent;
-   LOG_INFO("%s: (%u, %u) Battery Event <%s> Percent <%d>\n", __FUNCTION__, network_id, controller_id, ctrlm_battery_event_str(battery_event), percent);
+   XLOGD_INFO("(%u, %u) Battery Event <%s> Percent <%d>", network_id, controller_id, ctrlm_battery_event_str(battery_event), percent);
    IARM_Result_t result = IARM_Bus_BroadcastEvent(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_RCU_IARM_EVENT_BATTERY_MILESTONE, &msg, sizeof(msg));
    if(IARM_RESULT_SUCCESS != result) {
-      LOG_ERROR("%s: IARM Bus Error!\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Bus Error!");
    }
 }
 
@@ -361,13 +361,13 @@ void ctrlm_rcu_iarm_event_remote_reboot(ctrlm_network_id_t network_id, ctrlm_con
    msg.reason        = reason;
    msg.assert_number = assert_number;
    if(reason == CONTROLLER_REBOOT_ASSERT_NUMBER) {
-      LOG_INFO("%s: (%u, %u) Voltage <%d> Reboot Reason <%s> Assert Number <%u>\n", __FUNCTION__, network_id, controller_id, voltage, ctrlm_rf4ce_reboot_reason_str(reason), assert_number);
+      XLOGD_INFO("(%u, %u) Voltage <%d> Reboot Reason <%s> Assert Number <%u>", network_id, controller_id, voltage, ctrlm_rf4ce_reboot_reason_str(reason), assert_number);
    } else {
-      LOG_INFO("%s: (%u, %u) Voltage <%d> Reboot Reason <%s>\n", __FUNCTION__, network_id, controller_id, voltage, ctrlm_rf4ce_reboot_reason_str(reason));
+      XLOGD_INFO("(%u, %u) Voltage <%d> Reboot Reason <%s>", network_id, controller_id, voltage, ctrlm_rf4ce_reboot_reason_str(reason));
    }
    IARM_Result_t result = IARM_Bus_BroadcastEvent(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_RCU_IARM_EVENT_REMOTE_REBOOT, &msg, sizeof(msg));
    if(IARM_RESULT_SUCCESS != result) {
-      LOG_ERROR("%s: IARM Bus Error!\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Bus Error!");
    }
 }
 
@@ -378,10 +378,10 @@ void ctrlm_rcu_iarm_event_rf4ce_pairing_window_timeout() {
    msg.api_revision      = CTRLM_RCU_IARM_BUS_API_REVISION;
    msg.validation_result = validation_result;
 
-   LOG_INFO("%s: Result <%s>\n", __FUNCTION__, ctrlm_rcu_validation_result_str(validation_result));
+   XLOGD_INFO("Result <%s>", ctrlm_rcu_validation_result_str(validation_result));
    IARM_Result_t result = IARM_Bus_BroadcastEvent(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_RCU_IARM_EVENT_RF4CE_PAIRING_WINDOW_TIMEOUT, &msg, sizeof(msg));
    if(IARM_RESULT_SUCCESS != result) {
-      LOG_ERROR("%s: IARM Bus Error!\n", __FUNCTION__);
+      XLOGD_ERROR("IARM Bus Error!");
    }
 }
 

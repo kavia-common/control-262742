@@ -72,26 +72,26 @@ void ctrlm_rfc_attr_t::set_rfc_value(std::string value) {
                 json_error_t json_error;
                 this->value_json = json_loads((const char *)decoded_buf, JSON_REJECT_DUPLICATES, &json_error);
                 if(this->value_json) {
-                    LOG_INFO("%s: successfully got JSON from encoded string, alert the listeners\n", __FUNCTION__);
+                    XLOGD_INFO("successfully got JSON from encoded string, alert the listeners");
                     json_decref(temp);
                     temp = NULL;
                 } else {
-                    LOG_ERROR("%s: failed to parse json\n", __FUNCTION__);
+                    XLOGD_ERROR("failed to parse json");
                     this->value_json = temp;
                     return; // return here, we don't want to call listeners on invalid data
                 }
                 free(decoded_buf);
                 decoded_buf = NULL;
             } else {
-                LOG_ERROR("%s: failed to decode base64\n", __FUNCTION__);
+                XLOGD_ERROR("failed to decode base64");
                 return; // return here, we don't want to call listeners on invalid data
             }
         } else {
-            LOG_DEBUG("%s: new value is empty, still alerting listeners\n", __FUNCTION__);
+            XLOGD_DEBUG("new value is empty, still alerting listeners");
         }
         this->notify_changed();
     } else {
-        LOG_DEBUG("%s: new value is equal to the old value. do nothing..\n", __FUNCTION__);
+        XLOGD_DEBUG("new value is equal to the old value. do nothing..");
     }
 }
 
@@ -101,10 +101,10 @@ bool ctrlm_rfc_attr_t::check_config_file(std::string path) const {
     if(config) {
         ret = config->path_exists(this->config_key + std::string(JSON_PATH_SEPERATOR) + path);
         if(ret) {
-            LOG_DEBUG("%s: %s exists in the config file\n", __FUNCTION__, path.c_str());
+            XLOGD_DEBUG("%s exists in the config file", path.c_str());
         }
     } else {
-        LOG_ERROR("%s: config object is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("config object is NULL");
     }
     return(ret);
 }
@@ -127,12 +127,12 @@ bool ctrlm_rfc_attr_t::get_rfc_value(std::string path, bool &val, int index) con
             if(temp) {
                 if(index >= 0) { // Handle array index
                     if(!json_is_array(temp)) {
-                        LOG_ERROR("%s: %s - not an array\n", __FUNCTION__, path.c_str());
+                        XLOGD_ERROR("%s - not an array", path.c_str());
                         temp = 0;
                     } else {
                         json_t *json_element = json_array_get(temp, index);
                         if(json_element == 0) {
-                            LOG_ERROR("%s: %s - array index not found.  index <%u> size <%u>\n", __FUNCTION__, path.c_str(), index, json_array_size(temp));
+                            XLOGD_ERROR("%s - array index not found.  index <%u> size <%u>", path.c_str(), index, json_array_size(temp));
                         }
                         temp = json_element;
                     }
@@ -141,15 +141,15 @@ bool ctrlm_rfc_attr_t::get_rfc_value(std::string path, bool &val, int index) con
                 if(temp && json_is_boolean(temp)) {
                     val = json_is_true(temp);
                     ret = true;
-                    LOG_INFO("%s: RFC - <%s, %s>\n", __FUNCTION__, path.c_str(), (val ? "TRUE" : "FALSE"));
+                    XLOGD_INFO("RFC - <%s, %s>", path.c_str(), (val ? "TRUE" : "FALSE"));
                 } else {
-                    LOG_DEBUG("%s: %s is wrong type in config file\n", __FUNCTION__, path.c_str());
+                    XLOGD_DEBUG("%s is wrong type in config file", path.c_str());
                 }
             } else {
-                LOG_DEBUG("%s: %s doesn't exist in rfc attribute\n", __FUNCTION__, path.c_str());
+                XLOGD_DEBUG("%s doesn't exist in rfc attribute", path.c_str());
             }
         } else {
-            LOG_WARN("%s: json object for attr doesn't exist\n", __FUNCTION__);
+            XLOGD_WARN("json object for attr doesn't exist");
         }
     } // No need for else, debug log printed in check_config_file
     return(ret);
@@ -163,12 +163,12 @@ bool ctrlm_rfc_attr_t::get_rfc_value(std::string path, int &val, int min, int ma
             if(temp) {
                 if(index >= 0) { // Handle array index
                     if(!json_is_array(temp)) {
-                        LOG_ERROR("%s: %s - not an array\n", __FUNCTION__, path.c_str());
+                        XLOGD_ERROR("%s - not an array", path.c_str());
                         temp = 0;
                     } else {
                         json_t *json_element = json_array_get(temp, index);
                         if(json_element == 0) {
-                            LOG_ERROR("%s: %s - array index not found.  index <%u> size <%u>\n", __FUNCTION__, path.c_str(), index, json_array_size(temp));
+                            XLOGD_ERROR("%s - array index not found.  index <%u> size <%u>", path.c_str(), index, json_array_size(temp));
                         }
                         temp = json_element;
                     }
@@ -177,20 +177,20 @@ bool ctrlm_rfc_attr_t::get_rfc_value(std::string path, int &val, int min, int ma
                 if(temp && json_is_integer(temp)) {
                     int temp_int = json_integer_value(temp);
                     if(temp_int > max || temp_int < min) {
-                        LOG_ERROR("%s: integer out of range (%d)\n", __FUNCTION__, temp_int);
+                        XLOGD_ERROR("integer out of range (%d)", temp_int);
                     } else {
                         val = temp_int;
                         ret = true;
-                        LOG_INFO("%s: RFC - <%s, %d>\n", __FUNCTION__, path.c_str(), val);
+                        XLOGD_INFO("RFC - <%s, %d>", path.c_str(), val);
                     }
                 } else {
-                    LOG_DEBUG("%s: %s is wrong type in config file\n", __FUNCTION__, path.c_str());
+                    XLOGD_DEBUG("%s is wrong type in config file", path.c_str());
                 }
             } else {
-                LOG_DEBUG("%s: %s doesn't exist in rfc attribute\n", __FUNCTION__, path.c_str());
+                XLOGD_DEBUG("%s doesn't exist in rfc attribute", path.c_str());
             }
         } else {
-            LOG_WARN("%s: json object for attr doesn't exist\n", __FUNCTION__);
+            XLOGD_WARN("json object for attr doesn't exist");
         }
     } // No need for else, debug log printed in check_config_file
     return(ret);
@@ -205,15 +205,15 @@ bool ctrlm_rfc_attr_t::get_rfc_value(std::string path, std::string &val) const {
                 if(json_is_string(temp)) {
                     val = json_string_value(temp);
                     ret = true;
-                    LOG_INFO("%s: RFC - <%s, %s>\n", __FUNCTION__, path.c_str(), val.c_str());
+                    XLOGD_INFO("RFC - <%s, %s>", path.c_str(), val.c_str());
                 } else {
-                    LOG_DEBUG("%s: %s is wrong type in config file\n", __FUNCTION__, path.c_str());
+                    XLOGD_DEBUG("%s is wrong type in config file", path.c_str());
                 }
             } else {
-                LOG_DEBUG("%s: %s doesn't exist in rfc attribute\n", __FUNCTION__, path.c_str());
+                XLOGD_DEBUG("%s doesn't exist in rfc attribute", path.c_str());
             }
         } else {
-            LOG_WARN("%s: json object for attr doesn't exist\n", __FUNCTION__);
+            XLOGD_WARN("json object for attr doesn't exist");
         }
     } // No need for else, debug log printed in check_config_file
     return(ret);
@@ -228,20 +228,20 @@ bool ctrlm_rfc_attr_t::get_rfc_value(std::string path, double &val, double min, 
                 if(json_is_real(temp)) {
                     double temp_dbl = json_real_value(temp);
                     if(temp_dbl > max || temp_dbl < min) {
-                        LOG_ERROR("%s: float out of range (%f)\n", __FUNCTION__, temp_dbl);
+                        XLOGD_ERROR("float out of range (%f)", temp_dbl);
                     } else {
                         val = temp_dbl;
                         ret = true;
-                        LOG_INFO("%s: RFC - <%s, %f>\n", __FUNCTION__, path.c_str(), val);
+                        XLOGD_INFO("RFC - <%s, %f>", path.c_str(), val);
                     }
                 } else {
-                    LOG_DEBUG("%s: %s is wrong type in config file\n", __FUNCTION__, path.c_str());
+                    XLOGD_DEBUG("%s is wrong type in config file", path.c_str());
                 }
             } else {
-                LOG_DEBUG("%s: %s doesn't exist in rfc attribute\n", __FUNCTION__, path.c_str());
+                XLOGD_DEBUG("%s doesn't exist in rfc attribute", path.c_str());
             }
         } else {
-            LOG_WARN("%s: json object for attr doesn't exist\n", __FUNCTION__);
+            XLOGD_WARN("json object for attr doesn't exist");
         }
     } // No need for else, debug log printed in check_config_file
     return(ret);
@@ -265,17 +265,17 @@ bool ctrlm_rfc_attr_t::get_rfc_value(std::string path, std::vector<std::string> 
                         if(json_is_string(value)) {
                             val.push_back(std::string(json_string_value(value)));
                         } else {
-                            LOG_ERROR("%s: not a string, skipping..\n", __FUNCTION__);
+                            XLOGD_ERROR("not a string, skipping..");
                         }
                     }
                     ret = true;
-                    LOG_INFO("%s: RFC - <%s, %d folders>\n", __FUNCTION__, path.c_str(), val.size());
+                    XLOGD_INFO("RFC - <%s, %d folders>", path.c_str(), val.size());
                 }
             } else {
-                LOG_DEBUG("%s: %s doesn't exist in rfc attribute\n", __FUNCTION__, path.c_str());
+                XLOGD_DEBUG("%s doesn't exist in rfc attribute", path.c_str());
             }
         } else {
-            LOG_WARN("%s: json object for attr doesn't exist\n", __FUNCTION__);
+            XLOGD_WARN("json object for attr doesn't exist");
         }
     } // No need for else, debug log printed in check_config_file
     return(ret);

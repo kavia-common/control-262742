@@ -46,17 +46,17 @@ ctrlm_obj_controller_t::ctrlm_obj_controller_t(ctrlm_controller_id_t controller_
    ota_failure_cnt_session_(0),
    ota_failure_cnt_from_last_success_(std::make_shared<ctrlm_uint64_db_attr_t>("OTA Failure Count From Last Success", 0, &network, controller_id, "ota_failure_cnt_last_success"))
 {
-   LOG_INFO("ctrlm_obj_controller_t constructor - %u\n", controller_id_);
+   XLOGD_INFO("constructor - %u", controller_id_);
 }
 
 ctrlm_obj_controller_t::ctrlm_obj_controller_t() {
    controller_id_ = CTRLM_MAIN_CONTROLLER_ID_INVALID;
    obj_network_ = NULL;  //CID:82352 - Uninit_ctor
-   LOG_INFO("ctrlm_obj_controller_t constructor - default\n");
+   XLOGD_INFO("constructor - default");
 }
 
 ctrlm_obj_controller_t::~ctrlm_obj_controller_t() {
-   LOG_INFO("ctrlm_obj_controller_t deconstructor - %u\n", controller_id_);
+   XLOGD_INFO("deconstructor - %u", controller_id_);
    
 }
 
@@ -67,7 +67,7 @@ void ctrlm_obj_controller_t::db_load() {
 
    ctrlm_db_attr_read(last_activity_time_.get());
    if (last_activity_time_->get_value() == 0) {
-      LOG_INFO("%s: Controller %s <%s> last activity time is empty, initializing with the current time.\n", __FUNCTION__, controller_type_str_get().c_str(), ieee_address_->to_string().c_str());
+      XLOGD_INFO("Controller %s <%s> last activity time is empty, initializing with the current time.", controller_type_str_get().c_str(), ieee_address_->to_string().c_str());
       last_activity_time_->set_value((uint64_t)time(NULL));
       ctrlm_db_attr_write(last_activity_time_);
    }
@@ -80,8 +80,8 @@ void ctrlm_obj_controller_t::db_load() {
 
    ctrlm_db_attr_read(ota_failure_cnt_from_last_success_.get());
    ctrlm_db_ble_read_ota_failure_type_z_count(network_id_get(), controller_id_get(), ota_failure_type_z_cnt_);
-   LOG_INFO("%s: Controller %s <%s> OTA total failures since last successful upgrade = %d\n", __FUNCTION__, controller_type_str_get().c_str(), ieee_address_->to_string().c_str(), ota_failure_cnt_from_last_success_->get_value());
-   LOG_INFO("%s: Controller %s <%s> OTA type Z failure count = %d.... is %s\n", __FUNCTION__, controller_type_str_get().c_str(), ieee_address_->to_string().c_str(), ota_failure_type_z_cnt_get(), is_controller_type_z() ? "TYPE Z" : "NOT TYPE Z");
+   XLOGD_INFO("Controller %s <%s> OTA total failures since last successful upgrade = %d", controller_type_str_get().c_str(), ieee_address_->to_string().c_str(), ota_failure_cnt_from_last_success_->get_value());
+   XLOGD_INFO("Controller %s <%s> OTA type Z failure count = %d.... is %s", controller_type_str_get().c_str(), ieee_address_->to_string().c_str(), ota_failure_type_z_cnt_get(), is_controller_type_z() ? "TYPE Z" : "NOT TYPE Z");
 }
 
 
@@ -96,12 +96,12 @@ void ctrlm_obj_controller_t::db_store() {
 }
 
 std::string ctrlm_obj_controller_t::controller_type_str_get(void) {
-   LOG_WARN("%s: not implemented.\n", __PRETTY_FUNCTION__);
+   XLOGD_WARN("not implemented.");
    return "";
 }
 
 bool ctrlm_obj_controller_t::is_stale(time_t stale_time_threshold) const {
-   LOG_WARN("%s: not implemented.\n", __PRETTY_FUNCTION__);
+   XLOGD_WARN("not implemented.");
    return false;
 }
 
@@ -195,17 +195,17 @@ void ctrlm_obj_controller_t::irdb_entry_id_name_set(ctrlm_irdb_dev_type_t type, 
             irdb_entry_id_name_tv_->set_value(irdb_entry_id_name);
             ctrlm_db_attr_write(irdb_entry_id_name_tv_);
          }
-         LOG_INFO("%s: TV IRDB Code <%s>\n", __FUNCTION__, irdb_entry_id_name_tv_->to_string().c_str());
+         XLOGD_INFO("TV IRDB Code <%s>", irdb_entry_id_name_tv_->to_string().c_str());
          break;
       case CTRLM_IRDB_DEV_TYPE_AVR:
          if (irdb_entry_id_name_avr_->to_string() != irdb_entry_id_name) {
             irdb_entry_id_name_avr_->set_value(irdb_entry_id_name);
             ctrlm_db_attr_write(irdb_entry_id_name_avr_);
          }
-         LOG_INFO("%s: AVR IRDB Code <%s>\n", __FUNCTION__, irdb_entry_id_name_avr_->to_string().c_str());
+         XLOGD_INFO("AVR IRDB Code <%s>", irdb_entry_id_name_avr_->to_string().c_str());
          break;
       default:
-         LOG_WARN("%s: Invalid type <%d>\n", __FUNCTION__, type);
+         XLOGD_WARN("Invalid type <%d>", type);
          break;
    }
 }
@@ -222,24 +222,24 @@ std::string ctrlm_obj_controller_t::get_irdb_entry_id_name_avr() {
 void ctrlm_obj_controller_t::ota_failure_cnt_incr() {
    ota_failure_cnt_session_++;
    ota_failure_cnt_from_last_success_->set_value(ota_failure_cnt_from_last_success_->get_value() + 1);
-   LOG_DEBUG("%s ota_failure_cnt_session_ = %d, ota_failure_cnt_from_last_success_ = %d\n", __FUNCTION__, ota_failure_cnt_session_, ota_failure_cnt_from_last_success_->get_value());
+   XLOGD_DEBUG("ota_failure_cnt_session_ = %d, ota_failure_cnt_from_last_success_ = %d", ota_failure_cnt_session_, ota_failure_cnt_from_last_success_->get_value());
 }
 
 void ctrlm_obj_controller_t::ota_clear_all_failure_counters() {
    ota_failure_cnt_session_ = 0;
    ota_failure_cnt_from_last_success_->set_value(0);
    ota_failure_type_z_cnt_set(0);
-   LOG_DEBUG("%s all OTA failure counters reset to 0\n", __FUNCTION__);
+   XLOGD_DEBUG("all OTA failure counters reset to 0");
 }
 
 void ctrlm_obj_controller_t::ota_failure_cnt_session_clear() {
    ota_failure_cnt_session_ = 0;
-   LOG_DEBUG("%s ota_failure_cnt_session_ reset to 0\n", __FUNCTION__);
+   XLOGD_DEBUG("ota_failure_cnt_session_ reset to 0");
 }
 
 bool ctrlm_obj_controller_t::retry_ota() const {
    bool retry = ota_failure_cnt_session_ < OTA_MAX_RETRIES;
-   LOG_WARN("%s ota_failure_cnt_session_ = <%d>, retry OTA = <%s>\n", __FUNCTION__,ota_failure_cnt_session_,retry ? "TRUE":"FALSE");
+   XLOGD_WARN("ota_failure_cnt_session_ = <%d>, retry OTA = <%s>",ota_failure_cnt_session_,retry ? "TRUE":"FALSE");
    return retry;
 }
 

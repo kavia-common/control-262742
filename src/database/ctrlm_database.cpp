@@ -255,14 +255,14 @@ bool ctrlm_db_open(const char *db_path) {
    g_ctrlm_db.voice_is_valid     = true; // This gets set to false IF the voice table is created when creating default DB
 
    if (false == ctrlm_utils_move_file_to_secure_nvm(db_path)) {
-      LOG_ERROR("%s: Failed to move file <%s> to secure area!!!!!!!!!!!!!!!!!!!\n", __FUNCTION__, db_path);
+      XLOGD_ERROR("Failed to move file <%s> to secure area!!!!!!!!!!!!!!!!!!!", db_path);
       return(false);
    }
 
    // check for presence of database file and if not present, create it
    rc = sqlite3_open(db_path, &g_ctrlm_db.handle);
    if(rc) {
-      LOG_ERROR("%s: Can't open database: rc <%d> <%s>\n", __FUNCTION__, rc, ctrlm_db_errmsg(rc));
+      XLOGD_ERROR("Can't open database: rc <%d> <%s>", rc, ctrlm_db_errmsg(rc));
       sqlite3_close(g_ctrlm_db.handle);
       sqlite3_shutdown();
       return(false);
@@ -270,7 +270,7 @@ bool ctrlm_db_open(const char *db_path) {
 
    // Use extended result codes to get more information about error conditions
    if(SQLITE_OK != sqlite3_extended_result_codes(g_ctrlm_db.handle, 1)) {
-      LOG_WARN("%s: sqlite unable to use extended result codes\n",__FUNCTION__);
+      XLOGD_WARN("sqlite unable to use extended result codes");
    }
 
    return(true);
@@ -300,11 +300,11 @@ gboolean ctrlm_db_init(const char *db_path) {
 
    // Verify the integrity of the database
    if(!ctrlm_db_verify_integrity()) {
-      XLOGD_TELEMETRY("%s: Database is corrupt. Try to recover...\n", __FUNCTION__);
+      XLOGD_TELEMETRY("Database is corrupt. Try to recover...");
       if (ctrlm_db_vacuum() && ctrlm_db_verify_integrity()) {
-         LOG_ERROR("%s: Database recovery succeeded....\n", __FUNCTION__);
+         XLOGD_ERROR("Database recovery succeeded....");
       } else {
-         LOG_ERROR("%s: Database recovery failed....\n", __FUNCTION__);
+         XLOGD_ERROR("Database recovery failed....");
          sqlite3_close(g_ctrlm_db.handle);
          sqlite3_shutdown();
       return(FALSE);
@@ -326,39 +326,39 @@ gboolean ctrlm_db_init(const char *db_path) {
    g_ctrlm_db.main_thread = g_thread_new("ctrlm_db", ctrlm_db_thread, NULL);
 
    // Block until initialization is complete or a timeout occurs
-   LOG_INFO("%s: Waiting for database thread initialization...\n", __FUNCTION__);
+   XLOGD_INFO("Waiting for database thread initialization...");
    sem_wait(&g_ctrlm_db.semaphore);
 
    return(TRUE);
 }
 
 void ctrlm_db_terminate(void) {
-   LOG_INFO("%s: clean up\n", __FUNCTION__);
+   XLOGD_INFO("clean up");
 
    if(g_ctrlm_db.main_thread != NULL) {
 
       ctrlm_db_queue_msg_header_t *msg = (ctrlm_db_queue_msg_header_t *)g_malloc(sizeof(ctrlm_db_queue_msg_header_t));
       if(msg == NULL) {
-         LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+         XLOGD_ERROR("Out of memory");
       } else {
          struct timespec end_time;
          clock_gettime(CLOCK_REALTIME, &end_time);
          end_time.tv_sec += 5;
          msg->type = CTRLM_DB_QUEUE_MSG_TYPE_TERMINATE;
 
-         LOG_INFO("%s: Waiting for database thread termination...\n", __FUNCTION__);
+         XLOGD_INFO("Waiting for database thread termination...");
          ctrlm_db_queue_msg_push((gpointer)msg);
 
          // Block until termination is acknowledged or a timeout occurs
          int acknowledged = sem_timedwait(&g_ctrlm_db.semaphore, &end_time);
 
          if(acknowledged==-1) { // no response received
-            LOG_INFO("%s: Do NOT wait for thread to exit\n", __FUNCTION__);
+            XLOGD_INFO("Do NOT wait for thread to exit");
          } else {
             // Wait for thread to exit
-            LOG_INFO("%s: Waiting for thread to exit\n", __FUNCTION__);
+            XLOGD_INFO("Waiting for thread to exit");
             g_thread_join(g_ctrlm_db.main_thread);
-            LOG_INFO("%s: thread exited.\n", __FUNCTION__);
+            XLOGD_INFO("thread exited.");
          }
       }
    }
@@ -381,7 +381,7 @@ void ctrlm_db_queue_msg_push_front(gpointer msg) {
 
 void ctrlm_db_queue_msg_destroy(gpointer msg) {
    if(msg) {
-      LOG_DEBUG("%s: Free %p\n", __FUNCTION__, msg);
+      XLOGD_DEBUG("Free %p", msg);
       g_free(msg);
    }
 }
@@ -390,7 +390,7 @@ bool ctrlm_db_backup() {
    bool ret                         = FALSE;
    ctrlm_db_queue_msg_backup_t *msg = (ctrlm_db_queue_msg_backup_t *)g_malloc(sizeof(ctrlm_db_queue_msg_backup_t));
    if(msg == NULL) {
-      LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_ERROR("Out of memory");
       return ret;
    }
    msg->header.type = CTRLM_DB_QUEUE_MSG_TYPE_BACKUP;
@@ -406,7 +406,7 @@ void ctrlm_db_power_state_change(ctrlm_main_queue_power_state_change_t *dqm) {
 #ifdef DEEPSLEEP_CLOSE_DB
    ctrlm_db_queue_msg_power_state_change_t *msg = (ctrlm_db_queue_msg_power_state_change_t *)g_malloc(sizeof(ctrlm_db_queue_msg_power_state_change_t));
    if(NULL == msg) {
-      LOG_ERROR("%s: Failed to allocate memory\n", __FUNCTION__);
+      XLOGD_ERROR("Failed to allocate memory");
       g_assert(0);
       return;
    }
@@ -420,7 +420,7 @@ void ctrlm_db_power_state_change(ctrlm_main_queue_power_state_change_t *dqm) {
       ctrlm_db_queue_msg_push(msg);
    }
 #else
-   LOG_INFO("%s: No action for DB\n", __FUNCTION__);
+   XLOGD_INFO("No action for DB");
 #endif
 }
 
@@ -428,11 +428,11 @@ void ctrlm_db_power_state_change(ctrlm_main_queue_power_state_change_t *dqm) {
 void ctrlm_db_power_state_change_(ctrlm_db_queue_msg_power_state_change_t *dqm) {
    g_assert(dqm);
    if(dqm->new_state == CTRLM_POWER_STATE_DEEP_SLEEP && g_ctrlm_db.ds_mode == false) {
-      LOG_INFO("%s: Closing DB due to DEEP_SLEEP\n", __FUNCTION__);
+      XLOGD_INFO("Closing DB due to DEEP_SLEEP");
       ctrlm_db_close();
       g_ctrlm_db.ds_mode = true;
    } else if(dqm->new_state != CTRLM_POWER_STATE_DEEP_SLEEP && g_ctrlm_db.ds_mode == true) {
-      LOG_INFO("%s: Opening DB due to coming out of DEEP_SLEEP\n", __FUNCTION__);
+      XLOGD_INFO("Opening DB due to coming out of DEEP_SLEEP");
       ctrlm_db_open(g_ctrlm_db.path);
       g_ctrlm_db.ds_mode = false;
    }
@@ -441,55 +441,55 @@ void ctrlm_db_power_state_change_(ctrlm_db_queue_msg_power_state_change_t *dqm) 
 
 gpointer ctrlm_db_thread(gpointer param) {
    bool running = true;
-   LOG_INFO("%s: Started\n", __FUNCTION__);
+   XLOGD_INFO("Started");
 
    // Unblock the caller that launched this thread
    sem_post(&g_ctrlm_db.semaphore);
 
-   LOG_INFO("%s: Enter main loop\n", __FUNCTION__);
+   XLOGD_INFO("Enter main loop");
    do {
       gpointer msg = g_async_queue_pop(g_ctrlm_db.queue);
       if(msg == NULL) {
-         LOG_ERROR("%s: NULL message received\n", __FUNCTION__);
+         XLOGD_ERROR("NULL message received");
          continue;
       }
 
       ctrlm_db_queue_msg_header_t *header = (ctrlm_db_queue_msg_header_t *)msg;
       switch(header->type) {
          case CTRLM_DB_QUEUE_MSG_TYPE_TERMINATE: {
-            LOG_INFO("%s: TERMINATE\n", __FUNCTION__);
+            XLOGD_INFO("TERMINATE");
             sem_post(&g_ctrlm_db.semaphore);
             running = false;
             break;
          }
          case CTRLM_DB_QUEUE_MSG_TYPE_TICKLE: {
-            LOG_DEBUG("%s: TICKLE\n", __FUNCTION__);
+            XLOGD_DEBUG("TICKLE");
             ctrlm_thread_monitor_msg_t *thread_monitor_msg = (ctrlm_thread_monitor_msg_t *) msg;
             *thread_monitor_msg->response = CTRLM_THREAD_MONITOR_RESPONSE_ALIVE;
             break;
          }
          case CTRLM_DB_QUEUE_MSG_TYPE_WRITE_UINT64: {
             ctrlm_db_queue_msg_write_uint64_t *uint64 = (ctrlm_db_queue_msg_write_uint64_t *)msg;
-            LOG_DEBUG("%s: WRITE UINT64 %s:%s:0x%016llX\n", __FUNCTION__, uint64->table, uint64->key, uint64->value);
+            XLOGD_DEBUG("WRITE UINT64 %s:%s:0x%016llX", uint64->table, uint64->key, uint64->value);
             ctrlm_db_write_uint64_(uint64->table, uint64->key, uint64->value);
             break;
          }
          case CTRLM_DB_QUEUE_MSG_TYPE_WRITE_STRING: {
             ctrlm_db_queue_msg_write_string_t *string = (ctrlm_db_queue_msg_write_string_t *)msg;
-            LOG_DEBUG("%s: WRITE STRING %s:%s:%s\n", __FUNCTION__, string->table, string->key, string->value);
+            XLOGD_DEBUG("WRITE STRING %s:%s:%s", string->table, string->key, string->value);
             ctrlm_db_write_str_(string->table, string->key, string->value);
             break;
          }
          case CTRLM_DB_QUEUE_MSG_TYPE_WRITE_BLOB: {
             ctrlm_db_queue_msg_write_blob_t *blob = (ctrlm_db_queue_msg_write_blob_t *)msg;
-            LOG_DEBUG("%s: WRITE BLOB %s:%s:%u\n", __FUNCTION__, blob->table, blob->key, blob->length);
+            XLOGD_DEBUG("WRITE BLOB %s:%s:%u", blob->table, blob->key, blob->length);
             ctrlm_print_data_hex(__FUNCTION__, blob->value, blob->length, 16);
             ctrlm_db_write_blob_(blob->table, blob->key, blob->value, blob->length);
             break;
          }
         case CTRLM_DB_QUEUE_MSG_TYPE_WRITE_ATTR: {
             ctrlm_db_queue_msg_write_attr_t *attr = (ctrlm_db_queue_msg_write_attr_t *)msg;
-            LOG_DEBUG("%s: WRITE ATTR\n", __FUNCTION__);
+            XLOGD_DEBUG("WRITE ATTR");
             if (auto shared_attr_ptr = attr->attr.lock()) {
                shared_attr_ptr->write_db(g_ctrlm_db.handle);
             }
@@ -498,35 +498,35 @@ gpointer ctrlm_db_thread(gpointer param) {
          }
          case CTRLM_DB_QUEUE_MSG_TYPE_WRITE_FILE: {
             ctrlm_db_queue_msg_write_file_t *file_data = (ctrlm_db_queue_msg_write_file_t *)msg;
-            LOG_DEBUG("%s: WRITE FILE %s %u bytes\n", __FUNCTION__, file_data->path, file_data->length);
+            XLOGD_DEBUG("WRITE FILE %s %u bytes", file_data->path, file_data->length);
             ctrlm_db_write_file_(file_data->path, file_data->data, file_data->length);
             ctrlm_hal_free(file_data->data);
             break;
          }
          case CTRLM_DB_QUEUE_MSG_TYPE_CONTROLLER_DESTROY: {
             ctrlm_db_queue_msg_controller_t *controller = (ctrlm_db_queue_msg_controller_t *)msg;
-            LOG_DEBUG("%s: DESTROY CONTROLLER (%u, %u)\n", __FUNCTION__, controller->network_id, controller->controller_id);
+            XLOGD_DEBUG("DESTROY CONTROLLER (%u, %u)", controller->network_id, controller->controller_id);
             ctrlm_db_controller_destroy(controller->network_id, controller->controller_id);
             break;
          }
          case CTRLM_DB_QUEUE_MSG_TYPE_CONTROLLER_CREATE: {
             ctrlm_db_queue_msg_controller_t *controller = (ctrlm_db_queue_msg_controller_t *)msg;
-            LOG_DEBUG("%s: CREATE CONTROLLER (%u, %u)\n", __FUNCTION__, controller->network_id, controller->controller_id);
+            XLOGD_DEBUG("CREATE CONTROLLER (%u, %u)", controller->network_id, controller->controller_id);
             ctrlm_db_controller_create(controller->network_id, controller->controller_id);
             break;
          }
          case CTRLM_DB_QUEUE_MSG_TYPE_BACKUP: {
             ctrlm_db_queue_msg_backup_t *backup = (ctrlm_db_queue_msg_backup_t *)msg;
-            LOG_DEBUG("%s: BACKUP DATABASE\n", __FUNCTION__);
+            XLOGD_DEBUG("BACKUP DATABASE");
             if (false == ctrlm_utils_move_file_to_secure_nvm(CTRLM_NVM_BACKUP)) {
-               LOG_ERROR("%s: Failed to move file <%s> to secure area!!!!!!!!!!!!!!!!!!!\n", __FUNCTION__, CTRLM_NVM_BACKUP);
+               XLOGD_ERROR("Failed to move file <%s> to secure area!!!!!!!!!!!!!!!!!!!", CTRLM_NVM_BACKUP);
                *(backup->ret) = FALSE;
             } else {
                if(FALSE == ctrlm_file_copy(sqlite3_db_filename(g_ctrlm_db.handle, "main"), CTRLM_NVM_BACKUP, TRUE, TRUE)) {
-                  LOG_ERROR("%s: Failed to back up ctrlm DB\n", __FUNCTION__);
+                  XLOGD_ERROR("Failed to back up ctrlm DB");
                   *(backup->ret) = FALSE;
                } else {
-                  LOG_INFO("%s: ctrlm DB backed up successfully\n", __FUNCTION__);
+                  XLOGD_INFO("ctrlm DB backed up successfully");
                   *(backup->ret) = TRUE;
                }
             }
@@ -535,7 +535,7 @@ gpointer ctrlm_db_thread(gpointer param) {
          }
 #ifdef DEEPSLEEP_CLOSE_DB
          case CTRLM_DB_QUEUE_MSG_TYPE_POWER_STATE_CHANGE: {
-            LOG_DEBUG("%s: POWER STATE CHANGE\n", __FUNCTION__);
+            XLOGD_DEBUG("POWER STATE CHANGE");
             ctrlm_db_queue_msg_power_state_change_t *power = (ctrlm_db_queue_msg_power_state_change_t *)msg;
             ctrlm_db_power_state_change_(power);
             break;
@@ -559,7 +559,7 @@ gpointer ctrlm_db_thread(gpointer param) {
 bool ctrlm_db_table_exists(const char *table) {
    bool ret = false;
    if(table == NULL) {
-      LOG_WARN("%s: invalid parameters!\n", __FUNCTION__);
+      XLOGD_WARN("invalid parameters!");
    } else {
       sqlite3_stmt *p_stmt = NULL;
       int rc;
@@ -568,16 +568,16 @@ bool ctrlm_db_table_exists(const char *table) {
 
       rc = sqlite3_prepare(g_ctrlm_db.handle, sql.str().c_str(), -1, &p_stmt, 0);
       if(rc != SQLITE_OK){
-         XLOGD_TELEMETRY("%s: Unable to prepare sql statement <%s> rc <%d> <%s>!\n", __FUNCTION__, sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
+         XLOGD_TELEMETRY("Unable to prepare sql statement <%s> rc <%d> <%s>!", sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
       } else {
          ret = true;
          rc = sqlite3_finalize(p_stmt);
          if(rc != SQLITE_OK){
-            LOG_ERROR("%s: Unable to finalize! <%s> rc <%d> <%s>\n", __FUNCTION__, sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
+            XLOGD_ERROR("Unable to finalize! <%s> rc <%d> <%s>", sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
          }
       }
    }
-   LOG_DEBUG("%s: %s %s!\n", __FUNCTION__, table, (ret ? "exists" : "doesn't exist"));
+   XLOGD_DEBUG("%s %s!", table, (ret ? "exists" : "doesn't exist"));
    return(ret);
 }
 
@@ -618,7 +618,7 @@ void ctrlm_db_ir_rf_database_read(ctrlm_key_code_t key_code, guchar **data, guin
 void ctrlm_db_ir_rf_database_delete(ctrlm_key_code_t key_code) {
    int rc = ctrlm_db_delete(CTRLM_DB_TABLE_CTRLMGR, ctrlm_key_code_str(key_code));
    if(rc != 0) {
-      LOG_INFO("%s: error deleting key %s\n", __FUNCTION__, ctrlm_key_code_str(key_code));
+      XLOGD_INFO("error deleting key %s", ctrlm_key_code_str(key_code));
    }
 }
 
@@ -729,7 +729,7 @@ const char *ctrlm_db_errmsg(int rc) {
 
 bool ctrlm_db_key_exists(const char *table, const char *key) {
    if(table == NULL || key == NULL) {
-      LOG_WARN("%s: invalid parameters!\n", __FUNCTION__);
+      XLOGD_WARN("invalid parameters!");
       return(-1);
    }
 
@@ -742,7 +742,7 @@ bool ctrlm_db_key_exists(const char *table, const char *key) {
 
    rc = sqlite3_prepare(g_ctrlm_db.handle, sql.str().c_str(), -1, &p_stmt, 0);
    if(rc != SQLITE_OK){
-      XLOGD_TELEMETRY("%s: Unable to prepare sql statement <%s> rc <%d> <%s>!\n", __FUNCTION__, sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
+      XLOGD_TELEMETRY("Unable to prepare sql statement <%s> rc <%d> <%s>!", sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
       return(false);
    }
 
@@ -754,10 +754,10 @@ bool ctrlm_db_key_exists(const char *table, const char *key) {
          const unsigned char *col_name = sqlite3_column_text(p_stmt, 0);
 
          if(col_name == NULL) {
-            LOG_ERROR("%s: NULL column name\n", __FUNCTION__);
+            XLOGD_ERROR("NULL column name");
             continue;
          }
-         LOG_DEBUG("%s: key <%s>\n", __FUNCTION__, col_name);
+         XLOGD_DEBUG("key <%s>", col_name);
 
          safec_rc = strcmp_s(key, strlen(key), (const char *)col_name, &ind);
          ERR_CHK(safec_rc);
@@ -766,13 +766,13 @@ bool ctrlm_db_key_exists(const char *table, const char *key) {
             break;
          }
       } else if(rc != SQLITE_DONE) {
-         LOG_ERROR("%s: Unable to step! <%s> rc <%d> <%s>\n", __FUNCTION__, sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
+         XLOGD_ERROR("Unable to step! <%s> rc <%d> <%s>", sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
       }
    } while(rc == SQLITE_ROW);
 
    rc = sqlite3_finalize(p_stmt);
    if(rc != SQLITE_OK){
-      LOG_ERROR("%s: Unable to finalize! <%s> rc <%d> <%s>\n", __FUNCTION__, sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
+      XLOGD_ERROR("Unable to finalize! <%s> rc <%d> <%s>", sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
       return(false);
    }
    return(found);
@@ -808,7 +808,7 @@ void ctrlm_db_write_uint64(const char *table, const char *key, sqlite_uint64 val
    errno_t safec_rc = -1;
    ctrlm_db_queue_msg_write_uint64_t *msg = (ctrlm_db_queue_msg_write_uint64_t *)g_malloc(sizeof(ctrlm_db_queue_msg_write_uint64_t));
    if(msg == NULL) {
-      LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_ERROR("Out of memory");
       return;
    }
    msg->header.type = CTRLM_DB_QUEUE_MSG_TYPE_WRITE_UINT64;
@@ -825,13 +825,13 @@ void ctrlm_db_write_uint64(const char *table, const char *key, sqlite_uint64 val
 
 // Write an unsigned 64-bit integer to the specifed table and key
 void ctrlm_db_write_uint64_(const char *table, const char *key, sqlite_uint64 value) {
-   //LOG_INFO("%s: Table <%s> Key <%s> Value <0x%016llX>\n", __FUNCTION__, table, key, value);
+   //XLOGD_INFO("Table <%s> Key <%s> Value <0x%016llX>", table, key, value);
    ctrlm_db_insert_or_update(table, key, NULL, (sqlite_int64 *)&value, NULL, 0);
 }
 
 // Write an integer to the specifed table and key
 //void ctrlm_db_write_int(const char *table, const char *key, int value) {
-//   LOG_INFO("%s: Table <%s> Key <%s> Value <%d>\n", __FUNCTION__, table, key, value);
+//   XLOGD_INFO("Table <%s> Key <%s> Value <%d>", table, key, value);
 //   ctrlm_db_insert_or_update(table, key, &value, NULL, NULL, 0);
 //}
 
@@ -841,7 +841,7 @@ void ctrlm_db_write_str(const char *table, const char *key, const guchar *value)
    size_t msg_len = sizeof(ctrlm_db_queue_msg_write_string_t) + length + 1;
    ctrlm_db_queue_msg_write_string_t *msg = (ctrlm_db_queue_msg_write_string_t *)g_malloc(msg_len);
    if(msg == NULL) {
-      LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_ERROR("Out of memory");
       return;
    }
    safec_rc = memset_s(msg, msg_len, 0, msg_len);
@@ -860,7 +860,7 @@ void ctrlm_db_write_str(const char *table, const char *key, const guchar *value)
 
 // Write a string to the specifed table and key
 void ctrlm_db_write_str_(const char *table, const char *key, const guchar *value) {
-   //LOG_INFO("%s: Table <%s> Key <%s> Value <%s>\n", __FUNCTION__, table, key, value);
+   //XLOGD_INFO("Table <%s> Key <%s> Value <%s>", table, key, value);
    ctrlm_db_insert_or_update(table, key, NULL, NULL, value, 0);
 }
 
@@ -869,7 +869,7 @@ void ctrlm_db_write_blob(const char *table, const char *key, const guchar *value
    size_t msg_len = sizeof(ctrlm_db_queue_msg_write_blob_t) + length;
    ctrlm_db_queue_msg_write_blob_t *msg = (ctrlm_db_queue_msg_write_blob_t *)g_malloc(msg_len);
    if(msg == NULL) {
-      LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_ERROR("Out of memory");
       return;
    }
    safec_rc = memset_s(msg, msg_len, 0, msg_len);
@@ -890,7 +890,7 @@ void ctrlm_db_write_blob(const char *table, const char *key, const guchar *value
 }
 // Write a blob to the specifed table and key
 void ctrlm_db_write_blob_(const char *table, const char *key, const guchar *value, guint32 length) {
-   //LOG_INFO("%s: Table <%s> Key <%s> Blob Length <%u>\n", __FUNCTION__, table, key, length);
+   //XLOGD_INFO("Table <%s> Key <%s> Blob Length <%u>", table, key, length);
    ctrlm_db_insert_or_update(table, key, NULL, NULL, value, length);
 }
 
@@ -904,23 +904,23 @@ int ctrlm_db_insert_or_update(const char *table, const char *key, const int *val
       sql << "INSERT OR REPLACE INTO " << table << "(key,value) VALUES (?,?);";   //CID:80608 - Reverse_inull
    }
    else {
-      LOG_ERROR("%s: Invalid table or key\n", __FUNCTION__);
+      XLOGD_ERROR("Invalid table or key");
       return(-1);
    }
    if(value_int == NULL && value_int64 == NULL && value_str == NULL) {
-      LOG_ERROR("%s: Invalid values\n", __FUNCTION__);
+      XLOGD_ERROR("Invalid values");
       return(-1);
    }
 
    rc = sqlite3_prepare(g_ctrlm_db.handle, sql.str().c_str(), -1, &p_stmt, 0);
    if(rc != SQLITE_OK){
-      XLOGD_TELEMETRY("%s: Unable to prepare sql statement <%s> rc <%d> <%s>!\n", __FUNCTION__, sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
+      XLOGD_TELEMETRY("Unable to prepare sql statement <%s> rc <%d> <%s>!", sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
       return(-1);
    }
 
    rc = sqlite3_bind_text(p_stmt, 1, key, -1, SQLITE_STATIC); // key name is the first variable
    if(rc != SQLITE_OK){
-      LOG_ERROR("%s: Unable to bind first parameter! rc <%d> <%s>\n", __FUNCTION__, rc, ctrlm_db_errmsg(rc));
+      XLOGD_ERROR("Unable to bind first parameter! rc <%d> <%s>", rc, ctrlm_db_errmsg(rc));
       sqlite3_finalize(p_stmt);
       return(-1);
    }
@@ -936,21 +936,21 @@ int ctrlm_db_insert_or_update(const char *table, const char *key, const int *val
    }
 
    if(rc != SQLITE_OK){
-      LOG_ERROR("%s: Unable to bind second parameter! rc <%d> <%s>\n", __FUNCTION__, rc, ctrlm_db_errmsg(rc));
+      XLOGD_ERROR("Unable to bind second parameter! rc <%d> <%s>", rc, ctrlm_db_errmsg(rc));
       sqlite3_finalize(p_stmt);
       return(-1);
    }
 
    rc = sqlite3_step(p_stmt);
    if(rc == SQLITE_ROW){
-      LOG_ERROR("%s: Unable to step! <%s> rc <%d> <%s>\n", __FUNCTION__, sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
+      XLOGD_ERROR("Unable to step! <%s> rc <%d> <%s>", sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
       sqlite3_finalize(p_stmt);
       return(-1);
    }
 
    rc = sqlite3_finalize(p_stmt);
    if(rc != SQLITE_OK){
-      LOG_ERROR("%s: Unable to finalize! <%s> rc <%d> <%s>\n", __FUNCTION__, sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
+      XLOGD_ERROR("Unable to finalize! <%s> rc <%d> <%s>", sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
       return(-1);
    }
    return(0);
@@ -965,26 +965,26 @@ int ctrlm_db_insert(const char *table, const char *key, const int *value_int, co
    sql << "INSERT INTO " << table << "(key,value) VALUES (?,?);";
 
    if(table == NULL || key == NULL) {
-      LOG_ERROR("%s: Invalid table or key\n", __FUNCTION__);
+      XLOGD_ERROR("Invalid table or key");
       return(-1);
    }
    if(value_int == NULL && value_str == NULL) {
-      LOG_ERROR("%s: Invalid values\n", __FUNCTION__);
+      XLOGD_ERROR("Invalid values");
       return(-1);
    } else if(value_int != NULL && value_str != NULL) {
-      LOG_ERROR("%s: Multiple values specified\n", __FUNCTION__);
+      XLOGD_ERROR("Multiple values specified");
       return(-1);
    }
 
    rc = sqlite3_prepare(g_ctrlm_db.handle, sql.str().c_str(), -1, &p_stmt, 0);
    if(rc != SQLITE_OK){
-      LOG_ERROR("%s: Unable to prepare sql statement <%s> rc <%d> <%s>!\n", __FUNCTION__, sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
+      XLOGD_ERROR("Unable to prepare sql statement <%s> rc <%d> <%s>!", sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
       return(-1);
    }
 
    rc = sqlite3_bind_text(p_stmt, 1, key, -1, SQLITE_STATIC); // key name is the first variable
    if(rc != SQLITE_OK){
-      LOG_ERROR("%s: Unable to bind first parameter! rc <%d> <%s>\n", __FUNCTION__, rc, ctrlm_db_errmsg(rc));
+      XLOGD_ERROR("Unable to bind first parameter! rc <%d> <%s>", rc, ctrlm_db_errmsg(rc));
       sqlite3_finalize(p_stmt);
       return(-1);
    }
@@ -998,21 +998,21 @@ int ctrlm_db_insert(const char *table, const char *key, const int *value_int, co
    }
 
    if(rc != SQLITE_OK){
-      LOG_ERROR("%s: Unable to bind second parameter! rc <%d> <%s>\n", __FUNCTION__, rc, ctrlm_db_errmsg(rc));
+      XLOGD_ERROR("Unable to bind second parameter! rc <%d> <%s>", rc, ctrlm_db_errmsg(rc));
       sqlite3_finalize(p_stmt);
       return(-1);
    }
 
    rc = sqlite3_step(p_stmt);
    if(rc == SQLITE_ROW){
-      LOG_ERROR("%s: Unable to step! <%s> rc <%d> <%s>\n", __FUNCTION__, sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
+      XLOGD_ERROR("Unable to step! <%s> rc <%d> <%s>", sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
       sqlite3_finalize(p_stmt);
       return(-1);
    }
 
    rc = sqlite3_finalize(p_stmt);
    if(rc != SQLITE_OK){
-      LOG_ERROR("%s: Unable to finalize! <%s> rc <%d> <%s>\n", __FUNCTION__, sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
+      XLOGD_ERROR("Unable to finalize! <%s> rc <%d> <%s>", sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
       return(-1);
    }
    return(0);
@@ -1026,20 +1026,20 @@ int ctrlm_db_update(const char *table, const char *key, const int *value_int, co
    sql << "UPDATE " << table << " SET value=? WHERE key=?;";
 
    if(table == NULL || key == NULL) {
-      LOG_ERROR("%s: Invalid table or key\n", __FUNCTION__);
+      XLOGD_ERROR("Invalid table or key");
       return(-1);
    }
    if(value_int == NULL && value_str == NULL) {
-      LOG_ERROR("%s: Invalid values\n", __FUNCTION__);
+      XLOGD_ERROR("Invalid values");
       return(-1);
    } else if(value_int != NULL && value_str != NULL) {
-      LOG_ERROR("%s: Multiple values specified\n", __FUNCTION__);
+      XLOGD_ERROR("Multiple values specified");
       return(-1);
    }
 
    rc = sqlite3_prepare(g_ctrlm_db.handle, sql.str().c_str(), -1, &p_stmt, 0);
    if(rc != SQLITE_OK){
-      LOG_ERROR("%s: Unable to prepare sql statement <%s> rc <%d> <%s>!\n", __FUNCTION__, sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
+      XLOGD_ERROR("Unable to prepare sql statement <%s> rc <%d> <%s>!", sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
       return(-1);
    }
 
@@ -1052,28 +1052,28 @@ int ctrlm_db_update(const char *table, const char *key, const int *value_int, co
    }
 
    if(rc != SQLITE_OK){
-      LOG_ERROR("%s: Unable to bind first parameter! rc <%d> <%s>\n", __FUNCTION__, rc, ctrlm_db_errmsg(rc));
+      XLOGD_ERROR("Unable to bind first parameter! rc <%d> <%s>", rc, ctrlm_db_errmsg(rc));
       sqlite3_finalize(p_stmt);
       return(-1);
    }
 
    rc = sqlite3_bind_text(p_stmt, 2, key, -1, SQLITE_STATIC); // key name is the second variable
    if(rc != SQLITE_OK){
-      LOG_ERROR("%s: Unable to bind second parameter! rc <%d> <%s>\n", __FUNCTION__, rc, ctrlm_db_errmsg(rc));
+      XLOGD_ERROR("Unable to bind second parameter! rc <%d> <%s>", rc, ctrlm_db_errmsg(rc));
       sqlite3_finalize(p_stmt);
       return(-1);
    }
 
    rc = sqlite3_step(p_stmt);
    if(rc == SQLITE_ROW){
-      LOG_ERROR("%s: Unable to step! <%s> rc <%d> <%s>\n", __FUNCTION__, sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
+      XLOGD_ERROR("Unable to step! <%s> rc <%d> <%s>", sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
       sqlite3_finalize(p_stmt);
       return(-1);
    }
 
    rc = sqlite3_finalize(p_stmt);
    if(rc != SQLITE_OK){
-      LOG_ERROR("%s: Unable to finalize! <%s> rc <%d> <%s>\n", __FUNCTION__, sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
+      XLOGD_ERROR("Unable to finalize! <%s> rc <%d> <%s>", sql.str().c_str(), rc, ctrlm_db_errmsg(rc));
       return(-1);
    }
 
@@ -1085,11 +1085,11 @@ int ctrlm_db_update(const char *table, const char *key, const int *value_int, co
 int ctrlm_db_select_keys(const char *table, vector<char *> *keys_str, vector<ctrlm_controller_id_t> *keys_int) {
    int retval = 0;
    if(table == NULL) {
-      LOG_WARN("%s: invalid parameters!\n", __FUNCTION__);
+      XLOGD_WARN("invalid parameters!");
       return(-1);
    }
    if(keys_str == NULL && keys_int == NULL) {
-      LOG_WARN("%s: invalid keys parameters!\n", __FUNCTION__);
+      XLOGD_WARN("invalid keys parameters!");
       return(-1);
    }
 
@@ -1100,14 +1100,14 @@ int ctrlm_db_select_keys(const char *table, vector<char *> *keys_str, vector<ctr
    sqlite3_stmt *p_stmt = NULL;
    int rc =  sqlite3_prepare_v2(g_ctrlm_db.handle, sql.c_str(), sql.length(), &p_stmt, NULL);
    if(rc != SQLITE_OK) {
-      XLOGD_TELEMETRY("%s: Unable to prepare sql statement <%s> rc <%d> <%s>!\n", __FUNCTION__, sql.c_str(), rc, ctrlm_db_errmsg(rc));
+      XLOGD_TELEMETRY("Unable to prepare sql statement <%s> rc <%d> <%s>!", sql.c_str(), rc, ctrlm_db_errmsg(rc));
       return(-1);
    }
 
    do {
       rc = sqlite3_step(p_stmt);
       if(rc != SQLITE_ROW && rc != SQLITE_DONE) {
-         XLOGD_TELEMETRY("%s: SQL step error: rc <%d> <%s>\n", __FUNCTION__, rc, ctrlm_db_errmsg(rc));
+         XLOGD_TELEMETRY("SQL step error: rc <%d> <%s>", rc, ctrlm_db_errmsg(rc));
          sqlite3_finalize(p_stmt);
          return(-1);
       }
@@ -1117,15 +1117,15 @@ int ctrlm_db_select_keys(const char *table, vector<char *> *keys_str, vector<ctr
 
          if(keys_int != NULL) { // Integer values
             unsigned long long value_int = strtoll((const char *)text, NULL, 16);
-            LOG_DEBUG("%s: int 0x%016llX\n", __FUNCTION__, value_int);
+            XLOGD_DEBUG("int 0x%016llX", value_int);
             keys_int->insert(keys_int->end(), value_int);
          }
          if(keys_str != NULL) { // Text values
-            LOG_DEBUG("%s: str <%s>\n", __FUNCTION__, text);
+            XLOGD_DEBUG("str <%s>", text);
 
             char *value_str = (char *)g_malloc(byte_qty + 1);
             if(value_str == NULL) {
-               LOG_ERROR("%s: out of memory! %d bytes requested\n", __FUNCTION__, byte_qty + 1);
+               XLOGD_ERROR("out of memory! %d bytes requested", byte_qty + 1);
             } else {
                errno_t safec_rc = memcpy_s(value_str, byte_qty + 1, text, byte_qty);
                ERR_CHK(safec_rc);
@@ -1138,7 +1138,7 @@ int ctrlm_db_select_keys(const char *table, vector<char *> *keys_str, vector<ctr
 
    rc = sqlite3_finalize(p_stmt);
    if(rc != SQLITE_OK) {
-      LOG_INFO("%s: SQL finalize error: <%s> rc <%d> <%s>\n", __FUNCTION__, sql.c_str(), rc, ctrlm_db_errmsg(rc));
+      XLOGD_INFO("SQL finalize error: <%s> rc <%d> <%s>", sql.c_str(), rc, ctrlm_db_errmsg(rc));
    }
 
    return(retval);
@@ -1149,11 +1149,11 @@ int ctrlm_db_select(const char *table, const char *key, int *value_int, sqlite_u
    int retval = -1;
    errno_t safec_rc = -1;
    if(table == NULL || key == NULL) {
-      LOG_WARN("%s: invalid parameters!\n", __FUNCTION__);
+      XLOGD_WARN("invalid parameters!");
       return(retval);
    }
    if(value_int == NULL && value_int64 == NULL && value_str == NULL) {
-      LOG_ERROR("%s: Invalid values\n", __FUNCTION__);
+      XLOGD_ERROR("Invalid values");
       return(retval);
    }
 
@@ -1166,14 +1166,14 @@ int ctrlm_db_select(const char *table, const char *key, int *value_int, sqlite_u
    sqlite3_stmt *p_stmt = NULL;
    int rc =  sqlite3_prepare_v2(g_ctrlm_db.handle, sql.c_str(), sql.length(), &p_stmt, NULL);
    if(rc != SQLITE_OK) {
-      XLOGD_TELEMETRY("%s: Unable to prepare sql statement <%s> rc <%d> <%s>!\n", __FUNCTION__, sql.c_str(), rc, ctrlm_db_errmsg(rc));
+      XLOGD_TELEMETRY("Unable to prepare sql statement <%s> rc <%d> <%s>!", sql.c_str(), rc, ctrlm_db_errmsg(rc));
       return(retval);
    }
 
    rc = sqlite3_step(p_stmt);
    if(rc != SQLITE_ROW) {
       if(rc != SQLITE_DONE) {  // log an error if the return code is not DONE
-         XLOGD_TELEMETRY("%s: SQL step error: <%s> rc <%d> <%s>\n", __FUNCTION__, sql.c_str(), rc, ctrlm_db_errmsg(rc));
+         XLOGD_TELEMETRY("SQL step error: <%s> rc <%d> <%s>", sql.c_str(), rc, ctrlm_db_errmsg(rc));
       }
       sqlite3_finalize(p_stmt);
       return(retval);
@@ -1189,13 +1189,13 @@ int ctrlm_db_select(const char *table, const char *key, int *value_int, sqlite_u
       const unsigned char *blob = (unsigned char *)sqlite3_column_blob(p_stmt, 0);
       int byte_qty = sqlite3_column_bytes(p_stmt, 0);
       if(blob == NULL || byte_qty <= 0) {
-         //LOG_ERROR("%s: zero length blob!\n", __FUNCTION__);
+         //XLOGD_ERROR("zero length blob!");
          *value_str = NULL;
          *value_len = 0;
       } else {
          *value_str = (guchar *)g_malloc(byte_qty);
          if(*value_str == NULL) {
-            LOG_ERROR("%s: out of memory! %d bytes requested\n", __FUNCTION__, byte_qty);
+            XLOGD_ERROR("out of memory! %d bytes requested", byte_qty);
          } else {
             safec_rc = memcpy_s(*value_str, byte_qty, blob, byte_qty);
             ERR_CHK(safec_rc);
@@ -1208,12 +1208,12 @@ int ctrlm_db_select(const char *table, const char *key, int *value_int, sqlite_u
       int byte_qty = sqlite3_column_bytes(p_stmt, 0);
 
       if(text == NULL || byte_qty <= 0) {
-         //LOG_ERROR("%s: invalid string length %d. <%s>\n", __FUNCTION__, byte_qty, sql.c_str());
+         //XLOGD_ERROR("invalid string length %d. <%s>", byte_qty, sql.c_str());
          *value_str = NULL;
       } else {
          *value_str = (guchar *)g_malloc(byte_qty + 1);
          if(*value_str == NULL) {
-            LOG_ERROR("%s: out of memory! %d bytes requested\n", __FUNCTION__, byte_qty + 1);
+            XLOGD_ERROR("out of memory! %d bytes requested", byte_qty + 1);
          } else {
             safec_rc = memcpy_s(*value_str, byte_qty + 1, text, byte_qty);
             ERR_CHK(safec_rc);
@@ -1225,13 +1225,13 @@ int ctrlm_db_select(const char *table, const char *key, int *value_int, sqlite_u
 
    rc = sqlite3_step(p_stmt);
    if(rc == SQLITE_ROW) { // more rows available
-      LOG_WARN("%s: SQL step more rows available! Something is wrong...\n", __FUNCTION__);
+      XLOGD_WARN("SQL step more rows available! Something is wrong...");
    }
 
 
    rc = sqlite3_finalize(p_stmt);
    if(rc != SQLITE_OK) {
-      LOG_INFO("%s: SQL finalize error: <%s> rc <%d> <%s>\n", __FUNCTION__, sql.c_str(), rc, ctrlm_db_errmsg(rc));
+      XLOGD_INFO("SQL finalize error: <%s> rc <%d> <%s>", sql.c_str(), rc, ctrlm_db_errmsg(rc));
    }
 
    return(retval);
@@ -1241,7 +1241,7 @@ int ctrlm_db_select(const char *table, const char *key, int *value_int, sqlite_u
 int ctrlm_db_delete(const char *table, const char *key, bool pattern) {
    char *err_msg = NULL;
    if(table == NULL || key == NULL) {
-      LOG_WARN("%s: invalid parameters!\n", __FUNCTION__);
+      XLOGD_WARN("invalid parameters!");
       return(-1);
    }
 
@@ -1259,7 +1259,7 @@ int ctrlm_db_delete(const char *table, const char *key, bool pattern) {
 
    int rc = sqlite3_exec(g_ctrlm_db.handle, sql.c_str(), NULL, NULL, &err_msg);
    if(rc != SQLITE_OK) {
-      LOG_INFO("%s: SQL error: errmsg <%s> rc <%d> <%s>\n", __FUNCTION__, (err_msg ? err_msg : ""), rc, ctrlm_db_errmsg(rc));
+      XLOGD_INFO("SQL error: errmsg <%s> rc <%d> <%s>", (err_msg ? err_msg : ""), rc, ctrlm_db_errmsg(rc));
       if(err_msg) {
          sqlite3_free(err_msg);
       }
@@ -1272,7 +1272,7 @@ int ctrlm_db_delete(const char *table, const char *key, bool pattern) {
 bool ctrlm_db_is_initialized() {
    int value;
    if(ctrlm_db_read_int(CTRLM_DB_TABLE_CTRLMGR, CTRLM_DB_CTRLMGR_KEY_VERSION, &value)) {
-      LOG_INFO("%s: SQL DB not present\n", __FUNCTION__);
+      XLOGD_INFO("SQL DB not present");
       return(false);
    }
 
@@ -1293,7 +1293,7 @@ void ctrlm_db_ir_controller_create(std::string &table) {
    sql_global << "CREATE TABLE IF NOT EXISTS " << CTRLM_DB_TABLE_IR_CONTROLLER << "(key TEXT PRIMARY KEY, value TEXT);";
    int rc = sqlite3_exec(g_ctrlm_db.handle, sql_global.str().c_str(), NULL, NULL, &err_msg);
    if(rc != SQLITE_OK) {
-      LOG_INFO("%s: SQL error: errmsg <%s> rc <%d> <%s>\n", __FUNCTION__, (err_msg ? err_msg : ""), rc, ctrlm_db_errmsg(rc));
+      XLOGD_INFO("SQL error: errmsg <%s> rc <%d> <%s>", (err_msg ? err_msg : ""), rc, ctrlm_db_errmsg(rc));
       if(err_msg) {
          sqlite3_free(err_msg);
       }
@@ -1308,13 +1308,13 @@ void ctrlm_db_voice_create() {
       // Create the voice table
       int rc = sqlite3_exec(g_ctrlm_db.handle, "CREATE TABLE " CTRLM_DB_TABLE_VOICE "(key TEXT PRIMARY KEY, value TEXT);", NULL, NULL, &err_msg);
       if(rc != SQLITE_OK) {
-         LOG_INFO("%s: SQL error: errmsg <%s> rc <%d> <%s>\n", __FUNCTION__, (err_msg ? err_msg : ""), rc, ctrlm_db_errmsg(rc));
+         XLOGD_INFO("SQL error: errmsg <%s> rc <%d> <%s>", (err_msg ? err_msg : ""), rc, ctrlm_db_errmsg(rc));
          if(err_msg) {
             sqlite3_free(err_msg);
          }
       }
       else {
-         LOG_INFO("%s: voice DB created\n", __FUNCTION__);
+         XLOGD_INFO("voice DB created");
       }
    }
 }
@@ -1325,7 +1325,7 @@ void ctrlm_db_default() {
    // Create the global table
    int rc = sqlite3_exec(g_ctrlm_db.handle, "CREATE TABLE " CTRLM_DB_TABLE_CTRLMGR "(key TEXT PRIMARY KEY, value TEXT);", NULL, NULL, &err_msg);
    if(rc != SQLITE_OK) {
-      LOG_INFO("%s: SQL error: errmsg <%s> rc <%d> <%s>\n", __FUNCTION__, (err_msg ? err_msg : ""), rc, ctrlm_db_errmsg(rc));
+      XLOGD_INFO("SQL error: errmsg <%s> rc <%d> <%s>", (err_msg ? err_msg : ""), rc, ctrlm_db_errmsg(rc));
       if(err_msg) {
          sqlite3_free(err_msg);
       }
@@ -1334,7 +1334,7 @@ void ctrlm_db_default() {
 
    // insert the 'version' key value pair
    if(ctrlm_db_insert_or_update(CTRLM_DB_TABLE_CTRLMGR, CTRLM_DB_CTRLMGR_KEY_VERSION, NULL, NULL, (const guchar *)CTRLM_DB_VERSION, 0)) {
-      LOG_ERROR("%s: error unable to insert version\n", __FUNCTION__);
+      XLOGD_ERROR("error unable to insert version");
    }
 
    // insert the last download session id key value pair
@@ -1344,7 +1344,7 @@ void ctrlm_db_default() {
 
    ctrlm_db_voice_create();
 
-   LOG_INFO("%s: initialized to defaults\n", __FUNCTION__);
+   XLOGD_INFO("initialized to defaults");
 }
 
 void ctrlm_db_default_networks() {
@@ -1352,30 +1352,30 @@ void ctrlm_db_default_networks() {
 
    ctrlm_network_list_get(&network_list);
 
-   LOG_INFO("%s: %u networks\n", __FUNCTION__, network_list.size());
+   XLOGD_INFO("%u networks", network_list.size());
 
    // For each RF4CE network...
    for(unsigned long index = 0; index < network_list.size(); index++) {
       ctrlm_network_id_t network_id = network_list[index];
 
-      LOG_INFO("%s: Checking Network Id %u\n", __FUNCTION__, network_id);
+      XLOGD_INFO("Checking Network Id %u", network_id);
 
       switch(ctrlm_network_type_get(network_id)) {
          case CTRLM_NETWORK_TYPE_RF4CE:
          {
-            LOG_INFO("%s: RF4CE Network Id %u\n", __FUNCTION__, network_id);
+            XLOGD_INFO("RF4CE Network Id %u", network_id);
             ctrlm_db_rf4ce_network_create(network_id);
             break;
          }
          case CTRLM_NETWORK_TYPE_IP:
          {
-            LOG_INFO("%s: IP Network Id %u\n", __FUNCTION__, network_id);
+            XLOGD_INFO("IP Network Id %u", network_id);
             ctrlm_db_ip_network_create(network_id);
             break;
          }
          case CTRLM_NETWORK_TYPE_BLUETOOTH_LE:
          {
-            LOG_INFO("%s: BLE Network Id %u\n", __FUNCTION__, network_id);
+            XLOGD_INFO("BLE Network Id %u", network_id);
             ctrlm_db_ble_network_create(network_id);
             break;
          }
@@ -1403,7 +1403,7 @@ void ctrlm_db_cache() {
    ctrlm_network_list_get(&g_ctrlm_db.ip_network_list);
    ctrlm_network_list_get(&g_ctrlm_db.ble_network_list);
 
-   LOG_INFO("%s: %u networks\n", __FUNCTION__, g_ctrlm_db.rf4ce_network_list.size());
+   XLOGD_INFO("%u networks", g_ctrlm_db.rf4ce_network_list.size());
 
    // Remove non RF4CE networks...
    for(vector<ctrlm_network_id_t>::iterator it = g_ctrlm_db.rf4ce_network_list.begin(); it < g_ctrlm_db.rf4ce_network_list.end(); it++) {
@@ -1426,31 +1426,31 @@ void ctrlm_db_cache() {
       }
    }
 
-   LOG_INFO("%s: %u RF4CE networks\n", __FUNCTION__, g_ctrlm_db.rf4ce_network_list.size());
+   XLOGD_INFO("%u RF4CE networks", g_ctrlm_db.rf4ce_network_list.size());
 
    // Check to make sure we have all the expected networks
    for(vector<ctrlm_network_id_t>::iterator it = g_ctrlm_db.rf4ce_network_list.begin(); it < g_ctrlm_db.rf4ce_network_list.end(); it++) {
-      LOG_INFO("%s: Checking RF4CE Network Id %u\n", __FUNCTION__, *it);
+      XLOGD_INFO("Checking RF4CE Network Id %u", *it);
 
       // This will create the network tables if they are not already present
       ctrlm_db_rf4ce_network_create(*it);
    }
 
-   LOG_INFO("%s: %u IP networks\n", __FUNCTION__, g_ctrlm_db.ip_network_list.size());
+   XLOGD_INFO("%u IP networks", g_ctrlm_db.ip_network_list.size());
 
    // Check to make sure we have all the expected networks
    for(vector<ctrlm_network_id_t>::iterator it = g_ctrlm_db.ip_network_list.begin(); it < g_ctrlm_db.ip_network_list.end(); it++) {
-      LOG_INFO("%s: Checking IP Network Id %u\n", __FUNCTION__, *it);
+      XLOGD_INFO("Checking IP Network Id %u", *it);
 
       // This will create the network tables if they are not already present
       ctrlm_db_ip_network_create(*it);
    }
 
-   LOG_INFO("%s: %u BLE networks\n", __FUNCTION__, g_ctrlm_db.ble_network_list.size());
+   XLOGD_INFO("%u BLE networks", g_ctrlm_db.ble_network_list.size());
 
    // Check to make sure we have all the expected networks
    for(vector<ctrlm_network_id_t>::iterator it = g_ctrlm_db.ble_network_list.begin(); it < g_ctrlm_db.ble_network_list.end(); it++) {
-      LOG_INFO("%s: Checking BLE Network Id %u\n", __FUNCTION__, *it);
+      XLOGD_INFO("Checking BLE Network Id %u", *it);
 
       // This will create the network tables if they are not already present
       ctrlm_db_ble_network_create(*it);
@@ -1462,9 +1462,9 @@ void ctrlm_db_cache() {
 
 void ctrlm_db_print() {
 
-   LOG_INFO("%s: --- Control Manager ---\n", __FUNCTION__);
-   LOG_INFO("%s: Database version %d\n", __FUNCTION__, g_ctrlm_db_global.version);
-   LOG_INFO("%s: Last device update session ID %llu\n", __FUNCTION__, g_ctrlm_db_global.device_update_session_id);
+   XLOGD_INFO("--- Control Manager ---");
+   XLOGD_INFO("Database version %d", g_ctrlm_db_global.version);
+   XLOGD_INFO("Last device update session ID %llu", g_ctrlm_db_global.device_update_session_id);
 
    vector<ctrlm_network_id_t> network_ids;
    ctrlm_db_rf4ce_networks_list(&network_ids);
@@ -1472,11 +1472,11 @@ void ctrlm_db_print() {
    for(vector<ctrlm_network_id_t>::iterator it_network = network_ids.begin(); it_network < network_ids.end(); it_network++) {
       vector<ctrlm_controller_id_t> controller_ids;
 
-      LOG_INFO("%s: RF4CE Network Id %u\n", __FUNCTION__, *it_network);
+      XLOGD_INFO("RF4CE Network Id %u", *it_network);
       ctrlm_db_rf4ce_controllers_list(*it_network, &controller_ids);
 
       if(controller_ids.size() == 0) {
-         LOG_INFO("%s:       <No Controllers>\n", __FUNCTION__);
+         XLOGD_INFO("<No Controllers>");
       }
       for(vector<ctrlm_controller_id_t>::iterator it_controller = controller_ids.begin(); it_controller < controller_ids.end(); it_controller++) {
          unsigned long long          ieee_address = 0;
@@ -1495,7 +1495,7 @@ void ctrlm_db_print() {
             strftime(time_str, 40, "%x - %I:%M:%S %p", loc_time);
          }
 
-         LOG_INFO("%s:       Controller Id %u IEEE 0x%016llX Binding <%s> Validation <%s> Bound <%s>\n", __FUNCTION__, *it_controller, ieee_address, ctrlm_rcu_binding_type_str(binding_type), ctrlm_rcu_validation_type_str(validation_type), time_str);
+         XLOGD_INFO("Controller Id %u IEEE 0x%016llX Binding <%s> Validation <%s> Bound <%s>", *it_controller, ieee_address, ctrlm_rcu_binding_type_str(binding_type), ctrlm_rcu_validation_type_str(validation_type), time_str);
 
       }
    }
@@ -1542,7 +1542,7 @@ void ctrlm_db_rf4ce_network_create(ctrlm_network_id_t network_id) {
    sql_global << "CREATE TABLE IF NOT EXISTS " << table_name_global << "(key TEXT PRIMARY KEY, value TEXT);";
    int rc = sqlite3_exec(g_ctrlm_db.handle, sql_global.str().c_str(), NULL, NULL, &err_msg);
    if(rc != SQLITE_OK) {
-      LOG_INFO("%s: SQL error: errmsg <%s> rc <%d> <%s>\n", __FUNCTION__, (err_msg ? err_msg : ""), rc, ctrlm_db_errmsg(rc));
+      XLOGD_INFO("SQL error: errmsg <%s> rc <%d> <%s>", (err_msg ? err_msg : ""), rc, ctrlm_db_errmsg(rc));
       if(err_msg) {
          sqlite3_free(err_msg);
       }
@@ -1554,7 +1554,7 @@ void ctrlm_db_rf4ce_network_create(ctrlm_network_id_t network_id) {
    sql_controllers << "CREATE TABLE IF NOT EXISTS " << table_name_controller_list << "(key TEXT PRIMARY KEY, value TEXT);";
    rc = sqlite3_exec(g_ctrlm_db.handle, sql_controllers.str().c_str(), NULL, NULL, &err_msg);
    if(rc != SQLITE_OK) {
-      LOG_INFO("%s: SQL error: errmsg <%s> rc <%d> <%s>\n", __FUNCTION__, err_msg, rc, ctrlm_db_errmsg(rc));
+      XLOGD_INFO("SQL error: errmsg <%s> rc <%d> <%s>", err_msg, rc, ctrlm_db_errmsg(rc));
       sqlite3_free(err_msg);
       return;
    }
@@ -1563,7 +1563,7 @@ void ctrlm_db_rf4ce_network_create(ctrlm_network_id_t network_id) {
 void ctrlm_db_rf4ce_controller_create(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id) {
    ctrlm_db_queue_msg_controller_t *msg = (ctrlm_db_queue_msg_controller_t *)g_malloc(sizeof(ctrlm_db_queue_msg_controller_t));
    if(msg == NULL) {
-      LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_ERROR("Out of memory");
       return;
    }
    msg->header.type   = CTRLM_DB_QUEUE_MSG_TYPE_CONTROLLER_CREATE;
@@ -1577,7 +1577,7 @@ void ctrlm_db_rf4ce_controller_destroy(ctrlm_network_id_t network_id, ctrlm_cont
 
    ctrlm_db_queue_msg_controller_t *msg = (ctrlm_db_queue_msg_controller_t *)g_malloc(sizeof(ctrlm_db_queue_msg_controller_t));
    if(msg == NULL) {
-      LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_ERROR("Out of memory");
       return;
    }
    msg->header.type   = CTRLM_DB_QUEUE_MSG_TYPE_CONTROLLER_DESTROY;
@@ -1596,10 +1596,10 @@ int ctrlm_db_integrity_check_result(void *param, int argc, char **argv, char **c
       safec_rc = strcmp_s("ok", strSize, argv[i], &ind);
       ERR_CHK(safec_rc);
       if ((safec_rc == EOK) &&(ind != 0)) {
-         LOG_ERROR("%s: %s\n", __FUNCTION__, argv[i]);
+         XLOGD_ERROR("%s", argv[i]);
          db_error = true;
       } else {
-         LOG_INFO("%s: healthy\n", __FUNCTION__);
+         XLOGD_INFO("healthy");
       }
    }
    return 0;
@@ -1611,7 +1611,7 @@ bool ctrlm_db_verify_integrity() {
    // Execute pragma integrity_check
    int rc = sqlite3_exec(g_ctrlm_db.handle, "PRAGMA integrity_check;", ctrlm_db_integrity_check_result, &db_error, &err_msg);
    if(rc != SQLITE_OK || db_error) {
-      XLOGD_TELEMETRY("%s: integrity_check failed %s\n", __FUNCTION__, (err_msg ? err_msg : ""));
+      XLOGD_TELEMETRY("integrity_check failed %s", (err_msg ? err_msg : ""));
       if(err_msg) {
          sqlite3_free(err_msg);
       }
@@ -1623,7 +1623,7 @@ bool ctrlm_db_verify_integrity() {
 bool ctrlm_db_vacuum() {
    int rc = sqlite3_exec(g_ctrlm_db.handle, "VACUUM;", NULL, NULL, NULL);
    if(rc != SQLITE_OK) {
-      LOG_ERROR("%s: database vacuum attempt failed. rc <%d> <%s>", __FUNCTION__, rc, ctrlm_db_errmsg(rc));
+      XLOGD_ERROR("database vacuum attempt failed. rc <%d> <%s>", rc, ctrlm_db_errmsg(rc));
    }
    return (rc == SQLITE_OK);
 }
@@ -2019,7 +2019,7 @@ void ctrlm_db_rf4ce_destroy_device_update_session_state(ctrlm_network_id_t netwo
       // Delete the entry in controller's table
       rc = ctrlm_db_delete(table, CTRLM_DB_DEVICE_UPDATE_SESSION_STATE);
       if(rc != 0) {
-         LOG_INFO("%s: error deleting key %s\n", __FUNCTION__, CTRLM_DB_DEVICE_UPDATE_SESSION_STATE);
+         XLOGD_INFO("error deleting key %s", CTRLM_DB_DEVICE_UPDATE_SESSION_STATE);
       }
    }
 }
@@ -2035,12 +2035,12 @@ void ctrlm_db_write_file_(const char *path, const guchar *data, guint32 length) 
     // will not throw exceptions in case of error unless exception mask is configured explicitly
     ofstream file(path, ios::out | ios::binary);
     if(file.is_open() == false) {
-       LOG_ERROR("%s: Cannot open crash dump file %s\n", __FUNCTION__, path);
+       XLOGD_ERROR("Cannot open crash dump file %s", path);
        return;
     }
     file.write((char *)data, length).flush();
     if(file.rdstate() & ofstream::failbit) {
-       LOG_ERROR("%s: Error writing crash dump to %s\n", __FUNCTION__, path);
+       XLOGD_ERROR("Error writing crash dump to %s", path);
     }
 }
 
@@ -2048,7 +2048,7 @@ void ctrlm_db_rf4ce_write_file(const char *path, guchar *data, guint32 length) {
    int path_len = strlen(path) + 1;
    ctrlm_db_queue_msg_write_file_t *msg = (ctrlm_db_queue_msg_write_file_t *)g_malloc(sizeof(ctrlm_db_queue_msg_write_file_t) + path_len);
    if(msg == NULL) {
-      LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_ERROR("Out of memory");
       return;
    }
    msg->header.type = CTRLM_DB_QUEUE_MSG_TYPE_WRITE_FILE;
@@ -2097,7 +2097,7 @@ void ctrlm_db_voice_settings_remove() {
       // Delete the entry in global DB
       rc = ctrlm_db_delete(CTRLM_DB_TABLE_CTRLMGR, CTRLM_DB_VOICE_KEY_SETTINGS);
       if(rc != 0) {
-         LOG_INFO("%s: error deleting key %s\n", __FUNCTION__, CTRLM_DB_VOICE_KEY_SETTINGS);
+         XLOGD_INFO("error deleting key %s", CTRLM_DB_VOICE_KEY_SETTINGS);
       }
    }
 }
@@ -2108,7 +2108,7 @@ void ctrlm_db_controller_destroy(ctrlm_network_id_t network_id, ctrlm_controller
    char key[3];
    int  rc;
 
-   LOG_INFO("%s: network id %u controller id %u\n", __FUNCTION__, network_id, controller_id);
+   XLOGD_INFO("network id %u controller id %u", network_id, controller_id);
 
    switch(ctrlm_network_type_get(network_id)) {
       case CTRLM_NETWORK_TYPE_IP:
@@ -2139,12 +2139,12 @@ void ctrlm_db_controller_destroy(ctrlm_network_id_t network_id, ctrlm_controller
 
    // Delete the entry in the RF4CE controller table
    if(!ctrlm_db_key_exists(table_name_controller_list, key)) {
-      LOG_WARN("%s: key %s doesn't exist\n", __FUNCTION__, key);
+      XLOGD_WARN("key %s doesn't exist", key);
    } else {
       // Delete the entry in the controller list
       rc = ctrlm_db_delete(table_name_controller_list, key);
       if(rc != 0) {
-         LOG_INFO("%s: error deleting key %s\n", __FUNCTION__, key);
+         XLOGD_INFO("error deleting key %s", key);
       }
    }
 
@@ -2154,7 +2154,7 @@ void ctrlm_db_controller_destroy(ctrlm_network_id_t network_id, ctrlm_controller
    sql << "DROP TABLE IF EXISTS " << table_name_controller_entry << ";";
    rc = sqlite3_exec(g_ctrlm_db.handle, sql.str().c_str(), NULL, NULL, &err_msg);
    if(rc != SQLITE_OK) {
-      LOG_INFO("%s: SQL error: errmsg <%s> rc <%d> <%s>\n", __FUNCTION__, (err_msg ? err_msg : ""), rc, ctrlm_db_errmsg(rc));
+      XLOGD_INFO("SQL error: errmsg <%s> rc <%d> <%s>", (err_msg ? err_msg : ""), rc, ctrlm_db_errmsg(rc));
       if(err_msg) {
          sqlite3_free(err_msg);
       }
@@ -2167,7 +2167,7 @@ void ctrlm_db_controller_create(ctrlm_network_id_t network_id, ctrlm_controller_
    char table_name_controller_entry[CONTROLLER_TABLE_NAME_MAX_LEN];
    char key[3];
 
-   LOG_INFO("%s: network id %u controller id %u\n", __FUNCTION__, network_id, controller_id);
+   XLOGD_INFO("network id %u controller id %u", network_id, controller_id);
 
    switch(ctrlm_network_type_get(network_id)) {
       case CTRLM_NETWORK_TYPE_IP:
@@ -2198,7 +2198,7 @@ void ctrlm_db_controller_create(ctrlm_network_id_t network_id, ctrlm_controller_
 
    // Create an entry in the RF4CE controller table pointing to the controller's table name
    if(ctrlm_db_key_exists(table_name_controller_list, key)) {
-      LOG_WARN("%s: key %s already exists\n", __FUNCTION__, key);
+      XLOGD_WARN("key %s already exists", key);
    } else {
       // Add an entry to the controller list
       ctrlm_db_write_str(table_name_controller_list, key, (guchar *)table_name_controller_entry);
@@ -2210,7 +2210,7 @@ void ctrlm_db_controller_create(ctrlm_network_id_t network_id, ctrlm_controller_
    sql << "CREATE TABLE IF NOT EXISTS " << table_name_controller_entry << "(key TEXT PRIMARY KEY, value TEXT);";
    int rc = sqlite3_exec(g_ctrlm_db.handle, sql.str().c_str(), NULL, NULL, &err_msg);
    if(rc != SQLITE_OK) {
-      LOG_INFO("%s: SQL error: errmsg <%s> rc <%d> <%s>\n", __FUNCTION__, (err_msg ? err_msg : ""), rc, ctrlm_db_errmsg(rc));
+      XLOGD_INFO("SQL error: errmsg <%s> rc <%d> <%s>", (err_msg ? err_msg : ""), rc, ctrlm_db_errmsg(rc));
       if(err_msg) {
          sqlite3_free(err_msg);
       }
@@ -2244,7 +2244,7 @@ void ctrlm_db_ip_network_create(ctrlm_network_id_t network_id) {
    sql_global << "CREATE TABLE IF NOT EXISTS " << table_name_global << "(key TEXT PRIMARY KEY, value TEXT);";
    int rc = sqlite3_exec(g_ctrlm_db.handle, sql_global.str().c_str(), NULL, NULL, &err_msg);
    if(rc != SQLITE_OK) {
-      LOG_INFO("%s: SQL error: errmsg <%s> rc <%d> <%s>\n", __FUNCTION__, (err_msg ? err_msg : ""), rc, ctrlm_db_errmsg(rc));
+      XLOGD_INFO("SQL error: errmsg <%s> rc <%d> <%s>", (err_msg ? err_msg : ""), rc, ctrlm_db_errmsg(rc));
       if(err_msg) {
          sqlite3_free(err_msg);
       }
@@ -2256,7 +2256,7 @@ void ctrlm_db_ip_network_create(ctrlm_network_id_t network_id) {
    sql_controllers << "CREATE TABLE IF NOT EXISTS " << table_name_controller_list << "(key TEXT PRIMARY KEY, value TEXT);";
    rc = sqlite3_exec(g_ctrlm_db.handle, sql_controllers.str().c_str(), NULL, NULL, &err_msg);
    if(rc != SQLITE_OK) {
-      LOG_INFO("%s: SQL error: errmsg <%s> rc <%d> <%s>\n", __FUNCTION__,  (err_msg ? err_msg : ""), rc, ctrlm_db_errmsg(rc));
+      XLOGD_INFO("SQL error: errmsg <%s> rc <%d> <%s>",  (err_msg ? err_msg : ""), rc, ctrlm_db_errmsg(rc));
       sqlite3_free(err_msg);
       return;
    }
@@ -2265,7 +2265,7 @@ void ctrlm_db_ip_network_create(ctrlm_network_id_t network_id) {
 void ctrlm_db_ip_controller_create(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id) {
    ctrlm_db_queue_msg_controller_t *msg = (ctrlm_db_queue_msg_controller_t *)g_malloc(sizeof(ctrlm_db_queue_msg_controller_t));
    if(msg == NULL) {
-      LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_ERROR("Out of memory");
       return;
    }
    msg->header.type   = CTRLM_DB_QUEUE_MSG_TYPE_CONTROLLER_CREATE;
@@ -2279,7 +2279,7 @@ void ctrlm_db_ip_controller_destroy(ctrlm_network_id_t network_id, ctrlm_control
 
    ctrlm_db_queue_msg_controller_t *msg = (ctrlm_db_queue_msg_controller_t *)g_malloc(sizeof(ctrlm_db_queue_msg_controller_t));
    if(msg == NULL) {
-      LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_ERROR("Out of memory");
       return;
    }
    msg->header.type   = CTRLM_DB_QUEUE_MSG_TYPE_CONTROLLER_DESTROY;
@@ -2440,7 +2440,7 @@ void ctrlm_db_ble_network_create(ctrlm_network_id_t network_id) {
    sql_global << "CREATE TABLE IF NOT EXISTS " << table_name_global << "(key TEXT PRIMARY KEY, value TEXT);";
    int rc = sqlite3_exec(g_ctrlm_db.handle, sql_global.str().c_str(), NULL, NULL, &err_msg);
    if(rc != SQLITE_OK) {
-      LOG_INFO("%s: SQL error: errmsg <%s> rc <%d> <%s>\n", __FUNCTION__, (err_msg ? err_msg : ""), rc, ctrlm_db_errmsg(rc));
+      XLOGD_INFO("SQL error: errmsg <%s> rc <%d> <%s>", (err_msg ? err_msg : ""), rc, ctrlm_db_errmsg(rc));
       if(err_msg) {
          sqlite3_free(err_msg);
       }
@@ -2452,7 +2452,7 @@ void ctrlm_db_ble_network_create(ctrlm_network_id_t network_id) {
    sql_controllers << "CREATE TABLE IF NOT EXISTS " << table_name_controller_list << "(key TEXT PRIMARY KEY, value TEXT);";
    rc = sqlite3_exec(g_ctrlm_db.handle, sql_controllers.str().c_str(), NULL, NULL, &err_msg);
    if(rc != SQLITE_OK) {
-      LOG_INFO("%s: SQL error: errmsg <%s> rc <%d> <%s>\n", __FUNCTION__, (err_msg ? err_msg : ""), rc, ctrlm_db_errmsg(rc));
+      XLOGD_INFO("SQL error: errmsg <%s> rc <%d> <%s>", (err_msg ? err_msg : ""), rc, ctrlm_db_errmsg(rc));
       sqlite3_free(err_msg);
       return;
    }
@@ -2461,7 +2461,7 @@ void ctrlm_db_ble_network_create(ctrlm_network_id_t network_id) {
 void ctrlm_db_ble_controller_create(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id) {
    ctrlm_db_queue_msg_controller_t *msg = (ctrlm_db_queue_msg_controller_t *)g_malloc(sizeof(ctrlm_db_queue_msg_controller_t));
    if(msg == NULL) {
-      LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_ERROR("Out of memory");
       return;
    }
    msg->header.type   = CTRLM_DB_QUEUE_MSG_TYPE_CONTROLLER_CREATE;
@@ -2475,7 +2475,7 @@ void ctrlm_db_ble_controller_destroy(ctrlm_network_id_t network_id, ctrlm_contro
 
    ctrlm_db_queue_msg_controller_t *msg = (ctrlm_db_queue_msg_controller_t *)g_malloc(sizeof(ctrlm_db_queue_msg_controller_t));
    if(msg == NULL) {
-      LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_ERROR("Out of memory");
       return;
    }
    msg->header.type   = CTRLM_DB_QUEUE_MSG_TYPE_CONTROLLER_DESTROY;
@@ -2512,7 +2512,7 @@ void ctrlm_db_ble_read_ota_failure_type_z_count(ctrlm_network_id_t network_id, c
 
    sqlite_uint64 data;
    if (0 > ctrlm_db_read_uint64(table, "ota_failure_type_z_cnt", &data)) {
-      LOG_WARN("%s: Failed to load OTA failure type Z count from db\n", __FUNCTION__);
+      XLOGD_WARN("Failed to load OTA failure type Z count from db");
    } else {
       value = (guint8) data;
    }
@@ -2544,30 +2544,30 @@ void ctrlm_db_delete_legacy_entries(void) {
       const char *key = voice_keys[index];
       if(ctrlm_db_key_exists(CTRLM_DB_TABLE_VOICE, key)) {
          key_found = true;
-         LOG_INFO("%s: found key <%s>\n", __FUNCTION__, key);
+         XLOGD_INFO("found key <%s>", key);
 
          // Delete the entry
          int rc = ctrlm_db_delete(CTRLM_DB_TABLE_VOICE, key);
          if(rc != 0) {
-            LOG_INFO("%s: error deleting key <%s>\n", __FUNCTION__, key);
+            XLOGD_INFO("error deleting key <%s>", key);
          }
       }
    }
 
    if(ctrlm_db_key_exists(CTRLM_DB_TABLE_VOICE, "query_string_ptt_count")) {
       key_found = true;
-      LOG_INFO("%s: found key <query_string_ptt_count>\n", __FUNCTION__);
+      XLOGD_INFO("found key <query_string_ptt_count>");
 
       const char *key_pattern = "query_string_ptt_%";
       int rc = ctrlm_db_delete(CTRLM_DB_TABLE_VOICE, key_pattern, true);
       if(rc != 0) {
-         LOG_INFO("%s: error deleting key pattern <%s>\n", __FUNCTION__, key_pattern);
+         XLOGD_INFO("error deleting key pattern <%s>", key_pattern);
       }
    }
    if(key_found) { // At least one of the entries existed.  Vacuum the database to remove all remnants of the deleted entries.
-      LOG_INFO("%s: vacuum the database\n", __FUNCTION__);
+      XLOGD_INFO("vacuum the database");
       if(!ctrlm_db_vacuum()) {
-         LOG_ERROR("%s: unable to vacuum the database\n", __FUNCTION__);
+         XLOGD_ERROR("unable to vacuum the database");
       }
    }
 }
@@ -2580,7 +2580,7 @@ void ctrlm_db_voice_read_guide_language(std::string &lang) {
       lang.assign((char *)data, length);
       ctrlm_db_free(data);
    } else {
-      LOG_WARN("%s: Failed to load guide_language from voice db\n", __FUNCTION__);
+      XLOGD_WARN("Failed to load guide_language from voice db");
    }
 }
 
@@ -2596,7 +2596,7 @@ void ctrlm_db_voice_read_aspect_ratio(std::string &ratio) {
       ratio.assign((char *)data, length);
       ctrlm_db_free(data);
    } else {
-      LOG_WARN("%s: Failed to load aspect_ratio from voice db\n", __FUNCTION__);
+      XLOGD_WARN("Failed to load aspect_ratio from voice db");
    }
 }
 
@@ -2607,7 +2607,7 @@ void ctrlm_db_voice_write_aspect_ratio(std::string ratio) {
 void ctrlm_db_voice_read_utterance_duration_min(unsigned long &stream_time_min) {
    sqlite_uint64 data;
    if (0 > ctrlm_db_read_uint64(CTRLM_DB_TABLE_VOICE, "utterance_duration_min", &data)) {
-      LOG_WARN("%s: Failed to load utterance_duration_min from db\n", __FUNCTION__);
+      XLOGD_WARN("Failed to load utterance_duration_min from db");
    } else {
       stream_time_min = (unsigned long)data;
    }
@@ -2624,10 +2624,10 @@ void ctrlm_db_voice_read_device_status(int device, int *status) {
    if(status) {
       db_entry << "device_status_" << device;
       if (0 > ctrlm_db_read_uint64(CTRLM_DB_TABLE_VOICE, db_entry.str().c_str(), &data)) {
-         LOG_WARN("%s: Failed to load %s from db\n", __FUNCTION__, db_entry.str().c_str());
+         XLOGD_WARN("Failed to load %s from db", db_entry.str().c_str());
       } else {
          *status = (int)data;
-         LOG_INFO("%s: Read %s with value %d\n", __FUNCTION__, db_entry.str().c_str(), *status);
+         XLOGD_INFO("Read %s with value %d", db_entry.str().c_str(), *status);
       }
    }
 }
@@ -2642,7 +2642,7 @@ void ctrlm_db_voice_write_device_status(int device, int status) {
 void ctrlm_db_voice_read_audio_ducking_beep_enable(bool &enable) {
    sqlite_uint64 data;
    if (0 > ctrlm_db_read_uint64(CTRLM_DB_TABLE_VOICE, "audio_ducking_beep_enable", &data)) {
-      LOG_WARN("%s: Failed to load audio_ducking_beep_enable from db\n", __FUNCTION__);
+      XLOGD_WARN("Failed to load audio_ducking_beep_enable from db");
    } else {
       enable = (data ? true : false);
    }
@@ -2655,7 +2655,7 @@ void ctrlm_db_voice_write_audio_ducking_beep_enable(bool enable) {
 void ctrlm_db_voice_read_par_voice_status(bool &status) {
    sqlite_uint64 data;
    if (0 > ctrlm_db_read_uint64(CTRLM_DB_TABLE_VOICE, "par_voice_status", &data)) {
-      LOG_WARN("%s: Failed to load par_voice_status from db\n", __FUNCTION__);
+      XLOGD_WARN("Failed to load par_voice_status from db");
    } else {
       status = (data ? true : false);
    }
@@ -2668,7 +2668,7 @@ void ctrlm_db_voice_write_par_voice_status(bool status) {
 void ctrlm_db_attr_write(std::weak_ptr<ctrlm_db_attr_t> attr) {
    ctrlm_db_queue_msg_write_attr_t *msg = new (std::nothrow) ctrlm_db_queue_msg_write_attr_t();
    if (msg == NULL) {
-      LOG_ERROR("%s: Out of memory\n", __FUNCTION__);
+      XLOGD_ERROR("Out of memory");
       return;
    }
    msg->header.type = CTRLM_DB_QUEUE_MSG_TYPE_WRITE_ATTR;

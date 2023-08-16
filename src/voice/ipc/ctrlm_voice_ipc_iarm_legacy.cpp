@@ -34,12 +34,12 @@ bool ctrlm_voice_ipc_iarm_legacy_t::register_ipc() const {
     IARM_Result_t rc;
     // NOTE: The IARM events are registered in ctrlm_main.cpp
 
-    LOG_INFO("%s: ServiceManager\n", __FUNCTION__);
+    XLOGD_INFO("ServiceManager");
 
-    LOG_INFO("%s: Registering for voice update settings\n", __FUNCTION__);
+    XLOGD_INFO("Registering for voice update settings");
     rc = IARM_Bus_RegisterCall(CTRLM_VOICE_IARM_CALL_UPDATE_SETTINGS, update_settings);
     if(rc != IARM_RESULT_SUCCESS) {
-        LOG_ERROR("%s: Failed to register %d\n", __FUNCTION__, rc);
+        XLOGD_ERROR("Failed to register %d", rc);
         ret = false;
     }
     return(ret);
@@ -53,7 +53,7 @@ bool ctrlm_voice_ipc_iarm_legacy_t::session_begin(const ctrlm_voice_ipc_event_se
     } else {
         this->state = EVENT_ALL;
         ctrlm_voice_iarm_event_session_begin_t event = {0};
-        LOG_INFO("%s: (%u, %s, %u) Session id %lu Language <%s> mime type <%s> is voice assistant <%s>\n", __FUNCTION__, session_begin.common.network_id, ctrlm_network_type_str(session_begin.common.network_type).c_str(), session_begin.common.controller_id, session_begin.common.session_id_ctrlm, session_begin.language.c_str(), session_begin.mime_type.c_str(), session_begin.common.voice_assistant  ? "true" : "false");
+        XLOGD_INFO("(%u, %s, %u) Session id %lu Language <%s> mime type <%s> is voice assistant <%s>", session_begin.common.network_id, ctrlm_network_type_str(session_begin.common.network_type).c_str(), session_begin.common.controller_id, session_begin.common.session_id_ctrlm, session_begin.language.c_str(), session_begin.mime_type.c_str(), session_begin.common.voice_assistant  ? "true" : "false");
         event.api_revision       = CTRLM_VOICE_IARM_BUS_API_REVISION;
         event.network_id         = session_begin.common.network_id;
         event.network_type       = session_begin.common.network_type;
@@ -74,14 +74,14 @@ bool ctrlm_voice_ipc_iarm_legacy_t::session_begin(const ctrlm_voice_ipc_event_se
 }
 
 bool ctrlm_voice_ipc_iarm_legacy_t::stream_begin(const ctrlm_voice_ipc_event_stream_begin_t &stream_begin) {
-    LOG_INFO("%s: Not supported\n", __FUNCTION__);
+    XLOGD_INFO("Not supported");
     return(true);
 }
 
 bool ctrlm_voice_ipc_iarm_legacy_t::stream_end(const ctrlm_voice_ipc_event_stream_end_t &stream_end) {
     bool ret = true;
     if(this->state != IGNORE_ALL) {
-        LOG_INFO("%s: (%u, %s, %u) Session id %lu\n", __FUNCTION__, stream_end.common.network_id, ctrlm_network_type_str(stream_end.common.network_type).c_str(), stream_end.common.controller_id, stream_end.common.session_id_ctrlm);
+        XLOGD_INFO("(%u, %s, %u) Session id %lu", stream_end.common.network_id, ctrlm_network_type_str(stream_end.common.network_type).c_str(), stream_end.common.controller_id, stream_end.common.session_id_ctrlm);
         ctrlm_voice_iarm_event_session_end_t event ={0};
         event.api_revision       = CTRLM_VOICE_IARM_BUS_API_REVISION;
         event.network_id         = stream_end.common.network_id;
@@ -99,7 +99,7 @@ bool ctrlm_voice_ipc_iarm_legacy_t::session_end(const ctrlm_voice_ipc_event_sess
     bool ret = true;
     errno_t safec_rc = -1;
     if(this->state != IGNORE_ALL) {
-        LOG_INFO("%s: (%u, %s, %u) Session id %lu\n", __FUNCTION__, session_end.common.network_id, ctrlm_network_type_str(session_end.common.network_type).c_str(), session_end.common.controller_id, session_end.common.session_id_ctrlm);
+        XLOGD_INFO("(%u, %s, %u) Session id %lu", session_end.common.network_id, ctrlm_network_type_str(session_end.common.network_type).c_str(), session_end.common.controller_id, session_end.common.session_id_ctrlm);
         switch(session_end.result) {
             case SESSION_END_SUCCESS:
             case SESSION_END_FAILURE: {
@@ -167,7 +167,7 @@ bool ctrlm_voice_ipc_iarm_legacy_t::session_end(const ctrlm_voice_ipc_event_sess
 }
 
 bool ctrlm_voice_ipc_iarm_legacy_t::server_message(const char *message, unsigned long size) {
-    LOG_INFO("%s: Not supported\n", __FUNCTION__);
+    XLOGD_INFO("Not supported");
     return(true);
 }
 
@@ -199,7 +199,7 @@ bool ctrlm_voice_ipc_iarm_legacy_t::session_statistics(const ctrlm_voice_ipc_eve
 }
 
 void ctrlm_voice_ipc_iarm_legacy_t::deregister_ipc() const {
-    LOG_INFO("%s: ServiceManager\n", __FUNCTION__);
+    XLOGD_INFO("ServiceManager");
 }
 
 IARM_Result_t update_settings(void *arg) {
@@ -207,14 +207,14 @@ IARM_Result_t update_settings(void *arg) {
     ctrlm_voice_t *voice_obj = NULL;
 
     if(voice_settings == NULL) {
-        LOG_ERROR("%s: voice settings NULL\n", __FUNCTION__);
+        XLOGD_ERROR("voice settings NULL");
         return(IARM_RESULT_INVALID_PARAM);
     }
 
-    LOG_INFO("%s: Rxd CTRLM_VOICE_IARM_EVENT_VOICE_SETTINGS - API Revision %u\n", __FUNCTION__, voice_settings->api_revision);
+    XLOGD_INFO("Rxd CTRLM_VOICE_IARM_EVENT_VOICE_SETTINGS - API Revision %u", voice_settings->api_revision);
 
     if(voice_settings->api_revision != CTRLM_VOICE_IARM_BUS_API_REVISION) {
-        LOG_INFO("%s: Unsupported API Revision (%u, %u)\n", __FUNCTION__, voice_settings->api_revision, CTRLM_VOICE_IARM_BUS_API_REVISION);
+        XLOGD_INFO("Unsupported API Revision (%u, %u)", voice_settings->api_revision, CTRLM_VOICE_IARM_BUS_API_REVISION);
         voice_settings->result = CTRLM_IARM_CALL_RESULT_ERROR_API_REVISION;
         return(IARM_RESULT_INVALID_PARAM);
     }
@@ -235,7 +235,7 @@ bool broadcast_event(const char *bus_name, int event, void *data, size_t data_si
     bool ret = true;
     IARM_Result_t result = IARM_Bus_BroadcastEvent(bus_name, event, data, data_size);
     if(IARM_RESULT_SUCCESS != result) {
-        LOG_ERROR("%s: IARM Bus Error!\n", __FUNCTION__);
+        XLOGD_ERROR("IARM Bus Error!");
         ret = false;
     }
     return(ret);

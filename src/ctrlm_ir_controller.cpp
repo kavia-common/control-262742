@@ -100,9 +100,9 @@ ctrlm_ir_controller_t::ctrlm_ir_controller_t() :
    if (enable_key_thread_) {
       // Create an asynchronous queue to receive incoming messages
       if (false == ctrlm_utils_message_queue_open(&key_thread_msgq_, CTRLM_IR_KEY_MSG_QUEUE_MSG_MAX, CTRLM_IR_KEY_MSG_QUEUE_MSG_SIZE_MAX)) {
-         LOG_ERROR("%s: failed to create message queue to key monitor thread\n", __FUNCTION__);
+         XLOGD_ERROR("failed to create message queue to key monitor thread");
       } else {
-         LOG_INFO("%s: Starting key monitor thread...\n", __FUNCTION__);
+         XLOGD_INFO("Starting key monitor thread...");
          key_thread_.name = "ctrlm_ir_key_mon";
          ctrlm_utils_thread_create(&key_thread_, ctrlm_ir_key_monitor_thread, this);
       }
@@ -110,7 +110,7 @@ ctrlm_ir_controller_t::ctrlm_ir_controller_t() :
 }
 
 ctrlm_ir_controller_t::~ctrlm_ir_controller_t() {
-   LOG_INFO("ctrlm_ir_controller_t destructor\n");
+   XLOGD_INFO("destructor");
 
    if (enable_key_thread_) {
       if (key_thread_.running) {
@@ -129,24 +129,24 @@ bool ctrlm_ir_controller_t::read_config() {
     bool ret = false;
     ctrlm_config_bool_t enable("ir.enable_key_monitor_thread");
     if(enable.get_config_value(this->enable_key_thread_)) {
-        LOG_INFO("%s: IR key thread enable from config file: %s\n", __FUNCTION__, this->enable_key_thread_ ? "TRUE" : "FALSE");
+        XLOGD_INFO("IR key thread enable from config file: %s", this->enable_key_thread_ ? "TRUE" : "FALSE");
         ret = true;
     } else {
-        LOG_WARN("%s: Failed to read from config, using IR key thread enable default: %s\n", __FUNCTION__, this->enable_key_thread_ ? "TRUE" : "FALSE");
+        XLOGD_WARN("Failed to read from config, using IR key thread enable default: %s", this->enable_key_thread_ ? "TRUE" : "FALSE");
     }
     ctrlm_config_string_t path("ir.input_device_path");
     if(path.get_config_value(this->input_device_path_)) {
-        LOG_INFO("%s: IR input device path from config file: %s\n", __FUNCTION__, this->input_device_path_.c_str());
+        XLOGD_INFO("IR input device path from config file: %s", this->input_device_path_.c_str());
         ret = true;
     } else {
-        LOG_WARN("%s: Failed to read from config, using IR input device path default: %s\n", __FUNCTION__, this->input_device_path_.c_str());
+        XLOGD_WARN("Failed to read from config, using IR input device path default: %s", this->input_device_path_.c_str());
     }
     ctrlm_config_string_t name("ir.input_device_name");
     if(name.get_config_value(this->input_device_name_)) {
-        LOG_INFO("%s: IR input device name from config file: %s\n", __FUNCTION__, this->input_device_name_.c_str());
+        XLOGD_INFO("IR input device name from config file: %s", this->input_device_name_.c_str());
         ret = true;
     } else {
-        LOG_WARN("%s: Failed to read from config, using IR input device name default: %s\n", __FUNCTION__, this->input_device_name_.c_str());
+        XLOGD_WARN("Failed to read from config, using IR input device name default: %s", this->input_device_name_.c_str());
     }
     return(ret);
 }
@@ -224,21 +224,21 @@ void ctrlm_ir_controller_t::db_store() {
 }
 
 void ctrlm_ir_controller_t::print_status() {
-   LOG_WARN("------------------------------------------------------------\n");
-   LOG_INFO("%s: Controller                   : %s\n", __FUNCTION__, name_get().c_str());
-   LOG_INFO("%s:\n", __FUNCTION__);
-   LOG_INFO("%s: Last Key Code                : %u (%s key)\n", __FUNCTION__, this->last_key_code_get(), ctrlm_ble_key_code_str(this->last_key_code_get(), false));
-   LOG_INFO("%s: Last Key Time                : %s\n", __FUNCTION__, ctrlm_utils_time_as_string(this->last_key_time_get()).c_str());
-   LOG_WARN("------------------------------------------------------------\n");
+   XLOGD_WARN("------------------------------------------------------------");
+   XLOGD_INFO("Controller                   : %s", name_get().c_str());
+   XLOGD_INFO("");
+   XLOGD_INFO("Last Key Code                : %u (%s key)", this->last_key_code_get(), ctrlm_ble_key_code_str(this->last_key_code_get(), false));
+   XLOGD_INFO("Last Key Time                : %s", ctrlm_utils_time_as_string(this->last_key_time_get()).c_str());
+   XLOGD_WARN("------------------------------------------------------------");
 }
 
 void ctrlm_ir_controller_t::thread_poll(void *data) {
    if(data == NULL) {
-      LOG_ERROR("%s: invalid params\n", __PRETTY_FUNCTION__);
+      XLOGD_ERROR("invalid params");
       return;
    }
    if (!key_thread_.running) {
-      LOG_ERROR("%s: key thread is not running at all, returning success\n", __PRETTY_FUNCTION__);
+      XLOGD_ERROR("key thread is not running at all, returning success");
       ctrlm_thread_monitor_response_t *response = (ctrlm_thread_monitor_response_t *)data;
       *response = CTRLM_THREAD_MONITOR_RESPONSE_ALIVE;
       return;
@@ -257,9 +257,9 @@ static int ctrlm_ir_open_key_input_device(string path, string name) {
       fd = open(path.c_str(), O_RDONLY|O_NONBLOCK);
       if (fd < 0) {
          int errsv = errno;
-         LOG_ERROR("%s: Failed to open input device at path <%s>: error = <%d>, <%s>\n", __FUNCTION__, path.c_str(), errsv, strerror(errsv));
+         XLOGD_ERROR("Failed to open input device at path <%s>: error = <%d>, <%s>", path.c_str(), errsv, strerror(errsv));
       } else {
-         LOG_INFO("%s: Successfully opened IR input device from PATH <%s>\n", __FUNCTION__, path.c_str());
+         XLOGD_INFO("Successfully opened IR input device from PATH <%s>", path.c_str());
       }
    }
 #ifdef IR_INPUT_DEVICE_BY_NAME
@@ -269,7 +269,7 @@ static int ctrlm_ir_open_key_input_device(string path, string name) {
       DIR *dir_p = opendir(keyInputBaseDir.c_str());
       if (NULL == dir_p) {
          int errsv = errno;
-         LOG_ERROR("%s: Failed to open key input device dir at path <%s>: error = <%d>, <%s>\n", __FUNCTION__, keyInputBaseDir.c_str(), errsv, strerror(errsv));
+         XLOGD_ERROR("Failed to open key input device dir at path <%s>: error = <%d>, <%s>", keyInputBaseDir.c_str(), errsv, strerror(errsv));
          return -1;
       }
       dirent *file_p;
@@ -280,21 +280,21 @@ static int ctrlm_ir_open_key_input_device(string path, string name) {
             int input_fd = open(keyInputFilename.c_str(), O_RDONLY|O_NONBLOCK);
             if (input_fd < 0) {
                int errsv = errno;
-               LOG_WARN("%s: Failed to open key input device at path <%s>: error = <%d>, <%s>\n", __FUNCTION__, keyInputFilename.c_str(), errsv, strerror(errsv));
+               XLOGD_WARN("Failed to open key input device at path <%s>: error = <%d>, <%s>", keyInputFilename.c_str(), errsv, strerror(errsv));
             } else {
                struct libevdev *evdev = NULL;   
                int rc = libevdev_new_from_fd(input_fd, &evdev);
                if (rc < 0) {
-                  LOG_ERROR("%s: Failed to init libevdev (%s)\n", __FUNCTION__, strerror(-rc));   //on failure, rc is negative errno
+                  XLOGD_ERROR("Failed to init libevdev (%s)", strerror(-rc));   //on failure, rc is negative errno
                } else {
-                  LOG_DEBUG("%s: Input device <%s> name: <%s> ID: bus %#x vendor %#x product %#x, phys = <%s>, unique = <%s>\n", __FUNCTION__,keyInputFilename.c_str(),
+                  XLOGD_DEBUG("Input device <%s> name: <%s> ID: bus %#x vendor %#x product %#x, phys = <%s>, unique = <%s>",keyInputFilename.c_str(),
                      libevdev_get_name(evdev),libevdev_get_id_bustype(evdev),libevdev_get_id_vendor(evdev),libevdev_get_id_product(evdev),libevdev_get_phys(evdev),libevdev_get_uniq(evdev));
                
                   if (strstr(libevdev_get_name(evdev), name.c_str()) != NULL) {
                      libevdev_free(evdev);
                      evdev = NULL;
                      closedir(dir_p);
-                     LOG_INFO("%s: Successfully opened IR input device <%s> from NAME <%s>\n", __FUNCTION__, keyInputFilename.c_str(), name.c_str());
+                     XLOGD_INFO("Successfully opened IR input device <%s> from NAME <%s>", keyInputFilename.c_str(), name.c_str());
                      return input_fd;
                   }
                }
@@ -325,7 +325,7 @@ static gboolean ctrlm_ir_retry_input_open(gpointer user_data) {
 }
 
 void* ctrlm_ir_key_monitor_thread(void *data) {
-   LOG_INFO("%s: Enter...\n", __FUNCTION__);
+   XLOGD_INFO("Enter...");
 
    ctrlm_ir_controller_t *ir_controller = (ctrlm_ir_controller_t *)data;
 
@@ -361,34 +361,34 @@ void* ctrlm_ir_key_monitor_thread(void *data) {
       int ret = select(nfds, &rfds, NULL, NULL, NULL);
       if (ret < 0) {
          int errsv = errno;
-         LOG_DEBUG("%s: select() failed: error = <%d>, <%s>\n", __FUNCTION__, errsv, strerror(errsv));
+         XLOGD_DEBUG("select() failed: error = <%d>, <%s>", errsv, strerror(errsv));
          continue;
       }
 
       if(FD_ISSET(msgq, &rfds)) {
          ssize_t bytes_read = xr_mq_pop(msgq, msg, sizeof(msg));
          if(bytes_read <= 0) {
-            LOG_ERROR("%s: mq_receive failed, rc <%d>\n", __FUNCTION__, bytes_read);
+            XLOGD_ERROR("mq_receive failed, rc <%d>", bytes_read);
          } else {
             ctrlm_ir_key_queue_msg_header_t *hdr = (ctrlm_ir_key_queue_msg_header_t *) msg;
             switch(hdr->type) {
                case CTRLM_IR_KEY_QUEUE_MSG_TYPE_BUMP: {
-                  LOG_DEBUG("%s: message type CTRLM_IR_KEY_QUEUE_MSG_TYPE_BUMP\n", __FUNCTION__);
+                  XLOGD_DEBUG("message type CTRLM_IR_KEY_QUEUE_MSG_TYPE_BUMP");
                   break;
                }
                case CTRLM_IR_KEY_QUEUE_MSG_TYPE_THREAD_POLL: {
-                  LOG_DEBUG("%s: message type CTRLM_IR_KEY_QUEUE_MSG_TYPE_THREAD_POLL\n", __FUNCTION__);
+                  XLOGD_DEBUG("message type CTRLM_IR_KEY_QUEUE_MSG_TYPE_THREAD_POLL");
                   ctrlm_ir_key_queue_msg_thread_poll_t *thread_poll = (ctrlm_ir_key_queue_msg_thread_poll_t *) msg;
                   *thread_poll->response = CTRLM_THREAD_MONITOR_RESPONSE_ALIVE;
                   break;
                }
                case CTRLM_IR_KEY_QUEUE_MSG_TYPE_TERMINATE: {
-                  LOG_DEBUG("%s: message type CTRLM_IR_KEY_QUEUE_MSG_TYPE_TERMINATE\n", __FUNCTION__);
+                  XLOGD_DEBUG("message type CTRLM_IR_KEY_QUEUE_MSG_TYPE_TERMINATE");
                   running = false;
                   break;
                }
                default: {
-                  LOG_DEBUG("%s: Unknown message type %u\n", __FUNCTION__, hdr->type);
+                  XLOGD_DEBUG("Unknown message type %u", hdr->type);
                   break;
                }
             }
@@ -401,7 +401,7 @@ void* ctrlm_ir_key_monitor_thread(void *data) {
          ret = read(input_device_fd, (void*)&event, sizeof(event));
          if (ret < 0) {
             // int errsv = errno;
-            // LOG_ERROR("%s: Error reading event: error = <%d>, <%s>\n", __FUNCTION__, errsv, strerror(errsv));
+            // XLOGD_ERROR("Error reading event: error = <%d>, <%s>", errsv, strerror(errsv));
          } else {
             if (event.code != 0 && event.value >= 0 && event.value < 3) {
                ctrlm_key_status_t key_status = CTRLM_KEY_STATUS_INVALID;
@@ -411,7 +411,7 @@ void* ctrlm_ir_key_monitor_thread(void *data) {
                   case 2: { key_status = CTRLM_KEY_STATUS_REPEAT; break; }
                   default: break;
                }
-               LOG_INFO("%s: %s - code = <%d> (%s key), status = <%s>\n", __FUNCTION__, ir_controller->name_get().c_str(),
+               XLOGD_INFO("%s - code = <%d> (%s key), status = <%s>", ir_controller->name_get().c_str(),
                      ir_controller->mask_key_codes_get() ? -1 : event.code, ctrlm_ble_key_code_str(event.code, ir_controller->mask_key_codes_get()), ctrlm_key_status_str(key_status));
 
                ir_controller->process_event_key(event.code);
@@ -421,9 +421,9 @@ void* ctrlm_ir_key_monitor_thread(void *data) {
    } while (running);
    
    if (running) {
-      LOG_ERROR("%s: key monitor thread broke out of loop without being told, an error occurred...\n", __FUNCTION__);
+      XLOGD_ERROR("key monitor thread broke out of loop without being told, an error occurred...");
    } else {
-      LOG_INFO("%s: thread told to exit...\n", __FUNCTION__);
+      XLOGD_INFO("thread told to exit...");
    }
 
    ctrlm_timeout_destroy(&g_retry_input_open_timer_tag);

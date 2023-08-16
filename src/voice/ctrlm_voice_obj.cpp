@@ -75,7 +75,7 @@ static unsigned long voice_packet_interval_get(ctrlm_voice_format_t format, uint
 
 // Application Interface Implementation
 ctrlm_voice_t::ctrlm_voice_t() {
-    LOG_INFO("%s: Constructor\n", __FUNCTION__);
+    XLOGD_INFO("Constructor");
 
     for(uint32_t group = VOICE_SESSION_GROUP_DEFAULT; group < VOICE_SESSION_GROUP_QTY; group++) {
         ctrlm_voice_session_t *session = &this->voice_session[group];
@@ -242,7 +242,7 @@ ctrlm_voice_t::ctrlm_voice_t() {
     this->obj_sap.add_event_handler(ctrlm_voice_system_audio_player_event_handler, this);
     this->sap_opened = this->obj_sap.open(SYSTEM_AUDIO_PLAYER_AUDIO_TYPE_WAV, SYSTEM_AUDIO_PLAYER_SOURCE_TYPE_FILE, SYSTEM_AUDIO_PLAYER_PLAY_MODE_SYSTEM);
     if(!this->sap_opened) {
-       LOG_WARN("%s: unable to open system audio player\n", __FUNCTION__);
+       XLOGD_WARN("unable to open system audio player");
     }
     #endif
 
@@ -259,7 +259,7 @@ ctrlm_voice_t::ctrlm_voice_t() {
 }
 
 ctrlm_voice_t::~ctrlm_voice_t() {
-    LOG_INFO("%s: Destructor\n", __FUNCTION__);
+    XLOGD_INFO("Destructor");
 
     voice_sdk_close();
     if(this->voice_ipc) {
@@ -286,7 +286,7 @@ ctrlm_voice_t::~ctrlm_voice_t() {
     #ifdef BEEP_ON_KWD_ENABLED
     if(this->sap_opened) {
         if(!this->obj_sap.close()) {
-            LOG_WARN("%s: unable to close system audio player\n", __FUNCTION__);
+            XLOGD_WARN("unable to close system audio player");
         }
         this->sap_opened = false;
     }
@@ -304,7 +304,7 @@ bool ctrlm_voice_t::vsdk_is_privacy_enabled(void) {
    bool privacy = true;
 
    if(!xrsr_privacy_mode_get(&privacy)) {
-      LOG_ERROR("%s: error getting privacy mode, defaulting to ON\n", __FUNCTION__);
+      XLOGD_ERROR("error getting privacy mode, defaulting to ON");
       privacy = true;
    }
 
@@ -316,11 +316,11 @@ double ctrlm_voice_t::vsdk_keyword_sensitivity_limit_check(double sensitivity) {
     float sensitivity_max;
 
     if(!xrsr_keyword_sensitivity_limits_get(&sensitivity_min, &sensitivity_max)) {
-        LOG_WARN("%s: Unable to get keyword detector sensitivity limits. Using default sensitivity <%f>.\n", __FUNCTION__, JSON_FLOAT_VALUE_VOICE_KEYWORD_DETECT_SENSITIVITY);
+        XLOGD_WARN("Unable to get keyword detector sensitivity limits. Using default sensitivity <%f>.", JSON_FLOAT_VALUE_VOICE_KEYWORD_DETECT_SENSITIVITY);
         return(JSON_FLOAT_VALUE_VOICE_KEYWORD_DETECT_SENSITIVITY);
     } else {
         if(((float)(sensitivity) < sensitivity_min) || ((float)(sensitivity) > sensitivity_max)) {
-            LOG_WARN("%s: Keyword detector sensitivity <%f> outside of range <%f to %f>. Using default sensitivity <%f>.\n", __FUNCTION__, (float)(sensitivity), sensitivity_min, sensitivity_max, JSON_FLOAT_VALUE_VOICE_KEYWORD_DETECT_SENSITIVITY);
+            XLOGD_WARN("Keyword detector sensitivity <%f> outside of range <%f to %f>. Using default sensitivity <%f>.", (float)(sensitivity), sensitivity_min, sensitivity_max, JSON_FLOAT_VALUE_VOICE_KEYWORD_DETECT_SENSITIVITY);
             return(JSON_FLOAT_VALUE_VOICE_KEYWORD_DETECT_SENSITIVITY);
         }
     }
@@ -329,7 +329,7 @@ double ctrlm_voice_t::vsdk_keyword_sensitivity_limit_check(double sensitivity) {
 
 void ctrlm_voice_t::voice_sdk_open(json_t *json_obj_vsdk) {
    if(this->xrsr_opened) {
-      LOG_ERROR("%s: already open\n", __FUNCTION__);
+      XLOGD_ERROR("already open");
       return;
    }
    xrsr_route_t          routes[1];
@@ -361,7 +361,7 @@ void ctrlm_voice_t::voice_sdk_open(json_t *json_obj_vsdk) {
    int rc = gethostname(host_name, sizeof(host_name));
    if(rc != 0) {
        int errsv = errno;
-       LOG_ERROR("%s: Failed to get host name <%s>\n", __FUNCTION__, strerror(errsv));
+       XLOGD_ERROR("Failed to get host name <%s>", strerror(errsv));
    }
 
    //HAL is not available to query mute state because xrsr is not open, so use stored status.
@@ -370,7 +370,7 @@ void ctrlm_voice_t::voice_sdk_open(json_t *json_obj_vsdk) {
    xrsr_power_mode_t   xrsr_power_mode   = voice_xrsr_power_map(ctrlm_power_state);
 
    if(!xrsr_open(host_name, routes, &kw_config, &capture_config, xrsr_power_mode, privacy, this->mask_pii, json_obj_vsdk)) {
-      LOG_ERROR("%s: Failed to open speech router\n", __FUNCTION__);
+      XLOGD_ERROR("Failed to open speech router");
       g_assert(0);
    }
 
@@ -396,7 +396,7 @@ bool ctrlm_voice_t::voice_configure_config_file_json(json_t *obj_voice, json_t *
     uint32_t                          voice_settings_len = 0;
     std::string                       init;
 
-    LOG_INFO("%s: Configuring voice\n", __FUNCTION__);
+    XLOGD_INFO("Configuring voice");
     ctrlm_voice_audio_settings_t audio_settings = {this->audio_mode, this->audio_timing, this->audio_confidence_threshold, this->audio_ducking_type, this->audio_ducking_level, this->audio_ducking_beep_enabled};
 
     if (conf.config_object_set(obj_voice)){
@@ -480,10 +480,10 @@ bool ctrlm_voice_t::voice_configure_config_file_json(json_t *obj_voice, json_t *
     // Get voice settings
     if(ctrlm_db_voice_valid()) {
         if(this->prefs.force_voice_settings) {
-            LOG_INFO("%s: Ignoring vrex settings from DB due to force_voice_settings being set to TRUE\n", __FUNCTION__);
+            XLOGD_INFO("Ignoring vrex settings from DB due to force_voice_settings being set to TRUE");
         } else {
             uint8_t query_string_qty = 0;
-            LOG_INFO("%s: Reading voice settings from Voice DB\n", __FUNCTION__);
+            XLOGD_INFO("Reading voice settings from Voice DB");
             for(int i = CTRLM_VOICE_DEVICE_PTT; i < CTRLM_VOICE_DEVICE_INVALID; i++) {
                 uint8_t voice_device_status = CTRLM_VOICE_DEVICE_STATUS_NONE;
                 ctrlm_db_voice_read_device_status(i, (int *)&voice_device_status);
@@ -493,7 +493,7 @@ bool ctrlm_voice_t::voice_configure_config_file_json(json_t *obj_voice, json_t *
                 }
                 #endif
                 if((voice_device_status & CTRLM_VOICE_DEVICE_STATUS_LEGACY) && (voice_device_status != CTRLM_VOICE_DEVICE_STATUS_DISABLED)) { // Convert from legacy to current (some value other than DISABLED set)
-                    LOG_INFO("%s: Converting legacy device status value 0x%02X\n", __FUNCTION__, voice_device_status);
+                    XLOGD_INFO("Converting legacy device status value 0x%02X", voice_device_status);
                     voice_device_status = CTRLM_VOICE_DEVICE_STATUS_NONE;
                     ctrlm_db_voice_write_device_status((ctrlm_voice_device_t)i, (voice_device_status & CTRLM_VOICE_DEVICE_STATUS_MASK_DB));
                 }
@@ -513,13 +513,13 @@ bool ctrlm_voice_t::voice_configure_config_file_json(json_t *obj_voice, json_t *
             ctrlm_db_voice_read_aspect_ratio(this->prefs.aspect_ratio);
             ctrlm_db_voice_read_utterance_duration_min(this->prefs.utterance_duration_min);
             ctrlm_sm_voice_query_string_ptt_count_read(query_string_qty);
-            LOG_INFO("%s: Voice SM contains %u query strings\n", __FUNCTION__, query_string_qty);
+            XLOGD_INFO("Voice SM contains %u query strings", query_string_qty);
             // Create query strings
             for(unsigned int i = 0; i < query_string_qty; i++) {
                 std::string key, value;
                 ctrlm_sm_voice_query_string_ptt_read(i, key, value);
                 this->query_strs_ptt.push_back(std::make_pair(key, value));
-                LOG_INFO("%s: Query String %u : key <%s> value <%s>\n", __FUNCTION__, i, this->mask_pii ? "***" : key.c_str(), this->mask_pii ? "***" : value.c_str());
+                XLOGD_INFO("Query String %u : key <%s> value <%s>", i, this->mask_pii ? "***" : key.c_str(), this->mask_pii ? "***" : value.c_str());
             }
         }
         bool valid;
@@ -529,12 +529,12 @@ bool ctrlm_voice_t::voice_configure_config_file_json(json_t *obj_voice, json_t *
 
         ctrlm_db_voice_read_par_voice_status(this->prefs.par_voice_enabled);
     } else {
-        LOG_WARN("%s: Reading voice settings from old style DB\n", __FUNCTION__);
+        XLOGD_WARN("Reading voice settings from old style DB");
         ctrlm_db_voice_settings_read((guchar **)&voice_settings, &voice_settings_len);
         if(voice_settings_len == 0) {
-            LOG_INFO("%s: no voice settings in DB\n", __FUNCTION__);
+            XLOGD_INFO("no voice settings in DB");
         } else if(voice_settings_len != sizeof(ctrlm_voice_iarm_call_settings_t)) {
-            LOG_WARN("%s: voice iarm settings is not the correct length, throwing away!\n", __FUNCTION__);
+            XLOGD_WARN("voice iarm settings is not the correct length, throwing away!");
         } else if(voice_settings != NULL) {
             this->voice_configure(voice_settings, true); // We want to write this to the database now, as this now writes to the new style DB
             free(voice_settings);
@@ -555,7 +555,7 @@ bool ctrlm_voice_t::voice_configure_config_file_json(json_t *obj_voice, json_t *
     #ifdef CTRLM_LOCAL_MIC
     // Read privacy mode state from the DB in case power cycle lost HW GPIO state
     if(this->device_status[CTRLM_VOICE_DEVICE_MICROPHONE] & CTRLM_VOICE_DEVICE_STATUS_DISABLED) {
-        LOG_INFO("%s: voice is disabled, skip privacy\n", __FUNCTION__);
+        XLOGD_INFO("voice is disabled, skip privacy");
     } else {
         bool privacy_enabled = this->voice_is_privacy_enabled();
         if(privacy_enabled != this->vsdk_is_privacy_enabled()) {
@@ -567,7 +567,7 @@ bool ctrlm_voice_t::voice_configure_config_file_json(json_t *obj_voice, json_t *
             xrsr_keyword_config_t kw_config;
             kw_config.sensitivity = (float)sensitivity_set;
             if(!xrsr_keyword_config_set(&kw_config)) {
-                LOG_ERROR("%s: error updating keyword config\n", __FUNCTION__);
+                XLOGD_ERROR("error updating keyword config");
             } else {
                 this->prefs.keyword_sensitivity = sensitivity_set;
             }
@@ -589,17 +589,17 @@ bool ctrlm_voice_t::voice_configure_config_file_json(json_t *obj_voice, json_t *
 bool ctrlm_voice_t::voice_configure(ctrlm_voice_iarm_call_settings_t *settings, bool db_write) {
     bool update_routes = false;
     if(settings == NULL) {
-        LOG_ERROR("%s: settings are null\n", __FUNCTION__);
+        XLOGD_ERROR("settings are null");
         return(false);
     }
 
     if(this->prefs.force_voice_settings) {
-        LOG_INFO("%s: Ignoring vrex settings from XRE due to force_voice_settings being set to TRUE\n", __FUNCTION__);
+        XLOGD_INFO("Ignoring vrex settings from XRE due to force_voice_settings being set to TRUE");
         return(true);
     }
 
     if(settings->available & CTRLM_VOICE_SETTINGS_VOICE_ENABLED) {
-        LOG_INFO("%s: Voice Control is <%s> : %u\n", __FUNCTION__, settings->voice_control_enabled ? "ENABLED" : "DISABLED", settings->voice_control_enabled);
+        XLOGD_INFO("Voice Control is <%s> : %u", settings->voice_control_enabled ? "ENABLED" : "DISABLED", settings->voice_control_enabled);
         for(int i = CTRLM_VOICE_DEVICE_PTT; i < CTRLM_VOICE_DEVICE_INVALID; i++) {
             if(settings->voice_control_enabled) {
                 this->voice_device_enable((ctrlm_voice_device_t)i, db_write, &update_routes);
@@ -611,7 +611,7 @@ bool ctrlm_voice_t::voice_configure(ctrlm_voice_iarm_call_settings_t *settings, 
 
     if(settings->available & CTRLM_VOICE_SETTINGS_VREX_SERVER_URL) {
         settings->vrex_server_url[CTRLM_VOICE_SERVER_URL_MAX_LENGTH - 1] = '\0';
-        LOG_INFO("%s: vrex URL <%s>\n", __FUNCTION__, this->mask_pii ? "***" : settings->vrex_server_url);
+        XLOGD_INFO("vrex URL <%s>", this->mask_pii ? "***" : settings->vrex_server_url);
         this->prefs.server_url_src_ptt = settings->vrex_server_url;
         update_routes = true;
         if(db_write) {
@@ -620,7 +620,7 @@ bool ctrlm_voice_t::voice_configure(ctrlm_voice_iarm_call_settings_t *settings, 
     }
 
     if(settings->available & CTRLM_VOICE_SETTINGS_VREX_SAT_ENABLED) {
-        LOG_INFO("%s: Vrex SAT is <%s> : (%d)\n", __FUNCTION__, settings->vrex_sat_enabled ? "ENABLED" : "DISABLED", settings->vrex_sat_enabled);
+        XLOGD_INFO("Vrex SAT is <%s> : (%d)", settings->vrex_sat_enabled ? "ENABLED" : "DISABLED", settings->vrex_sat_enabled);
         this->sat_token_required = (settings->vrex_sat_enabled) ? true : false;
         if(db_write) {
             ctrlm_sm_voice_sat_enable_write(this->sat_token_required);
@@ -629,7 +629,7 @@ bool ctrlm_voice_t::voice_configure(ctrlm_voice_iarm_call_settings_t *settings, 
 
     if(settings->available & CTRLM_VOICE_SETTINGS_GUIDE_LANGUAGE) {
         settings->guide_language[CTRLM_VOICE_GUIDE_LANGUAGE_MAX_LENGTH - 1] = '\0';
-        LOG_INFO("%s: Guide Language <%s>\n", __FUNCTION__, settings->guide_language);
+        XLOGD_INFO("Guide Language <%s>", settings->guide_language);
         voice_stb_data_guide_language_set(settings->guide_language);
         if(db_write) {
             ctrlm_db_voice_write_guide_language(this->prefs.guide_language);
@@ -638,7 +638,7 @@ bool ctrlm_voice_t::voice_configure(ctrlm_voice_iarm_call_settings_t *settings, 
 
     if(settings->available & CTRLM_VOICE_SETTINGS_ASPECT_RATIO) {
         settings->aspect_ratio[CTRLM_VOICE_ASPECT_RATIO_MAX_LENGTH - 1] = '\0';
-        LOG_INFO("%s: Aspect Ratio <%s>\n", __FUNCTION__, settings->aspect_ratio);
+        XLOGD_INFO("Aspect Ratio <%s>", settings->aspect_ratio);
         this->prefs.aspect_ratio = settings->aspect_ratio;
         if(db_write) {
             ctrlm_db_voice_write_aspect_ratio(this->prefs.aspect_ratio);
@@ -646,7 +646,7 @@ bool ctrlm_voice_t::voice_configure(ctrlm_voice_iarm_call_settings_t *settings, 
     }
 
     if(settings->available & CTRLM_VOICE_SETTINGS_UTTERANCE_DURATION) {
-        LOG_INFO("%s: Utterance Duration Minimum <%lu ms>\n", __FUNCTION__, settings->utterance_duration_minimum);
+        XLOGD_INFO("Utterance Duration Minimum <%lu ms>", settings->utterance_duration_minimum);
         if(settings->utterance_duration_minimum > CTRLM_VOICE_MIN_UTTERANCE_DURATION_MAXIMUM) {
             this->prefs.utterance_duration_min = CTRLM_VOICE_MIN_UTTERANCE_DURATION_MAXIMUM;
         } else {
@@ -660,7 +660,7 @@ bool ctrlm_voice_t::voice_configure(ctrlm_voice_iarm_call_settings_t *settings, 
 
     if(settings->available & CTRLM_VOICE_SETTINGS_QUERY_STRINGS) {
         if(settings->query_strings.pair_count > CTRLM_VOICE_QUERY_STRING_MAX_PAIRS) {
-            LOG_WARN("%s: Query String Pair Count too high <%d>.  Setting to <%d>.\n", __FUNCTION__, settings->query_strings.pair_count, CTRLM_VOICE_QUERY_STRING_MAX_PAIRS);
+            XLOGD_WARN("Query String Pair Count too high <%d>.  Setting to <%d>.", settings->query_strings.pair_count, CTRLM_VOICE_QUERY_STRING_MAX_PAIRS);
             settings->query_strings.pair_count = CTRLM_VOICE_QUERY_STRING_MAX_PAIRS;
         }
         this->query_strs_ptt.clear();
@@ -673,7 +673,7 @@ bool ctrlm_voice_t::voice_configure(ctrlm_voice_iarm_call_settings_t *settings, 
             settings->query_strings.query_string[query].value[CTRLM_VOICE_QUERY_STRING_MAX_LENGTH - 1] = '\0';
             key   = settings->query_strings.query_string[query].name;
             value = settings->query_strings.query_string[query].value;
-            LOG_INFO("%s: Query String[%d] name <%s> value <%s>\n", __FUNCTION__, query, this->mask_pii ? "***" : key.c_str(), this->mask_pii ? "***" : value.c_str());
+            XLOGD_INFO("Query String[%d] name <%s> value <%s>", query, this->mask_pii ? "***" : key.c_str(), this->mask_pii ? "***" : value.c_str());
             this->query_strs_ptt.push_back(std::make_pair(key, value));
             if(db_write) {
                 ctrlm_sm_voice_query_string_ptt_write(query, key, value);
@@ -687,7 +687,7 @@ bool ctrlm_voice_t::voice_configure(ctrlm_voice_iarm_call_settings_t *settings, 
 
     if(settings->available & CTRLM_VOICE_SETTINGS_FARFIELD_VREX_SERVER_URL) {
         settings->server_url_vrex_src_ff[CTRLM_VOICE_SERVER_URL_MAX_LENGTH - 1] = '\0';
-        LOG_INFO("%s: Farfield vrex URL <%s>\n", __FUNCTION__, this->mask_pii ? "***" : settings->server_url_vrex_src_ff);
+        XLOGD_INFO("Farfield vrex URL <%s>", this->mask_pii ? "***" : settings->server_url_vrex_src_ff);
         this->prefs.server_url_src_ff = settings->server_url_vrex_src_ff;
         update_routes = true;
         if(db_write) {
@@ -697,7 +697,7 @@ bool ctrlm_voice_t::voice_configure(ctrlm_voice_iarm_call_settings_t *settings, 
     #ifdef CTRLM_LOCAL_MIC_TAP
     if(settings->available & CTRLM_VOICE_SETTINGS_MIC_TAP_SERVER_URL) {
         settings->server_url_src_mic_tap[CTRLM_VOICE_SERVER_URL_MAX_LENGTH - 1] = '\0';
-        LOG_INFO("%s: Mic tap URL <%s>\n", __FUNCTION__, this->mask_pii ? "***" : settings->server_url_src_mic_tap);
+        XLOGD_INFO("Mic tap URL <%s>", this->mask_pii ? "***" : settings->server_url_src_mic_tap);
         this->prefs.server_url_src_mic_tap = settings->server_url_src_mic_tap;
         update_routes = true;
         if(db_write) {
@@ -717,17 +717,17 @@ bool ctrlm_voice_t::voice_configure(json_t *settings, bool db_write) {
     json_config conf;
     bool update_routes = false;
     if(NULL == settings) {
-        LOG_ERROR("%s: JSON object NULL\n", __FUNCTION__);
+        XLOGD_ERROR("JSON object NULL");
         return(false);
     }
 
     if(this->xrsr_opened == false) { // We are not ready to configure voice settings yet.
-        LOG_WARN("%s: Voice object not ready for settings, return failure\n", __FUNCTION__);
+        XLOGD_WARN("Voice object not ready for settings, return failure");
         return(false);
     }
 
     if(this->prefs.force_voice_settings) {
-        LOG_INFO("%s: Ignoring vrex settings from configure call due to force_voice_settings being set to TRUE\n", __FUNCTION__);
+        XLOGD_INFO("Ignoring vrex settings from configure call due to force_voice_settings being set to TRUE");
         return(true);
     }
 
@@ -739,7 +739,7 @@ bool ctrlm_voice_t::voice_configure(json_t *settings, bool db_write) {
         json_config device_config;
 
         if(conf.config_value_get("enable", enable)) {
-            LOG_INFO("%s: Voice Control is <%s>\n", __FUNCTION__, enable ? "ENABLED" : "DISABLED");
+            XLOGD_INFO("Voice Control is <%s>", enable ? "ENABLED" : "DISABLED");
             for(int i = CTRLM_VOICE_DEVICE_PTT; i < CTRLM_VOICE_DEVICE_INVALID; i++) {
                 if(enable) {
                     this->voice_device_enable((ctrlm_voice_device_t)i, db_write, &update_routes);
@@ -772,14 +772,14 @@ bool ctrlm_voice_t::voice_configure(json_t *settings, bool db_write) {
         #endif
         if(conf.config_value_get("prv", prv_enabled)) {
             this->prefs.par_voice_enabled = prv_enabled;
-            LOG_INFO("%s: Press and Release Voice is <%s>\n", __FUNCTION__, this->prefs.par_voice_enabled ? "ENABLED" : "DISABLED");
+            XLOGD_INFO("Press and Release Voice is <%s>", this->prefs.par_voice_enabled ? "ENABLED" : "DISABLED");
             if(db_write) {
                ctrlm_db_voice_write_par_voice_status(this->prefs.par_voice_enabled);
             }
         }
         if(conf.config_object_get("ptt", device_config)) {
             if(device_config.config_value_get("enable", enable)) {
-                LOG_INFO("%s: Voice Control PTT is <%s>\n", __FUNCTION__, enable ? "ENABLED" : "DISABLED");
+                XLOGD_INFO("Voice Control PTT is <%s>", enable ? "ENABLED" : "DISABLED");
                 if(enable) {
                     this->voice_device_enable(CTRLM_VOICE_DEVICE_PTT, db_write, &update_routes);
                 } else {
@@ -789,7 +789,7 @@ bool ctrlm_voice_t::voice_configure(json_t *settings, bool db_write) {
         }
         if(conf.config_object_get("ff", device_config)) {
             if(device_config.config_value_get("enable", enable)) {
-                LOG_INFO("%s: Voice Control FF is <%s>\n", __FUNCTION__, enable ? "ENABLED" : "DISABLED");
+                XLOGD_INFO("Voice Control FF is <%s>", enable ? "ENABLED" : "DISABLED");
                 if(enable) {
                     this->voice_device_enable(CTRLM_VOICE_DEVICE_FF, db_write, &update_routes);
                 } else {
@@ -800,7 +800,7 @@ bool ctrlm_voice_t::voice_configure(json_t *settings, bool db_write) {
         #ifdef CTRLM_LOCAL_MIC
         if(conf.config_object_get("mic", device_config)) {
             if(device_config.config_value_get("enable", enable)) {
-                XLOGD_TELEMETRY("%s: Voice Control MIC is <%s>\n", __FUNCTION__, enable ? "ENABLED" : "DISABLED");
+                XLOGD_TELEMETRY("Voice Control MIC is <%s>", enable ? "ENABLED" : "DISABLED");
                 #ifdef CTRLM_LOCAL_MIC_DISABLE_VIA_PRIVACY
                 bool privacy_enabled = this->voice_is_privacy_enabled();
                 if(enable) {
@@ -821,7 +821,7 @@ bool ctrlm_voice_t::voice_configure(json_t *settings, bool db_write) {
         }
         #endif
         if(conf.config_value_get("wwFeedback", enable)) { // This option will enable / disable the Wake Word feedback (typically an audible beep).
-           LOG_INFO("%s: Voice Control kwd feedback is <%s>\n", __FUNCTION__, enable ? "ENABLED" : "DISABLED");
+           XLOGD_INFO("Voice Control kwd feedback is <%s>", enable ? "ENABLED" : "DISABLED");
            this->audio_ducking_beep_enabled = enable;
 
            if(db_write) {
@@ -845,13 +845,13 @@ bool ctrlm_voice_t::voice_configure(json_t *settings, bool db_write) {
 bool ctrlm_voice_t::voice_message(std::string &uuid, const char *message) {
    ctrlm_voice_session_t *session = &this->voice_session[VOICE_SESSION_GROUP_DEFAULT];
     if(uuid.empty()) { // uuid was not provided, assume
-       LOG_WARN("%s: using VOICE_SESSION_GROUP_DEFAULT until uuid requirement is enforced. message <%s>\n", __FUNCTION__, this->mask_pii ? "***" : message);
+       XLOGD_WARN("using VOICE_SESSION_GROUP_DEFAULT until uuid requirement is enforced. message <%s>", this->mask_pii ? "***" : message);
     } else {
        session = voice_session_from_uuid(uuid);
     }
 
     if(session == NULL) {
-        LOG_ERROR("%s: session not found for uuid <%s>\n", __FUNCTION__, uuid.c_str());
+        XLOGD_ERROR("session not found for uuid <%s>", uuid.c_str());
         return(false);
     }
 
@@ -878,9 +878,9 @@ bool ctrlm_voice_t::voice_status(ctrlm_voice_status_t *status) {
     };
 
     if(!this->xrsr_opened) {
-        LOG_ERROR("%s: xrsr not opened yet\n", __FUNCTION__);
+        XLOGD_ERROR("xrsr not opened yet");
     } else if(NULL == status) {
-        LOG_ERROR("%s: invalid params\n", __FUNCTION__);
+        XLOGD_ERROR("invalid params");
     } else {
         status->urlPtt    = this->prefs.server_url_src_ptt;
         status->urlHf     = this->prefs.server_url_src_ff;
@@ -912,7 +912,7 @@ bool ctrlm_voice_t::voice_init_set(const char *init, bool db_write) {
     bool ret = false; // Return true if at least one endpoint was set
 
     if(this->xrsr_opened == false) { // We are not ready for set init call
-        LOG_WARN("%s: Voice object not ready for set init, return failure\n", __FUNCTION__);
+        XLOGD_WARN("Voice object not ready for set init, return failure");
     } else {
         for(const auto &itr : this->endpoints) {
             if(itr->voice_init_set(init)) {
@@ -927,7 +927,7 @@ bool ctrlm_voice_t::voice_init_set(const char *init, bool db_write) {
 }
 
 void ctrlm_voice_t::process_xconf(json_t **json_obj_vsdk, bool local_conf) {
-   LOG_INFO("%s: Voice XCONF Settings\n", __FUNCTION__);
+   XLOGD_INFO("Voice XCONF Settings");
    int result;
 
    char vsdk_config_str[CTRLM_RFC_MAX_PARAM_LEN] = {0}; //MAX_PARAM_LEN from rfcapi.h is 2048
@@ -940,7 +940,7 @@ void ctrlm_voice_t::process_xconf(json_t **json_obj_vsdk, bool local_conf) {
       std::string opus_encoder_params_str = encoder_params_str;
       this->voice_params_opus_encoder_validate(opus_encoder_params_str);
 
-      LOG_INFO("%s: opus encoder params <%s>\n", __FUNCTION__, this->prefs.opus_encoder_params_str.c_str());
+      XLOGD_INFO("opus encoder params <%s>", this->prefs.opus_encoder_params_str.c_str());
    }
 #endif
 
@@ -986,26 +986,25 @@ void ctrlm_voice_t::process_xconf(json_t **json_obj_vsdk, bool local_conf) {
       decoded_buf = (char *)g_base64_decode((const gchar*)vsdk_config_str, &decoded_buf_len);
       if(decoded_buf) {
          if(decoded_buf_len > 0 && decoded_buf_len < CTRLM_RFC_MAX_PARAM_LEN) {
-            LOG_INFO("%s: VSDK configuration taken from XCONF\n", __FUNCTION__);
-            LOG_INFO("%s\n", decoded_buf);
+            XLOGD_INFO("VSDK configuration taken from XCONF");
+            XLOGD_INFO("%s", decoded_buf);
 
             jvsdk = json_loads(&decoded_buf[0], 0, &jerror);
             do {
                if(NULL == jvsdk) {
-                  LOG_ERROR("%s: XCONF has VSDK params but json_loads() failed, line %d: %s \n",
-                        __FUNCTION__, jerror.line, jerror.text );
+                  XLOGD_ERROR("XCONF has VSDK params but json_loads() failed, line %d: %s ", jerror.line, jerror.text );
                   break;
                }
                if(!json_is_object(jvsdk))
                {
-                  LOG_ERROR("%s: found VSDK in text but invalid object\n", __FUNCTION__);
+                  XLOGD_ERROR("found VSDK in text but invalid object");
                   break;
                }
 
                //If execution reaches here we have XCONF settings to use. If developer has used local conf settings, keep them.
                if(local_conf) {
                   if(!json_object_update(jvsdk, *json_obj_vsdk)) {
-                     LOG_ERROR("%s: failed to update json_obj_vsdk\n", __FUNCTION__);
+                     XLOGD_ERROR("failed to update json_obj_vsdk");
                      break;
                   }
                }
@@ -1013,7 +1012,7 @@ void ctrlm_voice_t::process_xconf(json_t **json_obj_vsdk, bool local_conf) {
                *json_obj_vsdk = json_deep_copy(jvsdk);
                if(NULL == *json_obj_vsdk)
                {
-                  LOG_ERROR("%s: found VSDK object but failed to copy. We have lost any /opt file VSDK parameters\n", __FUNCTION__);
+                  XLOGD_ERROR("found VSDK object but failed to copy. We have lost any /opt file VSDK parameters");
                   /* Nothing to do about this unlikely error. If I copy to a temp pointer to protect the input,
                    * then I have to copy from temp to real, and check that copy for failure. Where would it end?
                    */
@@ -1021,11 +1020,11 @@ void ctrlm_voice_t::process_xconf(json_t **json_obj_vsdk, bool local_conf) {
                }
             }while(0);
          } else {
-            LOG_WARN("%s: incorrect length\n", __FUNCTION__);
+            XLOGD_WARN("incorrect length");
          }
          free(decoded_buf);
       } else {
-         LOG_WARN("%s: failed to decode base64\n", __FUNCTION__);
+         XLOGD_WARN("failed to decode base64");
       }
    }
 
@@ -1051,7 +1050,7 @@ void ctrlm_voice_t::query_strings_updated() {
 
 void ctrlm_voice_t::voice_params_qos_get(voice_params_qos_t *params) {
    if(params == NULL) {
-      LOG_ERROR("%s: NULL param\n", __FUNCTION__);
+      XLOGD_ERROR("NULL param");
       return;
    }
    params->timeout_packet_initial    = this->prefs.timeout_packet_initial;
@@ -1062,7 +1061,7 @@ void ctrlm_voice_t::voice_params_qos_get(voice_params_qos_t *params) {
 
 void ctrlm_voice_t::voice_params_opus_encoder_get(voice_params_opus_encoder_t *params) {
    if(params == NULL) {
-      LOG_ERROR("%s: NULL param\n", __FUNCTION__);
+      XLOGD_ERROR("NULL param");
       return;
    }
    errno_t safec_rc = memcpy_s(params->data, sizeof(params->data), this->prefs.opus_encoder_params, CTRLM_RCU_RIB_ATTR_LEN_OPUS_ENCODING_PARAMS);
@@ -1071,7 +1070,7 @@ void ctrlm_voice_t::voice_params_opus_encoder_get(voice_params_opus_encoder_t *p
 
 void ctrlm_voice_t::voice_params_par_get(voice_params_par_t *params) {
    if(params == NULL) {
-      LOG_ERROR("%s: NULL param\n", __FUNCTION__);
+      XLOGD_ERROR("NULL param");
       return;
    }
    params->par_voice_enabled     = this->prefs.par_voice_enabled;
@@ -1102,7 +1101,7 @@ void ctrlm_voice_t::voice_params_opus_samples_per_packet_set(void) {
 
 bool ctrlm_voice_t::voice_params_hex_str_to_bytes(std::string hex_string, guchar *data, guint32 length) {
    if(hex_string.length() != (length << 1)) {
-      LOG_ERROR("%s: INVALID hex string length\n", __FUNCTION__);
+      XLOGD_ERROR("INVALID hex string length");
       return(false);
    }
 
@@ -1112,7 +1111,7 @@ bool ctrlm_voice_t::voice_params_hex_str_to_bytes(std::string hex_string, guchar
       unsigned int value;
       int rc = sscanf(&str[index << 1], "%02X", &value);
       if(rc != 1) {
-         LOG_ERROR("%s: INVALID hex digit <%s>\n", __FUNCTION__, str);
+         XLOGD_ERROR("INVALID hex digit <%s>", str);
          return(false);
       }
       data[index] = (guchar)value;
@@ -1125,58 +1124,58 @@ bool ctrlm_voice_t::voice_params_opus_encoder_validate(std::string &opus_encoder
    uint8_t opus_encoder_params[CTRLM_RCU_RIB_ATTR_LEN_OPUS_ENCODING_PARAMS];
    do {
       if(!voice_params_hex_str_to_bytes(opus_encoder_params_str,opus_encoder_params, sizeof(opus_encoder_params))) {
-         LOG_ERROR("%s: INVALID hex string <%s>\n", __FUNCTION__, opus_encoder_params_str.c_str());
+         XLOGD_ERROR("INVALID hex string <%s>", opus_encoder_params_str.c_str());
          invalid = true;
          break;
       }
-      LOG_INFO("%s: str <%s> 0x%02X %02X %02X %02X %02X\n", __FUNCTION__, opus_encoder_params_str.c_str(), opus_encoder_params[0], opus_encoder_params[1], opus_encoder_params[2], opus_encoder_params[3], opus_encoder_params[4]);
+      XLOGD_INFO("str <%s> 0x%02X %02X %02X %02X %02X", opus_encoder_params_str.c_str(), opus_encoder_params[0], opus_encoder_params[1], opus_encoder_params[2], opus_encoder_params[3], opus_encoder_params[4]);
 
       // Check for invalid encoder parameters
       guchar flags = opus_encoder_params[0];
       if((flags & 0x3) == 0x3) {
-         LOG_ERROR("%s: INVALID application - flags 0x%02X\n", __FUNCTION__, flags);
+         XLOGD_ERROR("INVALID application - flags 0x%02X", flags);
          invalid = true;
          break;
       }
       if((flags & 0xE0) > 0x80) {
-         LOG_ERROR("%s: INVALID max bandwidth - flags 0x%02X\n", __FUNCTION__, flags);
+         XLOGD_ERROR("INVALID max bandwidth - flags 0x%02X", flags);
          invalid = true;
          break;
       }
       guchar plp = opus_encoder_params[1] & 0x7F;
       if(plp > 100) {
-         LOG_ERROR("%s: INVALID plp %u\n", __FUNCTION__, plp);
+         XLOGD_ERROR("INVALID plp %u", plp);
          invalid = true;
          break;
       }
       guchar bitrate = opus_encoder_params[2];
       if(bitrate > 128 && bitrate < 255) {
-         LOG_ERROR("%s: INVALID bitrate %u\n", __FUNCTION__, bitrate);
+         XLOGD_ERROR("INVALID bitrate %u", bitrate);
          invalid = true;
          break;
       }
       guchar comp = opus_encoder_params[3] & 0xF;
       if(comp > 10) {
-         LOG_ERROR("%s: INVALID comp %u\n", __FUNCTION__, comp);
+         XLOGD_ERROR("INVALID comp %u", comp);
          invalid = true;
          break;
       }
       guchar fr_dur = (opus_encoder_params[3] >> 4) & 0xF;
       if(fr_dur > 9) {
-         LOG_ERROR("%s: INVALID frame duration %u\n", __FUNCTION__, fr_dur);
+         XLOGD_ERROR("INVALID frame duration %u", fr_dur);
          invalid = true;
          break;
       }
       guchar lsbd = opus_encoder_params[4] & 0x1F;
       if(lsbd < 8 || lsbd > 24) {
-         LOG_ERROR("%s: INVALID lsbd %u\n", __FUNCTION__, lsbd);
+         XLOGD_ERROR("INVALID lsbd %u", lsbd);
          invalid = true;
          break;
       }
    } while(0);
 
    if(invalid) { // Restore default settings
-      LOG_WARN("%s: keep current settings - str <%s> 0x%02X %02X %02X %02X %02X\n", __FUNCTION__, this->prefs.opus_encoder_params_str.c_str(), this->prefs.opus_encoder_params[0], this->prefs.opus_encoder_params[1], this->prefs.opus_encoder_params[2], this->prefs.opus_encoder_params[3], this->prefs.opus_encoder_params[4]);
+      XLOGD_WARN("keep current settings - str <%s> 0x%02X %02X %02X %02X %02X", this->prefs.opus_encoder_params_str.c_str(), this->prefs.opus_encoder_params[0], this->prefs.opus_encoder_params[1], this->prefs.opus_encoder_params[2], this->prefs.opus_encoder_params[3], this->prefs.opus_encoder_params[4]);
    } else {
       this->prefs.opus_encoder_params_str = opus_encoder_params_str;
       errno_t safec_rc = memcpy_s(this->prefs.opus_encoder_params, sizeof(this->prefs.opus_encoder_params), opus_encoder_params, sizeof(opus_encoder_params));
@@ -1191,7 +1190,7 @@ void ctrlm_voice_t::voice_status_set(const uuid_t uuid) {
     ctrlm_voice_session_t *session = voice_session_from_uuid(uuid);
 
     if(session == NULL) {
-       LOG_ERROR("%s: session not found\n", __FUNCTION__);
+       XLOGD_ERROR("session not found");
        return;
     }
 
@@ -1200,7 +1199,7 @@ void ctrlm_voice_t::voice_status_set(const uuid_t uuid) {
 
 void ctrlm_voice_t::voice_status_set(ctrlm_voice_session_t *session) {
    if(session == NULL) {
-      LOG_ERROR("%s: invalid session\n", __FUNCTION__);
+      XLOGD_ERROR("invalid session");
       return;
    }
 
@@ -1274,11 +1273,11 @@ void ctrlm_voice_t::voice_session_controller_command_status_read_timeout(void) {
    ctrlm_voice_session_t *session = &this->voice_session[VOICE_SESSION_GROUP_DEFAULT]; // voice status is for PTT only
 
    if(session->network_id == CTRLM_MAIN_NETWORK_ID_INVALID || session->controller_id == CTRLM_MAIN_CONTROLLER_ID_INVALID) {
-      LOG_ERROR("%s: no active voice session\n", __FUNCTION__);
+      XLOGD_ERROR("no active voice session");
    } else if(session->timeout_ctrl_cmd_status_read > 0) {
       session->session_active_controller    = false;
       session->timeout_ctrl_cmd_status_read = 0;
-      LOG_INFO("%s: controller failed to read command status\n", __FUNCTION__);
+      XLOGD_INFO("controller failed to read command status");
       xrsr_session_terminate(voice_device_to_xrsr(session->voice_device)); // Synchronous - this will take a bit of time.  Might need to revisit this down the road.
 
       if(!session->session_active_server) {
@@ -1310,22 +1309,22 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
     ctrlm_power_state_t    power_state = ctrlm_main_get_power_state();
 
     if(CTRLM_VOICE_STATE_SRC_INVALID == session->state_src) {
-        LOG_ERROR("%s: Voice is not ready\n", __FUNCTION__);
+        XLOGD_ERROR("Voice is not ready");
         this->voice_session_notify_abort(network_id, controller_id, 0, CTRLM_VOICE_SESSION_ABORT_REASON_SERVER_NOT_READY);
         return(VOICE_SESSION_RESPONSE_SERVER_NOT_READY);
     } 
 #ifdef AUTH_ENABLED
     else if(this->voice_session_requires_stb_data(device_type) && !this->voice_session_has_stb_data()) {
-        LOG_ERROR("%s: Authentication Data missing\n", __FUNCTION__);
+        XLOGD_ERROR("Authentication Data missing");
         this->voice_session_notify_abort(network_id, controller_id, 0, CTRLM_VOICE_SESSION_ABORT_REASON_NO_RECEIVER_ID);
         return(VOICE_SESSION_RESPONSE_SERVER_NOT_READY);
     }
 #endif
     else if(power_state != CTRLM_POWER_STATE_ON && !(power_state == CTRLM_POWER_STATE_STANDBY_VOICE_SESSION && network_id == CTRLM_MAIN_NETWORK_ID_DSP)) {
-        LOG_ERROR("%s: Session denied due to power state <%s>\n", __FUNCTION__, ctrlm_power_state_str(power_state));
+        XLOGD_ERROR("Session denied due to power state <%s>", ctrlm_power_state_str(power_state));
         return(VOICE_SESSION_RESPONSE_SERVER_NOT_READY);
     } else if(!this->voice_session_can_request(device_type)) { // This is an unsafe check but we don't want to block on a semaphore here
-        LOG_ERROR("%s: Voice Device <%s> is <%s>\n", __FUNCTION__, ctrlm_voice_device_str(device_type), ctrlm_voice_device_status_str(this->device_status[device_type]).c_str());
+        XLOGD_ERROR("Voice Device <%s> is <%s>", ctrlm_voice_device_str(device_type), ctrlm_voice_device_status_str(this->device_status[device_type]).c_str());
         this->voice_session_notify_abort(network_id, controller_id, 0, CTRLM_VOICE_SESSION_ABORT_REASON_VOICE_DISABLED);  // TODO Add other abort reasons
         return(VOICE_SESSION_RESPONSE_FAILURE);
     }
@@ -1339,20 +1338,20 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
         uuid_clear(session->uuid);
 
         // Cancel current speech router session
-        LOG_INFO("%s: Waiting on the results from previous session, aborting this and continuing..\n", __FUNCTION__);
+        XLOGD_INFO("Waiting on the results from previous session, aborting this and continuing..");
         xrsr_session_terminate(voice_device_to_xrsr(session->voice_device)); // Synchronous - this will take a bit of time.  Might need to revisit this down the road.
     }
     if(session->state_src == CTRLM_VOICE_STATE_SRC_STREAMING || session->state_dst != CTRLM_VOICE_STATE_DST_READY) { // Voice session is in progress
         if(session->controller_id == controller_id) { // session in progress with same controller
             if(session->requested_more_audio) { // More audio in the same session
-                LOG_WARN("%s: Session in progress with same controller - src <%s> dst <%s>, sending more audio.\n", __FUNCTION__, ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
+                XLOGD_WARN("Session in progress with same controller - src <%s> dst <%s>, sending more audio.", ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
                 session->requested_more_audio = false;
             } else { // Cancel current speech router session
-                LOG_WARN("%s: Session in progress with same controller - src <%s> dst <%s>, aborting this and continuing..\n", __FUNCTION__, ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
+                XLOGD_WARN("Session in progress with same controller - src <%s> dst <%s>, aborting this and continuing..", ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
                 xrsr_session_terminate(voice_device_to_xrsr(session->voice_device)); // Synchronous - this will take a bit of time.  Might need to revisit this down the road.
             }
         } else { // session in progress with different controller
-            LOG_ERROR("%s: Session in progress with different controller - src <%s> dst <%s>, rejecting.\n", __FUNCTION__, ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
+            XLOGD_ERROR("Session in progress with different controller - src <%s> dst <%s>, rejecting.", ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
             this->voice_session_notify_abort(network_id, controller_id, 0, CTRLM_VOICE_SESSION_ABORT_REASON_BUSY);
             return(VOICE_SESSION_RESPONSE_BUSY);
         }
@@ -1368,27 +1367,27 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
     bool is_session_by_text = (l_transcription_in != NULL);
     bool is_session_by_file = (audio_file_in      != NULL);
     if(is_session_by_text) {
-        LOG_INFO("%s: Requesting the speech router start a text-only session with transcription = <%s>\n", __FUNCTION__, l_transcription_in);
+        XLOGD_INFO("Requesting the speech router start a text-only session with transcription = <%s>", l_transcription_in);
         if(session->state_src == CTRLM_VOICE_STATE_SRC_STREAMING || session->state_dst != CTRLM_VOICE_STATE_DST_READY) {
-            LOG_ERROR("%s: unable to accept a text-only session due to current session - state src <%s> dst <%s>.\n", __FUNCTION__, ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
+            XLOGD_ERROR("unable to accept a text-only session due to current session - state src <%s> dst <%s>.", ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
             return VOICE_SESSION_RESPONSE_BUSY;
         }
         if (false == xrsr_session_request(voice_device_to_xrsr(device_type), XRSR_AUDIO_FORMAT_NONE, l_transcription_in, NULL, false, false)) {
-            LOG_ERROR("%s: Failed to acquire the text-only session from the speech router.\n", __FUNCTION__);
+            XLOGD_ERROR("Failed to acquire the text-only session from the speech router.");
             return VOICE_SESSION_RESPONSE_BUSY;
         }
     } else if(is_session_by_file) {
-        LOG_INFO("%s: Requesting the speech router start a session with audio file  = <%s>\n", __FUNCTION__, audio_file_in);
+        XLOGD_INFO("Requesting the speech router start a session with audio file  = <%s>", audio_file_in);
         if(session->state_src == CTRLM_VOICE_STATE_SRC_STREAMING || session->state_dst != CTRLM_VOICE_STATE_DST_READY) {
-            LOG_ERROR("%s: unable to accept an audio file session due to current session - state src <%s> dst <%s>.\n", __FUNCTION__, ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
+            XLOGD_ERROR("unable to accept an audio file session due to current session - state src <%s> dst <%s>.", ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
             return VOICE_SESSION_RESPONSE_BUSY;
         }
         if (false == xrsr_session_request(voice_device_to_xrsr(device_type), XRSR_AUDIO_FORMAT_PCM, NULL, audio_file_in, false, false)) {
-            LOG_ERROR("%s: Failed to acquire the audio file session from the speech router.\n", __FUNCTION__);
+            XLOGD_ERROR("Failed to acquire the audio file session from the speech router.");
             return VOICE_SESSION_RESPONSE_BUSY;
         }
     } else if(is_mic && stream_params == NULL && !is_nsm) {
-       LOG_INFO("%s: Requesting the speech router start a session with device <%s> format <%s> low latency <%s> low cpu <%s>\n", __FUNCTION__, ctrlm_voice_device_str(device_type), ctrlm_voice_format_str(format), low_latency ? "YES" : "NO", low_cpu_util ? "YES" : "NO");
+       XLOGD_INFO("Requesting the speech router start a session with device <%s> format <%s> low latency <%s> low cpu <%s>", ctrlm_voice_device_str(device_type), ctrlm_voice_format_str(format), low_latency ? "YES" : "NO", low_cpu_util ? "YES" : "NO");
        xrsr_audio_format_t xrsr_format = XRSR_AUDIO_FORMAT_PCM;
        if(format == CTRLM_VOICE_FORMAT_PCM_RAW) {
           xrsr_format = XRSR_AUDIO_FORMAT_PCM_RAW;
@@ -1398,7 +1397,7 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
           xrsr_format = XRSR_AUDIO_FORMAT_PCM_32_BIT_MULTI;
        }
        if (false == xrsr_session_request(voice_device_to_xrsr(device_type), xrsr_format, NULL, NULL, low_latency, low_cpu_util)) {
-           LOG_ERROR("%s: Failed to acquire the microphone session from the speech router.\n", __FUNCTION__);
+           XLOGD_ERROR("Failed to acquire the microphone session from the speech router.");
            return VOICE_SESSION_RESPONSE_BUSY;
        }
     }
@@ -1423,7 +1422,7 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
             errno = 0;
             if(pipe(fds) < 0) {
                 int errsv = errno;
-                LOG_ERROR("%s: Failed to create pipe <%s>\n", __FUNCTION__, strerror(errsv));
+                XLOGD_ERROR("Failed to create pipe <%s>", strerror(errsv));
                 this->voice_session_notify_abort(network_id, controller_id, 0, CTRLM_VOICE_SESSION_ABORT_REASON_FAILURE);
                 return(VOICE_SESSION_RESPONSE_FAILURE);
             } // set to non-blocking
@@ -1433,7 +1432,7 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
         // request the xraudio session and begin as needed
         hal_input_object = ctrlm_xraudio_hal_input_open(&hal_input_params);
         if(hal_input_object == NULL) {
-            XLOGD_TELEMETRY("%s: Failed to acquire voice session\n", __FUNCTION__);
+            XLOGD_TELEMETRY("Failed to acquire voice session");
             this->voice_session_notify_abort(network_id, controller_id, 0, CTRLM_VOICE_SESSION_ABORT_REASON_BUSY);
             if(create_pipe) {
                 close(fds[PIPE_WRITE]);
@@ -1523,7 +1522,7 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
     // Post
     sem_post(&this->vsr_semaphore);
 
-    LOG_DEBUG("%s: Voice session acquired <%d, %d, %s> pipe wr <%d> rd <%d>\n", __FUNCTION__, network_id, controller_id, ctrlm_voice_format_str(format), session->audio_pipe[PIPE_WRITE], session->audio_pipe[PIPE_READ]);
+    XLOGD_DEBUG("Voice session acquired <%d, %d, %s> pipe wr <%d> rd <%d>", network_id, controller_id, ctrlm_voice_format_str(format), session->audio_pipe[PIPE_WRITE], session->audio_pipe[PIPE_READ]);
     return (this->prefs.par_voice_enabled) ? VOICE_SESSION_RESPONSE_AVAILABLE_PAR_VOICE : VOICE_SESSION_RESPONSE_AVAILABLE;
 }
 
@@ -1532,26 +1531,26 @@ bool ctrlm_voice_t::voice_session_term(std::string &session_id) {
       ctrlm_voice_session_t *session = &this->voice_session[group];
 
       if(CTRLM_VOICE_STATE_SRC_INVALID == session->state_src) {
-          LOG_ERROR("%s: Voice is not ready\n", __FUNCTION__);
+          XLOGD_ERROR("Voice is not ready");
           return(false);
       }
 
       if(session->ipc_common_data.session_id_server == session_id) {
           if(session->state_src == CTRLM_VOICE_STATE_SRC_STREAMING || session->state_dst != CTRLM_VOICE_STATE_DST_READY) {
              // Cancel current speech router session
-             LOG_INFO("%s: session id <%s> src <%s> dst <%s>\n", __FUNCTION__, session_id.c_str(), ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
+             XLOGD_INFO("session id <%s> src <%s> dst <%s>", session_id.c_str(), ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
              xrsr_session_terminate(voice_device_to_xrsr(session->voice_device));
              return(true);
           } else {
-             LOG_WARN("%s: session id <%s> src <%s> dst <%s> not active\n", __FUNCTION__, session_id.c_str(), ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
+             XLOGD_WARN("session id <%s> src <%s> dst <%s> not active", session_id.c_str(), ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
              return(false);
           }
       }
    }
-   LOG_WARN("%s: session id <%s> not found\n", __FUNCTION__, session_id.c_str());
+   XLOGD_WARN("session id <%s> not found", session_id.c_str());
    for(uint32_t group = VOICE_SESSION_GROUP_DEFAULT; group < VOICE_SESSION_GROUP_QTY; group++) {
       ctrlm_voice_session_t *session = &this->voice_session[group];
-      LOG_WARN("%s: session id <%s> src <%s> dst <%s>\n", __FUNCTION__, session->ipc_common_data.session_id_server.c_str(), ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
+      XLOGD_WARN("session id <%s> src <%s> dst <%s>", session->ipc_common_data.session_id_server.c_str(), ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
    }
    return(false);
 }
@@ -1561,26 +1560,26 @@ bool ctrlm_voice_t::voice_session_audio_stream_start(std::string &session_id) {
       ctrlm_voice_session_t *session = &this->voice_session[group];
 
       if(CTRLM_VOICE_STATE_SRC_INVALID == session->state_src) {
-          LOG_ERROR("%s: Voice is not ready\n", __FUNCTION__);
+          XLOGD_ERROR("Voice is not ready");
           return(false);
       }
 
       if(session->ipc_common_data.session_id_server == session_id) {
          if(session->state_src == CTRLM_VOICE_STATE_SRC_STREAMING) {
-            LOG_WARN("%s: session id <%s> src <%s> dst <%s> already streaming audio\n", __FUNCTION__, session_id.c_str(), ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
+            XLOGD_WARN("session id <%s> src <%s> dst <%s> already streaming audio", session_id.c_str(), ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
             return(false);
          }
          // Start another audio stream in the current speech router session
-         LOG_INFO("%s: session id <%s> device <%s> src <%s> dst <%s>\n", __FUNCTION__, session_id.c_str(), ctrlm_voice_device_str(session->voice_device), ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
+         XLOGD_INFO("session id <%s> device <%s> src <%s> dst <%s>", session_id.c_str(), ctrlm_voice_device_str(session->voice_device), ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
          xrsr_session_audio_stream_start(voice_device_to_xrsr(session->voice_device));
          session->requested_more_audio = true;
          return(true);
       }
    }
-   LOG_WARN("%s: session id <%s> not found\n", __FUNCTION__, session_id.c_str());
+   XLOGD_WARN("session id <%s> not found", session_id.c_str());
    for(uint32_t group = VOICE_SESSION_GROUP_DEFAULT; group < VOICE_SESSION_GROUP_QTY; group++) {
       ctrlm_voice_session_t *session = &this->voice_session[group];
-      LOG_WARN("%s: session id <%s> src <%s> dst <%s>\n", __FUNCTION__, session->ipc_common_data.session_id_server.c_str(), ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
+      XLOGD_WARN("session id <%s> src <%s> dst <%s>", session->ipc_common_data.session_id_server.c_str(), ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
    }
    return(false);
 }
@@ -1589,14 +1588,14 @@ void ctrlm_voice_t::voice_session_rsp_confirm(bool result, signed long long rsp_
    ctrlm_voice_session_t *session = &this->voice_session[VOICE_SESSION_GROUP_DEFAULT]; // this is for PTT only
    if(session->state_src != CTRLM_VOICE_STATE_SRC_STREAMING) {
        if(this->power_state == CTRLM_POWER_STATE_DEEP_SLEEP || this->power_state == CTRLM_POWER_STATE_STANDBY) {
-           LOG_WARN("%s: missed voice session response window after waking from <%s>\n", __FUNCTION__, ctrlm_power_state_str(this->power_state));
+           XLOGD_WARN("missed voice session response window after waking from <%s>", ctrlm_power_state_str(this->power_state));
        } else {
-           LOG_ERROR("%s: No voice session in progress\n", __FUNCTION__);
+           XLOGD_ERROR("No voice session in progress");
        }
        return;
    }
    if(!result) {
-       XLOGD_TELEMETRY("%s: failed to send voice session response\n", __FUNCTION__);
+       XLOGD_TELEMETRY("failed to send voice session response");
        session->current_vsr_err_rsp_time   = rsp_time;
        session->current_vsr_err_rsp_window = rsp_window;
        session->current_vsr_err_string     = err_str;
@@ -1616,7 +1615,7 @@ static void ctrlm_voice_data_post_processing_cb (ctrlm_hal_data_cb_params_t *par
     if (NULL != param->user_data) {
         ((ctrlm_voice_t *)param->user_data)->voice_session_data_post_processing(param->bytes_sent, "sent", NULL);
     } else {
-        LOG_ERROR("%s: voice object NULL\n", __FUNCTION__);
+        XLOGD_ERROR("voice object NULL");
     }
 }
 
@@ -1645,7 +1644,7 @@ void ctrlm_voice_t::voice_session_data_post_processing(int bytes_sent, const cha
     if(session->audio_sent_bytes == 0) {
         first_fragment = before; // timestamp for start of utterance voice data
         #ifdef TIMING_START_TO_FIRST_FRAGMENT
-        LOG_INFO("Session Start to First Fragment: %8lld ms lag\n", ctrlm_timestamp_subtract_ms(voice_session_begin_timestamp, first_fragment));
+        XLOGD_INFO("Session Start to First Fragment: %8lld ms lag", ctrlm_timestamp_subtract_ms(voice_session_begin_timestamp, first_fragment));
         #endif
     }
 
@@ -1707,16 +1706,16 @@ void ctrlm_voice_t::voice_session_data_post_processing(int bytes_sent, const cha
        float rx_rate = (elapsed == 0) ? 0 : (session->audio_sent_samples * 2 * 8) / elapsed;
 
        session->timeout_packet_tag = g_timeout_add(timeout, ctrlm_voice_packet_timeout, NULL);
-       LOG_INFO("%s: Audio %s bytes <%lu> samples <%lu> rate <%6.2f kbps> timeout <%lu ms>\n", __FUNCTION__, action, session->audio_sent_bytes, session->audio_sent_samples, rx_rate, timeout);
+       XLOGD_INFO("Audio %s bytes <%lu> samples <%lu> rate <%6.2f kbps> timeout <%lu ms>", action, session->audio_sent_bytes, session->audio_sent_samples, rx_rate, timeout);
     } else {
        #ifdef VOICE_BUFFER_STATS
        if(voice_buffer_warning_triggered) {
-          LOG_WARN("%s: Audio %s bytes <%lu> samples <%lu> pkt cnt <%3u> elapsed <%8llu ms> lag <%8lld ms> (%4.2f packets)\n", __FUNCTION__, action, session->audio_sent_bytes, session->audio_sent_samples, packets_total, session_time / 1000, session_delta / 1000, (((float)session_delta) / this->voice_packet_interval));
+          XLOGD_WARN("Audio %s bytes <%lu> samples <%lu> pkt cnt <%3u> elapsed <%8llu ms> lag <%8lld ms> (%4.2f packets)", action, session->audio_sent_bytes, session->audio_sent_samples, packets_total, session_time / 1000, session_delta / 1000, (((float)session_delta) / this->voice_packet_interval));
        } else {
-          LOG_INFO("%s: Audio %s bytes <%lu> samples <%lu>\n", __FUNCTION__, action, session->audio_sent_bytes, session->audio_sent_samples);
+          XLOGD_INFO("Audio %s bytes <%lu> samples <%lu>", action, session->audio_sent_bytes, session->audio_sent_samples);
        }
        #else
-       LOG_INFO("%s: Audio %s bytes <%lu> samples <%lu>\n", __FUNCTION__, action, session->audio_sent_bytes, session->audio_sent_samples);
+       XLOGD_INFO("Audio %s bytes <%lu> samples <%lu>", action, session->audio_sent_bytes, session->audio_sent_samples);
        #endif
     }
 }
@@ -1727,28 +1726,28 @@ bool ctrlm_voice_t::voice_session_data(ctrlm_network_id_t network_id, ctrlm_cont
     ctrlm_voice_session_t *session = &this->voice_session[VOICE_SESSION_GROUP_DEFAULT]; // This is for PTT only
 
     if(network_id != session->network_id || controller_id != session->controller_id) {
-        LOG_ERROR("%s: Data from wrong controller, ignoring\n", __FUNCTION__);
+        XLOGD_ERROR("Data from wrong controller, ignoring");
         return(false); 
     }
     if(session->hal_input_object != NULL && !session->is_session_by_text && !session->is_session_by_file) {
         if (false == ctrlm_xraudio_hal_input_set_ctrlm_data_read_cb(session->hal_input_object, ctrlm_voice_data_post_processing_cb, (void*)this)) {
-            LOG_ERROR("%s: Failed setting post data read callback to ctrlm\n", __FUNCTION__);
+            XLOGD_ERROR("Failed setting post data read callback to ctrlm");
             return(false); 
         }
 
         if (true == (ret = ctrlm_xraudio_hal_input_use_external_pipe(session->hal_input_object, fd))) {
             if(session->audio_pipe[PIPE_READ] >= 0) {
-                LOG_INFO("%s: Closing previous pipe - READ fd <%d>\n", __FUNCTION__, session->audio_pipe[PIPE_READ]);
+                XLOGD_INFO("Closing previous pipe - READ fd <%d>", session->audio_pipe[PIPE_READ]);
                 close(session->audio_pipe[PIPE_READ]);
                 session->audio_pipe[PIPE_READ] = -1;
             }
             if(session->audio_pipe[PIPE_WRITE] >= 0) {
-                LOG_INFO("%s: Closing previous pipe - WRITE fd <%d>\n", __FUNCTION__, session->audio_pipe[PIPE_WRITE]);
+                XLOGD_INFO("Closing previous pipe - WRITE fd <%d>", session->audio_pipe[PIPE_WRITE]);
                 close(session->audio_pipe[PIPE_WRITE]);
                 session->audio_pipe[PIPE_WRITE] = -1;
             }
 
-            LOG_INFO("%s: Setting read pipe to fd <%d> and beginning session...\n", __FUNCTION__, fd);
+            XLOGD_INFO("Setting read pipe to fd <%d> and beginning session...", fd);
             session->audio_pipe[PIPE_READ] = fd;
 
             ctrlm_hal_input_params_t hal_input_params;
@@ -1773,16 +1772,16 @@ bool ctrlm_voice_t::voice_session_data(ctrlm_network_id_t network_id, ctrlm_cont
     long unsigned int bytes_written = 0;
     ctrlm_voice_session_t *session = &this->voice_session[VOICE_SESSION_GROUP_DEFAULT]; // This is for PTT only
     if(session->state_src != CTRLM_VOICE_STATE_SRC_STREAMING) {
-        LOG_ERROR("%s: No voice session in progress\n", __FUNCTION__);
+        XLOGD_ERROR("No voice session in progress");
         return(false);
     } else if(network_id != session->network_id || controller_id != session->controller_id) {
-        LOG_ERROR("%s: Data from wrong controller, ignoring\n", __FUNCTION__);
+        XLOGD_ERROR("Data from wrong controller, ignoring");
         return(false); 
     } else if(session->audio_pipe[PIPE_WRITE] < 0) {
-        LOG_ERROR("%s: Pipe doesn't exist\n", __FUNCTION__);
+        XLOGD_ERROR("Pipe doesn't exist");
         return(false);
     } else if(length <= 0) {
-        LOG_ERROR("%s: Length is <= 0\n", __FUNCTION__);
+        XLOGD_ERROR("Length is <= 0");
         return(false);
     }
 
@@ -1790,7 +1789,7 @@ bool ctrlm_voice_t::voice_session_data(ctrlm_network_id_t network_id, ctrlm_cont
 
     if(session->network_type == CTRLM_NETWORK_TYPE_RF4CE) {
         if(session->last_cmd_id == cmd_id) {
-            LOG_INFO("%s: RF4CE Duplicate Voice Packet\n", __FUNCTION__);
+            XLOGD_INFO("RF4CE Duplicate Voice Packet");
             if(session->timeout_packet_tag > 0 && !controller_supports_qos(session->voice_device)) {
                g_source_remove(session->timeout_packet_tag);
                session->timeout_packet_tag = g_timeout_add(this->prefs.timeout_packet_subsequent, ctrlm_voice_packet_timeout, NULL);
@@ -1826,7 +1825,7 @@ bool ctrlm_voice_t::voice_session_data(ctrlm_network_id_t network_id, ctrlm_cont
 
        bytes_written = write(session->audio_pipe[PIPE_WRITE], buffer, length);
        if(bytes_written != length) {
-           LOG_ERROR("%s: Failed to write data to pipe: %s\n", __FUNCTION__, strerror(errno));
+           XLOGD_ERROR("Failed to write data to pipe: %s", strerror(errno));
            return(false);
        }
     }
@@ -1844,16 +1843,16 @@ void ctrlm_voice_t::voice_session_end(ctrlm_network_id_t network_id, ctrlm_contr
    ctrlm_voice_session_t *session = voice_session_from_controller(network_id, controller_id);
 
    if(session == NULL) {
-      LOG_ERROR("%s: session not found\n", __FUNCTION__);
+      XLOGD_ERROR("session not found");
       return;
    }
    this->voice_session_end(session, reason, timestamp, stats);
 }
 
 void ctrlm_voice_t::voice_session_end(ctrlm_voice_session_t *session, ctrlm_voice_session_end_reason_t reason, ctrlm_timestamp_t *timestamp, ctrlm_voice_session_end_stats_t *stats) {
-    XLOGD_TELEMETRY("%s: voice session end < %s >\n", __FUNCTION__, ctrlm_voice_session_end_reason_str(reason));
+    XLOGD_TELEMETRY("voice session end < %s >", ctrlm_voice_session_end_reason_str(reason));
     if(session->state_src != CTRLM_VOICE_STATE_SRC_STREAMING) {
-        LOG_ERROR("%s: No voice session in progress\n", __FUNCTION__);
+        XLOGD_ERROR("No voice session in progress");
         return;
     }
 
@@ -1872,7 +1871,7 @@ void ctrlm_voice_t::voice_session_end(ctrlm_voice_session_t *session, ctrlm_voic
     }
 
     if(session->audio_pipe[PIPE_WRITE] >= 0) {
-        LOG_INFO("%s: Close write pipe - fd <%d>\n", __FUNCTION__, session->audio_pipe[PIPE_WRITE]);
+        XLOGD_INFO("Close write pipe - fd <%d>", session->audio_pipe[PIPE_WRITE]);
         close(session->audio_pipe[PIPE_WRITE]);
         session->audio_pipe[PIPE_WRITE] = -1;
     }
@@ -1895,7 +1894,7 @@ void ctrlm_voice_t::voice_session_end(ctrlm_voice_session_t *session, ctrlm_voic
         ctrlm_timestamp_t after;
         ctrlm_timestamp_get(&after);
         unsigned long long lag_time = ctrlm_timestamp_subtract_ns(voice_session_last_fragment_timestamp, after);
-        LOG_INFO("Last Fragment to Session Stop: %8llu ms lag\n", lag_time / 1000000);
+        XLOGD_INFO("Last Fragment to Session Stop: %8llu ms lag", lag_time / 1000000);
         #endif
         session->stats_session.buffer_watermark  = voice_buffer_high_watermark;
         #else
@@ -1912,7 +1911,7 @@ void ctrlm_voice_t::voice_session_end(ctrlm_voice_session_t *session, ctrlm_voic
     // Set a timeout for receiving voice session stats from the controller
     this->timeout_ctrl_session_stats_rxd = g_timeout_add(this->prefs.timeout_stats, ctrlm_voice_controller_session_stats_rxd_timeout, NULL);
 
-    LOG_DEBUG("%s,%d: session_active_server = <%d>, session_active_controller = <%d>\n", __FUNCTION__, __LINE__, session->session_active_server, session->session_active_controller);
+    XLOGD_DEBUG("session_active_server = <%d>, session_active_controller = <%d>", session->session_active_server, session->session_active_controller);
 
     // Update source state
     if(session->session_active_controller) {
@@ -1927,7 +1926,7 @@ void ctrlm_voice_t::voice_session_end(ctrlm_voice_session_t *session, ctrlm_voic
 
     if(is_standby_microphone(session->voice_device)) {
         if(!ctrlm_power_state_change(CTRLM_POWER_STATE_ON, false)) {
-            LOG_ERROR("%s: failed to set power state!\n");
+            XLOGD_ERROR("failed to set power state!");
         }
     }
 }
@@ -1961,11 +1960,11 @@ void ctrlm_voice_t::voice_session_stats(ctrlm_voice_stats_reboot_t reboot) {
 void ctrlm_voice_t::voice_session_notify_stats() {
    ctrlm_voice_session_t *session = &this->voice_session[VOICE_SESSION_GROUP_DEFAULT];
    if(session->stats_session_id == 0) {
-      LOG_INFO("%s: already sent, ignoring.\n", __FUNCTION__);
+      XLOGD_INFO("already sent, ignoring.");
       return;
    }
    if(session->stats_session_id != session->ipc_common_data.session_id_ctrlm) {
-      LOG_INFO("%s: stale session, ignoring.\n", __FUNCTION__);
+      XLOGD_INFO("stale session, ignoring.");
       return;
    }
 
@@ -2002,10 +2001,10 @@ void ctrlm_voice_t::voice_session_timeout() {
       signed long long elapsed = rdkx_timestamp_subtract_ms(session->session_timing.ctrl_audio_rxd_first, timestamp);
       float rx_rate = (elapsed == 0) ? 0 : (session->audio_sent_samples * 2 * 8) / elapsed;
 
-      LOG_INFO("%s: elapsed time <%llu> ms rx samples <%u> rate <%6.1f> kbps\n", __FUNCTION__, elapsed, session->audio_sent_samples, rx_rate);
+      XLOGD_INFO("elapsed time <%llu> ms rx samples <%u> rate <%6.1f> kbps", elapsed, session->audio_sent_samples, rx_rate);
       reason = CTRLM_VOICE_SESSION_END_REASON_MINIMUM_QOS;
    }
-   LOG_INFO("%s: %s\n", __FUNCTION__, ctrlm_voice_session_end_reason_str(reason));
+   XLOGD_INFO("%s", ctrlm_voice_session_end_reason_str(reason));
    this->voice_session_end(session, reason);
 }
 
@@ -2038,7 +2037,7 @@ void ctrlm_voice_t::voice_session_stats_print(ctrlm_voice_session_t *session) {
    ctrlm_voice_session_timing_t *timing = &session->session_timing;
    errno_t safec_rc = -1;
    if(!timing->available) {
-      LOG_INFO("%s: not available\n", __FUNCTION__);
+      XLOGD_INFO("not available");
       return;
    }
 
@@ -2065,8 +2064,8 @@ void ctrlm_voice_t::voice_session_stats_print(ctrlm_voice_session_t *session) {
    }
    ctrl_audio_rxd_stop = rdkx_timestamp_subtract_us(timing->ctrl_audio_rxd_final, timing->ctrl_stop);
 
-   LOG_INFO("%s: ctrl rsp <%lld> first <%lld> %sfinal <%lld> stop <%lld> us\n", __FUNCTION__, ctrl_response, ctrl_audio_rxd_first, str_keyword, ctrl_audio_rxd_final, ctrl_audio_rxd_stop);
-   LOG_INFO("%s: ctrl cmd status wr <%lld> us\n", __FUNCTION__, ctrl_cmd_status_wr);
+   XLOGD_INFO("ctrl rsp <%lld> first <%lld> %sfinal <%lld> stop <%lld> us", ctrl_response, ctrl_audio_rxd_first, str_keyword, ctrl_audio_rxd_final, ctrl_audio_rxd_stop);
+   XLOGD_INFO("ctrl cmd status wr <%lld> us", ctrl_cmd_status_wr);
 
    if(timing->connect_attempt) { // Attempted connection
       signed long long srvr_request, srvr_init_txd, srvr_disconnect;
@@ -2074,7 +2073,7 @@ void ctrlm_voice_t::voice_session_stats_print(ctrlm_voice_session_t *session) {
 
       if(!timing->connect_success) { // Did not connect
          srvr_disconnect = rdkx_timestamp_subtract_us(timing->srvr_request, timing->srvr_disconnect);
-         LOG_INFO("%s: srvr request <%lld> disconnect <%lld> us\n", __FUNCTION__, srvr_request, srvr_disconnect);
+         XLOGD_INFO("srvr request <%lld> disconnect <%lld> us", srvr_request, srvr_disconnect);
       } else { // Connected
          signed long long srvr_connect, srvr_audio_txd_first, srvr_audio_txd_final;
          srvr_connect         = rdkx_timestamp_subtract_us(timing->srvr_request,  timing->srvr_connect);
@@ -2096,7 +2095,7 @@ void ctrlm_voice_t::voice_session_stats_print(ctrlm_voice_session_t *session) {
          }
          srvr_disconnect = rdkx_timestamp_subtract_us(timing->srvr_audio_txd_final, timing->srvr_disconnect);
 
-         LOG_INFO("%s: srvr request <%lld> connect <%lld> init <%lld> first <%lld> %sfinal <%lld> disconnect <%lld> us\n", __FUNCTION__, srvr_request, srvr_connect, srvr_init_txd, srvr_audio_txd_first, str_keyword, srvr_audio_txd_final, srvr_disconnect);
+         XLOGD_INFO("srvr request <%lld> connect <%lld> init <%lld> first <%lld> %sfinal <%lld> disconnect <%lld> us", srvr_request, srvr_connect, srvr_init_txd, srvr_audio_txd_first, str_keyword, srvr_audio_txd_final, srvr_disconnect);
 
          if(timing->has_keyword) {
             signed long long kwd_total, kwd_transmit, kwd_response;
@@ -2104,7 +2103,7 @@ void ctrlm_voice_t::voice_session_stats_print(ctrlm_voice_session_t *session) {
             kwd_total    = rdkx_timestamp_subtract_us(timing->ctrl_request, timing->srvr_rsp_keyword);
             kwd_transmit = rdkx_timestamp_subtract_us(timing->ctrl_request, timing->srvr_audio_txd_keyword);
             kwd_response = rdkx_timestamp_subtract_us(timing->srvr_audio_txd_keyword, timing->srvr_rsp_keyword);
-            LOG_INFO("%s: keyword latency total <%lld> transmit <%lld> response <%lld> us\n", __FUNCTION__, kwd_total, kwd_transmit, kwd_response);
+            XLOGD_INFO("keyword latency total <%lld> transmit <%lld> response <%lld> us", kwd_total, kwd_transmit, kwd_response);
          }
       }
    }
@@ -2140,7 +2139,7 @@ void ctrlm_voice_t::voice_session_info_reset(ctrlm_voice_session_t *session) {
 
 ctrlm_voice_state_src_t ctrlm_voice_t::voice_state_src_get(ctrlm_voice_session_group_t group) const {
     if(group >= VOICE_SESSION_GROUP_QTY) {
-        LOG_ERROR("%s: session index out of range <%u>\n", __FUNCTION__, group);
+        XLOGD_ERROR("session index out of range <%u>", group);
         return(this->voice_session[0].state_src);
     }
     return(this->voice_session[group].state_src);
@@ -2148,14 +2147,14 @@ ctrlm_voice_state_src_t ctrlm_voice_t::voice_state_src_get(ctrlm_voice_session_g
 
 ctrlm_voice_state_dst_t ctrlm_voice_t::voice_state_dst_get(ctrlm_voice_session_group_t group) const {
     if(group >= VOICE_SESSION_GROUP_QTY) {
-        LOG_ERROR("%s: session index out of range <%u>\n", __FUNCTION__, group);
+        XLOGD_ERROR("session index out of range <%u>", group);
         return(this->voice_session[0].state_dst);
     }
     return(this->voice_session[group].state_dst);
 }
 
 void ctrlm_voice_t::voice_stb_data_stb_sw_version_set(std::string &sw_version) {
-    LOG_DEBUG("%s: STB version set to %s\n", __FUNCTION__, sw_version.c_str());
+    XLOGD_DEBUG("STB version set to %s", sw_version.c_str());
     this->software_version = sw_version;
     for(const auto &itr : this->endpoints) {
         itr->voice_stb_data_stb_sw_version_set(sw_version);
@@ -2167,7 +2166,7 @@ std::string ctrlm_voice_t::voice_stb_data_stb_sw_version_get() const {
 }
 
 void ctrlm_voice_t::voice_stb_data_stb_name_set(std::string &stb_name) {
-    LOG_DEBUG("%s: STB name set to %s\n", __FUNCTION__, stb_name.c_str());
+    XLOGD_DEBUG("STB name set to %s", stb_name.c_str());
     this->stb_name = stb_name;
     for(const auto &itr : this->endpoints) {
         itr->voice_stb_data_stb_name_set(stb_name);
@@ -2179,7 +2178,7 @@ std::string ctrlm_voice_t::voice_stb_data_stb_name_get() const {
 }
 
 void ctrlm_voice_t::voice_stb_data_account_number_set(std::string &account_number) {
-    LOG_DEBUG("%s: Account number set to %s\n", __FUNCTION__, account_number.c_str());
+    XLOGD_DEBUG("Account number set to %s", account_number.c_str());
     this->account_number = account_number;
     for(const auto &itr : this->endpoints) {
         itr->voice_stb_data_account_number_set(account_number);
@@ -2191,7 +2190,7 @@ std::string ctrlm_voice_t::voice_stb_data_account_number_get() const {
 }
 
 void ctrlm_voice_t::voice_stb_data_receiver_id_set(std::string &receiver_id) {
-    LOG_DEBUG("%s: Receiver ID set to %s\n", __FUNCTION__, receiver_id.c_str());
+    XLOGD_DEBUG("Receiver ID set to %s", receiver_id.c_str());
     this->receiver_id = receiver_id;
     for(const auto &itr : this->endpoints) {
         itr->voice_stb_data_receiver_id_set(receiver_id);
@@ -2203,7 +2202,7 @@ std::string ctrlm_voice_t::voice_stb_data_receiver_id_get() const {
 }
 
 void ctrlm_voice_t::voice_stb_data_device_id_set(std::string &device_id) {
-    LOG_DEBUG("%s: Device ID set to %s\n", __FUNCTION__, device_id.c_str());
+    XLOGD_DEBUG("Device ID set to %s", device_id.c_str());
     this->device_id = device_id;
     for(const auto &itr : this->endpoints) {
         itr->voice_stb_data_device_id_set(device_id);
@@ -2215,7 +2214,7 @@ std::string ctrlm_voice_t::voice_stb_data_device_id_get() const {
 }
 
 void ctrlm_voice_t::voice_stb_data_partner_id_set(std::string &partner_id) {
-    LOG_DEBUG("%s: Partner ID set to %s\n", __FUNCTION__, partner_id.c_str());
+    XLOGD_DEBUG("Partner ID set to %s", partner_id.c_str());
     this->partner_id = partner_id;
     for(const auto &itr : this->endpoints) {
         itr->voice_stb_data_partner_id_set(partner_id);
@@ -2227,7 +2226,7 @@ std::string ctrlm_voice_t::voice_stb_data_partner_id_get() const {
 }
  
 void ctrlm_voice_t::voice_stb_data_experience_set(std::string &experience) {
-    LOG_DEBUG("%s: Experience Tag set to %s\n", __FUNCTION__, experience.c_str());
+    XLOGD_DEBUG("Experience Tag set to %s", experience.c_str());
     this->experience = experience;
     for(const auto &itr : this->endpoints) {
         itr->voice_stb_data_experience_set(experience);
@@ -2247,7 +2246,7 @@ std::string ctrlm_voice_t::voice_stb_data_app_id_ws_get() const {
 }
 
 void ctrlm_voice_t::voice_stb_data_guide_language_set(const char *language) {
-   LOG_DEBUG("%s: Guide language set to %s\n", __FUNCTION__, language);
+   XLOGD_DEBUG("Guide language set to %s", language);
    this->prefs.guide_language = language;
    for(const auto &itr : this->endpoints) {
         itr->voice_stb_data_guide_language_set(language);
@@ -2259,7 +2258,7 @@ std::string ctrlm_voice_t::voice_stb_data_guide_language_get() const {
 }
 
 void ctrlm_voice_t::voice_stb_data_sat_set(std::string &sat_token) {
-    LOG_DEBUG("%s: SAT Token set to %s\n", __FUNCTION__, sat_token.c_str());
+    XLOGD_DEBUG("SAT Token set to %s", sat_token.c_str());
 
     errno_t safec_rc = strcpy_s(this->sat_token, sizeof(this->sat_token), sat_token.c_str());
     ERR_CHK(safec_rc);
@@ -2304,17 +2303,17 @@ bool ctrlm_voice_t::voice_stb_data_device_certificate_set(ctrlm_voice_cert_t &de
    }
    this->ocsp_verify = false;
    if(device_cert.type == CTRLM_VOICE_CERT_TYPE_NONE) {
-      LOG_WARN("%s: NO certificate specified\n", __FUNCTION__);
+      XLOGD_WARN("NO certificate specified");
       return(true);
    }
 
-   LOG_ERROR("%s: invalid certificate type specified <%s>\n", __FUNCTION__, ctrlm_voice_cert_type_str(device_cert.type));
+   XLOGD_ERROR("invalid certificate type specified <%s>", ctrlm_voice_cert_type_str(device_cert.type));
    return(false);
 }
 
 bool ctrlm_voice_t::voice_stb_data_device_certificate_set(const char *p12_cert, const char *p12_pass) {
    if(p12_cert == NULL) {
-      LOG_ERROR("%s: invalid params\n", __FUNCTION__);
+      XLOGD_ERROR("invalid params");
       return(false);
    }
 
@@ -2322,13 +2321,13 @@ bool ctrlm_voice_t::voice_stb_data_device_certificate_set(const char *p12_cert, 
    this->device_cert.cert.p12.certificate = p12_cert;
    this->device_cert.cert.p12.passphrase  = p12_pass;
 
-   LOG_INFO("%s: P12 certificate <%s>\n", __FUNCTION__, p12_cert);
+   XLOGD_INFO("P12 certificate <%s>", p12_cert);
    return(true);
 }
 
 bool ctrlm_voice_t::voice_stb_data_device_certificate_set(const char *pem_cert, const char *pem_pkey, const char *pem_chain, const char *pem_passphrase) {
    if(pem_cert == NULL || pem_pkey == NULL) {
-      LOG_ERROR("%s: invalid params\n", __FUNCTION__);
+      XLOGD_ERROR("invalid params");
       return(false);
    }
 
@@ -2338,13 +2337,13 @@ bool ctrlm_voice_t::voice_stb_data_device_certificate_set(const char *pem_cert, 
    this->device_cert.cert.pem.filename_chain = pem_chain;
    this->device_cert.cert.pem.passphrase     = pem_passphrase;
 
-   LOG_INFO("%s: PEM certificate <%s> pkey <%s> chain <%s>\n", __FUNCTION__, pem_cert, pem_pkey, (pem_chain != NULL) ? pem_chain : "");
+   XLOGD_INFO("PEM certificate <%s> pkey <%s> chain <%s>", pem_cert, pem_pkey, (pem_chain != NULL) ? pem_chain : "");
    return(true);
 }
 
 bool ctrlm_voice_t::voice_stb_data_device_certificate_set(X509 *cert_x509, EVP_PKEY *cert_pkey, STACK_OF(X509) *cert_chain) {
    if(cert_x509 == NULL || cert_pkey != NULL) {
-      LOG_ERROR("%s: invalid params\n", __FUNCTION__);
+      XLOGD_ERROR("invalid params");
       return(false);
    }
 
@@ -2353,7 +2352,7 @@ bool ctrlm_voice_t::voice_stb_data_device_certificate_set(X509 *cert_x509, EVP_P
    this->device_cert.cert.x509.cert_pkey  = cert_pkey;
    this->device_cert.cert.x509.cert_chain = cert_chain;
 
-   LOG_INFO("%s: X509 certificate\n", __FUNCTION__);
+   XLOGD_INFO("X509 certificate");
    return(true);
 }
 
@@ -2361,7 +2360,7 @@ void ctrlm_voice_t::voice_stb_data_device_certificate_get(ctrlm_voice_cert_t &de
    if(!this->mtls_required) {
       device_cert.type = CTRLM_VOICE_CERT_TYPE_NONE;
    } else if(this->device_cert.type == CTRLM_VOICE_CERT_TYPE_NONE) {
-      LOG_ERROR("%s: device cert not available for MTLS\n", __FUNCTION__);
+      XLOGD_ERROR("device cert not available for MTLS");
    }
    device_cert = this->device_cert;
    ocsp_verify = this->ocsp_verify;
@@ -2374,25 +2373,25 @@ bool ctrlm_voice_t::voice_session_requires_stb_data(ctrlm_voice_device_t device_
 bool ctrlm_voice_t::voice_session_has_stb_data() {
 #if defined(AUTH_RECEIVER_ID) || defined(AUTH_DEVICE_ID)
     if(this->receiver_id == "" && this->device_id == "") {
-        XLOGD_TELEMETRY("%s: No receiver/device id\n", __FUNCTION__);
+        XLOGD_TELEMETRY("No receiver/device id");
         return(false);
     }
 #endif
 #ifdef AUTH_PARTNER_ID
     if(this->partner_id == "") {
-        LOG_INFO("%s: No partner id\n", __FUNCTION__);
+        XLOGD_INFO("No partner id");
         return(false);
     }
 #endif
 #ifdef AUTH_EXPERIENCE
     if(this->experience == "") {
-        LOG_INFO("%s: No experience tag\n", __FUNCTION__);
+        XLOGD_INFO("No experience tag");
         return(false);
     }
 #endif
 #ifdef AUTH_SAT_TOKEN
     if(this->sat_token_required && this->sat_token[0] == '\0') {
-        LOG_INFO("%s: No SAT token\n", __FUNCTION__);
+        XLOGD_INFO("No SAT token");
         return(false);
     }
 #endif
@@ -2409,7 +2408,7 @@ unsigned long ctrlm_voice_t::voice_session_id_next() {
 }
 
 void ctrlm_voice_t::voice_session_notify_abort(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, unsigned long session_id, ctrlm_voice_session_abort_reason_t reason) {
-    LOG_INFO("%s: voice session abort < %s >\n", __FUNCTION__, ctrlm_voice_session_abort_reason_str(reason));
+    XLOGD_INFO("voice session abort < %s >", ctrlm_voice_session_abort_reason_str(reason));
     if(this->voice_ipc) {
         ctrlm_voice_ipc_event_session_end_t end;
         // Do not use ipc_common_data attribute, as this function is called before voice session is acquired so it is not accurate.
@@ -2426,7 +2425,7 @@ void ctrlm_voice_t::voice_session_notify_abort(ctrlm_network_id_t network_id, ct
     //device is INVALID here so cannot use is_standby_microphone
     if(ctrlm_main_get_power_state() == CTRLM_POWER_STATE_STANDBY_VOICE_SESSION) {
         if(!ctrlm_power_state_change(CTRLM_POWER_STATE_ON, false)) {
-            LOG_ERROR("%s: failed to set power state!\n");
+            XLOGD_ERROR("failed to set power state!");
         }
     }
 }
@@ -2435,7 +2434,7 @@ void ctrlm_voice_t::voice_session_notify_abort(ctrlm_network_id_t network_id, ct
 // Callback Interface Implementation
 void ctrlm_voice_t::voice_session_begin_callback(ctrlm_voice_session_begin_cb_t *session_begin) {
     if(NULL == session_begin) {
-        LOG_ERROR("%s: NULL data\n", __FUNCTION__);
+        XLOGD_ERROR("NULL data");
         return;
     }
 
@@ -2462,7 +2461,7 @@ void ctrlm_voice_t::voice_session_begin_callback(ctrlm_voice_session_begin_cb_t 
        session->controller_id    = CTRLM_MAIN_CONTROLLER_ID_DSP;
        session->network_type     = CTRLM_NETWORK_TYPE_DSP;
        session->keyword_verified = false;
-       LOG_INFO("%s: src <%s> setting network and controller to DSP\n",__FUNCTION__, ctrlm_voice_device_str(session->voice_device));
+       XLOGD_INFO("src <%s> setting network and controller to DSP", ctrlm_voice_device_str(session->voice_device));
     }
     session->ipc_common_data.network_id        = session->network_id;
     session->ipc_common_data.network_type      = ctrlm_network_type_get(session->network_id);
@@ -2520,27 +2519,27 @@ void ctrlm_voice_t::voice_session_begin_callback(ctrlm_voice_session_begin_cb_t 
         begin.keyword_verification_required = kw_verification_required;
         this->voice_ipc->session_begin(begin);
     } else {
-        LOG_INFO("%s: src <%s>\n", __FUNCTION__, ctrlm_voice_device_str(session->voice_device));
+        XLOGD_INFO("src <%s>", ctrlm_voice_device_str(session->voice_device));
     }
     if(session->ipc_common_data.session_id_ctrlm == 1) { 
-        XLOGD_TELEMETRY("%s: first voice session\n", __FUNCTION__);
+        XLOGD_TELEMETRY("first voice session");
     }
     
     if(session->state_dst != CTRLM_VOICE_STATE_DST_REQUESTED && !(ctrlm_voice_device_is_mic(session->voice_device) && session->state_dst == CTRLM_VOICE_STATE_DST_READY)) {
-        LOG_WARN("%s: src <%s> unexpected dst state <%s>\n", __FUNCTION__, ctrlm_voice_device_str(session->voice_device), ctrlm_voice_state_dst_str(session->state_dst));
+        XLOGD_WARN("src <%s> unexpected dst state <%s>", ctrlm_voice_device_str(session->voice_device), ctrlm_voice_state_dst_str(session->state_dst));
     }
     session->state_dst = CTRLM_VOICE_STATE_DST_OPENED;
 
 
     if (session->is_session_by_text) {
-        LOG_WARN("%s: src <%s> Ending voice session immediately because this is a text-only session\n", __FUNCTION__, ctrlm_voice_device_str(session->voice_device));
+        XLOGD_WARN("src <%s> Ending voice session immediately because this is a text-only session", ctrlm_voice_device_str(session->voice_device));
         this->voice_session_end(session, CTRLM_VOICE_SESSION_END_REASON_DONE);
     }
 }
 
 void ctrlm_voice_t::voice_session_end_callback(ctrlm_voice_session_end_cb_t *session_end) {
     if(NULL == session_end) {
-        LOG_ERROR("%s: NULL data\n", __FUNCTION__);
+        XLOGD_ERROR("NULL data");
         return;
     }
     errno_t safec_rc = -1;
@@ -2549,7 +2548,7 @@ void ctrlm_voice_t::voice_session_end_callback(ctrlm_voice_session_end_cb_t *ses
     ctrlm_voice_session_t *session = voice_session_from_uuid(session_end->header.uuid);
 
     if(session == NULL) {
-       LOG_ERROR("%s: session not found\n", __FUNCTION__);
+       XLOGD_ERROR("session not found");
        return;
     }
 
@@ -2561,7 +2560,7 @@ void ctrlm_voice_t::voice_session_end_callback(ctrlm_voice_session_end_cb_t *ses
     xrsr_session_stats_t *stats = &session_end->stats;
 
     if(stats == NULL) {
-        LOG_ERROR("%s: src <%s> stats are NULL\n", __FUNCTION__, ctrlm_voice_device_str(session->voice_device));
+        XLOGD_ERROR("src <%s> stats are NULL", ctrlm_voice_device_str(session->voice_device));
         return;
     }
 
@@ -2587,7 +2586,7 @@ void ctrlm_voice_t::voice_session_end_callback(ctrlm_voice_session_end_cb_t *ses
         }
     }
 
-    LOG_INFO("%s: src <%s> audio sent bytes <%u> samples <%u> reason <%s> voice command status <%s>\n", __FUNCTION__, ctrlm_voice_device_str(session->voice_device), session->audio_sent_bytes, session->audio_sent_samples, xrsr_session_end_reason_str(stats->reason), ctrlm_voice_command_status_str(command_status));
+    XLOGD_INFO("src <%s> audio sent bytes <%u> samples <%u> reason <%s> voice command status <%s>", ctrlm_voice_device_str(session->voice_device), session->audio_sent_bytes, session->audio_sent_samples, xrsr_session_end_reason_str(stats->reason), ctrlm_voice_command_status_str(command_status));
 
     // Update device status
     this->voice_session_set_inactive(session->voice_device);
@@ -2688,7 +2687,7 @@ void ctrlm_voice_t::voice_session_end_callback(ctrlm_voice_session_end_cb_t *ses
 
 
     if(session->state_dst != CTRLM_VOICE_STATE_DST_OPENED) {
-        LOG_WARN("%s: src <%s> unexpected dst state <%s>\n", __FUNCTION__, ctrlm_voice_device_str(session->voice_device), ctrlm_voice_state_dst_str(session->state_dst));
+        XLOGD_WARN("src <%s> unexpected dst state <%s>", ctrlm_voice_device_str(session->voice_device), ctrlm_voice_state_dst_str(session->state_dst));
     }
 
     session->session_active_server = false;
@@ -2716,7 +2715,7 @@ void ctrlm_voice_t::voice_session_end_callback(ctrlm_voice_session_end_cb_t *ses
     int val;
     sem_getvalue(&this->vsr_semaphore, &val);
     if(val > 0) {
-        XLOGD_TELEMETRY("%s: src <%s> VSR semaphore has invalid value... resetting..\n", __FUNCTION__, ctrlm_voice_device_str(session->voice_device));
+        XLOGD_TELEMETRY("src <%s> VSR semaphore has invalid value... resetting..", ctrlm_voice_device_str(session->voice_device));
         for(int i = 0; i < val; i++) {
             sem_wait(&this->vsr_semaphore);
         }
@@ -2735,7 +2734,7 @@ void ctrlm_voice_t::voice_server_connected_callback(ctrlm_voice_cb_header_t *con
     ctrlm_voice_session_t *session = voice_session_from_uuid(connected->uuid);
 
     if(session == NULL) {
-       LOG_ERROR("%s: session not found\n", __FUNCTION__);
+       XLOGD_ERROR("session not found");
        return;
     }
 
@@ -2754,7 +2753,7 @@ void ctrlm_voice_t::voice_server_disconnected_callback(ctrlm_voice_disconnected_
     ctrlm_voice_session_t *session = voice_session_from_uuid(disconnected->header.uuid);
 
     if(session == NULL) {
-       LOG_ERROR("%s: session not found\n", __FUNCTION__);
+       XLOGD_ERROR("session not found");
        return;
     }
     session->session_timing.srvr_disconnect = disconnected->header.timestamp;
@@ -2766,7 +2765,7 @@ void ctrlm_voice_t::voice_server_sent_init_callback(ctrlm_voice_cb_header_t *ini
     ctrlm_voice_session_t *session = voice_session_from_uuid(init->uuid);
 
     if(session == NULL) {
-       LOG_ERROR("%s: session not found\n", __FUNCTION__);
+       XLOGD_ERROR("session not found");
        return;
     }
 
@@ -2775,7 +2774,7 @@ void ctrlm_voice_t::voice_server_sent_init_callback(ctrlm_voice_cb_header_t *ini
 
 void ctrlm_voice_t::voice_stream_begin_callback(ctrlm_voice_stream_begin_cb_t *stream_begin) {
     if(NULL == stream_begin) {
-        LOG_ERROR("%s: NULL data\n", __FUNCTION__);
+        XLOGD_ERROR("NULL data");
         return;
     }
 
@@ -2783,7 +2782,7 @@ void ctrlm_voice_t::voice_stream_begin_callback(ctrlm_voice_stream_begin_cb_t *s
     ctrlm_voice_session_t *session = voice_session_from_uuid(stream_begin->header.uuid);
 
     if(session == NULL) {
-       LOG_ERROR("%s: session not found\n", __FUNCTION__);
+       XLOGD_ERROR("session not found");
        return;
     }
 
@@ -2793,7 +2792,7 @@ void ctrlm_voice_t::voice_stream_begin_callback(ctrlm_voice_stream_begin_cb_t *s
    session->session_timing.srvr_audio_txd_final   = session->session_timing.srvr_audio_txd_first;
 
    if(session->state_dst != CTRLM_VOICE_STATE_DST_OPENED) {
-      LOG_WARN("%s: src <%s> unexpected dst state <%s>\n", __FUNCTION__, ctrlm_voice_device_str(session->voice_device), ctrlm_voice_state_dst_str(session->state_dst));
+      XLOGD_WARN("src <%s> unexpected dst state <%s>", ctrlm_voice_device_str(session->voice_device), ctrlm_voice_state_dst_str(session->state_dst));
    }
    session->state_dst = CTRLM_VOICE_STATE_DST_STREAMING;
 
@@ -2807,14 +2806,14 @@ void ctrlm_voice_t::voice_stream_begin_callback(ctrlm_voice_stream_begin_cb_t *s
 
 void ctrlm_voice_t::voice_stream_kwd_callback(ctrlm_voice_cb_header_t *kwd) {
    if(NULL == kwd) {
-       LOG_ERROR("%s: NULL data\n", __FUNCTION__);
+       XLOGD_ERROR("NULL data");
        return;
    }
     // Get session based on uuid
     ctrlm_voice_session_t *session = voice_session_from_uuid(kwd->uuid);
 
     if(session == NULL) {
-       LOG_ERROR("%s: session not found\n", __FUNCTION__);
+       XLOGD_ERROR("session not found");
        return;
     }
 
@@ -2825,7 +2824,7 @@ void ctrlm_voice_t::voice_stream_kwd_callback(ctrlm_voice_cb_header_t *kwd) {
 
 void ctrlm_voice_t::voice_stream_end_callback(ctrlm_voice_stream_end_cb_t *stream_end) {
     if(NULL == stream_end) {
-        LOG_ERROR("%s: NULL data\n", __FUNCTION__);
+        XLOGD_ERROR("NULL data");
         return;
     }
 
@@ -2833,7 +2832,7 @@ void ctrlm_voice_t::voice_stream_end_callback(ctrlm_voice_stream_end_cb_t *strea
     ctrlm_voice_session_t *session = voice_session_from_uuid(stream_end->header.uuid);
 
     if(session == NULL) {
-       LOG_ERROR("%s: session not found\n", __FUNCTION__);
+       XLOGD_ERROR("session not found");
        return;
     }
 
@@ -2845,7 +2844,7 @@ void ctrlm_voice_t::voice_stream_end_callback(ctrlm_voice_stream_end_cb_t *strea
 
     xrsr_stream_stats_t *stats = &stream_end->stats;
     if(!stats->audio_stats.valid) {
-        LOG_INFO("%s: src <%s> end of stream <%s> audio stats not present\n", __FUNCTION__, ctrlm_voice_device_str(session->voice_device), (stats->result) ? "SUCCESS" : "FAILURE");
+        XLOGD_INFO("src <%s> end of stream <%s> audio stats not present", ctrlm_voice_device_str(session->voice_device), (stats->result) ? "SUCCESS" : "FAILURE");
         session->packets_processed           = 0;
         session->packets_lost                = 0;
         session->stats_session.packets_total = 0;
@@ -2865,16 +2864,16 @@ void ctrlm_voice_t::voice_stream_end_callback(ctrlm_voice_stream_end_cb_t *strea
         uint32_t decoder_failures     = stats->audio_stats.decoder_failures;
         uint32_t samples_buffered_max = stats->audio_stats.samples_buffered_max;
 
-        LOG_INFO("%s: src <%s> end of stream <%s>\n", __FUNCTION__, ctrlm_voice_device_str(session->voice_device), (stats->result) ? "SUCCESS" : "FAILURE");
+        XLOGD_INFO("src <%s> end of stream <%s>", ctrlm_voice_device_str(session->voice_device), (stats->result) ? "SUCCESS" : "FAILURE");
 
         if(session->packets_processed > 0) {
-            XLOGD_TELEMETRY("%s: src <%s> Packets Lost/Total <%u/%u> %.02f%%\n", __FUNCTION__, ctrlm_voice_device_str(session->voice_device), session->packets_lost, session->packets_lost + session->packets_processed, 100.0 * ((double)session->packets_lost / (double)(session->packets_lost + session->packets_processed)));
+            XLOGD_TELEMETRY("src <%s> Packets Lost/Total <%u/%u> %.02f%%", ctrlm_voice_device_str(session->voice_device), session->packets_lost, session->packets_lost + session->packets_processed, 100.0 * ((double)session->packets_lost / (double)(session->packets_lost + session->packets_processed)));
         }
         if(samples_processed > 0) {
-            LOG_INFO("%s: src <%s> Samples Lost/Total <%u/%u> %.02f%% buffered max <%u>\n", __FUNCTION__, ctrlm_voice_device_str(session->voice_device), samples_lost, samples_lost + samples_processed, 100.0 * ((double)samples_lost / (double)(samples_lost + samples_processed)), samples_buffered_max);
+            XLOGD_INFO("src <%s> Samples Lost/Total <%u/%u> %.02f%% buffered max <%u>", ctrlm_voice_device_str(session->voice_device), samples_lost, samples_lost + samples_processed, 100.0 * ((double)samples_lost / (double)(samples_lost + samples_processed)), samples_buffered_max);
         }
         if(decoder_failures > 0) {
-            LOG_WARN("%s: src <%s> decoder failures <%u>\n", __FUNCTION__, ctrlm_voice_device_str(session->voice_device), decoder_failures);
+            XLOGD_WARN("src <%s> decoder failures <%u>", ctrlm_voice_device_str(session->voice_device), decoder_failures);
         }
     }
 
@@ -2897,7 +2896,7 @@ void ctrlm_voice_t::voice_stream_end_callback(ctrlm_voice_stream_end_cb_t *strea
     }
 
     if(session->state_dst != CTRLM_VOICE_STATE_DST_STREAMING) {
-       LOG_WARN("%s: src <%s> unexpected dst state <%s>\n", __FUNCTION__, ctrlm_voice_device_str(session->voice_device), ctrlm_voice_state_dst_str(session->state_dst));
+       XLOGD_WARN("src <%s> unexpected dst state <%s>", ctrlm_voice_device_str(session->voice_device), ctrlm_voice_state_dst_str(session->state_dst));
     }
     session->state_dst = CTRLM_VOICE_STATE_DST_OPENED;
 
@@ -2928,7 +2927,7 @@ void ctrlm_voice_t::voice_action_keyword_verification_callback(const uuid_t uuid
     ctrlm_voice_session_t *session = voice_session_from_uuid(uuid);
 
     if(session == NULL) {
-        LOG_ERROR("%s: session not found\n", __FUNCTION__);
+        XLOGD_ERROR("session not found");
         return;
     }
 
@@ -2956,7 +2955,7 @@ void ctrlm_voice_t::voice_keyword_verified_action(void) {
    #ifdef BEEP_ON_KWD_ENABLED
    if(this->audio_ducking_beep_enabled) { // play beep audio before ducking audio
       if(this->audio_ducking_beep_in_progress) {
-         LOG_WARN("%s: audio ducking beep already in progress!\n", __FUNCTION__);
+         XLOGD_WARN("audio ducking beep already in progress!");
          this->obj_sap.close();
          this->audio_ducking_beep_in_progress = false;
          // remove timeout
@@ -2970,16 +2969,16 @@ void ctrlm_voice_t::voice_keyword_verified_action(void) {
          if(!this->sap_opened) {
             this->sap_opened = this->obj_sap.open(SYSTEM_AUDIO_PLAYER_AUDIO_TYPE_WAV, SYSTEM_AUDIO_PLAYER_SOURCE_TYPE_FILE, SYSTEM_AUDIO_PLAYER_PLAY_MODE_SYSTEM);
             if(!this->sap_opened) {
-               LOG_WARN("%s: unable to open system audio player\n", __FUNCTION__);
+               XLOGD_WARN("unable to open system audio player");
                retry--;
                continue;
             }
          }
 
          if(!this->obj_sap.play("file://" BEEP_ON_KWD_FILE)) {
-            LOG_WARN("%s: unable to play beep file <%s>\n", __FUNCTION__, BEEP_ON_KWD_FILE);
+            XLOGD_WARN("unable to play beep file <%s>", BEEP_ON_KWD_FILE);
             if(!this->obj_sap.close()) {
-               LOG_WARN("%s: unable to close system audio player\n", __FUNCTION__);
+               XLOGD_WARN("unable to close system audio player");
             }
             this->sap_opened = false;
             retry--;
@@ -3019,15 +3018,15 @@ void ctrlm_voice_t::voice_keyword_beep_completed_callback(bool timeout, bool pla
          this->timeout_keyword_beep = 0;
       }
       if(playback_error) {
-         LOG_ERROR("%s: playback failure\n", __FUNCTION__);
+         XLOGD_ERROR("playback failure");
       }
    } else {
-      LOG_ERROR("%s: timeout\n", __FUNCTION__);
+      XLOGD_ERROR("timeout");
    }
 
    this->audio_ducking_beep_in_progress = false;
 
-   LOG_WARN("%s: duration <%llu> ms dst <%s>\n", __FUNCTION__, rdkx_timestamp_since_ms(this->sap_play_timestamp), ctrlm_voice_state_dst_str(session->state_dst));
+   XLOGD_WARN("duration <%llu> ms dst <%s>", rdkx_timestamp_since_ms(this->sap_play_timestamp), ctrlm_voice_state_dst_str(session->state_dst));
 
    if(session->state_dst >= CTRLM_VOICE_STATE_DST_REQUESTED && session->state_dst <= CTRLM_VOICE_STATE_DST_STREAMING) {
       this->audio_state_set(true);
@@ -3040,7 +3039,7 @@ void ctrlm_voice_t::voice_session_transcription_callback(const uuid_t uuid, cons
     ctrlm_voice_session_t *session = voice_session_from_uuid(uuid);
 
     if(session == NULL) {
-        LOG_ERROR("%s: session not found\n", __FUNCTION__);
+        XLOGD_ERROR("session not found");
         return;
     }
 
@@ -3049,7 +3048,7 @@ void ctrlm_voice_t::voice_session_transcription_callback(const uuid_t uuid, cons
     } else {
         session->transcription = "";
     }
-    LOG_INFO("%s: src <%s> Voice Session Transcription: \"%s\"\n", __FUNCTION__, ctrlm_voice_device_str(session->voice_device), this->mask_pii ? "***" : session->transcription.c_str());
+    XLOGD_INFO("src <%s> Voice Session Transcription: \"%s\"", ctrlm_voice_device_str(session->voice_device), this->mask_pii ? "***" : session->transcription.c_str());
 }
 
 void ctrlm_voice_t::voice_server_return_code_callback(const uuid_t uuid, const char *reason, long ret_code) {
@@ -3057,13 +3056,12 @@ void ctrlm_voice_t::voice_server_return_code_callback(const uuid_t uuid, const c
     ctrlm_voice_session_t *session = voice_session_from_uuid(uuid);
 
     if(session == NULL) {
-        LOG_ERROR("%s: session not found\n", __FUNCTION__);
+        XLOGD_ERROR("session not found");
         return;
     }
     session->server_ret_code = ret_code;
 
-    XLOGD_TELEMETRY("%s: src <%s>, <%s> code <%d>, reason <%s>, power state <%s>\n",  \
-        __FUNCTION__, \
+    XLOGD_TELEMETRY("src <%s>, <%s> code <%d>, reason <%s>, power state <%s>",  \
         ctrlm_voice_device_str(session->voice_device), \
         (ret_code == 0) ? "success" : "error", \
         ret_code, \
@@ -3220,7 +3218,7 @@ ctrlm_voice_device_t xrsr_to_voice_device(xrsr_src_t device) {
         }
         #endif
         default: {
-            LOG_ERROR("%s: unrecognized device type %d\n", __FUNCTION__, device);
+            XLOGD_ERROR("unrecognized device type %d", device);
             break;
         }
     }
@@ -3251,7 +3249,7 @@ xrsr_src_t voice_device_to_xrsr(ctrlm_voice_device_t device) {
         }
         #endif
         default: {
-            LOG_ERROR("%s: unrecognized device type %d\n", __FUNCTION__, device);
+            XLOGD_ERROR("unrecognized device type %d", device);
             break;
         }
     }
@@ -3427,7 +3425,7 @@ void ctrlm_voice_t::set_audio_mode(ctrlm_voice_audio_settings_t *settings) {
         }
     }
 
-    LOG_INFO("%s: %s\n", __FUNCTION__, ss.str().c_str());
+    XLOGD_INFO("%s", ss.str().c_str());
     // End print configuration
 }
 
@@ -3530,7 +3528,7 @@ void ctrlm_voice_t::ctrlm_voice_xrsr_session_capture_start(ctrlm_main_queue_msg_
    xrsr_audio_container_t xrsr_container;
 
    if(this->voice_is_privacy_enabled()) {
-      LOG_WARN("%s: Privacy mode is enabled, audio capture is disabled\n", __FUNCTION__);
+      XLOGD_WARN("Privacy mode is enabled, audio capture is disabled");
       return;
    }
 
@@ -3539,14 +3537,14 @@ void ctrlm_voice_t::ctrlm_voice_xrsr_session_capture_start(ctrlm_main_queue_msg_
    } else if(CTRLM_AUDIO_CONTAINER_NONE == capture_start->container) {
       xrsr_container = XRSR_AUDIO_CONTAINER_NONE;
    } else {
-      LOG_ERROR("%s: invalid audio container\n", __FUNCTION__);
+      XLOGD_ERROR("invalid audio container");
       return;
    }
 
-   LOG_INFO("%s: container <%s> file path <%s> raw_mic_enable <%d>\n", __FUNCTION__, xrsr_audio_container_str(xrsr_container), capture_start->file_path, capture_start->raw_mic_enable);
+   XLOGD_INFO("container <%s> file path <%s> raw_mic_enable <%d>", xrsr_audio_container_str(xrsr_container), capture_start->file_path, capture_start->raw_mic_enable);
 
    if(!xrsr_session_capture_start(xrsr_container, capture_start->file_path, capture_start->raw_mic_enable)) {
-      LOG_ERROR("%s: failed to start audio capture\n", __FUNCTION__);
+      XLOGD_ERROR("failed to start audio capture");
       return;
    }
 
@@ -3556,14 +3554,14 @@ void ctrlm_voice_t::ctrlm_voice_xrsr_session_capture_start(ctrlm_main_queue_msg_
 void ctrlm_voice_t::ctrlm_voice_xrsr_session_capture_stop(void) {
 
    if(!this->capture_active) {
-      LOG_WARN("%s: audio capture is not active\n", __FUNCTION__);
+      XLOGD_WARN("audio capture is not active");
       return;
    }
 
-   LOG_INFO("%s: \n", __FUNCTION__);
+   XLOGD_INFO("");
 
    if(!xrsr_session_capture_stop()) {
-      LOG_ERROR("%s: failed to stop audio capture\n", __FUNCTION__);
+      XLOGD_ERROR("failed to stop audio capture");
       return;
    }
 
@@ -3582,7 +3580,7 @@ void ctrlm_voice_t::audio_state_set(bool session) {
             break;
         }
         default: {
-            LOG_WARN("%s: invalid audio mode\n", __FUNCTION__);
+            XLOGD_WARN("invalid audio mode");
             break;
         }
     }
@@ -3609,7 +3607,7 @@ bool ctrlm_voice_t::voice_session_id_is_current(uuid_t uuid) {
            char uuid_str_exp[37] = {'\0'};
            uuid_unparse_lower(session->uuid, uuid_str_exp);
 
-           LOG_WARN("%s: uuid mismatch group <%s> exp <%s> rxd <%s> (ignoring)\n", __FUNCTION__, ctrlm_voice_session_group_str((ctrlm_voice_session_group_t)group), uuid_str_exp, uuid_str_rxd);
+           XLOGD_WARN("uuid mismatch group <%s> exp <%s> rxd <%s> (ignoring)", ctrlm_voice_session_group_str((ctrlm_voice_session_group_t)group), uuid_str_exp, uuid_str_rxd);
        }
     }
 
@@ -3668,7 +3666,7 @@ void ctrlm_voice_t::voice_device_update_in_progress_set(bool in_progress) {
         this->device_status[CTRLM_VOICE_DEVICE_PTT] &= ~CTRLM_VOICE_DEVICE_STATUS_DEVICE_UPDATE;
     }
     sem_post(&this->device_status_semaphore);
-    LOG_INFO("%s: Voice PTT is <%s>\n", __FUNCTION__, in_progress ? "DISABLED" : "ENABLED");
+    XLOGD_INFO("Voice PTT is <%s>", in_progress ? "DISABLED" : "ENABLED");
 }
 
 void  ctrlm_voice_t::voice_power_state_change(ctrlm_power_state_t power_state) {
@@ -3685,7 +3683,7 @@ void  ctrlm_voice_t::voice_power_state_change(ctrlm_power_state_t power_state) {
    #endif
 
    if(!xrsr_power_mode_set(xrsr_power_mode)) {
-      LOG_ERROR("%s: failed to set xrsr to power state %s\n", __FUNCTION__, ctrlm_power_state_str(power_state));
+      XLOGD_ERROR("failed to set xrsr to power state %s", ctrlm_power_state_str(power_state));
    }
 }
 
@@ -3697,7 +3695,7 @@ void ctrlm_voice_t::voice_session_set_active(ctrlm_voice_device_t device) {
     sem_wait(&this->device_status_semaphore);
     if(this->device_status[device] & CTRLM_VOICE_DEVICE_STATUS_SESSION_ACTIVE) {
         sem_post(&this->device_status_semaphore);
-        LOG_WARN("%s: device <%s> already active\n", __FUNCTION__, ctrlm_voice_device_str(device));
+        XLOGD_WARN("device <%s> already active", ctrlm_voice_device_str(device));
         return;
     }
     this->device_status[device] |= CTRLM_VOICE_DEVICE_STATUS_SESSION_ACTIVE;
@@ -3708,7 +3706,7 @@ void ctrlm_voice_t::voice_session_set_inactive(ctrlm_voice_device_t device) {
     sem_wait(&this->device_status_semaphore);
     if(!(this->device_status[device] & CTRLM_VOICE_DEVICE_STATUS_SESSION_ACTIVE)) {
         sem_post(&this->device_status_semaphore);
-        LOG_WARN("%s: device <%s> already inactive\n", __FUNCTION__, ctrlm_voice_device_str(device));
+        XLOGD_WARN("device <%s> already inactive", ctrlm_voice_device_str(device));
         return;
     }
     this->device_status[device] &= ~CTRLM_VOICE_DEVICE_STATUS_SESSION_ACTIVE;
@@ -3731,7 +3729,7 @@ void ctrlm_voice_t::voice_privacy_enable(bool update_vsdk) {
     sem_wait(&this->device_status_semaphore);
     if(this->device_status[CTRLM_VOICE_DEVICE_MICROPHONE] & CTRLM_VOICE_DEVICE_STATUS_PRIVACY) {
         sem_post(&this->device_status_semaphore);
-        LOG_WARN("%s: already enabled\n", __FUNCTION__);
+        XLOGD_WARN("already enabled");
         return;
     }
 
@@ -3740,7 +3738,7 @@ void ctrlm_voice_t::voice_privacy_enable(bool update_vsdk) {
 
     #ifdef CTRLM_LOCAL_MIC_DISABLE_VIA_PRIVACY
     if(update_vsdk && this->xrsr_opened && !xrsr_privacy_mode_set(true)) {
-        LOG_ERROR("%s: xrsr_privacy_mode_set failed\n", __FUNCTION__);
+        XLOGD_ERROR("xrsr_privacy_mode_set failed");
     }
     #endif
 
@@ -3753,7 +3751,7 @@ void ctrlm_voice_t::voice_privacy_disable(bool update_vsdk) {
     sem_wait(&this->device_status_semaphore);
     if(!(this->device_status[CTRLM_VOICE_DEVICE_MICROPHONE] & CTRLM_VOICE_DEVICE_STATUS_PRIVACY)) {
         sem_post(&this->device_status_semaphore);
-        LOG_WARN("%s: already disabled\n", __FUNCTION__);
+        XLOGD_WARN("already disabled");
         return;
     }
 
@@ -3762,7 +3760,7 @@ void ctrlm_voice_t::voice_privacy_disable(bool update_vsdk) {
 
     #ifdef CTRLM_LOCAL_MIC_DISABLE_VIA_PRIVACY
     if(update_vsdk && this->xrsr_opened && !xrsr_privacy_mode_set(false)) {
-        LOG_ERROR("%s: xrsr_privacy_mode_set failed\n", __FUNCTION__);
+        XLOGD_ERROR("xrsr_privacy_mode_set failed");
     }
     #endif
     sem_post(&this->device_status_semaphore);
@@ -3773,7 +3771,7 @@ void ctrlm_voice_t::voice_device_enable(ctrlm_voice_device_t device, bool db_wri
     sem_wait(&this->device_status_semaphore);
     if((this->device_status[device] & CTRLM_VOICE_DEVICE_STATUS_DISABLED) == 0x00) { // if device IS NOT disabled
         sem_post(&this->device_status_semaphore);
-        LOG_WARN("%s: already enabled\n", __FUNCTION__);
+        XLOGD_WARN("already enabled");
         return;
     }
     this->device_status[device] &= ~CTRLM_VOICE_DEVICE_STATUS_DISABLED;
@@ -3791,7 +3789,7 @@ void ctrlm_voice_t::voice_device_disable(ctrlm_voice_device_t device, bool db_wr
     sem_wait(&this->device_status_semaphore);
     if(this->device_status[device] & CTRLM_VOICE_DEVICE_STATUS_DISABLED) { // if device IS disabled
         sem_post(&this->device_status_semaphore);
-        LOG_WARN("%s: already disabled\n", __FUNCTION__);
+        XLOGD_WARN("already disabled");
         return;
     }
     this->device_status[device] |= CTRLM_VOICE_DEVICE_STATUS_DISABLED;
@@ -3826,21 +3824,21 @@ void ctrlm_voice_system_audio_player_event_handler(system_audio_player_event_t e
          break;
       }
       case SYSTEM_AUDIO_PLAYER_EVENT_NETWORK_ERROR: {
-         LOG_ERROR("%s: SYSTEM_AUDIO_PLAYER_EVENT_NETWORK_ERROR\n", __FUNCTION__);
+         XLOGD_ERROR("SYSTEM_AUDIO_PLAYER_EVENT_NETWORK_ERROR");
          break;
       }
       case SYSTEM_AUDIO_PLAYER_EVENT_PLAYBACK_ERROR: {
-         LOG_ERROR("%s: SYSTEM_AUDIO_PLAYER_EVENT_PLAYBACK_ERROR\n", __FUNCTION__);
+         XLOGD_ERROR("SYSTEM_AUDIO_PLAYER_EVENT_PLAYBACK_ERROR");
          // Send event to control manager thread to make this call.
          ctrlm_main_queue_handler_push(CTRLM_HANDLER_VOICE, (ctrlm_msg_handler_voice_t)&ctrlm_voice_t::voice_keyword_beep_completed_error, NULL, 0, (void *)user_data);
          break;
       }
       case SYSTEM_AUDIO_PLAYER_EVENT_NEED_DATA: {
-         LOG_ERROR("%s: SYSTEM_AUDIO_PLAYER_EVENT_NEED_DATA\n", __FUNCTION__);
+         XLOGD_ERROR("SYSTEM_AUDIO_PLAYER_EVENT_NEED_DATA");
          break;
       }
       default: {
-         LOG_ERROR("%s: INVALID EVENT\n", __FUNCTION__);
+         XLOGD_ERROR("INVALID EVENT");
          break;
       }
    }
@@ -3908,7 +3906,7 @@ xrsr_power_mode_t voice_xrsr_power_map(ctrlm_power_state_t ctrlm_power_state) {
          xrsr_power_mode = XRSR_POWER_MODE_FULL;
          break;
       default:
-         LOG_WARN("%s defaulting to FULL because %s is unexpected\n", __FUNCTION__, ctrlm_power_state_str(ctrlm_power_state));
+         XLOGD_WARN("defaulting to FULL because %s is unexpected", ctrlm_power_state_str(ctrlm_power_state));
          xrsr_power_mode = XRSR_POWER_MODE_FULL;
          break;
    }
@@ -3945,14 +3943,14 @@ void ctrlm_voice_t::voice_rfc_retrieved_handler(const ctrlm_rfc_attr_t& attr) {
         // Check keyword detector sensitivity value against limits; apply default if out of range.
         double sensitivity_set = this->vsdk_keyword_sensitivity_limit_check(keyword_sensitivity);
         if(sensitivity_set != keyword_sensitivity) {
-            LOG_ERROR("%s: keyword sensitivity <%5.2f> out of limits\n", __FUNCTION__, keyword_sensitivity);
+            XLOGD_ERROR("keyword sensitivity <%5.2f> out of limits", keyword_sensitivity);
         } else {
             this->prefs.keyword_sensitivity = keyword_sensitivity;
-            LOG_INFO("%s: keyword sensitivity <%5.2f>\n", __FUNCTION__, this->prefs.keyword_sensitivity);
+            XLOGD_INFO("keyword sensitivity <%5.2f>", this->prefs.keyword_sensitivity);
             xrsr_keyword_config_t kw_config;
             kw_config.sensitivity = (float)this->prefs.keyword_sensitivity;
             if(!xrsr_keyword_config_set(&kw_config)) {
-                LOG_ERROR("%s: error updating keyword config\n", __FUNCTION__);
+                XLOGD_ERROR("error updating keyword config");
             }
         }
     }
@@ -3963,17 +3961,17 @@ void ctrlm_voice_t::voice_rfc_retrieved_handler(const ctrlm_rfc_attr_t& attr) {
     std::string opus_encoder_params_str;
     if(attr.get_rfc_value(JSON_STR_NAME_VOICE_OPUS_ENCODER_PARAMS, opus_encoder_params_str)) {
         if(!this->voice_params_opus_encoder_validate(opus_encoder_params_str)) {
-            LOG_ERROR("%s: opus encoder params <%s> invalid\n", __FUNCTION__, opus_encoder_params_str.c_str());
+            XLOGD_ERROR("opus encoder params <%s> invalid", opus_encoder_params_str.c_str());
         } else {
-            LOG_INFO("%s: opus encoder params <%s>\n", __FUNCTION__, this->prefs.opus_encoder_params_str.c_str());
+            XLOGD_INFO("opus encoder params <%s>", this->prefs.opus_encoder_params_str.c_str());
         }
     }
 
     if(attr.get_rfc_value(JSON_INT_NAME_VOICE_PAR_VOICE_EOS_METHOD, this->prefs.par_voice_eos_method, 0, UINT8_MAX)) {
-        LOG_INFO("%s: par voice eos method <%u>\n", __FUNCTION__, this->prefs.par_voice_eos_method);
+        XLOGD_INFO("par voice eos method <%u>", this->prefs.par_voice_eos_method);
     }
     if(attr.get_rfc_value(JSON_INT_NAME_VOICE_PAR_VOICE_EOS_TIMEOUT, this->prefs.par_voice_eos_timeout, 0, UINT16_MAX)) {
-        LOG_INFO("%s: par voice eos timeout <%u>\n", __FUNCTION__, this->prefs.par_voice_eos_timeout);
+        XLOGD_INFO("par voice eos timeout <%u>", this->prefs.par_voice_eos_timeout);
     }
 
     attr.get_rfc_value(JSON_INT_NAME_VOICE_PACKET_LOSS_THRESHOLD,        this->packet_loss_threshold, 0);
@@ -4010,7 +4008,7 @@ void ctrlm_voice_t::voice_rfc_retrieved_handler(const ctrlm_rfc_attr_t& attr) {
         }
 
         if(!xrsr_capture_config_set(&capture_config)) {
-            LOG_ERROR("%s: unable to set capture config\n", __FUNCTION__);
+            XLOGD_ERROR("unable to set capture config");
         }
     }
 
@@ -4062,7 +4060,7 @@ void ctrlm_voice_t::voice_rfc_retrieved_handler(const ctrlm_rfc_attr_t& attr) {
 void ctrlm_voice_t::vsdk_rfc_retrieved_handler(const ctrlm_rfc_attr_t& attr) {
     json_t *obj_vsdk = NULL;
     if(attr.get_rfc_json_value(&obj_vsdk) && obj_vsdk) {
-        LOG_INFO("%s: VSDK values from XCONF, reopening xrsr..\n", __FUNCTION__);
+        XLOGD_INFO("VSDK values from XCONF, reopening xrsr..");
         if(this->vsdk_config) {
             json_object_update_missing(obj_vsdk, this->vsdk_config);
         }
@@ -4077,11 +4075,11 @@ void ctrlm_voice_t::vsdk_rfc_retrieved_handler(const ctrlm_rfc_attr_t& attr) {
         bool ret = ctrlm_sm_voice_init_blob_read(init, &valid);
 
         if(!ret) {
-            LOG_ERROR("%s: init blob read error\n", __FUNCTION__);
+            XLOGD_ERROR("init blob read error");
         } else if(!valid) { // Init blob is not present on cold boot until set by Voice Control Thunder API
-            LOG_WARN("%s: init blob not set\n", __FUNCTION__);
+            XLOGD_WARN("init blob not set");
         } else if(init.empty()) {
-            LOG_ERROR("%s: empty init blob\n", __FUNCTION__);
+            XLOGD_ERROR("empty init blob");
         } else {
             this->voice_init_set(init.c_str(), false);
         }
@@ -4090,7 +4088,7 @@ void ctrlm_voice_t::vsdk_rfc_retrieved_handler(const ctrlm_rfc_attr_t& attr) {
 }
 
 void ctrlm_voice_t::telemetry_report_handler() {
-    LOG_INFO("%s: clearing vsr_errs\n", __FUNCTION__);
+    XLOGD_INFO("clearing vsr_errs");
     ctrlm_voice_session_t *session = &this->voice_session[VOICE_SESSION_GROUP_DEFAULT];
     sem_wait(&session->current_vsr_err_semaphore);
     this->vsr_errors.clear();
@@ -4136,7 +4134,7 @@ void ctrlm_voice_t::url_hostname_patterns(std::vector<std::string> obj_server_ho
     this->prefs.server_hosts.clear();
 
     for(std::vector<std::string>::iterator it = obj_server_hosts.begin(); it != obj_server_hosts.end(); it++) {
-        LOG_INFO("%s: Adding server host pattern <%s>\n", __FUNCTION__, it->c_str());
+        XLOGD_INFO("Adding server host pattern <%s>", it->c_str());
         this->url_hostname_pattern_add(it->c_str());
     }
 }

@@ -48,12 +48,12 @@ bool ctrlm_thunder_plugin_system_audio_player_t::open(const char *audio_type, co
         if(response["success"].Boolean()) { // If success doesn't exist, it defaults to false which is fine.
             this->id_active = response["id"].String();
             ret = true;
-            THUNDER_LOG_DEBUG("%s: id <%s>\n", __FUNCTION__, this->id_active.c_str());
+            XLOGD_DEBUG("id <%s>", this->id_active.c_str());
         } else {
-            THUNDER_LOG_WARN("%s: Success for open was false\n", __FUNCTION__);
+            XLOGD_WARN("Success for open was false");
         }
     } else {
-        THUNDER_LOG_WARN("%s: Call for open failed\n", __FUNCTION__);
+        XLOGD_WARN("Call for open failed");
     }
     return(ret);
 }
@@ -66,10 +66,10 @@ bool ctrlm_thunder_plugin_system_audio_player_t::close() {
         if(response["success"].Boolean()) { // If success doesn't exist, it defaults to false which is fine.
             ret = true;
         } else {
-            THUNDER_LOG_WARN("%s: Success for close was false\n", __FUNCTION__);
+            XLOGD_WARN("Success for close was false");
         }
     } else {
-        THUNDER_LOG_WARN("%s: Call for close failed\n", __FUNCTION__);
+        XLOGD_WARN("Call for close failed");
     }
     return(ret);
 }
@@ -83,10 +83,10 @@ bool ctrlm_thunder_plugin_system_audio_player_t::play(std::string url) {
         if(response["success"].Boolean()) { // If success doesn't exist, it defaults to false which is fine.
             ret = true;
         } else {
-            THUNDER_LOG_WARN("%s: Success for play was false\n", __FUNCTION__);
+            XLOGD_WARN("Success for play was false");
         }
     } else {
-        THUNDER_LOG_WARN("%s: Call for play failed\n", __FUNCTION__);
+        XLOGD_WARN("Call for play failed");
     }
     return(ret);
 }
@@ -99,10 +99,10 @@ bool ctrlm_thunder_plugin_system_audio_player_t::pause() {
         if(response["success"].Boolean()) { // If success doesn't exist, it defaults to false which is fine.
             ret = true;
         } else {
-            THUNDER_LOG_WARN("%s: Success for pause was false\n", __FUNCTION__);
+            XLOGD_WARN("Success for pause was false");
         }
     } else {
-        THUNDER_LOG_WARN("%s: Call for pause failed\n", __FUNCTION__);
+        XLOGD_WARN("Call for pause failed");
     }
     return(ret);
 }
@@ -115,10 +115,10 @@ bool ctrlm_thunder_plugin_system_audio_player_t::resume() {
         if(response["success"].Boolean()) { // If success doesn't exist, it defaults to false which is fine.
             ret = true;
         } else {
-            THUNDER_LOG_WARN("%s: Success for resume was false\n", __FUNCTION__);
+            XLOGD_WARN("Success for resume was false");
         }
     } else {
-        THUNDER_LOG_WARN("%s: Call for resume failed\n", __FUNCTION__);
+        XLOGD_WARN("Call for resume failed");
     }
     return(ret);
 }
@@ -131,10 +131,10 @@ bool ctrlm_thunder_plugin_system_audio_player_t::setMixerLevels(std::string volu
         if(response["success"].Boolean()) { // If success doesn't exist, it defaults to false which is fine.
             ret = true;
         } else {
-            THUNDER_LOG_WARN("%s: Success for setMixerLevels was false\n", __FUNCTION__);
+            XLOGD_WARN("Success for setMixerLevels was false");
         }
     } else {
-        THUNDER_LOG_WARN("%s: Call for setMixerLevels failed\n", __FUNCTION__);
+        XLOGD_WARN("Call for setMixerLevels failed");
     }
     return(ret);
 }
@@ -147,10 +147,10 @@ bool ctrlm_thunder_plugin_system_audio_player_t::config(std::string format, std:
         if(response["success"].Boolean()) { // If success doesn't exist, it defaults to false which is fine.
             ret = true;
         } else {
-            THUNDER_LOG_WARN("%s: Success for config was false\n", __FUNCTION__);
+            XLOGD_WARN("Success for config was false");
         }
     } else {
-        THUNDER_LOG_WARN("%s: Call for config failed\n", __FUNCTION__);
+        XLOGD_WARN("Call for config failed");
     }
     return(ret);
 }
@@ -158,17 +158,17 @@ bool ctrlm_thunder_plugin_system_audio_player_t::config(std::string format, std:
 bool ctrlm_thunder_plugin_system_audio_player_t::add_event_handler(system_audio_player_event_handler_t handler, void *user_data) {
     bool ret = false;
     if(handler != NULL) {
-        THUNDER_LOG_INFO("%s: %s Event handler added\n", __FUNCTION__, this->name.c_str());
+        XLOGD_INFO("%s Event handler added", this->name.c_str());
         this->event_callbacks.push_back(std::make_pair(handler, user_data));
         if(!this->registered_events) {
            if(!this->register_events()) {
-              THUNDER_LOG_WARN("%s: unable to register for system audio player events\n", __FUNCTION__);
+              XLOGD_WARN("unable to register for system audio player events");
            }
         }
 
         ret = true;
     } else {
-        THUNDER_LOG_INFO("%s: %s Event handler is NULL\n", __FUNCTION__, this->name.c_str());
+        XLOGD_INFO("%s Event handler is NULL", this->name.c_str());
     }
     return(ret);
 }
@@ -177,7 +177,7 @@ void ctrlm_thunder_plugin_system_audio_player_t::remove_event_handler(system_aud
     auto itr = this->event_callbacks.begin();
     while(itr != this->event_callbacks.end()) {
         if(itr->first == handler) {
-            THUNDER_LOG_INFO("%s: %s Event handler removed\n", __FUNCTION__, this->name.c_str());
+            XLOGD_INFO("%s Event handler removed", this->name.c_str());
             itr = this->event_callbacks.erase(itr);
         } else {
             ++itr;
@@ -187,9 +187,9 @@ void ctrlm_thunder_plugin_system_audio_player_t::remove_event_handler(system_aud
 
 
 void ctrlm_thunder_plugin_system_audio_player_t::on_sap_events(std::string str_id, std::string str_event) {
-    THUNDER_LOG_DEBUG("%s: Event received <%s> event <%s>\n", __FUNCTION__, str_id.c_str(), str_event.c_str());
+    XLOGD_DEBUG("Event received <%s> event <%s>", str_id.c_str(), str_event.c_str());
     if(str_id != this->id_active) {
-       THUNDER_LOG_WARN("%s: ignoring event id <%s> != active <%s>\n", __FUNCTION__, str_id.c_str(), this->id_active.c_str());
+       XLOGD_WARN("ignoring event id <%s> != active <%s>", str_id.c_str(), this->id_active.c_str());
        return;
     }
     system_audio_player_event_t event = SYSTEM_AUDIO_PLAYER_EVENT_INVALID;
@@ -212,7 +212,7 @@ void ctrlm_thunder_plugin_system_audio_player_t::on_sap_events(std::string str_i
     }
     
     if(event == SYSTEM_AUDIO_PLAYER_EVENT_INVALID) {
-       THUNDER_LOG_ERROR("%s: invalid event received <%s> id <%s>\n", __FUNCTION__, str_event.c_str(), str_id.c_str());
+       XLOGD_ERROR("invalid event received <%s> id <%s>", str_event.c_str(), str_id.c_str());
        return;
     }
     for(auto itr : this->event_callbacks) {
@@ -228,7 +228,7 @@ bool ctrlm_thunder_plugin_system_audio_player_t::register_events() {
             ret = true;
             uint32_t thunderRet = clientObject->Subscribe<JsonObject>(CALL_TIMEOUT, _T("onsapevents"), &_on_sap_events, this);
             if(thunderRet != Core::ERROR_NONE) {
-                THUNDER_LOG_ERROR("%s: Thunder subscribe failed <onsapevents>\n", __FUNCTION__);
+                XLOGD_ERROR("Thunder subscribe failed <onsapevents>");
                 ret = false;
             }
 

@@ -51,16 +51,16 @@ bool ctrlm_config_int_t::get_config_value(int &value, int min, int max) {
                     value = temp;
                     ret = true;
                 } else {
-                    LOG_WARN("%s: config value for <%s> is out of bounds (%d, %d) (%d)\n", __FUNCTION__, this->path.c_str(), min, max, temp);
+                    XLOGD_WARN("config value for <%s> is out of bounds (%d, %d) (%d)", this->path.c_str(), min, max, temp);
                 }
             } else {
-                LOG_ERROR("%s: config value for <%s> is not an integer\n", __FUNCTION__, this->path.c_str());
+                XLOGD_ERROR("config value for <%s> is not an integer", this->path.c_str());
             }
         } else {
-            LOG_WARN("%s: config value for <%s> was not found\n", __FUNCTION__, this->path.c_str());
+            XLOGD_WARN("config value for <%s> was not found", this->path.c_str());
         }
     } else {
-        LOG_ERROR("%s: ctrlm_config_t is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("ctrlm_config_t is NULL");
     }
     return(ret);
 }
@@ -85,13 +85,13 @@ bool ctrlm_config_string_t::get_config_value(std::string &value) {
                 value = json_string_value(obj);
                 ret = true;
             } else {
-                LOG_ERROR("%s: config value for <%s> is not a string\n", __FUNCTION__, this->path.c_str());
+                XLOGD_ERROR("config value for <%s> is not a string", this->path.c_str());
             }
         } else {
-            LOG_WARN("%s: config value for <%s> was not found\n", __FUNCTION__, this->path.c_str());
+            XLOGD_WARN("config value for <%s> was not found", this->path.c_str());
         }
     } else {
-        LOG_ERROR("%s: ctrlm_config_t is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("ctrlm_config_t is NULL");
     }
     return(ret);
 }
@@ -120,13 +120,13 @@ bool ctrlm_config_bool_t::get_config_value(bool &value) {
                 }
                 ret = true;
             } else {
-                LOG_ERROR("%s: config value for <%s> is not a boolean\n", __FUNCTION__, this->path.c_str());
+                XLOGD_ERROR("config value for <%s> is not a boolean", this->path.c_str());
             }
         } else {
-            LOG_WARN("%s: config value for <%s> was not found\n", __FUNCTION__, this->path.c_str());
+            XLOGD_WARN("config value for <%s> was not found", this->path.c_str());
         }
     } else {
-        LOG_ERROR("%s: ctrlm_config_t is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("ctrlm_config_t is NULL");
     }
     return(ret);
 }

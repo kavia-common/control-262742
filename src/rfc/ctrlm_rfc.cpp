@@ -73,7 +73,7 @@ void ctrlm_rfc_t::add_changed_listener(ctrlm_rfc_t::attrs type, ctrlm_rfc_attr_c
     if(this->attributes.count(type) > 0) {
         this->attributes[type]->add_changed_listener(listener);
     } else {
-        LOG_WARN("%s: RFC attribute doesn't exist to add listener\n", __FUNCTION__);
+        XLOGD_WARN("RFC attribute doesn't exist to add listener");
     }
 }
 
@@ -81,7 +81,7 @@ void ctrlm_rfc_t::remove_changed_listener(ctrlm_rfc_t::attrs type, ctrlm_rfc_att
     if(this->attributes.count(type) > 0) {
         this->attributes[type]->remove_changed_listener(listener);
     } else {
-        LOG_WARN("%s: RFC attribute doesn't exist to remove listener\n", __FUNCTION__);
+        XLOGD_WARN("RFC attribute doesn't exist to remove listener");
     }
 }
 
@@ -100,19 +100,19 @@ void ctrlm_rfc_t::remove_attribute(ctrlm_rfc_t::attrs type) {
 }
 
 void ctrlm_rfc_t::fetch_attributes() {
-    LOG_INFO("%s: fetching RFC attributes\n", __FUNCTION__);
+    XLOGD_INFO("fetching RFC attributes");
     for(const auto &itr : this->attributes) {
         ctrlm_rfc_attr_t *attr = itr.second;
         if(attr->is_enabled()) {
-            LOG_INFO("%s: fetching <%s>\n", __FUNCTION__, attr->get_tr181_string().c_str());
+            XLOGD_INFO("fetching <%s>", attr->get_tr181_string().c_str());
             std::string value = this->tr181_call(attr);
             if(!value.empty()) {
                 attr->set_rfc_value(value);
             } else {
-                LOG_DEBUG("%s: tr181 value for <%s> is empty\n", __FUNCTION__, attr->get_tr181_string().c_str());
+                XLOGD_DEBUG("tr181 value for <%s> is empty", attr->get_tr181_string().c_str());
             }
         } else {
-            LOG_DEBUG("%s: rfc is disabled for <%s>\n", __FUNCTION__, attr->get_tr181_string().c_str());
+            XLOGD_DEBUG("rfc is disabled for <%s>", attr->get_tr181_string().c_str());
         }
     }
 }
@@ -124,9 +124,9 @@ std::string ctrlm_rfc_t::tr181_call(ctrlm_rfc_attr_t *attr) {
         WDMP_STATUS rc = getRFCParameter((char *)RFC_CALLER_ID, attr->get_tr181_string().c_str(), &param);
         if(WDMP_SUCCESS != rc) {
             if(rc == WDMP_ERR_VALUE_IS_EMPTY) {
-                LOG_WARN("%s: rfc call failed for <%s> <%d, %s>\n", __FUNCTION__, attr->get_tr181_string().c_str(), rc, getRFCErrorString(rc));
+                XLOGD_WARN("rfc call failed for <%s> <%d, %s>", attr->get_tr181_string().c_str(), rc, getRFCErrorString(rc));
             } else {
-                LOG_ERROR("%s: rfc call failed for <%s> <%d, %s>\n", __FUNCTION__, attr->get_tr181_string().c_str(), rc, getRFCErrorString(rc));
+                XLOGD_ERROR("rfc call failed for <%s> <%d, %s>", attr->get_tr181_string().c_str(), rc, getRFCErrorString(rc));
             }
         } else {
             ret = std::string(param.value);

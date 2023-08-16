@@ -22,61 +22,61 @@
 #include "libIBus.h"
 
 IARM_Result_t IARM_Bus_Init(const char *name) {
-   printf("%s: STUB Name %s\n", __FUNCTION__, name);
+   XLOGD_INFO("STUB Name %s", name);
    return(IARM_RESULT_SUCCESS);
 }
 
 IARM_Result_t IARM_Bus_Term(void) {
-   printf("%s: STUB\n", __FUNCTION__);
+   XLOGD_INFO("STUB");
    return(IARM_RESULT_SUCCESS);
 }
 
 IARM_Result_t IARM_Bus_Connect(void) {
-   printf("%s: STUB\n", __FUNCTION__);
+   XLOGD_INFO("STUB");
    return(IARM_RESULT_SUCCESS);
 }
 
 IARM_Result_t IARM_Bus_Disconnect(void) {
-   printf("%s: STUB\n", __FUNCTION__);
+   XLOGD_INFO("STUB");
    return(IARM_RESULT_SUCCESS);
 }
 
 IARM_Result_t IARM_Bus_GetContext(void **context) {
-   printf("%s: STUB\n", __FUNCTION__);
+   XLOGD_INFO("STUB");
    return(IARM_RESULT_SUCCESS);
 }
 
 IARM_Result_t IARM_Bus_BroadcastEvent(const char *ownerName, IARM_EventId_t eventId, void *data, size_t len) {
-   printf("%s: STUB Name %s Event Id %d\n", __FUNCTION__, ownerName, eventId);
+   XLOGD_INFO("STUB Name %s Event Id %d", ownerName, eventId);
    return(IARM_RESULT_SUCCESS);
 }
 
 IARM_Result_t IARM_Bus_IsConnected(const char *memberName, int *isRegistered) {
-   printf("%s: STUB Name %s\n", __FUNCTION__, memberName);
+   XLOGD_INFO("STUB Name %s", memberName);
    return(IARM_RESULT_SUCCESS);
 }
 
 IARM_Result_t IARM_Bus_RegisterEventHandler(const char *ownerName, IARM_EventId_t eventId, IARM_EventHandler_t handler) {
-   printf("%s: STUB Name %s Event Id %d\n", __FUNCTION__, ownerName, eventId);
+   XLOGD_INFO("STUB Name %s Event Id %d", ownerName, eventId);
    return(IARM_RESULT_SUCCESS);
 }
 
 IARM_Result_t IARM_Bus_UnRegisterEventHandler(const char *ownerName, IARM_EventId_t eventId) {
-   printf("%s: STUB Name %s Event Id %d\n", __FUNCTION__, ownerName, eventId);
+   XLOGD_INFO("STUB Name %s Event Id %d", ownerName, eventId);
    return(IARM_RESULT_SUCCESS);
 }
 
 IARM_Result_t IARM_Bus_RegisterCall(const char *methodName, IARM_BusCall_t handler) {
-   printf("%s: STUB Method %s\n", __FUNCTION__, methodName);
+   XLOGD_INFO("STUB Method %s", methodName);
    return(IARM_RESULT_SUCCESS);
 }
 
 IARM_Result_t IARM_Bus_Call(const char *ownerName,  const char *methodName, void *arg, size_t argLen) {
-   printf("%s: STUB Name %s Method %s\n", __FUNCTION__, ownerName, methodName);
+   XLOGD_INFO("STUB Name %s Method %s", ownerName, methodName);
    return(IARM_RESULT_SUCCESS);
 }
 
 IARM_Result_t IARM_Bus_RegisterEvent(IARM_EventId_t maxEventId) {
-   printf("%s: STUB Event Id %d\n", __func__, maxEventId);
+   XLOGD_INFO("STUB Event Id %d", maxEventId);
    return(IARM_RESULT_SUCCESS);
 }

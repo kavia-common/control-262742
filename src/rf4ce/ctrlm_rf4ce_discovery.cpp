@@ -71,28 +71,28 @@ void ctrlm_obj_network_rf4ce_t::ind_process_discovery(void *data, int size) {
       ctrlm_pairing_restrict_by_remote_t restrict_pairing_by_remote = restrict_pairing_by_remote_get();
       if((!is_voice_remote && (restrict_pairing_by_remote==CTRLM_PAIRING_RESTRICT_TO_VOICE_REMOTES)) ||
 	     (!is_voice_assistant && (restrict_pairing_by_remote==CTRLM_PAIRING_RESTRICT_TO_VOICE_ASSISTANTS))) {
-         LOG_WARN("%s: Restricting <%s> for <%s>, ignoring discovery request \n", __FUNCTION__, ctrlm_rf4ce_pairing_restrict_by_remote_str(restrict_pairing_by_remote), (char *)dqm->params.org_user_string);
+         XLOGD_WARN("Restricting <%s> for <%s>, ignoring discovery request ", ctrlm_rf4ce_pairing_restrict_by_remote_str(restrict_pairing_by_remote), (char *)dqm->params.org_user_string);
          return;
       }
    }
 
    if(TRUE == g_atomic_int_get(&binding_in_progress_)) {
       ctrlm_network_queue_deliver_result(dqm, params);
-      LOG_ERROR("%s: Binding of another controller in progress\n", __FUNCTION__);
+      XLOGD_ERROR("Binding of another controller in progress");
       return;
    }
 
    // Check if in blackout mode and if so, ignore the request and log MAC
    if(blackout_.is_blackout_enabled && blackout_.is_blackout) {
       ctrlm_network_queue_deliver_result(dqm, params);
-      LOG_BLACKOUT("%s: Discovery Request from MAC 0x%016llX... Discovery Type <%s>, MSO User String <%s>...\n", __FUNCTION__, dqm->params.src_ieee_addr, ctrlm_rf4ce_discovery_type_str(dqm->params.search_dev_type), (char *)dqm->params.org_user_string);
+      XLOGD_INFO("BLACKOUT: Discovery Request from MAC 0x%016llX... Discovery Type <%s>, MSO User String <%s>...", dqm->params.src_ieee_addr, ctrlm_rf4ce_discovery_type_str(dqm->params.search_dev_type), (char *)dqm->params.org_user_string);
       return;
    }
 
    // Ensure that we support the vendor id
    if(dqm->params.org_vendor_id != CTRLM_RF4CE_VENDOR_ID_COMCAST) {
       ctrlm_network_queue_deliver_result(dqm, params);
-      LOG_ERROR("%s: Unsupported vendor id 0x%04X\n", __FUNCTION__, dqm->params.org_vendor_id);
+      XLOGD_ERROR("Unsupported vendor id 0x%04X", dqm->params.org_vendor_id);
       return;
    }
 
@@ -102,7 +102,7 @@ void ctrlm_obj_network_rf4ce_t::ind_process_discovery(void *data, int size) {
       CTRLM_RF4CE_DEVICE_TYPE_SCREEN_BIND != dqm->params.search_dev_type) {
       // doesn't match the target device types that are supported
       ctrlm_network_queue_deliver_result(dqm, params);
-      LOG_ERROR("%s: Unsupported device type 0x%02X.\n", __FUNCTION__, dqm->params.search_dev_type);
+      XLOGD_ERROR("Unsupported device type 0x%02X.", dqm->params.search_dev_type);
       return;
    }
 
@@ -123,7 +123,7 @@ void ctrlm_obj_network_rf4ce_t::ind_process_discovery(void *data, int size) {
 #ifdef ASB
    if(is_asb_enabled() && (dqm->params.org_user_string[10] & CTRLM_RF4CE_DISCOVERY_ASB_OCTET_ENABLED)) {
       if(asb_fallback_count_ >= asb_fallback_count_threshold_) {
-         XLOGD_TELEMETRY("%s: ASB Fail Count >= to threshold, falling back to normal pairing\n", __FUNCTION__);
+         XLOGD_TELEMETRY("ASB Fail Count >= to threshold, falling back to normal pairing");
          params.rec_user_string[10] = 0x00; // ASB Octet
       } else {
          params.rec_user_string[10] = CTRLM_RF4CE_DISCOVERY_ASB_OCTET_ENABLED; // ASB Octet
@@ -167,9 +167,9 @@ void ctrlm_obj_network_rf4ce_t::ind_process_discovery(void *data, int size) {
 
    user_string = (char *)dqm->params.org_user_string;
 #ifdef ASB
-   LOG_INFO("%s: Discovery Type <%s>, Respond? <%s>, MSO User String <%s>, Full Roll Back Enabled <%s>, Binding Initiation Indicator <%s>, MAC Address <0x%016llx>, ASB Enabled <%s>\n", __FUNCTION__, ctrlm_rf4ce_discovery_type_str(dqm->params.search_dev_type), (CTRLM_HAL_RESULT_DISCOVERY_RESPOND == params.result ? "YES" : "NO"), user_string, (user_string[13] & RF4CE_BINDING_CONFIG_FULL_ROLLBACK_ENABLED) ? "YES" : "NO", ctrlm_rf4ce_binding_initiation_indicator_str((ctrlm_rf4ce_binding_initiation_indicator_t)(user_string[14])), dqm->params.src_ieee_addr, (user_string[10] & CTRLM_RF4CE_DISCOVERY_ASB_OCTET_ENABLED ? "YES" : "NO"));
+   XLOGD_INFO("Discovery Type <%s>, Respond? <%s>, MSO User String <%s>, Full Roll Back Enabled <%s>, Binding Initiation Indicator <%s>, MAC Address <0x%016llx>, ASB Enabled <%s>", ctrlm_rf4ce_discovery_type_str(dqm->params.search_dev_type), (CTRLM_HAL_RESULT_DISCOVERY_RESPOND == params.result ? "YES" : "NO"), user_string, (user_string[13] & RF4CE_BINDING_CONFIG_FULL_ROLLBACK_ENABLED) ? "YES" : "NO", ctrlm_rf4ce_binding_initiation_indicator_str((ctrlm_rf4ce_binding_initiation_indicator_t)(user_string[14])), dqm->params.src_ieee_addr, (user_string[10] & CTRLM_RF4CE_DISCOVERY_ASB_OCTET_ENABLED ? "YES" : "NO"));
 #else
-   LOG_INFO("%s: Discovery Type <%s>, Respond? <%s>, MSO User String <%s>, Full Roll Back Enabled <%s>, Binding Initiation Indicator <%s>, MAC Address <0x%016llx>\n", __FUNCTION__, ctrlm_rf4ce_discovery_type_str(dqm->params.search_dev_type), (CTRLM_HAL_RESULT_DISCOVERY_RESPOND == params.result ? "YES" : "NO"), user_string, (user_string[13] & RF4CE_BINDING_CONFIG_FULL_ROLLBACK_ENABLED) ? "YES" : "NO", ctrlm_rf4ce_binding_initiation_indicator_str((ctrlm_rf4ce_binding_initiation_indicator_t)(user_string[14])), dqm->params.src_ieee_addr);
+   XLOGD_INFO("Discovery Type <%s>, Respond? <%s>, MSO User String <%s>, Full Roll Back Enabled <%s>, Binding Initiation Indicator <%s>, MAC Address <0x%016llx>", ctrlm_rf4ce_discovery_type_str(dqm->params.search_dev_type), (CTRLM_HAL_RESULT_DISCOVERY_RESPOND == params.result ? "YES" : "NO"), user_string, (user_string[13] & RF4CE_BINDING_CONFIG_FULL_ROLLBACK_ENABLED) ? "YES" : "NO", ctrlm_rf4ce_binding_initiation_indicator_str((ctrlm_rf4ce_binding_initiation_indicator_t)(user_string[14])), dqm->params.src_ieee_addr);
 #endif
    ctrlm_discovery_remote_type_set((const char *)user_string);
 }
@@ -183,7 +183,7 @@ void ctrlm_obj_network_rf4ce_t::process_discovery_stb(ctrlm_main_queue_msg_rf4ce
    errno_t safec_rc = -1;
 
    if(NULL == params) {
-       LOG_ERROR("%s: Params is null\n", __FUNCTION__);
+       XLOGD_ERROR("Params is null");
        return;
    }
 
@@ -201,14 +201,14 @@ void ctrlm_obj_network_rf4ce_t::process_discovery_stb(ctrlm_main_queue_msg_rf4ce
 
    if(!discovery_enabled) {
       params->result = CTRLM_HAL_RESULT_DISCOVERY_IGNORE;
-      LOG_INFO("%s: Normal discovery - DISABLED.  ignore.\n", __FUNCTION__);
+      XLOGD_INFO("Normal discovery - DISABLED.  ignore.");
       return;
    }
    is_line_of_sight = ctrlm_is_line_of_sight();
 
    if(require_line_of_sight && !is_line_of_sight) {
       params->result = CTRLM_HAL_RESULT_DISCOVERY_IGNORE;
-      LOG_INFO("%s: Normal discovery - NOT line of sight.  ignore.\n", __FUNCTION__);
+      XLOGD_INFO("Normal discovery - NOT line of sight.  ignore.");
       return;
    } else if(is_line_of_sight) {
       class_number += class_inc_line_of_sight_;
@@ -253,14 +253,14 @@ void ctrlm_obj_network_rf4ce_t::process_discovery_stb(ctrlm_main_queue_msg_rf4ce
    params->result = CTRLM_HAL_RESULT_DISCOVERY_RESPOND;
 
    // Only print after delivering the response
-   LOG_INFO("%s: Normal discovery - %s line of sight.  respond. Class Number (%u)\n", __FUNCTION__, is_line_of_sight ? "IN" : "NOT", class_number);
+   XLOGD_INFO("Normal discovery - %s line of sight.  respond. Class Number (%u)", is_line_of_sight ? "IN" : "NOT", class_number);
 }
 
 void ctrlm_obj_network_rf4ce_t::process_discovery_autobind(ctrlm_main_queue_msg_rf4ce_ind_discovery_t *dqm, ctrlm_hal_rf4ce_rsp_disc_params_t *params) {
    gboolean autobind_enabled;
 
    if(NULL == params) {
-       LOG_ERROR("%s: Params is null\n", __FUNCTION__);
+       XLOGD_ERROR("Params is null");
        return;
    }
 
@@ -271,7 +271,7 @@ void ctrlm_obj_network_rf4ce_t::process_discovery_autobind(ctrlm_main_queue_msg_
    }
    if(!autobind_enabled) {
       params->result = CTRLM_HAL_RESULT_DISCOVERY_IGNORE;
-      LOG_INFO("%s: Autobind discovery - DISABLED.  ignore.\n", __FUNCTION__);
+      XLOGD_INFO("Autobind discovery - DISABLED.  ignore.");
    } else if(TRUE != ctrlm_is_autobind_active()) {
       autobind_status_.disc_ignore++;
       params->result = CTRLM_HAL_RESULT_DISCOVERY_IGNORE;
@@ -279,7 +279,7 @@ void ctrlm_obj_network_rf4ce_t::process_discovery_autobind(ctrlm_main_queue_msg_
          //Now we're waiting for the pairing request
          ctrlm_pairing_window_bind_status_set(CTRLM_BIND_STATUS_NO_PAIRING_REQUEST);
       }
-      LOG_INFO("%s: Autobind discovery - NOT line of sight.  ignore.\n", __FUNCTION__);
+      XLOGD_INFO("Autobind discovery - NOT line of sight.  ignore.");
    } else {
       if(ctrlm_is_binding_screen_active()) { // Send a different octet when in the remote control menu
          params->rec_user_string[9]  = autobind_config_menu_.octet; // Autobind octet
@@ -296,7 +296,7 @@ void ctrlm_obj_network_rf4ce_t::process_discovery_autobind(ctrlm_main_queue_msg_
          //Now we're waiting for the pairing request
          ctrlm_pairing_window_bind_status_set(CTRLM_BIND_STATUS_NO_PAIRING_REQUEST);
       }
-      LOG_INFO("%s: Autobind discovery - IN line of sight.  respond.\n", __FUNCTION__);
+      XLOGD_INFO("Autobind discovery - IN line of sight.  respond.");
 
       // store timestamp for ieee address for discovery deadline
       ctrlm_rf4ce_discovery_deadline_t discovery_deadline;
@@ -319,12 +319,12 @@ void ctrlm_obj_network_rf4ce_t::process_discovery_screen_bind(ctrlm_main_queue_m
    bool is_screen_bind_discovery_already_in_progress = false;
 
    if(NULL == params) {
-       LOG_ERROR("%s: Params is null\n", __FUNCTION__);
+       XLOGD_ERROR("Params is null");
        return;
    }
 
    if(!ctrlm_is_binding_screen_active()) {
-      XLOGD_TELEMETRY("%s: Binding Screen discovery - DISABLED.  ignore.\n", __FUNCTION__);
+      XLOGD_TELEMETRY("Binding Screen discovery - DISABLED.  ignore.");
    } else {
       for(auto it = discovery_deadlines_screen_bind_.begin(), end_it = discovery_deadlines_screen_bind_.end(); it != end_it;) {
          if(CTRLM_RF4CE_DISCOVERY_EXPIRATION_TIME_MS < ctrlm_timestamp_since_ms(it->second.timestamp)) {
@@ -347,7 +347,7 @@ void ctrlm_obj_network_rf4ce_t::process_discovery_screen_bind(ctrlm_main_queue_m
             //Now we're waiting for the pairing request
             ctrlm_pairing_window_bind_status_set(CTRLM_BIND_STATUS_NO_PAIRING_REQUEST);
          }
-         LOG_INFO("%s: Binding Screen discovery - respond.\n", __FUNCTION__);
+         XLOGD_INFO("Binding Screen discovery - respond.");
 
          // store timestamp for ieee address for discovery deadline
          ctrlm_rf4ce_discovery_deadline_t discovery_deadline;
@@ -356,7 +356,7 @@ void ctrlm_obj_network_rf4ce_t::process_discovery_screen_bind(ctrlm_main_queue_m
          discovery_deadlines_screen_bind_.erase(dqm->params.src_ieee_addr);
          discovery_deadlines_screen_bind_.insert(std::make_pair(dqm->params.src_ieee_addr, discovery_deadline));
       } else {
-         LOG_INFO("%s: Binding Screen discovery - Already in progress for another controller.  ignore.\n", __FUNCTION__);
+         XLOGD_INFO("Binding Screen discovery - Already in progress for another controller.  ignore.");
       }
    }
 }

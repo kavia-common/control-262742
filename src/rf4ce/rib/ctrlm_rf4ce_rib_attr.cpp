@@ -76,7 +76,7 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_rib_attr_t::write_rib(ctrlm_rf4ce_rib
 }
 
 void ctrlm_rf4ce_rib_attr_t::export_rib(rf4ce_rib_export_api_t export_api) {
-    LOG_DEBUG("%s: attribute export not implemented for this attribute\n", __FUNCTION__);
+    XLOGD_DEBUG("attribute export not implemented for this attribute");
 }
 
 std::string ctrlm_rf4ce_rib_attr_t::status_str(ctrlm_rf4ce_rib_attr_t::status s) {

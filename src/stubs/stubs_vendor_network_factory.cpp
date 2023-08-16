@@ -21,7 +21,7 @@
 
 
 int ctrlm_vendor_network_factory_stub(unsigned long ignore_mask, json_t *json_config_root, networks_map_t& networks) {
-   LOG_INFO("%s: STUB\n", __FUNCTION__);
+   XLOGD_INFO("STUB");
    int networks_added = 0;
    #ifdef CTRLM_NETWORK_STUB
    // add DSP network if enabled

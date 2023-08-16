@@ -81,7 +81,7 @@ ctrlm_voice_endpoint_ws_nextgen_t::~ctrlm_voice_endpoint_ws_nextgen_t() {
 
 bool ctrlm_voice_endpoint_ws_nextgen_t::open() {
     if(this->voice_obj == NULL) {
-        LOG_ERROR("%s: Voice object NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Voice object NULL");
         return(false);
     }
     std::string device_id      = this->voice_obj->voice_stb_data_device_id_get();
@@ -111,7 +111,7 @@ bool ctrlm_voice_endpoint_ws_nextgen_t::open() {
    };
 
    if((this->xrsv_obj_ws_nextgen = xrsv_ws_nextgen_create(&params_ws)) == NULL) {
-      LOG_ERROR("%s: Failed to open speech vrex WS\n", __FUNCTION__);
+      XLOGD_ERROR("Failed to open speech vrex WS");
       return(false);
    }
 
@@ -120,12 +120,12 @@ bool ctrlm_voice_endpoint_ws_nextgen_t::open() {
 
 bool ctrlm_voice_endpoint_ws_nextgen_t::get_handlers(xrsr_handlers_t *handlers) {
     if(handlers == NULL) {
-        LOG_ERROR("%s: Handler struct NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Handler struct NULL");
         return(false);
     }
 
     if(this->voice_obj == NULL || this->xrsv_obj_ws_nextgen == NULL) {
-        LOG_ERROR("%s: Voice obj or Xrsv obj NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Voice obj or Xrsv obj NULL");
         return(false);
     }
 
@@ -154,7 +154,7 @@ bool ctrlm_voice_endpoint_ws_nextgen_t::get_handlers(xrsr_handlers_t *handlers) 
     handlers_xrsv.msg               = &ctrlm_voice_endpoint_ws_nextgen_t::ctrlm_voice_handler_ws_nextgen_server_message;
 
     if(!xrsv_ws_nextgen_handlers(this->xrsv_obj_ws_nextgen, &handlers_xrsv, handlers)) {
-        LOG_ERROR("%s: failed to get handlers http\n", __FUNCTION__);
+        XLOGD_ERROR("failed to get handlers http");
         return(false);
     }
     return(true);
@@ -162,7 +162,7 @@ bool ctrlm_voice_endpoint_ws_nextgen_t::get_handlers(xrsr_handlers_t *handlers) 
 
 bool ctrlm_voice_endpoint_ws_nextgen_t::voice_init_set(const char *blob) const {
     if(this->voice_obj == NULL || this->xrsv_obj_ws_nextgen == NULL) {
-        LOG_ERROR("%s: not ready for this request\n", __FUNCTION__);
+        XLOGD_ERROR("not ready for this request");
         return(false);
     }
 
@@ -190,10 +190,10 @@ bool ctrlm_voice_endpoint_ws_nextgen_t::voice_message(const char *msg) const {
 void ctrlm_voice_endpoint_ws_nextgen_t::voice_message_send(void *data, int size) {
     ctrlm_voice_message_send_ws_nextgen_t *dqm = (ctrlm_voice_message_send_ws_nextgen_t *)data;
     if(dqm == NULL || dqm->result == NULL || dqm->msg == NULL) {
-        LOG_ERROR("%s: Null data\n", __FUNCTION__);
+        XLOGD_ERROR("Null data");
         return;
     } else if(this->voice_obj == NULL || this->xrsv_obj_ws_nextgen == NULL) {
-        LOG_ERROR("%s: not ready for this request\n", __FUNCTION__);
+        XLOGD_ERROR("not ready for this request");
         *dqm->result = false;
     } else {
         if(this->voice_message_available == false) {
@@ -247,7 +247,7 @@ void ctrlm_voice_endpoint_ws_nextgen_t::voice_stb_data_mask_pii_set(bool enable)
 void ctrlm_voice_endpoint_ws_nextgen_t::voice_session_begin_callback_ws_nextgen(void *data, int size) {
     ctrlm_voice_session_begin_cb_ws_nextgen_t *dqm = (ctrlm_voice_session_begin_cb_ws_nextgen_t *)data;
     if(NULL == data) {
-        LOG_ERROR("%s: NULL data\n", __FUNCTION__);
+        XLOGD_ERROR("NULL data");
         return;
     }
     ctrlm_voice_session_info_t info;
@@ -353,7 +353,7 @@ void ctrlm_voice_endpoint_ws_nextgen_t::voice_session_begin_callback_ws_nextgen(
        }
        config_in.ws.app_config = stream_params_out;
 
-       LOG_INFO("%s: session begin - src <%s> ptt <%s> SAT <%s> device cert <%s> keyword begin <%u> end <%u> doa <%u> gain <%4.1f> db\n", __FUNCTION__, ctrlm_voice_device_str(source), (stream_params->push_to_talk ? "TRUE" : "FALSE"), has_sat ? "YES" : "NO", has_cert ? "YES" : "NO", stream_params->keyword_sample_begin, stream_params->keyword_sample_end, stream_params->keyword_doa, stream_params->dynamic_gain);
+       XLOGD_INFO("session begin - src <%s> ptt <%s> SAT <%s> device cert <%s> keyword begin <%u> end <%u> doa <%u> gain <%4.1f> db", ctrlm_voice_device_str(source), (stream_params->push_to_talk ? "TRUE" : "FALSE"), has_sat ? "YES" : "NO", has_cert ? "YES" : "NO", stream_params->keyword_sample_begin, stream_params->keyword_sample_end, stream_params->keyword_doa, stream_params->dynamic_gain);
     } else if(!is_mic || dqm->configuration.user_initiated) {
        xrsv_ws_nextgen_stream_params_t *stream_params = (xrsv_ws_nextgen_stream_params_t *)malloc(sizeof(xrsv_ws_nextgen_stream_params_t));
 
@@ -366,9 +366,9 @@ void ctrlm_voice_endpoint_ws_nextgen_t::voice_session_begin_callback_ws_nextgen(
        }
        config_in.ws.app_config = stream_params;
 
-       LOG_INFO("%s: session begin - src <%s> ptt <TRUE> SAT <%s> device cert <%s>\n", __FUNCTION__, ctrlm_voice_device_str(source), has_sat ? "YES" : "NO", has_cert ? "YES" : "NO");
+       XLOGD_INFO("session begin - src <%s> ptt <TRUE> SAT <%s> device cert <%s>", ctrlm_voice_device_str(source), has_sat ? "YES" : "NO", has_cert ? "YES" : "NO");
     } else {
-       LOG_ERROR("%s: session begin - invalid params - src <%s>\n", __FUNCTION__, ctrlm_voice_device_str(source));
+       XLOGD_ERROR("session begin - invalid params - src <%s>", ctrlm_voice_device_str(source));
     }
     // End handle stream parameters
 
@@ -391,7 +391,7 @@ void ctrlm_voice_endpoint_ws_nextgen_t::voice_session_begin_callback_ws_nextgen(
 void ctrlm_voice_endpoint_ws_nextgen_t::voice_stream_begin_callback_ws_nextgen(void *data, int size) {
     ctrlm_voice_stream_begin_cb_ws_nextgen_t *dqm = (ctrlm_voice_stream_begin_cb_ws_nextgen_t *)data;
     if(NULL == dqm) {
-        LOG_ERROR("%s: NULL data\n", __FUNCTION__);
+        XLOGD_ERROR("NULL data");
         return;
     }
     if(false == this->voice_obj->voice_session_id_is_current(dqm->uuid)) {
@@ -406,7 +406,7 @@ void ctrlm_voice_endpoint_ws_nextgen_t::voice_stream_begin_callback_ws_nextgen(v
     // The init message is sent before this message is called, now we can send messages
     for(const auto &itr : this->voice_message_queue) {
         bool res = xrsv_ws_nextgen_send_msg(this->xrsv_obj_ws_nextgen, itr.c_str());
-        LOG_INFO("%s: Sent queued up voiceMessage <%s>\n", __FUNCTION__,  res ? "SUCCESS" : "FAIL");
+        XLOGD_INFO("Sent queued up voiceMessage <%s>",  res ? "SUCCESS" : "FAIL");
     }
     this->voice_message_queue.clear();
     this->voice_message_available = true;
@@ -415,7 +415,7 @@ void ctrlm_voice_endpoint_ws_nextgen_t::voice_stream_begin_callback_ws_nextgen(v
 void ctrlm_voice_endpoint_ws_nextgen_t::voice_stream_end_callback_ws_nextgen(void *data, int size) {
     ctrlm_voice_stream_end_cb_ws_nextgen_t *dqm = (ctrlm_voice_stream_end_cb_ws_nextgen_t *)data;
     if(NULL == dqm) {
-        LOG_ERROR("%s: NULL data\n", __FUNCTION__);
+        XLOGD_ERROR("NULL data");
         return;
     }
     if(false == this->voice_obj->voice_session_id_is_current(dqm->uuid)) {
@@ -432,7 +432,7 @@ void ctrlm_voice_endpoint_ws_nextgen_t::voice_stream_end_callback_ws_nextgen(voi
 void ctrlm_voice_endpoint_ws_nextgen_t::voice_session_end_callback_ws_nextgen(void *data, int size) {
     ctrlm_voice_session_end_cb_ws_nextgen_t *dqm = (ctrlm_voice_session_end_cb_ws_nextgen_t *)data;
     if(NULL == data) {
-        LOG_ERROR("%s: NULL data\n", __FUNCTION__);
+        XLOGD_ERROR("NULL data");
         return;
     }
 
@@ -443,7 +443,7 @@ void ctrlm_voice_endpoint_ws_nextgen_t::voice_session_end_callback_ws_nextgen(vo
     xrsr_session_stats_t *stats = &dqm->stats;
     
     if(stats == NULL) {
-        LOG_ERROR("%s: stats are NULL\n", __FUNCTION__);
+        XLOGD_ERROR("stats are NULL");
         return;
     }
 
@@ -456,7 +456,7 @@ void ctrlm_voice_endpoint_ws_nextgen_t::voice_session_end_callback_ws_nextgen(vo
     if(this->server_ret_code == 116 || this->server_ret_code == 117 || this->server_ret_code == 118 ||
        this->server_ret_code == 119 || this->server_ret_code == 120 || this->server_ret_code == 121 ||
        this->server_ret_code == 123) {
-        LOG_INFO("%s: SAT Error Code from server <%ld>\n", __FUNCTION__, this->server_ret_code);
+        XLOGD_INFO("SAT Error Code from server <%ld>", this->server_ret_code);
         ctrlm_main_invalidate_service_access_token();
     }
 
@@ -487,7 +487,7 @@ void ctrlm_voice_endpoint_ws_nextgen_t::ctrlm_voice_handler_ws_nextgen_session_b
 
     if(!ctrlm_voice_xrsr_src_is_mic(src)) {
         // This is a controller, make sure session request / controller info is satisfied
-        LOG_DEBUG("%s: Checking if VSR is done\n", __FUNCTION__);
+        XLOGD_DEBUG("Checking if VSR is done");
         sem_wait(endpoint->voice_session_vsr_semaphore_get());
     }
 

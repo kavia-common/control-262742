@@ -27,12 +27,12 @@ void ctrlm_telemetry_t::destroy_instance() {
 
 ctrlm_telemetry_t::ctrlm_telemetry_t() {
     char component[] = "ctrlm";
-    LOG_INFO("%s: Telemetry 2.0 init\n", __FUNCTION__);
+    XLOGD_INFO("Telemetry 2.0 init");
 
     this->enabled = false;
     ctrlm_tr181_bool_get(CTRLM_TR181_TELEMETRY_ENABLE, &this->enabled);
 
-    LOG_INFO("%s: Telemetry is %s\n", __FUNCTION__, this->enabled ? "enabled" : "disabled");
+    XLOGD_INFO("Telemetry is %s", this->enabled ? "enabled" : "disabled");
     if(this->enabled) {
         t2_init(component);
     }
@@ -76,7 +76,7 @@ void ctrlm_telemetry_t::report() {
     for(auto &itr : this->event_reported) {
         if(itr.second) {
             itr.second = false;
-            LOG_INFO("%s: triggering %s telemetry report\n", __FUNCTION__, this->get_report_str(itr.first));
+            XLOGD_INFO("triggering %s telemetry report", this->get_report_str(itr.first));
             uuid_t uuid;
             char uuid_string[64];
             uuid_generate(uuid);
@@ -86,7 +86,7 @@ void ctrlm_telemetry_t::report() {
                 itr();
             }
         } else {
-            LOG_DEBUG("%s: no events reported for %s.. telemetry report not created.\n", __FUNCTION__, this->get_report_str(itr.first));
+            XLOGD_DEBUG("no events reported for %s.. telemetry report not created.", this->get_report_str(itr.first));
         }
     }
 }

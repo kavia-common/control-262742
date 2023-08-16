@@ -59,7 +59,7 @@ void ctrlm_voice_metrics_t::process_time(bool write_db) {
     time_t time_in_seconds = time(NULL);
     time_t shutdown_time   = ctrlm_shutdown_time_get();
     if(time_in_seconds < shutdown_time) {
-        LOG_WARN("%s: Current Time <%ld> is less than the last shutdown time <%ld>.  Wait until time updates.\n", __FUNCTION__, time_in_seconds, shutdown_time);
+        XLOGD_WARN("Current Time <%ld> is less than the last shutdown time <%ld>.  Wait until time updates.", time_in_seconds, shutdown_time);
         return;
     }
     uint32_t now = time_in_seconds / (60 * 60 * 24);
@@ -88,7 +88,7 @@ void ctrlm_voice_metrics_t::process_time(bool write_db) {
       this->voice_packets_lost_today                                = 0;
       this->utterances_exceeding_packet_loss_threshold_today        = 0;
       this->today                                                   = now;
-      LOG_INFO("%s: %s - day has changed by %u\n", __FUNCTION__, this->get_name().c_str(), day_change);
+      XLOGD_INFO("%s - day has changed by %u", this->get_name().c_str(), day_change);
 
       if(write_db) {
           ctrlm_db_attr_write(shared_from_this());
@@ -174,6 +174,7 @@ float ctrlm_voice_metrics_t::get_average_packet_loss_yesterday() const {
 }
 
 void ctrlm_voice_metrics_t::print(const char *prefix, bool single_line) const {
+    const xlog_args_t xlog_args_info = {.options = XLOG_OPTS_DEFAULT, .color = XLOG_COLOR_NONE, .function = prefix, .line = XLOG_LINE_NONE, .level = XLOG_LEVEL_INFO, .id = XLOG_MODULE_ID, .size_max = XLOG_BUF_SIZE_DEFAULT};
     std::stringstream ss;
     if (single_line) {
         ss << "Voice Cmd Count Today <" << voice_cmd_count_today   << "> ";
@@ -186,18 +187,18 @@ void ctrlm_voice_metrics_t::print(const char *prefix, bool single_line) const {
         ss << "Packets Lost Yesterday <" << voice_packets_lost_yesterday << "> ";
         ss << "Utterances Exceeding Pkt Loss Threshold Today <" << utterances_exceeding_packet_loss_threshold_today << "> ";
         ss << "Utterances Exceeding Pkt Loss Threshold Yesterday <" << utterances_exceeding_packet_loss_threshold_yesterday << "> ";
-        LOG_INFO("%s: %s\n",prefix, ss.str().c_str());
+        xlog_fprintf(&xlog_args_info, XLOGD_OUTPUT, "%s: %s\n",prefix, ss.str().c_str());
     } else {
-        LOG_INFO("%s: Voice Cmd Count Today        : %lu\n", prefix, voice_cmd_count_today);
-        LOG_INFO("%s: Voice Cmd Count Yesterday    : %lu\n", prefix, voice_cmd_count_yesterday);
-        LOG_INFO("%s: Voice Cmd Short Today        : %lu\n", prefix, voice_cmd_short_today);
-        LOG_INFO("%s: Voice Cmd Short Yesterday    : %lu\n", prefix, voice_cmd_short_yesterday);
-        LOG_INFO("%s: Voice Packets Sent Today     : %lu\n", prefix, voice_packets_sent_today);
-        LOG_INFO("%s: Voice Packets Sent Yesterday : %lu\n", prefix, voice_packets_sent_yesterday);
-        LOG_INFO("%s: Voice Packets Lost Today     : %lu\n", prefix, voice_packets_lost_today);
-        LOG_INFO("%s: Voice Packets Lost Yesterday : %lu\n", prefix, voice_packets_lost_yesterday);
-        LOG_INFO("%s: Utterances Exceeding Pkt Loss Threshold Today     : %lu\n", prefix, utterances_exceeding_packet_loss_threshold_today);
-        LOG_INFO("%s: Utterances Exceeding Pkt Loss Threshold Yesterday : %lu\n", prefix, utterances_exceeding_packet_loss_threshold_yesterday);
+        xlog_fprintf(&xlog_args_info, XLOGD_OUTPUT, "Voice Cmd Count Today        : %lu", voice_cmd_count_today);
+        xlog_fprintf(&xlog_args_info, XLOGD_OUTPUT, "Voice Cmd Count Yesterday    : %lu", voice_cmd_count_yesterday);
+        xlog_fprintf(&xlog_args_info, XLOGD_OUTPUT, "Voice Cmd Short Today        : %lu", voice_cmd_short_today);
+        xlog_fprintf(&xlog_args_info, XLOGD_OUTPUT, "Voice Cmd Short Yesterday    : %lu", voice_cmd_short_yesterday);
+        xlog_fprintf(&xlog_args_info, XLOGD_OUTPUT, "Voice Packets Sent Today     : %lu", voice_packets_sent_today);
+        xlog_fprintf(&xlog_args_info, XLOGD_OUTPUT, "Voice Packets Sent Yesterday : %lu", voice_packets_sent_yesterday);
+        xlog_fprintf(&xlog_args_info, XLOGD_OUTPUT, "Voice Packets Lost Today     : %lu", voice_packets_lost_today);
+        xlog_fprintf(&xlog_args_info, XLOGD_OUTPUT, "Voice Packets Lost Yesterday : %lu", voice_packets_lost_yesterday);
+        xlog_fprintf(&xlog_args_info, XLOGD_OUTPUT, "Utterances Exceeding Pkt Loss Threshold Today     : %lu", utterances_exceeding_packet_loss_threshold_today);
+        xlog_fprintf(&xlog_args_info, XLOGD_OUTPUT, "Utterances Exceeding Pkt Loss Threshold Yesterday : %lu", utterances_exceeding_packet_loss_threshold_yesterday);
     }
 }
 
@@ -221,10 +222,10 @@ bool ctrlm_voice_metrics_t::read_config() {
     bool ret = false;
     ctrlm_config_int_t threshold("voice.packet_loss_threshold");
     if(threshold.get_config_value(this->packet_loss_threshold, 0, 100)) {
-        LOG_INFO("%s: Packet Loss Threshold from config file: %d%%\n", __FUNCTION__, this->packet_loss_threshold);
+        XLOGD_INFO("Packet Loss Threshold from config file: %d%%", this->packet_loss_threshold);
         ret = true;
     } else {
-        LOG_INFO("%s: Packet Loss Threshold default: %d%%\n", __FUNCTION__, this->packet_loss_threshold);
+        XLOGD_INFO("Packet Loss Threshold default: %d%%", this->packet_loss_threshold);
     }
     return(ret);
 }
@@ -255,15 +256,15 @@ bool ctrlm_voice_metrics_t::read_db(ctrlm_db_ctx_t ctx) {
                 this->utterances_exceeding_packet_loss_threshold_today      = ((buf[39] << 24) | (buf[38] << 16) | (buf[37] << 8) | buf[36]);
                 this->utterances_exceeding_packet_loss_threshold_yesterday  = ((buf[43] << 24) | (buf[42] << 16) | (buf[41] << 8) | buf[40]);
                 ret = true;
-                LOG_INFO("%s: %s read from database: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+                XLOGD_INFO("%s read from database: %s", this->get_name().c_str(), this->to_string().c_str());
             } else {
-                LOG_ERROR("%s: data from db is too small <%s>\n", __FUNCTION__, this->get_name().c_str());
+                XLOGD_ERROR("data from db is too small <%s>", this->get_name().c_str());
             }
         } else {
-            LOG_ERROR("%s: failed to convert blob to buffer <%s>\n", __FUNCTION__, this->get_name().c_str());
+            XLOGD_ERROR("failed to convert blob to buffer <%s>", this->get_name().c_str());
         }
     } else {
-        LOG_ERROR("%s: failed to read from db <%s>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_ERROR("failed to read from db <%s>", this->get_name().c_str());
     }
     return(ret);
 }
@@ -321,12 +322,12 @@ bool ctrlm_voice_metrics_t::write_db(ctrlm_db_ctx_t ctx) {
     if(blob.from_buffer(buf, sizeof(buf))) {
         if(blob.write_db(ctx)) {
             ret = true;
-            LOG_INFO("%s: %s written to database: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s written to database: %s", this->get_name().c_str(), this->to_string().c_str());
         } else {
-            LOG_ERROR("%s: failed to write to db <%s>\n", __FUNCTION__, this->get_name().c_str());
+            XLOGD_ERROR("failed to write to db <%s>", this->get_name().c_str());
         }
     } else {
-        LOG_ERROR("%s: failed to convert buffer to blob <%s>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_ERROR("failed to convert buffer to blob <%s>", this->get_name().c_str());
     }
     return(ret);
 }

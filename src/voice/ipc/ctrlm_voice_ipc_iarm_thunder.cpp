@@ -93,62 +93,62 @@ ctrlm_voice_ipc_iarm_thunder_t::ctrlm_voice_ipc_iarm_thunder_t(ctrlm_voice_t *ob
 bool ctrlm_voice_ipc_iarm_thunder_t::register_ipc() const {
     bool ret = true;
     IARM_Result_t rc;
-    LOG_INFO("%s: Thunder\n", __FUNCTION__);
+    XLOGD_INFO("Thunder");
     // NOTE: The IARM events are registered in ctrlm_main.cpp
 
-    LOG_INFO("%s: Registering for %s IARM call\n", __FUNCTION__, CTRLM_VOICE_IARM_CALL_STATUS);
+    XLOGD_INFO("Registering for %s IARM call", CTRLM_VOICE_IARM_CALL_STATUS);
     rc = IARM_Bus_RegisterCall(CTRLM_VOICE_IARM_CALL_STATUS, &ctrlm_voice_ipc_iarm_thunder_t::status);
     if(rc != IARM_RESULT_SUCCESS) {
-        LOG_ERROR("%s: Failed to register %d\n", __FUNCTION__, rc);
+        XLOGD_ERROR("Failed to register %d", rc);
         ret = false;
     }
 
-    LOG_INFO("%s: Registering for %s IARM call\n", __FUNCTION__, CTRLM_VOICE_IARM_CALL_CONFIGURE_VOICE);
+    XLOGD_INFO("Registering for %s IARM call", CTRLM_VOICE_IARM_CALL_CONFIGURE_VOICE);
     rc = IARM_Bus_RegisterCall(CTRLM_VOICE_IARM_CALL_CONFIGURE_VOICE, &ctrlm_voice_ipc_iarm_thunder_t::configure_voice);
     if(rc != IARM_RESULT_SUCCESS) {
-        LOG_ERROR("%s: Failed to register %d\n", __FUNCTION__, rc);
+        XLOGD_ERROR("Failed to register %d", rc);
         ret = false;
     }
 
-    LOG_INFO("%s: Registering for %s IARM call\n", __FUNCTION__, CTRLM_VOICE_IARM_CALL_SET_VOICE_INIT);
+    XLOGD_INFO("Registering for %s IARM call", CTRLM_VOICE_IARM_CALL_SET_VOICE_INIT);
     rc = IARM_Bus_RegisterCall(CTRLM_VOICE_IARM_CALL_SET_VOICE_INIT, &ctrlm_voice_ipc_iarm_thunder_t::set_voice_init);
     if(rc != IARM_RESULT_SUCCESS) {
-        LOG_ERROR("%s: Failed to register %d\n", __FUNCTION__, rc);
+        XLOGD_ERROR("Failed to register %d", rc);
         ret = false;
     }
 
-    LOG_INFO("%s: Registering for %s IARM call\n", __FUNCTION__, CTRLM_VOICE_IARM_CALL_SEND_VOICE_MESSAGE);
+    XLOGD_INFO("Registering for %s IARM call", CTRLM_VOICE_IARM_CALL_SEND_VOICE_MESSAGE);
     rc = IARM_Bus_RegisterCall(CTRLM_VOICE_IARM_CALL_SEND_VOICE_MESSAGE, &ctrlm_voice_ipc_iarm_thunder_t::send_voice_message);
     if(rc != IARM_RESULT_SUCCESS) {
-        LOG_ERROR("%s: Failed to register %d\n", __FUNCTION__, rc);
+        XLOGD_ERROR("Failed to register %d", rc);
         ret = false;
     }
 
-    LOG_INFO("%s: Registering for %s IARM call\n", __FUNCTION__, CTRLM_VOICE_IARM_CALL_SESSION_TYPES);
+    XLOGD_INFO("Registering for %s IARM call", CTRLM_VOICE_IARM_CALL_SESSION_TYPES);
     rc = IARM_Bus_RegisterCall(CTRLM_VOICE_IARM_CALL_SESSION_TYPES, &ctrlm_voice_ipc_iarm_thunder_t::voice_session_types);
     if(rc != IARM_RESULT_SUCCESS) {
-        LOG_ERROR("%s: Failed to register %d\n", __FUNCTION__, rc);
+        XLOGD_ERROR("Failed to register %d", rc);
         ret = false;
     }
 
-    LOG_INFO("%s: Registering for %s IARM call\n", __FUNCTION__, CTRLM_VOICE_IARM_CALL_SESSION_REQUEST);
+    XLOGD_INFO("Registering for %s IARM call", CTRLM_VOICE_IARM_CALL_SESSION_REQUEST);
     rc = IARM_Bus_RegisterCall(CTRLM_VOICE_IARM_CALL_SESSION_REQUEST, &ctrlm_voice_ipc_iarm_thunder_t::voice_session_request);
     if(rc != IARM_RESULT_SUCCESS) {
-        LOG_ERROR("%s: Failed to register %d\n", __FUNCTION__, rc);
+        XLOGD_ERROR("Failed to register %d", rc);
         ret = false;
     }
 
-    LOG_INFO("%s: Registering for %s IARM call\n", __FUNCTION__, CTRLM_VOICE_IARM_CALL_SESSION_TERMINATE);
+    XLOGD_INFO("Registering for %s IARM call", CTRLM_VOICE_IARM_CALL_SESSION_TERMINATE);
     rc = IARM_Bus_RegisterCall(CTRLM_VOICE_IARM_CALL_SESSION_TERMINATE, &ctrlm_voice_ipc_iarm_thunder_t::voice_session_terminate);
     if(rc != IARM_RESULT_SUCCESS) {
-        LOG_ERROR("%s: Failed to register %d\n", __FUNCTION__, rc);
+        XLOGD_ERROR("Failed to register %d", rc);
         ret = false;
     }
 
-    LOG_INFO("%s: Registering for %s IARM call\n", __FUNCTION__, CTRLM_VOICE_IARM_CALL_SESSION_AUDIO_STREAM_START);
+    XLOGD_INFO("Registering for %s IARM call", CTRLM_VOICE_IARM_CALL_SESSION_AUDIO_STREAM_START);
     rc = IARM_Bus_RegisterCall(CTRLM_VOICE_IARM_CALL_SESSION_AUDIO_STREAM_START, &ctrlm_voice_ipc_iarm_thunder_t::voice_session_audio_stream_start);
     if(rc != IARM_RESULT_SUCCESS) {
-        LOG_ERROR("%s: Failed to register %d\n", __FUNCTION__, rc);
+        XLOGD_ERROR("Failed to register %d", rc);
         ret = false;
     }
 
@@ -167,17 +167,17 @@ bool ctrlm_voice_ipc_iarm_thunder_t::session_begin(const ctrlm_voice_ipc_event_s
     rc |= json_object_set_new_nocheck(event_data, JSON_KEYWORD_VERIFICATION, (session_begin.keyword_verification ? json_true() : json_false()));
 
     if(0 != rc) {
-        XLOGD_TELEMETRY("%s: Error creating JSON payload\n", __FUNCTION__);
+        XLOGD_TELEMETRY("Error creating JSON payload");
         JSON_DEREFERENCE(event_data);
     } else {
         char *json_str = json_dumps(event_data, JSON_ENCODE_FLAGS);
         if(json_str) {
             //TODO: surface the event through IARM
-            LOG_INFO("%s: %s\n", __FUNCTION__, json_str);
+            XLOGD_INFO("%s", json_str);
             ret = broadcast_event(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_VOICE_IARM_EVENT_JSON_SESSION_BEGIN, json_str);
             free(json_str);
         } else {
-            LOG_ERROR("%s: Failed to encode JSON string\n", __FUNCTION__);
+            XLOGD_ERROR("Failed to encode JSON string");
         }
     }
 
@@ -196,17 +196,17 @@ bool ctrlm_voice_ipc_iarm_thunder_t::stream_begin(const ctrlm_voice_ipc_event_st
     rc |= json_object_set_new_nocheck(event_data, JSON_SESSION_ID, json_string(stream_begin.common.session_id_server.c_str()));
 
     if(0 != rc) {
-        LOG_ERROR("%s: Error creating JSON payload\n", __FUNCTION__);
+        XLOGD_ERROR("Error creating JSON payload");
         JSON_DEREFERENCE(event_data);
     } else {
         char *json_str = json_dumps(event_data, JSON_ENCODE_FLAGS);
         if(json_str) {
             //TODO: surface the event through IARM
-            LOG_INFO("%s: %s\n", __FUNCTION__, json_str);
+            XLOGD_INFO("%s", json_str);
             ret = broadcast_event(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_VOICE_IARM_EVENT_JSON_STREAM_BEGIN, json_str);
             free(json_str);
         } else {
-            LOG_ERROR("%s: Failed to encode JSON string\n", __FUNCTION__);
+            XLOGD_ERROR("Failed to encode JSON string");
         }
     }
 
@@ -226,17 +226,17 @@ bool ctrlm_voice_ipc_iarm_thunder_t::stream_end(const ctrlm_voice_ipc_event_stre
     rc |= json_object_set_new_nocheck(event_data, JSON_STREAM_END_REASON, json_integer(stream_end.reason));
 
     if(0 != rc) {
-        LOG_ERROR("%s: Error creating JSON payload\n", __FUNCTION__);
+        XLOGD_ERROR("Error creating JSON payload");
         JSON_DEREFERENCE(event_data);
     } else {
         char *json_str = json_dumps(event_data, JSON_ENCODE_FLAGS);
         if(json_str) {
             //TODO: surface the event through IARM
-            LOG_INFO("%s: %s\n", __FUNCTION__, json_str);
+            XLOGD_INFO("%s", json_str);
             ret = broadcast_event(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_VOICE_IARM_EVENT_JSON_STREAM_END, json_str);
             free(json_str);
         } else {
-            LOG_ERROR("%s: Failed to encode JSON string\n", __FUNCTION__);
+            XLOGD_ERROR("Failed to encode JSON string");
         }
     }
 
@@ -262,7 +262,7 @@ bool ctrlm_voice_ipc_iarm_thunder_t::session_end(const ctrlm_voice_ipc_event_ses
             // Add Success Data to result object
             rc_success  = json_object_set_new_nocheck(event_result, JSON_SESSION_END_TRANSCRIPTION, json_string(session_end.transcription.c_str()));
             if(0 != rc_success) {
-                LOG_ERROR("%s: Error creating success JSON subobject\n", __FUNCTION__);
+                XLOGD_ERROR("Error creating success JSON subobject");
                 JSON_DEREFERENCE(event_result);
             } else {
                 rc |= json_object_set_new_nocheck(event_data, JSON_SESSION_END_RESULT_SUCCESS, event_result);
@@ -281,7 +281,7 @@ bool ctrlm_voice_ipc_iarm_thunder_t::session_end(const ctrlm_voice_ipc_event_ses
             rc_failure |= json_object_set_new_nocheck(event_result, JSON_SESSION_END_SERVER_STR, json_string(session_end.return_code_server_str.c_str()));
             rc_failure |= json_object_set_new_nocheck(event_result, JSON_SESSION_END_INTERNAL_ERROR, json_integer(session_end.return_code_internal));
             if(0 != rc_failure) {
-                LOG_ERROR("%s: Error creating failure JSON subobject\n", __FUNCTION__);
+                XLOGD_ERROR("Error creating failure JSON subobject");
                 JSON_DEREFERENCE(event_result);
             } else {
                 rc |= json_object_set_new_nocheck(event_data, JSON_SESSION_END_RESULT_ERROR, event_result);
@@ -295,7 +295,7 @@ bool ctrlm_voice_ipc_iarm_thunder_t::session_end(const ctrlm_voice_ipc_event_ses
             // Add Abort Data to result object
             rc_abort  = json_object_set_new_nocheck(event_result, JSON_SESSION_END_ABORT_REASON, json_integer(session_end.reason));
             if(0 != rc_abort) {
-                LOG_ERROR("%s: Error creating abort JSON subobject\n", __FUNCTION__);
+                XLOGD_ERROR("Error creating abort JSON subobject");
                 JSON_DEREFERENCE(event_result);
             } else {
                 rc |= json_object_set_new_nocheck(event_data, JSON_SESSION_END_RESULT_ABORT, event_result);
@@ -309,7 +309,7 @@ bool ctrlm_voice_ipc_iarm_thunder_t::session_end(const ctrlm_voice_ipc_event_ses
             // Add Short Utterance Data to result object
             rc_short  = json_object_set_new_nocheck(event_result, JSON_SESSION_END_SHORT_REASON, json_integer(session_end.reason));
             if(0 != rc_short) {
-                LOG_ERROR("%s: Error creating short utterance JSON subobject\n", __FUNCTION__);
+                XLOGD_ERROR("Error creating short utterance JSON subobject");
                 JSON_DEREFERENCE(event_result);
             } else {
                 rc |= json_object_set_new_nocheck(event_data, JSON_SESSION_END_RESULT_SHORT, event_result);
@@ -328,7 +328,7 @@ bool ctrlm_voice_ipc_iarm_thunder_t::session_end(const ctrlm_voice_ipc_event_ses
         stats_rc |= json_object_set_new_nocheck(event_stb_stats, JSON_SESSION_END_STB_STATS_CONTROLLER_VERSION, json_string(session_end.stb_stats->controller_version.c_str()));
         stats_rc |= json_object_set_new_nocheck(event_stb_stats, JSON_SESSION_END_STB_STATS_CONTROLLER_TYPE, json_string(session_end.stb_stats->controller_type.c_str()));
         if(0 != stats_rc) {
-            LOG_WARN("%s: STB Stats corrupted.. Removing..\n", __FUNCTION__);
+            XLOGD_WARN("STB Stats corrupted.. Removing..");
             JSON_DEREFERENCE(event_stb_stats);
         } else {
             rc |= json_object_set_new_nocheck(event_data, JSON_SESSION_END_STB_STATS, event_stb_stats);
@@ -342,7 +342,7 @@ bool ctrlm_voice_ipc_iarm_thunder_t::session_end(const ctrlm_voice_ipc_event_ses
         stats_rc |= json_object_set_new_nocheck(event_server_stats, JSON_SESSION_END_SERVER_STATS_DNS_TIME, json_real(session_end.server_stats->dns_time));
         stats_rc |= json_object_set_new_nocheck(event_server_stats, JSON_SESSION_END_SERVER_STATS_CONNECT_TIME, json_real(session_end.server_stats->connect_time));
         if(0 != stats_rc) {
-            LOG_WARN("%s: Server Stats corrupted.. Removing..\n", __FUNCTION__);
+            XLOGD_WARN("Server Stats corrupted.. Removing..");
             JSON_DEREFERENCE(event_server_stats);
         } else {
             rc |= json_object_set_new_nocheck(event_data, JSON_SESSION_END_SERVER_STATS, event_server_stats);
@@ -350,17 +350,17 @@ bool ctrlm_voice_ipc_iarm_thunder_t::session_end(const ctrlm_voice_ipc_event_ses
     }
 
     if(0 != rc) {
-        LOG_ERROR("%s: Error creating JSON payload\n", __FUNCTION__);
+        XLOGD_ERROR("Error creating JSON payload");
         JSON_DEREFERENCE(event_data);
     } else {
         char *json_str = json_dumps(event_data, JSON_ENCODE_FLAGS);
         if(json_str) {
             //TODO: surface the event through IARM
-            LOG_INFO("%s: <%s>\n", __FUNCTION__, this->obj_voice->voice_stb_data_pii_mask_get() ? "***" : json_str);
+            XLOGD_INFO("<%s>", this->obj_voice->voice_stb_data_pii_mask_get() ? "***" : json_str);
             ret = broadcast_event(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_VOICE_IARM_EVENT_JSON_SESSION_END, json_str);
             free(json_str);
         } else {
-            LOG_ERROR("%s: Failed to encode JSON string\n", __FUNCTION__);
+            XLOGD_ERROR("Failed to encode JSON string");
         }
     }
 
@@ -372,7 +372,7 @@ bool ctrlm_voice_ipc_iarm_thunder_t::session_end(const ctrlm_voice_ipc_event_ses
 bool ctrlm_voice_ipc_iarm_thunder_t::server_message(const char *message, unsigned long size) {
     bool    ret   = false;
     if(message) {
-        LOG_INFO("%s: %ul : <%s>\n", __FUNCTION__, size, this->obj_voice->voice_stb_data_pii_mask_get() ? "***" : message);  //CID -160950 - Printargs
+        XLOGD_INFO("%ul : <%s>", size, this->obj_voice->voice_stb_data_pii_mask_get() ? "***" : message);  //CID -160950 - Printargs
         ret = broadcast_event(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_VOICE_IARM_EVENT_JSON_SERVER_MESSAGE, message);
     }
     return(ret);
@@ -389,17 +389,17 @@ bool ctrlm_voice_ipc_iarm_thunder_t::keyword_verification(const ctrlm_voice_ipc_
     rc |= json_object_set_new_nocheck(event_data, JSON_KEYWORD_VERIFIED, (keyword_verification.verified ? json_true() : json_false()));
 
     if(0 != rc) {
-        LOG_ERROR("%s: Error creating JSON payload\n", __FUNCTION__);
+        XLOGD_ERROR("Error creating JSON payload");
         JSON_DEREFERENCE(event_data);
     } else {
         char *json_str = json_dumps(event_data, JSON_ENCODE_FLAGS);
         if(json_str) {
             //TODO: surface the event through IARM
-            LOG_INFO("%s: %s\n", __FUNCTION__, json_str);
+            XLOGD_INFO("%s", json_str);
             ret = broadcast_event(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_VOICE_IARM_EVENT_JSON_KEYWORD_VERIFICATION, json_str);
             free(json_str);
         } else {
-            LOG_ERROR("%s: Failed to encode JSON string\n", __FUNCTION__);
+            XLOGD_ERROR("Failed to encode JSON string");
         }
     }
 
@@ -414,7 +414,7 @@ bool ctrlm_voice_ipc_iarm_thunder_t::session_statistics(const ctrlm_voice_ipc_ev
 }
 
 void ctrlm_voice_ipc_iarm_thunder_t::deregister_ipc() const {
-    LOG_INFO("%s: Thunder\n", __FUNCTION__);
+    XLOGD_INFO("Thunder");
 }
 
 IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::status(void *data) {
@@ -460,7 +460,7 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::status(void *data) {
             rc |= json_object_set_new_nocheck(obj, JSON_CAPABILITIES, obj_capabilities);
 
             if(rc) {
-                LOG_WARN("%s: JSON error..\n", __FUNCTION__);
+                XLOGD_WARN("JSON error..");
             }
         }
     }
@@ -493,11 +493,11 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::configure_voice(void *data) {
             if(voice_obj) {
                 result = voice_obj->voice_configure(obj, true);
             } else {
-                LOG_ERROR("%s: Voice Object is NULL!\n", __FUNCTION__);
+                XLOGD_ERROR("Voice Object is NULL!");
             }
             json_decref(obj);
         } else {
-            LOG_ERROR("%s: Invalid JSON\n", __FUNCTION__);
+            XLOGD_ERROR("Invalid JSON");
         }
         json_result_bool(result, call_data->result, sizeof(call_data->result));
     }
@@ -517,7 +517,7 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::set_voice_init(void *data) {
         if(voice_obj) {
             result = voice_obj->voice_init_set(call_data->payload);
         } else {
-            LOG_ERROR("%s: Voice Object is NULL!\n", __FUNCTION__);
+            XLOGD_ERROR("Voice Object is NULL!");
         }
         json_result_bool(result, call_data->result, sizeof(call_data->result));
     }
@@ -540,17 +540,17 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::send_voice_message(void *data) {
            json_error_t error;
            json_t *obj = json_loads((const char *)call_data->payload, JSON_REJECT_DUPLICATES, &error);
            if(obj == NULL) {
-               LOG_ERROR("%s: invalid json", __FUNCTION__);
+               XLOGD_ERROR("invalid json");
                result = false;
            } else if(!json_is_object(obj)) {
-               LOG_ERROR("%s: json object not found", __FUNCTION__);
+               XLOGD_ERROR("json object not found");
                json_decref(obj);
                result = false;
            } else {
                json_t *obj_session_id     = json_object_get(obj, "trx");
                std::string str_session_id = "";
                if(obj_session_id == NULL || !json_is_string(obj_session_id)) {
-                  LOG_WARN("%s: sessionId not found\n", __FUNCTION__);
+                  XLOGD_WARN("sessionId not found");
                } else {
                   str_session_id = std::string(json_string_value(obj_session_id));
                }
@@ -559,7 +559,7 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::send_voice_message(void *data) {
                json_decref(obj);
            }
         } else {
-            LOG_ERROR("%s: Voice Object is NULL!\n", __FUNCTION__);
+            XLOGD_ERROR("Voice Object is NULL!");
         }
         json_result_bool(result, call_data->result, sizeof(call_data->result));
     }
@@ -577,7 +577,7 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_types(void *data) {
 
     ctrlm_voice_t *voice_obj = ctrlm_get_voice_obj();
     if(voice_obj) {
-        LOG_INFO("%s: payload = <%s>\n", __FUNCTION__, call_data->payload);
+        XLOGD_INFO("payload = <%s>", call_data->payload);
 
         obj_result         = json_object();
         json_t *obj_types  = json_array();
@@ -598,10 +598,10 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_types(void *data) {
         rc |= json_object_set_new_nocheck(obj_result, JSON_THUNDER_RESULT, json_true());
 
         if(rc) {
-            LOG_WARN("%s: JSON error..\n", __FUNCTION__);
+            XLOGD_WARN("JSON error..");
         }
     } else {
-         LOG_ERROR("%s: Voice Object is NULL!\n", __FUNCTION__);
+         XLOGD_ERROR("Voice Object is NULL!");
     }
     if(obj_result != NULL) {
          json_result(obj_result, call_data->result, sizeof(call_data->result));
@@ -623,15 +623,15 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_request(void *data) 
     } else {
         ctrlm_voice_t *voice_obj = ctrlm_get_voice_obj();
         if(voice_obj) {
-            LOG_INFO("%s: payload = <%s>\n", __FUNCTION__, call_data->payload);
+            XLOGD_INFO("payload = <%s>", call_data->payload);
 
             json_error_t error;
             json_t *obj = json_loads((const char *)call_data->payload, JSON_REJECT_DUPLICATES, &error);
             if(obj == NULL) {
-                LOG_ERROR("%s: invalid json", __FUNCTION__);
+                XLOGD_ERROR("invalid json");
                 result = false;
             } else if(!json_is_object(obj)) {
-                LOG_ERROR("%s: json object not found", __FUNCTION__);
+                XLOGD_ERROR("json object not found");
                 json_decref(obj);
                 result = false;
             } else {
@@ -650,7 +650,7 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_request(void *data) 
                 std::string str_audio_file    = "";
                 int fd = -1;
                 if(obj_type == NULL || !json_is_string(obj_type)) {
-                    LOG_ERROR("%s: request type parameter not present\n", __FUNCTION__);
+                    XLOGD_ERROR("request type parameter not present");
                     result = false;
                 } else {
                     str_type = std::string(json_string_value(obj_type));
@@ -660,22 +660,22 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_request(void *data) 
                     voice_session_request_type_handler_t *handler = voice_session_request_type_handler_get(str_request_type, strlen(str_request_type));
 
                     if(handler == NULL) {
-                        LOG_ERROR("%s: request type <%s> is invalid.\n", __FUNCTION__, str_request_type);
+                        XLOGD_ERROR("request type <%s> is invalid.", str_request_type);
                         result = false;
                     } else {
                         if(!(*handler->func)(&request_config)) {
-                            LOG_ERROR("%s: request type <%s> is not supported.\n", __FUNCTION__, str_request_type);
+                            XLOGD_ERROR("request type <%s> is not supported.", str_request_type);
                             result = false;
                         } else { // Process optional parameters
                             if(request_config.requires_transcription) {
                                 json_t *obj_transcription = json_object_get(obj, "transcription");
                                 if(obj_transcription == NULL || !json_is_string(obj_transcription)) {
-                                    LOG_ERROR("%s: invalid transcription parameter.\n", __FUNCTION__);
+                                    XLOGD_ERROR("invalid transcription parameter.");
                                     result = false;
                                 } else {
                                     str_transcription = std::string(json_string_value(obj_transcription));
                                     if(str_transcription.empty()) {
-                                        LOG_ERROR("%s: Empty transcription.\n", __FUNCTION__);
+                                        XLOGD_ERROR("Empty transcription.");
                                         result = false;
                                     }
                                 }
@@ -683,37 +683,37 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_request(void *data) 
                             if(request_config.requires_audio_file) {
                                 json_t *obj_audio_file = json_object_get(obj, "audio_file");
                                 if(obj_audio_file == NULL || !json_is_string(obj_audio_file)) {
-                                    LOG_ERROR("%s: invalid audio file parameter.\n", __FUNCTION__);
+                                    XLOGD_ERROR("invalid audio file parameter.");
                                     result = false;
                                 } else {
                                     str_audio_file = std::string(json_string_value(obj_audio_file));
                                     if(str_audio_file.empty()) {
-                                        LOG_ERROR("%s: Empty audio file.\n", __FUNCTION__);
+                                        XLOGD_ERROR("Empty audio file.");
                                         result = false;
                                     } else {
                                         struct stat buf;
 
-                                        LOG_INFO("%s: stat file <%s>\n", __FUNCTION__, str_audio_file.c_str());
+                                        XLOGD_INFO("stat file <%s>", str_audio_file.c_str());
 
                                         errno = 0;
                                         if(stat(str_audio_file.c_str(), &buf)) {
                                             int errsv = errno;
-                                            LOG_ERROR("%s: Unable to stat file <%s> <%s>\n", __FUNCTION__, str_audio_file.c_str(), strerror(errsv));
+                                            XLOGD_ERROR("Unable to stat file <%s> <%s>", str_audio_file.c_str(), strerror(errsv));
                                             result = false;
                                         } else {
                                             bool is_named_pipe = S_ISFIFO(buf.st_mode);
 
                                             if(is_named_pipe) {
                                                 if(!request_config.supports_named_pipe) {
-                                                    LOG_ERROR("%s: named pipe is not supported for request type <%s>\n", __FUNCTION__, str_request_type);
+                                                    XLOGD_ERROR("named pipe is not supported for request type <%s>", str_request_type);
                                                     result = false;
                                                 } else {
-                                                    LOG_INFO("%s: open named pipe <%s>\n", __FUNCTION__, str_audio_file.c_str());
+                                                    XLOGD_INFO("open named pipe <%s>", str_audio_file.c_str());
                                                     errno = 0;
                                                     fd = open(str_audio_file.c_str(), O_RDONLY | O_NONBLOCK);
                                                     if(fd < 0) {
                                                         int errsv = errno;
-                                                        LOG_ERROR("%s: Unable to open named pipe <%s> <%s>\n", __FUNCTION__, str_audio_file.c_str(), strerror(errsv));
+                                                        XLOGD_ERROR("Unable to open named pipe <%s> <%s>", str_audio_file.c_str(), strerror(errsv));
                                                         result = false;
                                                     } else {
                                                         str_audio_file.clear();
@@ -726,7 +726,7 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_request(void *data) 
                                                 int audio_fd = open(str_audio_file.c_str(), O_RDONLY);
                                                 if(audio_fd < 0) {
                                                    int errsv = errno;
-                                                   LOG_ERROR("%s: Unable to open file <%s> <%s>\n", __FUNCTION__, str_audio_file.c_str(), strerror(errsv));
+                                                   XLOGD_ERROR("Unable to open file <%s> <%s>", str_audio_file.c_str(), strerror(errsv));
                                                    result = false;
                                                 } else {
                                                    // verify the audio format
@@ -734,13 +734,13 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_request(void *data) 
                                                    xraudio_output_format_t format;
                                                    int32_t offset =  xraudio_container_header_parse_wave(audio_fd, NULL, 0, &format, &data_length);
                                                    if(offset < 0) {
-                                                      LOG_ERROR("%s: failed to parse wave header <%s>\n", __FUNCTION__, str_audio_file.c_str());
+                                                      XLOGD_ERROR("failed to parse wave header <%s>", str_audio_file.c_str());
                                                       result = false;
                                                    } else if(format.channel_qty != 1 || format.sample_rate != 16000 || format.sample_size != 2 || format.encoding != XRAUDIO_ENCODING_PCM) {
-                                                      LOG_ERROR("%s: unsupported wave file format - channel qty <%u> sample rate <%d> sample size <%u> encoding <%d>\n", __FUNCTION__, format.channel_qty, format.sample_rate, format.sample_size, format.encoding);
+                                                      XLOGD_ERROR("unsupported wave file format - channel qty <%u> sample rate <%d> sample size <%u> encoding <%d>", format.channel_qty, format.sample_rate, format.sample_size, format.encoding);
                                                       result = false;
                                                    } else if(data_length == 0) {
-                                                      LOG_ERROR("%s: zero length audio data <%s>\n", __FUNCTION__, str_audio_file.c_str());
+                                                      XLOGD_ERROR("zero length audio data <%s>", str_audio_file.c_str());
                                                       result = false;
                                                    }
                                                    close(audio_fd);
@@ -761,13 +761,13 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_request(void *data) 
                             false, NULL, NULL, NULL, (fd >= 0) ? true : false, str_transcription.empty() ? NULL : str_transcription.c_str(), str_audio_file.empty() ? NULL : str_audio_file.c_str(), request_config.low_latency, request_config.low_cpu_util);
                     if (voice_status != VOICE_SESSION_RESPONSE_AVAILABLE && 
                         voice_status != VOICE_SESSION_RESPONSE_AVAILABLE_PAR_VOICE) {
-                        LOG_ERROR("%s: Failed opening voice session <%s>\n", __FUNCTION__, ctrlm_voice_session_response_status_str(voice_status));
+                        XLOGD_ERROR("Failed opening voice session <%s>", ctrlm_voice_session_response_status_str(voice_status));
                         result = false;
                     }
 
                     if(fd >= 0) {
                         if(result == true) {
-                            LOG_INFO("%s: Acquired voice session. update pipe fd = <%d>\n", __FUNCTION__, fd);
+                            XLOGD_INFO("Acquired voice session. update pipe fd = <%d>", fd);
                             result = ctrlm_get_voice_obj()->voice_session_data(CTRLM_MAIN_NETWORK_ID_INVALID, CTRLM_MAIN_CONTROLLER_ID_INVALID, fd);
                         }
                         if(result != true) {
@@ -778,7 +778,7 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_request(void *data) 
                 json_decref(obj);
             }
         } else {
-            LOG_ERROR("%s: Voice Object is NULL!\n", __FUNCTION__);
+            XLOGD_ERROR("Voice Object is NULL!");
             result = false;
         }
         json_result_bool(result, call_data->result, sizeof(call_data->result));
@@ -798,15 +798,15 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_terminate(void *data
     } else {
         ctrlm_voice_t *voice_obj = ctrlm_get_voice_obj();
         if(voice_obj) {
-            LOG_INFO("%s: payload = <%s>\n", __FUNCTION__, call_data->payload);
+            XLOGD_INFO("payload = <%s>", call_data->payload);
 
             json_error_t error;
             json_t *obj = json_loads((const char *)call_data->payload, JSON_REJECT_DUPLICATES, &error);
             if(obj == NULL) {
-                LOG_ERROR("%s: invalid json", __FUNCTION__);
+                XLOGD_ERROR("invalid json");
                 result = false;
             } else if(!json_is_object(obj)) {
-                LOG_ERROR("%s: json object not found", __FUNCTION__);
+                XLOGD_ERROR("json object not found");
                 json_decref(obj);
                 result = false;
             } else {
@@ -817,7 +817,7 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_terminate(void *data
                 json_decref(obj);
             }
         } else {
-            LOG_ERROR("%s: Voice Object is NULL!\n", __FUNCTION__);
+            XLOGD_ERROR("Voice Object is NULL!");
             result = false;
         }
         json_result_bool(result, call_data->result, sizeof(call_data->result));
@@ -837,15 +837,15 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_audio_stream_start(v
     } else {
         ctrlm_voice_t *voice_obj = ctrlm_get_voice_obj();
         if(voice_obj) {
-            LOG_INFO("%s: payload = <%s>\n", __FUNCTION__, call_data->payload);
+            XLOGD_INFO("payload = <%s>", call_data->payload);
 
             json_error_t error;
             json_t *obj = json_loads((const char *)call_data->payload, JSON_REJECT_DUPLICATES, &error);
             if(obj == NULL) {
-                LOG_ERROR("%s: invalid json", __FUNCTION__);
+                XLOGD_ERROR("invalid json");
                 result = false;
             } else if(!json_is_object(obj)) {
-                LOG_ERROR("%s: json object not found", __FUNCTION__);
+                XLOGD_ERROR("json object not found");
                 json_decref(obj);
                 result = false;
             } else {
@@ -856,7 +856,7 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_audio_stream_start(v
                 json_decref(obj);
             }
         } else {
-            LOG_ERROR("%s: Voice Object is NULL!\n", __FUNCTION__);
+            XLOGD_ERROR("Voice Object is NULL!");
             result = false;
         }
         json_result_bool(result, call_data->result, sizeof(call_data->result));
@@ -872,7 +872,7 @@ void ctrlm_voice_ipc_iarm_thunder_t::json_result_bool(bool result, char *result_
 
         rc = json_object_set_new_nocheck(obj, JSON_THUNDER_RESULT, (result ? json_true() : json_false()));
         if(rc) {
-            LOG_ERROR("%s: failed to add success var to JSON\n", __FUNCTION__);
+            XLOGD_ERROR("failed to add success var to JSON");
         } else {
             json_result(obj, result_str, result_str_len);
         }
@@ -893,7 +893,7 @@ void ctrlm_voice_ipc_iarm_thunder_t::json_result(json_t *obj, char *result_str, 
         obj_str = json_dumps(obj, JSON_COMPACT);
         if(obj_str) {
             if(strlen(obj_str) >= result_str_len) {
-                LOG_ERROR("%s: result string buffer not big enough!\n", __FUNCTION__);
+                XLOGD_ERROR("result string buffer not big enough!");
             }
             safec_rc = strcpy_s(result_str, result_str_len, obj_str);
             ERR_CHK(safec_rc);
@@ -942,7 +942,7 @@ bool broadcast_event(const char *bus_name, int event, const char *str) {
         sprintf(data->payload, "%s", str);
         result = IARM_Bus_BroadcastEvent(bus_name, event, data, size);
         if(IARM_RESULT_SUCCESS != result) {
-            LOG_ERROR("%s: IARM Bus Error!\n", __FUNCTION__);
+            XLOGD_ERROR("IARM Bus Error!");
         } else {
             ret = true;
         }
@@ -950,7 +950,7 @@ bool broadcast_event(const char *bus_name, int event, const char *str) {
             free(data);
         }
     } else {
-        LOG_ERROR("%s: Failed to allocate data for IARM event\n", __FUNCTION__);
+        XLOGD_ERROR("Failed to allocate data for IARM event");
     }
     return(ret);
 }

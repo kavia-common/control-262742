@@ -60,7 +60,7 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
 
    rib_status = this->rib_.read_attribute(target ? ctrlm_rf4ce_rib_attr_t::access::TARGET : ctrlm_rf4ce_rib_attr_t::access::CONTROLLER, identifier, index, (char *)data_buf, &value_length);
    if(rib_status != ctrlm_rf4ce_rib_t::status::DOES_NOT_EXIST) {
-      LOG_INFO("%s: (%u, %u) RIB read <%02x, %02x, %s>\n", __FUNCTION__, network_id_get(), controller_id_get(), identifier, index, ctrlm_rf4ce_rib_t::status_str(rib_status).c_str());
+      XLOGD_INFO("(%u, %u) RIB read <%02x, %02x, %s>", network_id_get(), controller_id_get(), identifier, index, ctrlm_rf4ce_rib_t::status_str(rib_status).c_str());
       if(rib_status != ctrlm_rf4ce_rib_t::status::SUCCESS) {
          value_length = 0;
       }
@@ -69,25 +69,25 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
       if(network_rib) {
          rib_status = network_rib->read_attribute(target ? ctrlm_rf4ce_rib_attr_t::access::TARGET : ctrlm_rf4ce_rib_attr_t::access::CONTROLLER, identifier, index, (char *)data_buf, &value_length);
          if(rib_status != ctrlm_rf4ce_rib_t::status::DOES_NOT_EXIST) {
-            LOG_INFO("%s: (%u, %u) NTWK RIB read <%02x, %02x, %s>\n", __FUNCTION__, network_id_get(), controller_id_get(), identifier, index, ctrlm_rf4ce_rib_t::status_str(rib_status).c_str());
+            XLOGD_INFO("(%u, %u) NTWK RIB read <%02x, %02x, %s>", network_id_get(), controller_id_get(), identifier, index, ctrlm_rf4ce_rib_t::status_str(rib_status).c_str());
             if(rib_status != ctrlm_rf4ce_rib_t::status::SUCCESS) {
                value_length = 0;
             }
          }
       }
       if(rib_status == ctrlm_rf4ce_rib_t::status::DOES_NOT_EXIST) {
-         LOG_DEBUG("%s: falling back to legacy RIB implementation\n", __FUNCTION__);
+         XLOGD_DEBUG("falling back to legacy RIB implementation");
          value_length = 0;
          switch(identifier) {
             case CTRLM_RF4CE_RIB_ATTR_ID_PERIPHERAL_ID: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_PERIPHERAL_ID) {
-                  LOG_ERROR("%s: PERIPHERAL ID - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("PERIPHERAL ID - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: PERIPHERAL ID - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("PERIPHERAL ID - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
-                  LOG_INFO("%s: PERIPHERAL ID\n", __FUNCTION__);
+                  XLOGD_INFO("PERIPHERAL ID");
                   // add the payload to the response
                   value_length = property_read_peripheral_id(data_buf, CTRLM_RF4CE_RIB_ATTR_LEN_PERIPHERAL_ID);
                }
@@ -95,13 +95,13 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_RF_STATISTICS: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_RF_STATISTICS) {
-                  LOG_ERROR("%s: RF STATISTICS - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("RF STATISTICS - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: RF STATISTICS - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("RF STATISTICS - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
-                  LOG_INFO("%s: RF STATISTICS\n", __FUNCTION__);
+                  XLOGD_INFO("RF STATISTICS");
                   // add the payload to the response
                   value_length = property_read_rf_statistics(data_buf, CTRLM_RF4CE_RIB_ATTR_LEN_RF_STATISTICS);
                }
@@ -109,10 +109,10 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_SHORT_RF_RETRY_PERIOD: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_SHORT_RF_RETRY_PERIOD) {
-                  LOG_ERROR("%s: SHORT RF RETRY PERIOD - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("SHORT RF RETRY PERIOD - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: SHORT RF RETRY PERIOD - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("SHORT RF RETRY PERIOD - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // add the payload to the response
@@ -121,7 +121,7 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
                   // This rib entry is the last entry read by the remote after binding is completed
                   if((controller_type_ == RF4CE_CONTROLLER_TYPE_XR2 || controller_type_ == RF4CE_CONTROLLER_TYPE_XR5) &&
                      validation_result_ == CTRLM_RF4CE_RESULT_VALIDATION_SUCCESS && configuration_result_ == CTRLM_RCU_CONFIGURATION_RESULT_PENDING) {
-                     LOG_INFO("%s: (%u, %u) Configuration Complete\n", __FUNCTION__, network_id_get(), controller_id_get());
+                     XLOGD_INFO("(%u, %u) Configuration Complete", network_id_get(), controller_id_get());
                      configuration_result_ = CTRLM_RCU_CONFIGURATION_RESULT_SUCCESS;
                      // Inform control manager that the configuration has completed
                      ctrlm_inform_configuration_complete(network_id_get(), controller_id_get(), CTRLM_RCU_CONFIGURATION_RESULT_SUCCESS);
@@ -132,10 +132,10 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_MAXIMUM_UTTERANCE_LENGTH: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_MAXIMUM_UTTERANCE_LENGTH) {
-                  LOG_ERROR("%s: MAXIMUM UTTERANCE LENGTH - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("MAXIMUM UTTERANCE LENGTH - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: MAXIMUM UTTERANCE LENGTH - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("MAXIMUM UTTERANCE LENGTH - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // add the payload to the response
@@ -145,10 +145,10 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_VOICE_COMMAND_ENCRYPTION: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_VOICE_COMMAND_ENCRYPTION) {
-                  LOG_ERROR("%s: VOICE COMMAND ENCRYPTION - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("VOICE COMMAND ENCRYPTION - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: VOICE COMMAND ENCRYPTION - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("VOICE COMMAND ENCRYPTION - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // add the payload to the response
@@ -158,10 +158,10 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_MAX_VOICE_DATA_RETRY: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_MAX_VOICE_DATA_RETRY) {
-                  LOG_ERROR("%s: MAX VOICE DATA RETRY - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("MAX VOICE DATA RETRY - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: MAX VOICE DATA RETRY - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("MAX VOICE DATA RETRY - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // add the payload to the response
@@ -171,10 +171,10 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_MAX_VOICE_CSMA_BACKOFF: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_MAX_VOICE_CSMA_BACKOFF) {
-                  LOG_ERROR("%s: MAX VOICE CSMA BACKOFF - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("MAX VOICE CSMA BACKOFF - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: MAX VOICE CSMA BACKOFF - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("MAX VOICE CSMA BACKOFF - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // add the payload to the response
@@ -184,10 +184,10 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_MIN_VOICE_DATA_BACKOFF: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_MIN_VOICE_DATA_BACKOFF) {
-                  LOG_ERROR("%s: MIN VOICE DATA BACKOFF - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("MIN VOICE DATA BACKOFF - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: MIN VOICE DATA BACKOFF - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("MIN VOICE DATA BACKOFF - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // add the payload to the response
@@ -197,10 +197,10 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_VOICE_TARG_AUDIO_PROFILES: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_VOICE_TARG_AUDIO_PROFILES) {
-                  LOG_ERROR("%s: VOICE TARG AUDIO PROFILES - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("VOICE TARG AUDIO PROFILES - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: VOICE TARG AUDIO PROFILES - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("VOICE TARG AUDIO PROFILES - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // add the payload to the response
@@ -210,10 +210,10 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_RIB_UPDATE_CHECK_INTERVAL: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_RIB_UPDATE_CHECK_INTERVAL) {
-                  LOG_ERROR("%s: RIB UPDATE CHECK INTERVAL - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("RIB UPDATE CHECK INTERVAL - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: RIB UPDATE CHECK INTERVAL - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("RIB UPDATE CHECK INTERVAL - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // add the payload to the response
@@ -223,10 +223,10 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_OPUS_ENCODING_PARAMS: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_OPUS_ENCODING_PARAMS) {
-                  LOG_ERROR("%s: OPUS ENCODING PARAMS - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("OPUS ENCODING PARAMS - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: OPUS ENCODING PARAMS - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("OPUS ENCODING PARAMS - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // add the payload to the response
@@ -236,10 +236,10 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_VOICE_SESSION_QOS: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_VOICE_SESSION_QOS) {
-                  LOG_ERROR("%s: VOICE SESSION QOS - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("VOICE SESSION QOS - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: VOICE SESSION QOS - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("VOICE SESSION QOS - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // add the payload to the response
@@ -249,10 +249,10 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_DOWNLOAD_RATE: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_DOWNLOAD_RATE) {
-                  LOG_ERROR("%s: DOWNLOAD RATE - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("DOWNLOAD RATE - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: DOWNLOAD RATE - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("DOWNLOAD RATE - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // add the payload to the response
@@ -262,10 +262,10 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_UPDATE_POLLING_PERIOD: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_UPDATE_POLLING_PERIOD) {
-                  LOG_ERROR("%s: UPDATE POLLING PERIOD - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("UPDATE POLLING PERIOD - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: UPDATE POLLING PERIOD - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("UPDATE POLLING PERIOD - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // add the payload to the response
@@ -275,10 +275,10 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_DATA_REQUEST_WAIT_TIME: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_DATA_REQUEST_WAIT_TIME) {
-                  LOG_ERROR("%s: DATA REQUEST WAIT TIME - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("DATA REQUEST WAIT TIME - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: DATA REQUEST WAIT TIME - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("DATA REQUEST WAIT TIME - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // add the payload to the response
@@ -288,7 +288,7 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
                      if((controller_type_ == RF4CE_CONTROLLER_TYPE_XR11 || controller_type_ == RF4CE_CONTROLLER_TYPE_XR15 || controller_type_ == RF4CE_CONTROLLER_TYPE_XR15V2 ||
                         controller_type_ == RF4CE_CONTROLLER_TYPE_XR16 || controller_type_ == RF4CE_CONTROLLER_TYPE_XR18 || controller_type_ == RF4CE_CONTROLLER_TYPE_XRA) &&
                         validation_result_ == CTRLM_RF4CE_RESULT_VALIDATION_SUCCESS && configuration_result_ == CTRLM_RCU_CONFIGURATION_RESULT_PENDING) {
-                        LOG_INFO("%s: (%u, %u) Configuration Complete\n", __FUNCTION__, network_id_get(), controller_id_get());
+                        XLOGD_INFO("(%u, %u) Configuration Complete", network_id_get(), controller_id_get());
                         configuration_result_ = CTRLM_RCU_CONFIGURATION_RESULT_SUCCESS;
                         // Inform control manager that the configuration has completed
                         ctrlm_inform_configuration_complete(network_id_get(), controller_id_get(), CTRLM_RCU_CONFIGURATION_RESULT_SUCCESS);
@@ -299,14 +299,14 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_IR_RF_DATABASE: {
                if(target && length != CTRLM_RF4CE_RIB_ATTR_LEN_IR_RF_DATABASE) {
-                  LOG_ERROR("%s: IR RF DATABASE - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("IR RF DATABASE - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else {
                   // add the payload to the response
                   value_length = property_read_ir_rf_database(index, data_buf, CTRLM_HAL_RF4CE_CONST_MAX_RIB_ATTRIBUTE_SIZE);
 
                   if(value_length == 0) {
-                     LOG_ERROR("%s: IR RF DATABASE - Invalid Index (%u)\n", __FUNCTION__, index);
+                     XLOGD_ERROR("IR RF DATABASE - Invalid Index (%u)", index);
                      status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                   }
                }
@@ -314,10 +314,10 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_VALIDATION_CONFIGURATION: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_VALIDATION_CONFIGURATION) {
-                  LOG_ERROR("%s: VALIDATION CONFIGURATION - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("VALIDATION CONFIGURATION - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: VALIDATION CONFIGURATION - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("VALIDATION CONFIGURATION - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // add the payload to the response
@@ -327,10 +327,10 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_TARGET_IRDB_STATUS: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_TARGET_IRDB_STATUS) {
-                  LOG_ERROR("%s: TARGET IRDB STATUS - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("TARGET IRDB STATUS - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: TARGET IRDB STATUS - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("TARGET IRDB STATUS - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // add the payload to the response
@@ -340,31 +340,31 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_TARGET_ID_DATA: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_TARGET_ID_DATA) {
-                  LOG_ERROR("%s: TARGET ID DATA - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("TARGET ID DATA - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > CTRLM_RF4CE_RIB_ATTR_INDEX_TARGET_ID_DATA_DEVICE_ID) {
-                  LOG_ERROR("%s: TARGET ID DATA - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("TARGET ID DATA - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else if(index == CTRLM_RF4CE_RIB_ATTR_INDEX_TARGET_ID_DATA_DEVICE_ID) {
                   value_length = property_read_device_id(data_buf, CTRLM_RF4CE_RIB_ATTR_LEN_TARGET_ID_DATA);
                } else if(index == CTRLM_RF4CE_RIB_ATTR_INDEX_TARGET_ID_DATA_RECEIVER_ID) {
                   value_length = property_read_receiver_id(data_buf, CTRLM_RF4CE_RIB_ATTR_LEN_TARGET_ID_DATA);
                } else {
-                  LOG_WARN("%s: Account ID not implemented yet\n", __FUNCTION__);
+                  XLOGD_WARN("Account ID not implemented yet");
                   value_length = 0;
                }
                break;
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_GENERAL_PURPOSE: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_GENERAL_PURPOSE) {
-                  LOG_ERROR("%s: GENERAL PURPOSE - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("GENERAL PURPOSE - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index == 0x00) { // Reset type
                   value_length = property_read_reboot_diagnostics(data_buf, CTRLM_RF4CE_RIB_ATTR_LEN_REBOOT_DIAGNOSTICS);
                } else if(index == 0x01) { // Memory Stats
                   value_length = property_read_memory_statistics(data_buf, CTRLM_RF4CE_RIB_ATTR_LEN_MEMORY_STATISTICS);
                } else {
-                  LOG_ERROR("%s: GENERAL PURPOSE - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("GENERAL PURPOSE - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                }
                break;
@@ -374,28 +374,28 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
                   if((length == CTRLM_RF4CE_RIB_ATTR_LEN_MFG_TEST) || (length == CTRLM_RF4CE_RIB_ATTR_LEN_MFG_TEST_HAPTICS)) {
                      value_length = property_read_mfg_test(data_buf, length);
                   } else {
-                     LOG_ERROR("%s: MFG Test - Invalid Length (%u)\n", __FUNCTION__, length);
+                     XLOGD_ERROR("MFG Test - Invalid Length (%u)", length);
                      status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                   }
                } else if(index == CTRLM_RF4CE_RIB_ATTR_INDEX_MFG_TEST_RESULT) { // Mfg Security Key Test Rib Result
                   if(length == CTRLM_RF4CE_RIB_ATTR_LEN_MFG_TEST_RESULT) {
                      value_length = property_read_mfg_test_result(data_buf, length);
                   } else {
-                     LOG_ERROR("%s: MFG Security Key Test Result  - Invalid Length (%u)\n", __FUNCTION__, length);
+                     XLOGD_ERROR("MFG Security Key Test Result  - Invalid Length (%u)", length);
                      status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                   }
                } else {
-                  LOG_ERROR("%s: MFG Test - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("MFG Test - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                }
                break;
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_POLLING_METHODS: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_POLLING_METHODS) {
-                  LOG_ERROR("%s: POLLING METHODS - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("POLLING METHODS - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                }  else if(index > 0x00) {
-                  LOG_ERROR("%s: POLLING METHODS - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("POLLING METHODS - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   value_length = property_read_polling_methods(data_buf, CTRLM_RF4CE_RIB_ATTR_LEN_POLLING_METHODS);
@@ -404,10 +404,10 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
             }  
             case CTRLM_RF4CE_RIB_ATTR_ID_POLLING_CONFIGURATION: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_POLLING_CONFIGURATION) {
-                  LOG_ERROR("%s: POLLING CONFIGURATION - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("POLLING CONFIGURATION - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > CTRLM_RF4CE_RIB_ATTR_INDEX_POLLING_CONFIGURATION_MAC) {
-                  LOG_ERROR("%s: POLLING CONFIGURATION - Invalid Index (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("POLLING CONFIGURATION - Invalid Index (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else if(index == CTRLM_RF4CE_RIB_ATTR_INDEX_POLLING_CONFIGURATION_MAC) {
                   value_length = property_read_polling_configuration_mac(data_buf, CTRLM_RF4CE_RIB_ATTR_LEN_POLLING_CONFIGURATION);
@@ -418,10 +418,10 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_FAR_FIELD_CONFIGURATION: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_FAR_FIELD_CONFIGURATION) {
-                  LOG_ERROR("%s: FAR FIELD CONFIGURATION - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("FAR FIELD CONFIGURATION - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: FAR FIELD CONFIGURATION - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("FAR FIELD CONFIGURATION - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   value_length = property_read_far_field_configuration(data_buf, CTRLM_RF4CE_RIB_ATTR_LEN_FAR_FIELD_CONFIGURATION);
@@ -430,10 +430,10 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_FAR_FIELD_METRICS: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_FAR_FIELD_METRICS) {
-                  LOG_ERROR("%s: FAR FIELD METRICS - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("FAR FIELD METRICS - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: FAR FIELD METRICS - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("FAR FIELD METRICS - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   value_length = property_read_far_field_metrics(data_buf, CTRLM_RF4CE_RIB_ATTR_LEN_FAR_FIELD_METRICS);
@@ -442,10 +442,10 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_DSP_CONFIGURATION: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_DSP_CONFIGURATION) {
-                  LOG_ERROR("%s: DSP CONFIGURATION - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("DSP CONFIGURATION - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: DSP CONFIGURATION - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("DSP CONFIGURATION - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   value_length = property_read_dsp_configuration(data_buf, CTRLM_RF4CE_RIB_ATTR_LEN_DSP_CONFIGURATION);
@@ -454,10 +454,10 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_DSP_METRICS: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_DSP_METRICS) {
-                  LOG_ERROR("%s: DSP METRICS - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("DSP METRICS - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: DSP METRICS - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("DSP METRICS - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   value_length = property_read_dsp_metrics(data_buf, CTRLM_RF4CE_RIB_ATTR_LEN_DSP_METRICS);
@@ -465,7 +465,7 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
                break;
             }
             default: {
-               LOG_INFO("%s: invalid identifier (0x%02X)\n", __FUNCTION__, identifier);
+               XLOGD_INFO("invalid identifier (0x%02X)", identifier);
                break;
             }
          }
@@ -488,7 +488,7 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_get(gboolean target, ctrlm_timestam
 
          long diff = ctrlm_timestamp_subtract_ms(timestamp, now);
          if(diff >= CTRLM_RF4CE_CONST_RESPONSE_WAIT_TIME) {
-            LOG_WARN("%s: LATE response packet - diff %ld ms\n", __FUNCTION__, diff);
+            XLOGD_WARN("LATE response packet - diff %ld ms", diff);
          }
       }
 
@@ -532,7 +532,7 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
    rf4ce_rib_export_api_t export_api(std::bind(&ctrlm_obj_network_rf4ce_t::req_process_rib_export, this->obj_network_rf4ce_, this->controller_id_get(), std::placeholders::_1, std::placeholders::_2, std::placeholders::_4, std::placeholders::_3));
    rib_status = this->rib_.write_attribute(accessor, identifier, index, (char *)data, (size_t)length, &export_api, importing);
    if(rib_status != ctrlm_rf4ce_rib_t::status::DOES_NOT_EXIST) {
-      LOG_INFO("%s: (%u, %u) RIB write <%02x, %02x, %s>\n", __FUNCTION__, network_id_get(), controller_id_get(), identifier, index, ctrlm_rf4ce_rib_t::status_str(rib_status).c_str());
+      XLOGD_INFO("(%u, %u) RIB write <%02x, %02x, %s>", network_id_get(), controller_id_get(), identifier, index, ctrlm_rf4ce_rib_t::status_str(rib_status).c_str());
       if(rib_status == ctrlm_rf4ce_rib_t::status::SUCCESS) {
          status = CTRLM_RF4CE_RIB_RSP_STATUS_SUCCESS;
       }
@@ -541,7 +541,7 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
       if(network_rib) {
          rib_status = network_rib->write_attribute(accessor, identifier, index, (char *)data, (size_t)length, &export_api, importing);
          if(rib_status != ctrlm_rf4ce_rib_t::status::DOES_NOT_EXIST) {
-            LOG_INFO("%s: (%u, %u) NTWK RIB write <%02x, %02x, %s>\n", __FUNCTION__, network_id_get(), controller_id_get(), identifier, index, ctrlm_rf4ce_rib_t::status_str(rib_status).c_str());
+            XLOGD_INFO("(%u, %u) NTWK RIB write <%02x, %02x, %s>", network_id_get(), controller_id_get(), identifier, index, ctrlm_rf4ce_rib_t::status_str(rib_status).c_str());
             if(rib_status == ctrlm_rf4ce_rib_t::status::SUCCESS) {
                status = CTRLM_RF4CE_RIB_RSP_STATUS_SUCCESS;
             }
@@ -549,17 +549,17 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
       }
 
       if(rib_status == ctrlm_rf4ce_rib_t::status::DOES_NOT_EXIST) {
-         LOG_DEBUG("%s: falling back to legacy RIB implementation\n", __FUNCTION__);
+         XLOGD_DEBUG("falling back to legacy RIB implementation");
 
          switch(identifier) {
             case CTRLM_RF4CE_RIB_ATTR_ID_MAXIMUM_UTTERANCE_LENGTH: {
                if(!target) {
-                  LOG_ERROR("%s: controller write to read only identifier MAXIMUM UTTERANCE LENGTH\n", __FUNCTION__);
+                  XLOGD_ERROR("controller write to read only identifier MAXIMUM UTTERANCE LENGTH");
                } else if(length != CTRLM_RF4CE_RIB_ATTR_LEN_MAXIMUM_UTTERANCE_LENGTH) {
-                  LOG_ERROR("%s: MAXIMUM UTTERANCE LENGTH - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("MAXIMUM UTTERANCE LENGTH - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: MAXIMUM UTTERANCE LENGTH - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("MAXIMUM UTTERANCE LENGTH - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // Store this data in the object
@@ -570,12 +570,12 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_VOICE_COMMAND_ENCRYPTION: {
                if(!target) {
-                  LOG_ERROR("%s: controller write to read only identifier VOICE COMMAND ENCRYPTION\n", __FUNCTION__);
+                  XLOGD_ERROR("controller write to read only identifier VOICE COMMAND ENCRYPTION");
                } else if(length != CTRLM_RF4CE_RIB_ATTR_LEN_VOICE_COMMAND_ENCRYPTION) {
-                  LOG_ERROR("%s: VOICE COMMAND ENCRYPTION - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("VOICE COMMAND ENCRYPTION - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: VOICE COMMAND ENCRYPTION - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("VOICE COMMAND ENCRYPTION - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // Store this data in the object
@@ -586,12 +586,12 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_MAX_VOICE_DATA_RETRY: {
                if(!target) {
-                  LOG_ERROR("%s: controller write to read only identifier MAX VOICE DATA RETRY\n", __FUNCTION__);
+                  XLOGD_ERROR("controller write to read only identifier MAX VOICE DATA RETRY");
                } else if(length != CTRLM_RF4CE_RIB_ATTR_LEN_MAX_VOICE_DATA_RETRY) {
-                  LOG_ERROR("%s: MAX VOICE DATA RETRY - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("MAX VOICE DATA RETRY - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: MAX VOICE DATA RETRY - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("MAX VOICE DATA RETRY - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // Store this data in the object
@@ -602,12 +602,12 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_MAX_VOICE_CSMA_BACKOFF: {
                if(!target) {
-                  LOG_ERROR("%s: controller write to read only identifier MAX VOICE CSMA BACKOFF\n", __FUNCTION__);
+                  XLOGD_ERROR("controller write to read only identifier MAX VOICE CSMA BACKOFF");
                } else if(length != CTRLM_RF4CE_RIB_ATTR_LEN_MAX_VOICE_CSMA_BACKOFF) {
-                  LOG_ERROR("%s: MAX VOICE CSMA BACKOFF - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("MAX VOICE CSMA BACKOFF - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: MAX VOICE CSMA BACKOFF - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("MAX VOICE CSMA BACKOFF - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // Store this data in the object
@@ -618,12 +618,12 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_MIN_VOICE_DATA_BACKOFF: {
                if(!target) {
-                  LOG_ERROR("%s: controller write to read only identifier MIN VOICE DATA BACKOFF\n", __FUNCTION__);
+                  XLOGD_ERROR("controller write to read only identifier MIN VOICE DATA BACKOFF");
                } else if(length != CTRLM_RF4CE_RIB_ATTR_LEN_MIN_VOICE_DATA_BACKOFF) {
-                  LOG_ERROR("%s: MIN VOICE DATA BACKOFF - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("MIN VOICE DATA BACKOFF - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: MIN VOICE DATA BACKOFF - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("MIN VOICE DATA BACKOFF - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // Store this data in the object
@@ -634,26 +634,26 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_VOICE_TARG_AUDIO_PROFILES: {
                if(!target) {
-                  LOG_ERROR("%s: controller write to read only identifier VOICE TARG AUDIO PROFILES\n", __FUNCTION__);
+                  XLOGD_ERROR("controller write to read only identifier VOICE TARG AUDIO PROFILES");
                } else if(length != CTRLM_RF4CE_RIB_ATTR_LEN_VOICE_TARG_AUDIO_PROFILES) {
-                  LOG_ERROR("%s: VOICE TARG AUDIO PROFILES - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("VOICE TARG AUDIO PROFILES - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: VOICE TARG AUDIO PROFILES - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("VOICE TARG AUDIO PROFILES - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
-                  LOG_ERROR("%s: VOICE TARG AUDIO PROFILES - NOT SUPPORTED\n", __FUNCTION__);
+                  XLOGD_ERROR("VOICE TARG AUDIO PROFILES - NOT SUPPORTED");
                }
                break;
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_RIB_UPDATE_CHECK_INTERVAL: {
                if(!target) {
-                  LOG_ERROR("%s: controller write to read only identifier RIB UPDATE CHECK INTERVAL\n", __FUNCTION__);
+                  XLOGD_ERROR("controller write to read only identifier RIB UPDATE CHECK INTERVAL");
                } else if(length != CTRLM_RF4CE_RIB_ATTR_LEN_RIB_UPDATE_CHECK_INTERVAL) {
-                  LOG_ERROR("%s: RIB UPDATE CHECK INTERVAL - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("RIB UPDATE CHECK INTERVAL - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: RIB UPDATE CHECK INTERVAL - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("RIB UPDATE CHECK INTERVAL - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // Store this data in the object
@@ -664,12 +664,12 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_DOWNLOAD_RATE: {
                if(!target) {
-                  LOG_ERROR("%s: controller write to read only identifier DOWNLOAD RATE\n", __FUNCTION__);
+                  XLOGD_ERROR("controller write to read only identifier DOWNLOAD RATE");
                } else if(length != CTRLM_RF4CE_RIB_ATTR_LEN_DOWNLOAD_RATE) {
-                  LOG_ERROR("%s: DOWNLOAD RATE - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("DOWNLOAD RATE - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: DOWNLOAD RATE - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("DOWNLOAD RATE - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // Store this data in the object
@@ -680,12 +680,12 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_UPDATE_POLLING_PERIOD: {
                if(!target) {
-                  LOG_ERROR("%s: controller write to read only identifier UPDATE POLLING PERIOD\n", __FUNCTION__);
+                  XLOGD_ERROR("controller write to read only identifier UPDATE POLLING PERIOD");
                } else if(length != CTRLM_RF4CE_RIB_ATTR_LEN_UPDATE_POLLING_PERIOD) {
-                  LOG_ERROR("%s: UPDATE POLLING PERIOD - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("UPDATE POLLING PERIOD - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: UPDATE POLLING PERIOD - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("UPDATE POLLING PERIOD - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // Store this data in the object
@@ -696,12 +696,12 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_DATA_REQUEST_WAIT_TIME: {
                if(!target) {
-                  LOG_ERROR("%s: controller write to read only identifier DATA REQUEST WAIT TIME\n", __FUNCTION__);
+                  XLOGD_ERROR("controller write to read only identifier DATA REQUEST WAIT TIME");
                } else if(length != CTRLM_RF4CE_RIB_ATTR_LEN_DATA_REQUEST_WAIT_TIME) {
-                  LOG_ERROR("%s: DATA REQUEST WAIT TIME - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("DATA REQUEST WAIT TIME - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: DATA REQUEST WAIT TIME - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("DATA REQUEST WAIT TIME - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // Store this data in the object
@@ -712,9 +712,9 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_IR_RF_DATABASE: {
                if(!target) {
-                  LOG_ERROR("%s: controller write to read only identifier IR RF DATABASE\n", __FUNCTION__);
+                  XLOGD_ERROR("controller write to read only identifier IR RF DATABASE");
                } else if(length > CTRLM_HAL_RF4CE_CONST_MAX_RIB_ATTRIBUTE_SIZE) {
-                  LOG_ERROR("%s: IR RF DATABASE - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("IR RF DATABASE - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else {
                   // Store this data in the object
@@ -725,12 +725,12 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_SHORT_RF_RETRY_PERIOD: {
                if(!target) {
-                  LOG_ERROR("%s: controller write to read only identifier SHORT RF RETRY PERIOD\n", __FUNCTION__);
+                  XLOGD_ERROR("controller write to read only identifier SHORT RF RETRY PERIOD");
                } else if(length != CTRLM_RF4CE_RIB_ATTR_LEN_SHORT_RF_RETRY_PERIOD) {
-                  LOG_ERROR("%s: SHORT RF RETRY PERIOD - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("SHORT RF RETRY PERIOD - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: SHORT RF RETRY PERIOD - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("SHORT RF RETRY PERIOD - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // Store this data in the object
@@ -741,12 +741,12 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_VALIDATION_CONFIGURATION: {
                if(!target) {
-                  LOG_ERROR("%s: controller write to read only identifier VALIDATION CONFIGURATION\n", __FUNCTION__);
+                  XLOGD_ERROR("controller write to read only identifier VALIDATION CONFIGURATION");
                } else if(length != CTRLM_RF4CE_RIB_ATTR_LEN_VALIDATION_CONFIGURATION) {
-                  LOG_ERROR("%s: VALIDATION CONFIGURATION - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("VALIDATION CONFIGURATION - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: VALIDATION CONFIGURATION - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("VALIDATION CONFIGURATION - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // Store this data in the object
@@ -757,12 +757,12 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_TARGET_IRDB_STATUS: {
                if(!target) {
-                  LOG_ERROR("%s: controller write to read only identifier TARGET IRDB STATUS\n", __FUNCTION__);
+                  XLOGD_ERROR("controller write to read only identifier TARGET IRDB STATUS");
                } else if(length != CTRLM_RF4CE_RIB_ATTR_LEN_TARGET_IRDB_STATUS) {
-                  LOG_ERROR("%s: TARGET IRDB STATUS - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("TARGET IRDB STATUS - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: TARGET IRDB STATUS - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("TARGET IRDB STATUS - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // Store this data in the object
@@ -774,12 +774,12 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_PERIPHERAL_ID: {
                if(target && !ctrlm_is_production_build()) {
-                  LOG_ERROR("%s: target failed to write to controller attribute identifier PERIPHERAL ID\n", __FUNCTION__);
+                  XLOGD_ERROR("target failed to write to controller attribute identifier PERIPHERAL ID");
                } else if(length != CTRLM_RF4CE_RIB_ATTR_LEN_PERIPHERAL_ID) {
-                  LOG_ERROR("%s: PERIPHERAL ID - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("PERIPHERAL ID - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: PERIPHERAL ID - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("PERIPHERAL ID - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // Store this data in the object
@@ -791,12 +791,12 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_RF_STATISTICS: {
                if(target && !ctrlm_is_production_build()) {
-                  LOG_ERROR("%s: target failed to write to controller attribute identifier RF STATISTICS\n", __FUNCTION__);
+                  XLOGD_ERROR("target failed to write to controller attribute identifier RF STATISTICS");
                } else if(length != CTRLM_RF4CE_RIB_ATTR_LEN_RF_STATISTICS) {
-                  LOG_ERROR("%s: RF STATISTICS - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("RF STATISTICS - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: RF STATISTICS - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("RF STATISTICS - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // Store this data in the object
@@ -808,12 +808,12 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_OPUS_ENCODING_PARAMS: {
                if(!target) {
-                  LOG_ERROR("%s: controller write to read only identifier OPUS ENCODING PARAMS\n", __FUNCTION__);
+                  XLOGD_ERROR("controller write to read only identifier OPUS ENCODING PARAMS");
                } else if(length != CTRLM_RF4CE_RIB_ATTR_LEN_OPUS_ENCODING_PARAMS) {
-                  LOG_ERROR("%s: OPUS ENCODING PARAMS - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("OPUS ENCODING PARAMS - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: OPUS ENCODING PARAMS - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("OPUS ENCODING PARAMS - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // Store this data in the object
@@ -824,12 +824,12 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_VOICE_SESSION_QOS: {
                if(!target) {
-                  LOG_ERROR("%s: controller write to read only identifier VOICE SESSION QOS\n", __FUNCTION__);
+                  XLOGD_ERROR("controller write to read only identifier VOICE SESSION QOS");
                } else if(length != CTRLM_RF4CE_RIB_ATTR_LEN_VOICE_SESSION_QOS) {
-                  LOG_ERROR("%s: VOICE SESSION QOS - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("VOICE SESSION QOS - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: VOICE SESSION QOS - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("VOICE SESSION QOS - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   // Store this data in the object
@@ -840,19 +840,19 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_TARGET_ID_DATA: {
                if(!target) {
-                  LOG_ERROR("%s: controller write to read only identifier TARGET ID DATA\n", __FUNCTION__);
+                  XLOGD_ERROR("controller write to read only identifier TARGET ID DATA");
                } else if(length != CTRLM_RF4CE_RIB_ATTR_LEN_TARGET_ID_DATA) {
-                  LOG_ERROR("%s: TARGET ID DATA - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("TARGET ID DATA - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > CTRLM_RF4CE_RIB_ATTR_INDEX_TARGET_ID_DATA_DEVICE_ID) {
-                  LOG_ERROR("%s: TARGET ID DATA - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("TARGET ID DATA - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else if(index == CTRLM_RF4CE_RIB_ATTR_INDEX_TARGET_ID_DATA_DEVICE_ID) {
                   property_write_device_id(data, CTRLM_RF4CE_RIB_ATTR_LEN_TARGET_ID_DATA);
                } else if(index == CTRLM_RF4CE_RIB_ATTR_INDEX_TARGET_ID_DATA_RECEIVER_ID) {
                   property_write_receiver_id(data, CTRLM_RF4CE_RIB_ATTR_LEN_TARGET_ID_DATA);
                } else {
-                  LOG_WARN("%s: Account ID not implemented yet\n", __FUNCTION__);
+                  XLOGD_WARN("Account ID not implemented yet");
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_UNSUPPORTED_ATTRIBUTE;
                }
                break;
@@ -865,11 +865,11 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
                         property_write_mfg_test(data, length);
                         status = CTRLM_RF4CE_RIB_RSP_STATUS_SUCCESS;
                      } else {
-                        LOG_ERROR("%s: MFG Test - Invalid Length (%u)\n", __FUNCTION__, length);
+                        XLOGD_ERROR("MFG Test - Invalid Length (%u)", length);
                         status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                      }
                   } else {
-                     LOG_ERROR("%s: controller write to read only identifier MFG TEST\n", __FUNCTION__);
+                     XLOGD_ERROR("controller write to read only identifier MFG TEST");
                   }
                } else if(index == CTRLM_RF4CE_RIB_ATTR_INDEX_MFG_TEST_RESULT) { // Mfg Security Key Test Rib Result
                   if(!target || ctrlm_is_production_build()) {
@@ -878,26 +878,26 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
                         property_write_mfg_test_result(data, length);
                         status = CTRLM_RF4CE_RIB_RSP_STATUS_SUCCESS;
                      } else {
-                        LOG_ERROR("%s: MFG Security Key Test Result - Invalid Length (%u)\n", __FUNCTION__, length);
+                        XLOGD_ERROR("MFG Security Key Test Result - Invalid Length (%u)", length);
                         status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                      }
                   } else {
-                     LOG_ERROR("%s: target failed to write to controller attribute identifier MFG SECURITY KEY TEST RESULT\n", __FUNCTION__);
+                     XLOGD_ERROR("target failed to write to controller attribute identifier MFG SECURITY KEY TEST RESULT");
                   }
                } else {
-                  LOG_ERROR("%s: MFG TEST - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("MFG TEST - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                }
                break;
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_POLLING_METHODS: {
                if(!target) {
-                  LOG_ERROR("%s: controller write to read only identifier POLLING METHODS\n", __FUNCTION__);
+                  XLOGD_ERROR("controller write to read only identifier POLLING METHODS");
                } else if(length != CTRLM_RF4CE_RIB_ATTR_LEN_POLLING_METHODS) {
-                  LOG_ERROR("%s: POLLING METHODS - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("POLLING METHODS - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                }  else if(index > 0x00) {
-                  LOG_ERROR("%s: POLLING METHODS - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("POLLING METHODS - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   property_write_polling_methods(data, CTRLM_RF4CE_RIB_ATTR_LEN_POLLING_METHODS);
@@ -907,12 +907,12 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_POLLING_CONFIGURATION: {
                if(!target) {
-                  LOG_ERROR("%s: controller write to read only identifier POLLING CONFIGURATION\n", __FUNCTION__);
+                  XLOGD_ERROR("controller write to read only identifier POLLING CONFIGURATION");
                } else if(length != CTRLM_RF4CE_RIB_ATTR_LEN_POLLING_CONFIGURATION) {
-                  LOG_ERROR("%s: POLLING CONFIGURATION - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("POLLING CONFIGURATION - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > CTRLM_RF4CE_RIB_ATTR_INDEX_POLLING_CONFIGURATION_MAC) {
-                  LOG_ERROR("%s: POLLING CONFIGURATION - Invalid Index (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("POLLING CONFIGURATION - Invalid Index (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else if(index == CTRLM_RF4CE_RIB_ATTR_INDEX_POLLING_CONFIGURATION_MAC) {
                   property_write_polling_configuration_mac(data, CTRLM_RF4CE_RIB_ATTR_LEN_POLLING_CONFIGURATION);
@@ -925,10 +925,10 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_PRIVACY: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_PRIVACY) {
-                  LOG_ERROR("%s: PRIVACY - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("PRIVACY - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: PRIVACY - Invalid Index (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("PRIVACY - Invalid Index (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   property_write_privacy(data, CTRLM_RF4CE_RIB_ATTR_LEN_PRIVACY);
@@ -938,12 +938,12 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_FAR_FIELD_CONFIGURATION: {
                if(!target) {
-                  LOG_ERROR("%s: controller write to read only identifier FAR FIELD CONFIGURATION\n", __FUNCTION__);
+                  XLOGD_ERROR("controller write to read only identifier FAR FIELD CONFIGURATION");
                } else if(length != CTRLM_RF4CE_RIB_ATTR_LEN_FAR_FIELD_CONFIGURATION) {
-                  LOG_ERROR("%s: FAR FIELD CONFIGURATION - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("FAR FIELD CONFIGURATION - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: FAR FIELD CONFIGURATION - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("FAR FIELD CONFIGURATION - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   property_write_far_field_configuration(data, CTRLM_RF4CE_RIB_ATTR_LEN_FAR_FIELD_CONFIGURATION);
@@ -953,10 +953,10 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_FAR_FIELD_METRICS: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_FAR_FIELD_METRICS) {
-                  LOG_ERROR("%s: FAR FIELD METRICS - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("FAR FIELD METRICS - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: FAR FIELD METRICS - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("FAR FIELD METRICS - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   property_write_far_field_metrics(data, CTRLM_RF4CE_RIB_ATTR_LEN_FAR_FIELD_METRICS);
@@ -966,12 +966,12 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_DSP_CONFIGURATION: {
                if(!target) {
-                  LOG_ERROR("%s: controller write to read only identifier DSP CONFIGURATION\n", __FUNCTION__);
+                  XLOGD_ERROR("controller write to read only identifier DSP CONFIGURATION");
                } else if(length != CTRLM_RF4CE_RIB_ATTR_LEN_DSP_CONFIGURATION) {
-                  LOG_ERROR("%s: DSP CONFIGURATION - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("DSP CONFIGURATION - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: DSP CONFIGURATION - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("DSP CONFIGURATION - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   property_write_dsp_configuration(data, CTRLM_RF4CE_RIB_ATTR_LEN_DSP_CONFIGURATION);
@@ -981,10 +981,10 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_DSP_METRICS: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_DSP_METRICS) {
-                  LOG_ERROR("%s: DSP METRICS - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("DSP METRICS - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x00) {
-                  LOG_ERROR("%s: DSP METRICS - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("DSP METRICS - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else {
                   property_write_dsp_metrics(data, CTRLM_RF4CE_RIB_ATTR_LEN_DSP_METRICS);
@@ -994,10 +994,10 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
             }
             case CTRLM_RF4CE_RIB_ATTR_ID_GENERAL_PURPOSE: {
                if(length != CTRLM_RF4CE_RIB_ATTR_LEN_GENERAL_PURPOSE) {
-                  LOG_ERROR("%s: GENERAL PURPOSE - Invalid Length (%u)\n", __FUNCTION__, length);
+                  XLOGD_ERROR("GENERAL PURPOSE - Invalid Length (%u)", length);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_PARAMETER;
                } else if(index > 0x01) {
-                  LOG_ERROR("%s: GENERAL PURPOSE - Invalid Index (%u)\n", __FUNCTION__, index);
+                  XLOGD_ERROR("GENERAL PURPOSE - Invalid Index (%u)", index);
                   status = CTRLM_RF4CE_RIB_RSP_STATUS_INVALID_INDEX;
                } else if(index == 0x01) { // Memory Stats
                   // Store this data in the object
@@ -1011,7 +1011,7 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
                break;
             }
             default: {
-               LOG_INFO("%s: invalid identifier (0x%02X)\n", __FUNCTION__, identifier);
+               XLOGD_INFO("invalid identifier (0x%02X)", identifier);
                break;
             }
          }
@@ -1031,7 +1031,7 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
 
          long diff = ctrlm_timestamp_subtract_ms(timestamp, now);
          if(diff >= CTRLM_RF4CE_CONST_RESPONSE_WAIT_TIME) {
-            LOG_WARN("%s: LATE response packet - diff %ld ms\n", __FUNCTION__, diff);
+            XLOGD_WARN("LATE response packet - diff %ld ms", diff);
          }
       }
 
@@ -1042,7 +1042,7 @@ void ctrlm_obj_controller_rf4ce_t::rf4ce_rib_set(gboolean target, ctrlm_timestam
 
       req_data(CTRLM_RF4CE_PROFILE_ID_COMCAST_RCU, timestamp, 4, response, NULL, NULL);
       if(dont_send_iarm_message) {
-         LOG_INFO("%s: Skipping iarm message.\n", __FUNCTION__);
+         XLOGD_INFO("Skipping iarm message.");
          return;
       }
       if(identifier != CTRLM_RF4CE_RIB_ATTR_ID_MEMORY_DUMP) { // Send an IARM event for controller RIB write access

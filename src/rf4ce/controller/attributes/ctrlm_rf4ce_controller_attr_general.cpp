@@ -86,12 +86,12 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_controller_memory_dump_t::write_rib(c
     uint16_t memory_size = 0;
     errno_t safec_rc = -1;
     if(len == CTRLM_RF4CE_RIB_ATTR_LEN_MEMORY_DUMP) {
-        LOG_INFO("%s: Index %u: %d bytes received\n", __FUNCTION__, index, len);
+        XLOGD_INFO("Index %u: %d bytes received", index, len);
         // first chunk of data, Index 0 of memory dump RIB
         if(index == 0) {
             // check if ctrlm_db_rf4ce_write_file() was never called and memory was not freed
             if (crash_dump_buf != NULL) {
-                LOG_WARN("%s: Not all the Remote Memory Dump data has been received!\n", __FUNCTION__);
+                XLOGD_WARN("Not all the Remote Memory Dump data has been received!");
                 free(crash_dump_buf);
                 crash_dump_buf = NULL;
             }
@@ -100,7 +100,7 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_controller_memory_dump_t::write_rib(c
                             (uint16_t)data[CTRLM_CRASH_DUMP_OFFSET_MEMORY_SIZE];
             // validate if Memory Size is in valid range
             if(memory_size == 0 || memory_size > CTRLM_CRASH_DUMP_MAX_SIZE) {
-                LOG_ERROR("%s: Memory Size value %hu is bad\n", __FUNCTION__, memory_size);
+                XLOGD_ERROR("Memory Size value %hu is bad", memory_size);
                 ret = ctrlm_rf4ce_rib_attr_t::status::FAILURE;
                 return(ret);
             }
@@ -108,7 +108,7 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_controller_memory_dump_t::write_rib(c
             // perform extra checking if Reserved bytes are good
             const uint8_t* data_end =  (uint8_t *)data + len - CTRLM_CRASH_DUMP_OFFSET_RESERVED_0xFF;
             if(data_end == (uint8_t *)std::find((const char*)data + CTRLM_CRASH_DUMP_OFFSET_RESERVED_0xFF, (const char*)data_end, '\xFF')) {
-                LOG_ERROR("%s: Reserved bytes are bad\n", __FUNCTION__ );
+                XLOGD_ERROR("Reserved bytes are bad" );
                 ctrlm_print_data_hex(__FUNCTION__, (uint8_t *)data + CTRLM_CRASH_DUMP_OFFSET_RESERVED_0xFF, len - CTRLM_CRASH_DUMP_OFFSET_RESERVED_0xFF, 32);
                 ret = ctrlm_rf4ce_rib_attr_t::status::FAILURE;
                 return(ret);
@@ -117,7 +117,7 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_controller_memory_dump_t::write_rib(c
             // normally memory  will be released in ctrlm_db_rf4ce_write_file() after write completes
             crash_dump_buf = (uint8_t *)malloc(memory_size + CTRLM_CRASH_DUMP_FILE_HDR_SIZE + CTRLM_CRASH_DUMP_DATA_HDR_SIZE);
             if(crash_dump_buf == NULL) {
-                LOG_ERROR("%s: Crash Dump Memory Allocation failed\n", __FUNCTION__);
+                XLOGD_ERROR("Crash Dump Memory Allocation failed");
                 ret = ctrlm_rf4ce_rib_attr_t::status::FAILURE;
                 return(ret);
             }
@@ -127,7 +127,7 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_controller_memory_dump_t::write_rib(c
             uint16_t memory_id = (uint16_t)data[CTRLM_CRASH_DUMP_OFFSET_MEMORY_IDENTIFIER + 1] << 8 |
                                 (uint16_t)data[CTRLM_CRASH_DUMP_OFFSET_MEMORY_IDENTIFIER];
 
-            LOG_INFO("%s: Expected crash dump size %hu bytes. Memory Identifier 0x%04X\n", __FUNCTION__, memory_size,  memory_id);
+            XLOGD_INFO("Expected crash dump size %hu bytes. Memory Identifier 0x%04X", memory_size,  memory_id);
             // Fill out File Header
             // signature XDMP
             safec_rc = strcpy_s((char*)crash_dump_buf, memory_size + CTRLM_CRASH_DUMP_FILE_HDR_SIZE + CTRLM_CRASH_DUMP_DATA_HDR_SIZE, "XDMP");
@@ -189,7 +189,7 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_controller_memory_dump_t::write_rib(c
             // Process Index 1-255
             // Sanity check
             if(crash_dump_buf == NULL || crash_dump_expected_size <= crash_dump_size) {
-                LOG_ERROR("%s: Unexpected data chunk!\n", __FUNCTION__ );
+                XLOGD_ERROR("Unexpected data chunk!" );
                 ret = ctrlm_rf4ce_rib_attr_t::status::FAILURE;
                 return(ret);
             }
@@ -228,7 +228,7 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_controller_memory_dump_t::write_rib(c
             }
         }
     } else {
-        LOG_ERROR("%s: wrong length <%s>\n", __FUNCTION__, this->get_name());
+        XLOGD_ERROR("wrong length <%s>", this->get_name());
         ret = ctrlm_rf4ce_rib_attr_t::status::WRONG_SIZE;
     }
     return(ret);
@@ -269,7 +269,7 @@ void ctrlm_rf4ce_product_name_t::set_product_name(std::string product_name) {
         this->value = this->value.substr(20);
     }
     if(this->updated_listener) {
-        LOG_INFO("%s: calling updated listener for %s\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_INFO("calling updated listener for %s", this->get_name().c_str());
         this->updated_listener(*this);
     }
 }
@@ -308,7 +308,7 @@ bool ctrlm_rf4ce_product_name_t::read_db(ctrlm_db_ctx_t ctx) {
 
     if (ctrlm_string_db_attr_t::read_db(ctx)) {
         if(this->updated_listener) {
-            LOG_INFO("%s: calling updated listener for %s\n", __FUNCTION__, this->get_name().c_str());
+            XLOGD_INFO("calling updated listener for %s", this->get_name().c_str());
             this->updated_listener(*this);
         }
         ret = true;
@@ -328,12 +328,12 @@ bool ctrlm_rf4ce_product_name_t::write_db(ctrlm_db_ctx_t ctx) {
     if(blob.from_buffer(buf, sizeof(buf))) {
         if(blob.write_db(ctx)) {
             ret = true;
-            LOG_INFO("%s: %s written to database: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s written to database: %s", this->get_name().c_str(), this->to_string().c_str());
         } else {
-            LOG_ERROR("%s: failed to write to db <%s>\n", __FUNCTION__, this->get_name().c_str());
+            XLOGD_ERROR("failed to write to db <%s>", this->get_name().c_str());
         }
     } else {
-        LOG_ERROR("%s: failed to convert to blob <%s>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_ERROR("failed to convert to blob <%s>", this->get_name().c_str());
     }
     return(ret);
 }
@@ -344,13 +344,13 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_product_name_t::read_rib(ctrlm_rf4ce_
         if(this->to_buffer(data, *len)) {
             *len = this->value.length();
             ret = ctrlm_rf4ce_rib_attr_t::status::SUCCESS;
-            LOG_INFO("%s: %s read from RIB: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s read from RIB: %s", this->get_name().c_str(), this->to_string().c_str());
         } else {
-            LOG_ERROR("%s: buffer is not large enough <%d>\n", __FUNCTION__, *len);
+            XLOGD_ERROR("buffer is not large enough <%d>", *len);
             ret = ctrlm_rf4ce_rib_attr_t::status::WRONG_SIZE;
         }
     } else {
-        LOG_ERROR("%s: data and/or length is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("data and/or length is NULL");
         ret = ctrlm_rf4ce_rib_attr_t::status::INVALID_PARAM;
     }
     return(ret);
@@ -363,26 +363,26 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_product_name_t::write_rib(ctrlm_rf4ce
             std::string temp = this->value;
             this->value = std::string(data);
             if(this->value.length() > 20) {
-                LOG_WARN("%s: copied more than max allowed bytes, using substr\n", __FUNCTION__);
+                XLOGD_WARN("copied more than max allowed bytes, using substr");
                 this->value = this->value.substr(20);
             }
             ret = ctrlm_rf4ce_rib_attr_t::status::SUCCESS;
-            LOG_INFO("%s: %s write to RIB: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s write to RIB: %s", this->get_name().c_str(), this->to_string().c_str());
             if(this->value != temp) {
                 if(false == importing) {
                     ctrlm_db_attr_write(shared_from_this());
                 }
                 if(this->updated_listener) {
-                    LOG_INFO("%s: calling updated listener for %s\n", __FUNCTION__, this->get_name().c_str());
+                    XLOGD_INFO("calling updated listener for %s", this->get_name().c_str());
                     this->updated_listener(*this);
                 }
             }
         } else {
-            LOG_ERROR("%s: data is invalid size <%d>\n", __FUNCTION__, len);
+            XLOGD_ERROR("data is invalid size <%d>", len);
             ret = ctrlm_rf4ce_rib_attr_t::status::WRONG_SIZE;
         }
     } else {
-        LOG_ERROR("%s: data is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("data is NULL");
         ret = ctrlm_rf4ce_rib_attr_t::status::INVALID_PARAM;
     }
     return(ret);
@@ -415,7 +415,7 @@ ctrlm_rf4ce_rib_entries_updated_t::~ctrlm_rf4ce_rib_entries_updated_t() {
 
 void ctrlm_rf4ce_rib_entries_updated_t::voice_command_length_updated(const ctrlm_rf4ce_voice_command_length_t& length) {
     this->reu = ctrlm_rf4ce_rib_entries_updated_t::updated::UPDATED_TRUE;
-    LOG_INFO("%s: %s was updated, %s set to %s\n", __FUNCTION__, length.get_name().c_str(), this->get_name().c_str(), this->to_string().c_str());
+    XLOGD_INFO("%s was updated, %s set to %s", length.get_name().c_str(), this->get_name().c_str(), this->to_string().c_str());
 }
 
 std::string ctrlm_rf4ce_rib_entries_updated_t::updated_str(ctrlm_rf4ce_rib_entries_updated_t::updated u) {
@@ -440,14 +440,14 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_rib_entries_updated_t::read_rib(ctrlm
             data[0]   = this->reu & 0xFF;
             *len      = RIB_ENTRIES_UPDATED_LEN;
             ret       = ctrlm_rf4ce_rib_attr_t::status::SUCCESS;
-            LOG_INFO("%s: %s read from RIB: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s read from RIB: %s", this->get_name().c_str(), this->to_string().c_str());
             this->reu = ctrlm_rf4ce_rib_entries_updated_t::updated::UPDATED_FALSE;
         } else {
-            LOG_ERROR("%s: buffer is not large enough <%d>\n", __FUNCTION__, *len);
+            XLOGD_ERROR("buffer is not large enough <%d>", *len);
             ret = ctrlm_rf4ce_rib_attr_t::status::WRONG_SIZE;
         }
     } else {
-        LOG_ERROR("%s: data and/or length is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("data and/or length is NULL");
         ret = ctrlm_rf4ce_rib_attr_t::status::INVALID_PARAM;
     }
     return(ret);
@@ -459,13 +459,13 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_rib_entries_updated_t::write_rib(ctrl
         if(len == RIB_ENTRIES_UPDATED_LEN) {
             this->reu = (ctrlm_rf4ce_rib_entries_updated_t::updated)data[0];
             ret = ctrlm_rf4ce_rib_attr_t::status::SUCCESS;
-            LOG_INFO("%s: %s written to RIB: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s written to RIB: %s", this->get_name().c_str(), this->to_string().c_str());
         } else {
-            LOG_ERROR("%s: buffer is wrong size <%d>\n", __FUNCTION__, len);
+            XLOGD_ERROR("buffer is wrong size <%d>", len);
             ret = ctrlm_rf4ce_rib_attr_t::status::WRONG_SIZE;
         }
     } else {
-        LOG_ERROR("%s: data is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("data is NULL");
         ret = ctrlm_rf4ce_rib_attr_t::status::INVALID_PARAM;
     }
     return(ret);
@@ -513,15 +513,15 @@ bool ctrlm_rf4ce_controller_capabilities_t::read_db(ctrlm_db_ctx_t ctx) {
                     this->add_capability(ctrlm_controller_capabilities_t::capability::HAPTICS);
                 }
                 ret = true;
-                LOG_INFO("%s: %s read from database: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+                XLOGD_INFO("%s read from database: %s", this->get_name().c_str(), this->to_string().c_str());
             } else {
-                LOG_ERROR("%s: data from db is too small <%s>\n", __FUNCTION__, this->get_name().c_str());
+                XLOGD_ERROR("data from db is too small <%s>", this->get_name().c_str());
             }
         } else {
-            LOG_ERROR("%s: failed to convert blob to buffer <%s>\n", __FUNCTION__, this->get_name().c_str());
+            XLOGD_ERROR("failed to convert blob to buffer <%s>", this->get_name().c_str());
         }
     } else {
-        LOG_ERROR("%s: failed to read from db <%s>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_ERROR("failed to read from db <%s>", this->get_name().c_str());
     }
     return(ret);
 }
@@ -544,12 +544,12 @@ bool ctrlm_rf4ce_controller_capabilities_t::write_db(ctrlm_db_ctx_t ctx) {
     if(blob.from_buffer(buf, sizeof(buf))) {
         if(blob.write_db(ctx)) {
             ret = true;
-            LOG_INFO("%s: %s written to database: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s written to database: %s", this->get_name().c_str(), this->to_string().c_str());
         } else {
-            LOG_ERROR("%s: failed to write to db <%s>\n", __FUNCTION__, this->get_name().c_str());
+            XLOGD_ERROR("failed to write to db <%s>", this->get_name().c_str());
         }
     } else {
-        LOG_ERROR("%s: failed to convert buffer to blob <%s>\n", __FUNCTION__, this->get_name().c_str());
+        XLOGD_ERROR("failed to convert buffer to blob <%s>", this->get_name().c_str());
     }
     return(ret);
 }
@@ -568,13 +568,13 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_controller_capabilities_t::read_rib(c
                 data[0] |= BYTE0_FLAGS_HAPTICS;
             }
             ret = ctrlm_rf4ce_rib_attr_t::status::SUCCESS;
-            LOG_INFO("%s: %s read from RIB: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s read from RIB: %s", this->get_name().c_str(), this->to_string().c_str());
         } else {
-            LOG_ERROR("%s: buffer is not large enough <%d>\n", __FUNCTION__, *len);
+            XLOGD_ERROR("buffer is not large enough <%d>", *len);
             ret = ctrlm_rf4ce_rib_attr_t::status::WRONG_SIZE;
         }
     } else {
-        LOG_ERROR("%s: data and/or length is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("data and/or length is NULL");
         ret = ctrlm_rf4ce_rib_attr_t::status::INVALID_PARAM;
     }
     return(ret);
@@ -595,16 +595,16 @@ ctrlm_rf4ce_rib_attr_t::status ctrlm_rf4ce_controller_capabilities_t::write_rib(
                 this->add_capability(ctrlm_controller_capabilities_t::capability::HAPTICS);
             }
             ret = ctrlm_rf4ce_rib_attr_t::status::SUCCESS;
-            LOG_INFO("%s: %s write to RIB: %s\n", __FUNCTION__, this->get_name().c_str(), this->to_string().c_str());
+            XLOGD_INFO("%s write to RIB: %s", this->get_name().c_str(), this->to_string().c_str());
             if(temp != *this) {
                 ctrlm_db_attr_write(shared_from_this());
             }
         } else {
-            LOG_ERROR("%s: data is invalid size <%d>\n", __FUNCTION__, len);
+            XLOGD_ERROR("data is invalid size <%d>", len);
             ret = ctrlm_rf4ce_rib_attr_t::status::WRONG_SIZE;
         }
     } else {
-        LOG_ERROR("%s: data is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("data is NULL");
         ret = ctrlm_rf4ce_rib_attr_t::status::INVALID_PARAM;
     }
     return(ret);

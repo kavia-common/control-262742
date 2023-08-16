@@ -33,12 +33,12 @@ bool json_config::open_for_read(const char* json_file_name, const char* json_sec
    json_error_t json_error;
    json_root_obj = json_load_file(json_file_name, JSON_REJECT_DUPLICATES,  &json_error);
    if (json_root_obj == 0) {
-      LOG_INFO("%s: Cannot open %-25s for read\n", __FUNCTION__, json_file_name);
+      XLOGD_INFO("Cannot open %-25s for read", json_file_name);
       return false;
    }
    json_section_obj = json_object_get(json_root_obj, json_section_name);
    if(json_section_obj == NULL || !json_is_object(json_section_obj)) {
-      LOG_WARN("%s: lson object %s not found\n", __FUNCTION__, json_section_name);
+      XLOGD_WARN("lson object %s not found", json_section_name);
       return false;
    }
    return true;
@@ -46,7 +46,7 @@ bool json_config::open_for_read(const char* json_file_name, const char* json_sec
 
 bool json_config::config_object_set(json_t *json_obj){
    if(json_obj == 0 || !json_is_object(json_obj)) {
-      LOG_INFO("%s: use default configuration\n", __FUNCTION__);
+      XLOGD_INFO("use default configuration");
       return false;
    }
    json_section_obj = json_obj;
@@ -58,23 +58,23 @@ bool json_config::config_value_get(const char* key, bool& val, int index) const 
    json_t *json_obj = json_object_get(json_section_obj, key);
    if(json_obj != 0 && index >= 0) { // Handle array index
       if(!json_is_array(json_obj)) {
-         LOG_ERROR("%s: %-25s - not an array\n", __FUNCTION__, key);
+         XLOGD_ERROR("%-25s - not an array", key);
          json_obj = 0;
       } else {
          json_t *json_element = json_array_get(json_obj, index);
          if(json_element == 0) {
-            LOG_ERROR("%s: %-25s - array index not found.  index <%u> size <%u>\n", __FUNCTION__, key, index, json_array_size(json_obj));
+            XLOGD_ERROR("%-25s - array index not found.  index <%u> size <%u>", key, index, json_array_size(json_obj));
          }
          json_obj = json_element;
       }
    }
 
    if(json_obj == 0 || !json_is_boolean(json_obj)) {
-      LOG_INFO("%s: %-25s - ABSENT\n", __FUNCTION__, key);
+      XLOGD_INFO("%-25s - ABSENT", key);
       return false;
    }
    val = json_is_true(json_obj);
-   LOG_INFO("%s: %-25s - PRESENT <%s>\n", __FUNCTION__, key, val ? "true" : "false");
+   XLOGD_INFO("%-25s - PRESENT <%s>", key, val ? "true" : "false");
    return true;
 }
 
@@ -83,19 +83,19 @@ bool json_config::config_value_get(const char* key, int& val, int min_val, int m
    json_t *json_obj = json_object_get(json_section_obj, key);
    if(json_obj != 0 && index >= 0) { // Handle array index
       if(!json_is_array(json_obj)) {
-         LOG_ERROR("%s: %-25s - not an array\n", __FUNCTION__, key);
+         XLOGD_ERROR("%-25s - not an array", key);
          json_obj = 0;
       } else {
          json_t *json_element = json_array_get(json_obj, index);
          if(json_element == 0) {
-            LOG_ERROR("%s: %-25s - array index not found.  index <%u> size <%u>\n", __FUNCTION__, key, index, json_array_size(json_obj));
+            XLOGD_ERROR("%-25s - array index not found.  index <%u> size <%u>", key, index, json_array_size(json_obj));
          }
          json_obj = json_element;
       }
    }
 
    if(json_obj == 0 || (!json_is_integer(json_obj) && !json_is_boolean(json_obj)) ) {
-      LOG_INFO("%s: %-25s - ABSENT\n", __FUNCTION__, key);
+      XLOGD_INFO("%-25s - ABSENT", key);
       return false;
    }
    // handle gboolean or integer boolean types
@@ -108,9 +108,9 @@ bool json_config::config_value_get(const char* key, int& val, int min_val, int m
       return false;
    }
    json_int_t value = json_integer_value(json_obj);
-   LOG_INFO("%s: %-25s - PRESENT <%" JSON_INTEGER_FORMAT ">\n", __FUNCTION__, key, value);
+   XLOGD_INFO("%-25s - PRESENT <%" JSON_INTEGER_FORMAT ">", key, value);
    if((int)value < min_val || (int)value > max_val) {
-      LOG_INFO("%s: %-25s - OUT OF RANGE %" JSON_INTEGER_FORMAT "\n", __FUNCTION__, key, value);
+      XLOGD_INFO("%-25s - OUT OF RANGE %" JSON_INTEGER_FORMAT "", key, value);
       return false;
    }
    val = (int)value;
@@ -122,26 +122,26 @@ bool json_config::config_value_get(const char* key, double& val, double min_val,
    json_t *json_obj = json_object_get(json_section_obj, key);
    if(json_obj != 0 && index >= 0) { // Handle array index
       if(!json_is_array(json_obj)) {
-         LOG_ERROR("%s: %-25s - not an array\n", __FUNCTION__, key);
+         XLOGD_ERROR("%-25s - not an array", key);
          json_obj = 0;
       } else {
          json_t *json_element = json_array_get(json_obj, index);
          if(json_element == 0) {
-            LOG_ERROR("%s: %-25s - array index not found.  index <%u> size <%u>\n", __FUNCTION__, key, index, json_array_size(json_obj));
+            XLOGD_ERROR("%-25s - array index not found.  index <%u> size <%u>", key, index, json_array_size(json_obj));
          }
          json_obj = json_element;
       }
    }
 
    if(json_obj == 0 || !json_is_real(json_obj) ) {
-      LOG_INFO("%s: %-25s - ABSENT\n", __FUNCTION__, key);
+      XLOGD_INFO("%-25s - ABSENT", key);
       return false;
    }
    // handle real number types
    double value = json_real_value(json_obj);
-   LOG_INFO("%s: %-25s - PRESENT <%f>\n", __FUNCTION__, key, value);
+   XLOGD_INFO("%-25s - PRESENT <%f>", key, value);
    if(value < min_val || value > max_val) {
-      LOG_INFO("%s: %-25s - OUT OF RANGE %f\n", __FUNCTION__, key, value);
+      XLOGD_INFO("%-25s - OUT OF RANGE %f", key, value);
       return false;
    }
    val = value;
@@ -152,22 +152,22 @@ bool json_config::config_value_get(const char* key, std::string& val) const{
 
    json_t *json_obj = json_object_get(json_section_obj, key);
    if(json_obj == 0 || !json_is_string(json_obj)) {
-      LOG_INFO("%s: %-25s - ABSENT\n", __FUNCTION__, key);
+      XLOGD_INFO("%-25s - ABSENT", key);
       return false;
    }
    val = json_string_value(json_obj);
-   LOG_INFO("%s: %-25s - PRESENT <%s>\n", __FUNCTION__, key, val.c_str());
+   XLOGD_INFO("%-25s - PRESENT <%s>", key, val.c_str());
    return true;
 }
 
 bool json_config::config_value_get(const char* key, std::vector<std::string> &val) const {
    json_t *json_obj = json_object_get(json_section_obj, key);
    if(json_obj == NULL || !json_is_array(json_obj)) {
-      LOG_INFO("%s: %-25s - ABSENT\n", __FUNCTION__, key);
+      XLOGD_INFO("%-25s - ABSENT", key);
       return(false);
    }
 
-   LOG_INFO("%s: %-25s - PRESENT\n", __FUNCTION__, key);
+   XLOGD_INFO("%-25s - PRESENT", key);
 
    size_t index  = 0;
    json_t *value = NULL;
@@ -177,7 +177,7 @@ bool json_config::config_value_get(const char* key, std::vector<std::string> &va
       if(json_is_string(value)) {
           val.push_back(std::string(json_string_value(value)));
       } else {
-          LOG_ERROR("%s: not a string, skipping..\n", __FUNCTION__);
+          XLOGD_ERROR("not a string, skipping..");
       }
    }
 
@@ -188,10 +188,10 @@ bool json_config::config_object_get(const char* key, json_config& config_object)
 
    json_t *json_obj = json_object_get(json_section_obj, key);
    if(json_obj == 0 || !json_is_object(json_obj)) {
-      LOG_INFO("%s: %-25s - ABSENT\n", __FUNCTION__, key);
+      XLOGD_INFO("%-25s - ABSENT", key);
       return false;
    }
-   LOG_INFO("%s: %-25s - PRESENT\n", __FUNCTION__, key);
+   XLOGD_INFO("%-25s - PRESENT", key);
    config_object.config_object_set(json_obj);
    return true;
 }

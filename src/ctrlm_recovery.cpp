@@ -28,14 +28,14 @@
 static bool g_recovery_initialized = false;
 
 bool ctrlm_recovery_init(void) {
-   LOG_INFO("%s\n", __FUNCTION__);
+   XLOGD_INFO("");
 
    if(g_recovery_initialized) {
-      LOG_ERROR("%s: already initialized\n", __FUNCTION__);
+      XLOGD_ERROR("already initialized");
       return(false);
    }
    if(!ctrlm_sm_init()) {
-      LOG_ERROR("%s: Failed to initialize shared memory\n", __FUNCTION__);
+      XLOGD_ERROR("Failed to initialize shared memory");
       return(false);
    }
    g_recovery_initialized = true;
@@ -44,11 +44,11 @@ bool ctrlm_recovery_init(void) {
 
 void ctrlm_recovery_property_set(ctrlm_recovery_property_t property, void *value) {
    if(!g_recovery_initialized) {
-      LOG_ERROR("%s: Recovery was not initialized properly.. Cannot set property %d\n", __FUNCTION__, property);
+      XLOGD_ERROR("Recovery was not initialized properly.. Cannot set property %d", property);
       return;
    }
    if(value == NULL) {
-      LOG_ERROR("%s: invalid param\n", __FUNCTION__);
+      XLOGD_ERROR("invalid param");
       return;
    }
 
@@ -76,11 +76,11 @@ void ctrlm_recovery_property_set(ctrlm_recovery_property_t property, void *value
 
 void ctrlm_recovery_property_get(ctrlm_recovery_property_t property, void *value) {
    if(!g_recovery_initialized) {
-      LOG_ERROR("%s: Recovery was not initialized properly.. Cannot set property %d\n", __FUNCTION__, property);
+      XLOGD_ERROR("Recovery was not initialized properly.. Cannot set property %d", property);
       return;
    }
    if(value == NULL) {
-      LOG_ERROR("%s: invalid param\n", __FUNCTION__);
+      XLOGD_ERROR("invalid param");
       return;
    }
 
@@ -94,11 +94,11 @@ void ctrlm_recovery_property_get(ctrlm_recovery_property_t property, void *value
 
 void ctrlm_recovery_factory_reset() {
    if(!ctrlm_file_delete(CTRLM_NVM_BACKUP, true)) {
-       LOG_ERROR("%s: CTRLM_NVM_BACKUP failed\n", __FUNCTION__);  //CID:87883 - checked return
+       XLOGD_ERROR("CTRLM_NVM_BACKUP failed");  //CID:87883 - checked return
    }
 #ifdef CTRLM_NETWORK_HAS_HAL_NVM
    if(remove(HAL_NVM_BACKUP) != 0) {
-       LOG_ERROR("%s: HAL_NVM_BACKUP failed\n", __FUNCTION__);  //CID:87883 - checked return
+       XLOGD_ERROR("HAL_NVM_BACKUP failed");  //CID:87883 - checked return
    }
 #endif
 }

@@ -67,7 +67,7 @@ ctrlm_voice_endpoint_ws_nsp_t::~ctrlm_voice_endpoint_ws_nsp_t() {
 
 bool ctrlm_voice_endpoint_ws_nsp_t::open() {
     if(this->voice_obj == NULL) {
-        LOG_ERROR("%s: Voice object NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Voice object NULL");
         return(false);
     }
 
@@ -76,12 +76,12 @@ bool ctrlm_voice_endpoint_ws_nsp_t::open() {
 
 bool ctrlm_voice_endpoint_ws_nsp_t::get_handlers(xrsr_handlers_t *handlers) {
     if(handlers == NULL) {
-        LOG_ERROR("%s: Handler struct NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Handler struct NULL");
         return(false);
     }
 
     if(this->voice_obj == NULL) {
-        LOG_ERROR("%s: Voice obj is NULL\n", __FUNCTION__);
+        XLOGD_ERROR("Voice obj is NULL");
         return(false);
     }
 
@@ -108,7 +108,7 @@ bool ctrlm_voice_endpoint_ws_nsp_t::get_handlers(xrsr_handlers_t *handlers) {
 void ctrlm_voice_endpoint_ws_nsp_t::voice_session_begin_callback_ws_nsp(void *data, int size) {
     ctrlm_voice_session_begin_cb_ws_nsp_t *dqm = (ctrlm_voice_session_begin_cb_ws_nsp_t *)data;
     if(NULL == data) {
-        LOG_ERROR("%s: NULL data\n", __FUNCTION__);
+        XLOGD_ERROR("NULL data");
         return;
     }
     xrsr_session_config_in_t config_in;
@@ -131,7 +131,7 @@ void ctrlm_voice_endpoint_ws_nsp_t::voice_session_begin_callback_ws_nsp(void *da
     config_in.ws.cert_revoked_allow = false;
     config_in.ws.ocsp_expired_allow = false;
 
-    LOG_INFO("%s: session begin - src <%s> device cert <%s>\n", __FUNCTION__, ctrlm_voice_device_str(source), has_cert ? "YES" : "NO");
+    XLOGD_INFO("session begin - src <%s> device cert <%s>", ctrlm_voice_device_str(source), has_cert ? "YES" : "NO");
 
     ctrlm_voice_session_begin_cb_t session_begin;
     uuid_copy(session_begin.header.uuid, dqm->uuid);
@@ -152,7 +152,7 @@ void ctrlm_voice_endpoint_ws_nsp_t::voice_session_begin_callback_ws_nsp(void *da
 void ctrlm_voice_endpoint_ws_nsp_t::voice_stream_begin_callback_ws_nsp(void *data, int size) {
     ctrlm_voice_stream_begin_cb_ws_nsp_t *dqm = (ctrlm_voice_stream_begin_cb_ws_nsp_t *)data;
     if(NULL == dqm) {
-        LOG_ERROR("%s: NULL data\n", __FUNCTION__);
+        XLOGD_ERROR("NULL data");
         return;
     }
     if(false == this->voice_obj->voice_session_id_is_current(dqm->uuid)) {
@@ -168,7 +168,7 @@ void ctrlm_voice_endpoint_ws_nsp_t::voice_stream_begin_callback_ws_nsp(void *dat
 void ctrlm_voice_endpoint_ws_nsp_t::voice_stream_end_callback_ws_nsp(void *data, int size) {
     ctrlm_voice_stream_end_cb_ws_nsp_t *dqm = (ctrlm_voice_stream_end_cb_ws_nsp_t *)data;
     if(NULL == dqm) {
-        LOG_ERROR("%s: NULL data\n", __FUNCTION__);
+        XLOGD_ERROR("NULL data");
         return;
     }
     if(false == this->voice_obj->voice_session_id_is_current(dqm->uuid)) {
@@ -185,7 +185,7 @@ void ctrlm_voice_endpoint_ws_nsp_t::voice_stream_end_callback_ws_nsp(void *data,
 void ctrlm_voice_endpoint_ws_nsp_t::voice_session_end_callback_ws_nsp(void *data, int size) {
     ctrlm_voice_session_end_cb_ws_nsp_t *dqm = (ctrlm_voice_session_end_cb_ws_nsp_t *)data;
     if(NULL == data) {
-        LOG_ERROR("%s: NULL data\n", __FUNCTION__);
+        XLOGD_ERROR("NULL data");
         return;
     }
 
@@ -196,7 +196,7 @@ void ctrlm_voice_endpoint_ws_nsp_t::voice_session_end_callback_ws_nsp(void *data
     xrsr_session_stats_t *stats = &dqm->stats;
     
     if(stats == NULL) {
-        LOG_ERROR("%s: stats are NULL\n", __FUNCTION__);
+        XLOGD_ERROR("stats are NULL");
         return;
     }
 
@@ -225,7 +225,7 @@ void ctrlm_voice_endpoint_ws_nsp_t::ctrlm_voice_handler_ws_nsp_session_begin(voi
 
     if(!ctrlm_voice_xrsr_src_is_mic(src)) {
         // This is a controller, make sure session request / controller info is satisfied
-        LOG_DEBUG("%s: Checking if VSR is done\n", __FUNCTION__);
+        XLOGD_DEBUG("Checking if VSR is done");
         sem_wait(endpoint->voice_session_vsr_semaphore_get());
     }
 

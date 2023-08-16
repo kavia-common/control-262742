@@ -61,7 +61,7 @@ ctrlm_sw_version_t::ctrlm_sw_version_t(const std::string version) :
     ctrlm_version_t()
 {
     if (false == this->from_string(version)) {
-        LOG_ERROR("%s: failed to load version from string <%s>\n", __FUNCTION__, version);
+        XLOGD_ERROR("failed to load version from string <%s>", version);
     }
     this->set_name_prefix("SW ");
 }
