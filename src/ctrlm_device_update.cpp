@@ -266,7 +266,9 @@ void ctrlm_device_update_init(json_t *json_obj_device_update) {
    g_ctrlm_device_update.prefs.download.background        = JSON_BOOL_VALUE_DEVICE_UPDATE_NON_INTERACTIVE_DOWNLOAD_BACKGROUND_DOWNLOAD;
    g_ctrlm_device_update.prefs.download.load_immediately  = JSON_BOOL_VALUE_DEVICE_UPDATE_NON_INTERACTIVE_DOWNLOAD_LOAD_IMMEDIATELY;
    g_ctrlm_device_update.prefs.download.percent_increment = JSON_INT_VALUE_DEVICE_UPDATE_NON_INTERACTIVE_DOWNLOAD_PERCENT_INCREMENT;
-    g_ctrlm_device_update.prefs.download.request_timeout  = JSON_INT_VALUE_NETWORK_RF4CE_DATA_REQUEST_TIMEOUT;
+   #ifdef CTRLM_NETWORK_RF4CE
+   g_ctrlm_device_update.prefs.download.request_timeout   = JSON_INT_VALUE_NETWORK_RF4CE_DATA_REQUEST_TIMEOUT;
+   #endif
    g_ctrlm_device_update.prefs.load.interactive           = JSON_BOOL_VALUE_DEVICE_UPDATE_INTERACTIVE_LOAD;
    g_ctrlm_device_update.prefs.load.time_after_inactive   = JSON_INT_VALUE_DEVICE_UPDATE_NON_INTERACTIVE_LOAD_TIME_AFTER_INACTIVE;
    g_ctrlm_device_update.prefs.load.before_hour           = JSON_INT_VALUE_DEVICE_UPDATE_NON_INTERACTIVE_LOAD_LOAD_BEFORE_HOUR;
@@ -490,6 +492,7 @@ gboolean ctrlm_device_update_load_config(json_t *json_obj_device_update) {
          XLOGD_INFO("%-28s - ABSENT", text);
       }
 
+      #ifdef CTRLM_NETWORK_RF4CE
       json_obj = json_object_get(json_obj_device_update, JSON_INT_NAME_NETWORK_RF4CE_DATA_REQUEST_TIMEOUT);
       text     = "Data request timeout";
       if(json_obj != NULL && json_is_integer(json_obj)) {
@@ -499,6 +502,7 @@ gboolean ctrlm_device_update_load_config(json_t *json_obj_device_update) {
       } else {
          XLOGD_INFO("%-28s - ABSENT", text);
       }
+      #endif
 
       json_t *json_obj_non_interactive = json_object_get(json_obj_device_update, JSON_OBJ_NAME_DEVICE_UPDATE_NON_INTERACTIVE);
       if(json_obj_non_interactive == NULL || !json_is_object(json_obj_non_interactive)) {
@@ -646,8 +650,9 @@ void ctrlm_device_update_rfc_values_retrieved(const ctrlm_rfc_attr_t& attr) {
    attr.get_rfc_value(JSON_INT_NAME_DEVICE_UPDATE_CHECK_POLL_TIME_LOAD, g_ctrlm_device_update.prefs.check_poll_time_load, 1, 30*60);
    attr.get_rfc_value(JSON_BOOL_NAME_DEVICE_UPDATE_INTERACTIVE_DOWNLOAD, g_ctrlm_device_update.prefs.download.interactive);
    attr.get_rfc_value(JSON_BOOL_NAME_DEVICE_UPDATE_INTERACTIVE_LOAD, g_ctrlm_device_update.prefs.load.interactive);
+   #ifdef CTRLM_NETWORK_RF4CE
    attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_DATA_REQUEST_TIMEOUT, g_ctrlm_device_update.prefs.download.request_timeout, 0);
-
+   #endif
 
    attr.get_rfc_value(NONINTERACTIVE_DOWNLOAD_PATH JSON_BOOL_NAME_DEVICE_UPDATE_NON_INTERACTIVE_DOWNLOAD_BACKGROUND_DOWNLOAD, g_ctrlm_device_update.prefs.download.background);
    attr.get_rfc_value(NONINTERACTIVE_DOWNLOAD_PATH JSON_BOOL_NAME_DEVICE_UPDATE_NON_INTERACTIVE_DOWNLOAD_LOAD_IMMEDIATELY, g_ctrlm_device_update.prefs.download.load_immediately);

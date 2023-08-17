@@ -1701,10 +1701,12 @@ gboolean ctrlm_load_config(json_t **json_obj_root, json_t **json_obj_net_rf4ce, 
    }
 
    // Extract the RF4CE network configuration object
+   #ifdef CTRLM_NETWORK_RF4CE
    *json_obj_net_rf4ce = json_object_get(*json_obj_root, JSON_OBJ_NAME_NETWORK_RF4CE);
    if(*json_obj_net_rf4ce == NULL || !json_is_object(*json_obj_net_rf4ce)) {
       XLOGD_WARN("RF4CE network object not found");
    }
+   #endif
 
    // Extract the voice configuration object
    *json_obj_voice = json_object_get(*json_obj_root, JSON_OBJ_NAME_VOICE);
