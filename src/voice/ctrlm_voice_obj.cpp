@@ -37,7 +37,6 @@
 #include "jansson.h"
 #include "xrsr.h"
 #include "xrsv_http.h"
-#include "xrsv_ws.h"
 #include "ctrlm_xraudio_hal.h"
 #include "json_config.h"
 #include "ctrlm_voice_ipc_iarm_all.h"
