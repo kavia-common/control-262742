@@ -403,7 +403,7 @@ void* ctrlm_ir_key_monitor_thread(void *data) {
             // int errsv = errno;
             // XLOGD_ERROR("Error reading event: error = <%d>, <%s>", errsv, strerror(errsv));
          } else {
-            if (event.code != 0 && event.value >= 0 && event.value < 3) {
+            if (event.type == EV_KEY && event.code != 0 && event.value >= 0 && event.value < 3) {
                ctrlm_key_status_t key_status = CTRLM_KEY_STATUS_INVALID;
                switch (event.value) {
                   case 0: { key_status = CTRLM_KEY_STATUS_UP; break; }
