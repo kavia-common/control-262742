@@ -66,7 +66,9 @@ unsigned int ctrlm_rf4ce_rsp_time_t::get_us(uint8_t profile_id) const {
 void ctrlm_rf4ce_rsp_time_t::legacy_rfc() {
     unsigned int value = 0;
     bool changed = false;
-    ctrlm_tr181_result_t result = ctrlm_tr181_int_get(CTRLM_RF4CE_TR181_RSP_TIME_XRC, &value, RESPONSE_TIME_MIN, RESPONSE_TIME_MAX);
+    int rsp_time_min = (ctrlm_is_production_build() ? RESPONSE_TIME_MIN : RESPONSE_TIME_CONFIG_VBN_MIN);
+    int rsp_time_max = (ctrlm_is_production_build() ? RESPONSE_TIME_MAX : RESPONSE_TIME_CONFIG_VBN_MAX);
+    ctrlm_tr181_result_t result = ctrlm_tr181_int_get(CTRLM_RF4CE_TR181_RSP_TIME_XRC, &value, rsp_time_min, rsp_time_max);
     if(result != CTRLM_TR181_RESULT_SUCCESS) {
         XLOGD_INFO("XRC Response Time not present");
     } else {
@@ -77,7 +79,7 @@ void ctrlm_rf4ce_rsp_time_t::legacy_rfc() {
         XLOGD_INFO("XRC Response Time %ums", this->rsp_times[RESPONSE_TIME_PROFILE_XRC]);
     }
 
-    result = ctrlm_tr181_int_get(CTRLM_RF4CE_TR181_RSP_TIME_XVP, &value, RESPONSE_TIME_MIN, RESPONSE_TIME_MAX);
+    result = ctrlm_tr181_int_get(CTRLM_RF4CE_TR181_RSP_TIME_XVP, &value, rsp_time_min, rsp_time_max);
     if(result != CTRLM_TR181_RESULT_SUCCESS) {
         XLOGD_INFO("XVP Response Time not present");
     } else {
@@ -88,7 +90,7 @@ void ctrlm_rf4ce_rsp_time_t::legacy_rfc() {
         XLOGD_INFO("XVP Response Time %ums", this->rsp_times[RESPONSE_TIME_PROFILE_XVP]);
     }
 
-    result = ctrlm_tr181_int_get(CTRLM_RF4CE_TR181_RSP_TIME_XDIU, &value, RESPONSE_TIME_MIN, RESPONSE_TIME_MAX);
+    result = ctrlm_tr181_int_get(CTRLM_RF4CE_TR181_RSP_TIME_XDIU, &value, rsp_time_min, rsp_time_max);
     if(result != CTRLM_TR181_RESULT_SUCCESS) {
         XLOGD_INFO("XDIU Response Time not present");
     } else {
@@ -154,22 +156,25 @@ bool ctrlm_rf4ce_rsp_time_t::read_config() {
 
 void ctrlm_rf4ce_rsp_time_t::rfc_value_retrieved(const ctrlm_rfc_attr_t &attr) {
     bool changed      = false;
+    int rsp_time_min = (ctrlm_is_production_build() ? RESPONSE_TIME_MIN : RESPONSE_TIME_CONFIG_VBN_MIN);
+    int rsp_time_max = (ctrlm_is_production_build() ? RESPONSE_TIME_MAX : RESPONSE_TIME_CONFIG_VBN_MAX);
+
     unsigned int temp = this->rsp_times[RESPONSE_TIME_PROFILE_XRC];
-    if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_RSP_TIME JSON_PATH_SEPERATOR "xrc",  this->rsp_times[RESPONSE_TIME_PROFILE_XRC],  RESPONSE_TIME_MIN, RESPONSE_TIME_MAX)) {
+    if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_RSP_TIME JSON_PATH_SEPERATOR "xrc",  this->rsp_times[RESPONSE_TIME_PROFILE_XRC],  rsp_time_min, rsp_time_max)) {
         XLOGD_INFO("XRC Response Time %ums", this->rsp_times[RESPONSE_TIME_PROFILE_XRC]);
         if(temp != this->rsp_times[RESPONSE_TIME_PROFILE_XRC]) {
             changed = true;
         }
     }
     temp = this->rsp_times[RESPONSE_TIME_PROFILE_XVP];
-    if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_RSP_TIME JSON_PATH_SEPERATOR "xvp",  this->rsp_times[RESPONSE_TIME_PROFILE_XVP],  RESPONSE_TIME_MIN, RESPONSE_TIME_MAX)) {
+    if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_RSP_TIME JSON_PATH_SEPERATOR "xvp",  this->rsp_times[RESPONSE_TIME_PROFILE_XVP],  rsp_time_min, rsp_time_max)) {
         XLOGD_INFO("XVP Response Time %ums", this->rsp_times[RESPONSE_TIME_PROFILE_XVP]);
         if(temp != this->rsp_times[RESPONSE_TIME_PROFILE_XVP]) {
             changed = true;
         }
     }
     temp = this->rsp_times[RESPONSE_TIME_PROFILE_XDIU];
-    if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_RSP_TIME JSON_PATH_SEPERATOR "xdiu", this->rsp_times[RESPONSE_TIME_PROFILE_XDIU], RESPONSE_TIME_MIN, RESPONSE_TIME_MAX)) {
+    if(attr.get_rfc_value(JSON_OBJ_NAME_NETWORK_RF4CE_RSP_TIME JSON_PATH_SEPERATOR "xdiu", this->rsp_times[RESPONSE_TIME_PROFILE_XDIU], rsp_time_min, rsp_time_max)) {
         XLOGD_INFO("XDIU Response Time %ums", this->rsp_times[RESPONSE_TIME_PROFILE_XDIU]);
         if(temp != this->rsp_times[RESPONSE_TIME_PROFILE_XDIU]) {
             changed = true;
