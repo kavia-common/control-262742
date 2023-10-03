@@ -4394,7 +4394,8 @@ void ctrlm_obj_network_rf4ce_t::req_process_ir_set_code(void *data, int size) {
          ir_rf_database_.add_irdb_codes(dqm->ir_codes);
          XLOGD_INFO("\n%s", this->ir_rf_database_.to_string(true).c_str());
          controllers_[dqm->controller_id]->rf4ce_rib_set_target(CTRLM_RF4CE_RIB_ATTR_ID_IR_RF_DATABASE_STATUS, CTRLM_RF4CE_RIB_ATTR_INDEX_GENERAL, CTRLM_RF4CE_RIB_ATTR_LEN_IR_RF_DATABASE_STATUS, status);
-         controllers_[dqm->controller_id]->irdb_entry_id_name_set(dqm->ir_codes->get_type(), dqm->ir_codes->get_id());
+         controllers_[dqm->controller_id]->irdb_entry_id_name_set(CTRLM_IRDB_DEV_TYPE_TV, ir_rf_database_.get_tv_ir_code_id());
+         controllers_[dqm->controller_id]->irdb_entry_id_name_set(CTRLM_IRDB_DEV_TYPE_AVR, ir_rf_database_.get_avr_ir_code_id());
          this->ir_rf_database_.store_db();
          if(dqm->success) *dqm->success = true;
       } else {

@@ -95,6 +95,18 @@ public:
      */
     bool store_db();
 
+    /**
+     * Function used to get the TV IR code ID in the ControlMgr Database.
+     * @return the TV IR code ID in string form.
+     */
+    std::string get_tv_ir_code_id();
+
+    /**
+     * Function used to get the AVR IR code ID in the ControlMgr Database.
+     * @return the AVR IR code ID in string form.
+     */
+    std::string get_avr_ir_code_id();
+
 private:
     /**
      * Internal function used to replace a IR RF Database Entry for a specfic key slot.
@@ -125,6 +137,8 @@ private:
     std::map<ctrlm_key_code_t, ctrlm_ir_rf_db_entry_t*> ir_rf_db;
     bool power_toggle_favor_tv;
     bool power_discrete_favor_tv;
+    std::string tv_ir_code_id_;
+    std::string avr_ir_code_id_;
 };
 
 

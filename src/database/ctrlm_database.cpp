@@ -72,6 +72,8 @@ using namespace std;
 #define CTRLM_DB_CHIME_VOLUME                     "chime_volume"
 #define CTRLM_DB_IR_COMMAND_REPEATS               "ir_command_repeats"
 #define CTRLM_DB_DEVICE_UPDATE_SESSION_STATE      "du_session_state"
+#define CTRLM_DB_TV_IR_CODE_ID                    "tv_ir_code_id"
+#define CTRLM_DB_AVR_IR_CODE_ID                   "avr_ir_code_id"
 
 #define CTRLM_DB_TABLE_VOICE                      "ctrlm_voice"
 
@@ -718,6 +720,38 @@ void ctrlm_db_ir_command_repeats_write(guchar *data, guint32 length) {
 
 void ctrlm_db_ir_command_repeats_read(guchar **data, guint32 *length) {
    ctrlm_db_read_blob(CTRLM_DB_TABLE_CTRLMGR, CTRLM_DB_IR_COMMAND_REPEATS, data, length);
+}
+
+void ctrlm_db_tv_ir_code_id_write(const std::string id) {
+   ctrlm_db_write_blob(CTRLM_DB_TABLE_CTRLMGR, CTRLM_DB_TV_IR_CODE_ID, (const guchar*) id.c_str(), id.length());
+}
+
+void ctrlm_db_tv_ir_code_id_read(std::string &id) {
+   guchar *data = NULL;
+   guint32 length = 0;
+   ctrlm_db_read_blob(CTRLM_DB_TABLE_CTRLMGR, CTRLM_DB_TV_IR_CODE_ID, &data, &length);
+   if(NULL != data) {
+      id.assign((char *)data, length);
+      ctrlm_db_free(data);
+   } else {
+      XLOGD_WARN("Failed to load tv_ir_code_id from db");
+   }
+}
+
+void ctrlm_db_avr_ir_code_id_write(const std::string id) {
+   ctrlm_db_write_blob(CTRLM_DB_TABLE_CTRLMGR, CTRLM_DB_AVR_IR_CODE_ID, (const guchar*) id.c_str(), id.length());
+}
+
+void ctrlm_db_avr_ir_code_id_read(std::string &id) {
+   guchar *data = NULL;
+   guint32 length = 0;
+   ctrlm_db_read_blob(CTRLM_DB_TABLE_CTRLMGR, CTRLM_DB_AVR_IR_CODE_ID, &data, &length);
+   if(NULL != data) {
+      id.assign((char *)data, length);
+      ctrlm_db_free(data);
+   } else {
+      XLOGD_WARN("Failed to load avr_ir_code_id from db");
+   }
 }
 
 const char *ctrlm_db_errmsg(int rc) {

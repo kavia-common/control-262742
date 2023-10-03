@@ -649,7 +649,8 @@ void ctrlm_obj_network_ble_t::req_process_ir_set_code(void *data, int size) {
             if (hal_api_set_ir_codes_) {
                if (CTRLM_HAL_RESULT_SUCCESS == hal_api_set_ir_codes_(params)) {
                   if(dqm->success) {*(dqm->success) = true;}
-                  controllers_[controller_id]->irdb_entry_id_name_set(dqm->ir_codes->get_type(), dqm->ir_codes->get_id());
+                  controllers_[controller_id]->irdb_entry_id_name_set(CTRLM_IRDB_DEV_TYPE_TV, ir_rf_database_.get_tv_ir_code_id());
+                  controllers_[controller_id]->irdb_entry_id_name_set(CTRLM_IRDB_DEV_TYPE_AVR, ir_rf_database_.get_avr_ir_code_id());
                   XLOGD_INFO("irdb_entry_id_name = <%s>", dqm->ir_codes->get_id().c_str());
                }
             } else {
@@ -698,6 +699,7 @@ void ctrlm_obj_network_ble_t::req_process_ir_clear_codes(void *data, int size) {
          } else {
             XLOGD_FATAL("hal_api_clear_ir_codes_ is NULL!");
          }
+         ir_rf_database_.store_db();
       }
    }
    if(dqm->semaphore) {
@@ -2333,3 +2335,4 @@ void ctrlm_obj_network_ble_t::power_state_change(ctrlm_main_queue_power_state_ch
 void ctrlm_obj_network_ble_t::rfc_retrieved_handler(const ctrlm_rfc_attr_t &attr) {
    // TODO - No RFC parameters as of now
 }
+
