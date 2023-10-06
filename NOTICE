@@ -7,4 +7,11 @@ listed below. Your use of this material within the component is also subject to 
 conditions of these licenses. The LICENSE file contains the text of all the licenses which apply
 within this component.
 
+This component contains some files that are:
+Copyright (c) 2017-2020 Sky UK
+Licensed under the Apache License, Version 2.0
 
+COPYRIGHT (C) 1986 Gary S. Brown.  You may use this program, or code or tables extracted from
+it, as desired without restriction.
+
+Some files in this repository were originally generated from XML using qdbusxml2cpp compiler tool.

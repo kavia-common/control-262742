@@ -1,0 +1,170 @@
+/*
+ * If not stated otherwise in this file or this component's LICENSE file the
+ * following copyright and licenses apply:
+ *
+ * Copyright 2017-2020 Sky UK
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/*
+ * Changed by Comcast and Copyright 2024
+ * Licensed under the Apache License, Version 2.0
+ */
+
+//
+//  gatt_audioservice.h
+//
+
+#ifndef GATT_AUDIOSERVICE_H
+#define GATT_AUDIOSERVICE_H
+
+#include "blercu/bleservices/blercuaudioservice.h"
+#include "blercu/blercuerror.h"
+#include "utils/bleuuid.h"
+
+#include "utils/statemachine.h"
+
+
+class BleGattService;
+class BleGattCharacteristic;
+
+class GattAudioPipe;
+
+
+class GattAudioService : public BleRcuAudioService
+{
+public:
+    GattAudioService();
+    ~GattAudioService() final;
+
+public:
+    static BleUuid uuid();
+
+public:
+    bool isReady() const;
+
+public:
+    bool start(const std::shared_ptr<const BleGattService> &gattService);
+    void stop();
+
+// signals:
+    inline void addReadySlot(const Slot<> &func)
+    {
+        m_readySlots.addSlot(func);
+    }
+private:
+    Slots<> m_readySlots;
+
+public:
+    bool isStreaming() const override;
+
+    uint8_t gainLevel() const override;
+    void setGainLevel(uint8_t level) override;
+
+    uint32_t audioCodecs() const override;
+
+
+    void startStreaming(Encoding encoding, PendingReply<int> &&reply) override;
+    void stopStreaming(PendingReply<> &&reply) override;
+
+    void status(uint32_t &lastError, uint32_t &expectedPackets, uint32_t &actualPackets) override;
+
+
+private:
+    enum State {
+        IdleState,
+        ReadyState,
+        StreamingSuperState,
+            EnableNotificationsState,
+            StartStreamingState,
+            StreamingState,
+            StopStreamingState,
+            CancelStreamingState
+    };
+
+    void init();
+
+    bool getAudioCodecsCharacteristic(const std::shared_ptr<const BleGattService> &gattService);
+    bool getAudioGainCharacteristic(const std::shared_ptr<const BleGattService> &gattService);
+    bool getAudioControlCharacteristic(const std::shared_ptr<const BleGattService> &gattService);
+    bool getAudioDataCharacteristic(const std::shared_ptr<const BleGattService> &gattService);
+
+    void requestGainLevel();
+    void requestAudioCodecs();
+
+
+// private slots:
+    void onEnteredState(int state);
+    void onExitedState(int state);
+
+    void onEnteredEnableNotificationsState();
+    void onEnteredStartStreamingState();
+    void onEnteredStreamingState();
+    void onExitedStreamingState();
+    void onEnteredStopStreamingState();
+
+    void onExitedStreamingSuperState();
+
+    void onAudioDataNotification(const std::vector<uint8_t> &value);
+
+    void onOutputPipeClosed();
+
+private:
+    std::shared_ptr<bool> m_isAlive;
+
+    const int m_packetsPerFrame;
+    
+private:
+    std::shared_ptr<PendingReply<int>> m_startStreamingPromise;
+    // std::shared_ptr<Promise<>> m_startStreamingToPromise;
+    std::shared_ptr<PendingReply<>> m_stopStreamingPromise;
+
+
+private:
+    StatusInfo m_lastStats;
+
+    std::shared_ptr<BleGattCharacteristic> m_audioGainCharacteristic;
+    std::shared_ptr<BleGattCharacteristic> m_audioCtrlCharacteristic;
+    std::shared_ptr<BleGattCharacteristic> m_audioDataCharacteristic;
+    std::shared_ptr<BleGattCharacteristic> m_audioCodecsCharacteristic;
+
+    StateMachine m_stateMachine;
+    int64_t m_timeoutEventId;
+
+    uint8_t m_gainLevel;
+    uint32_t m_audioCodecs;
+
+    std::shared_ptr<GattAudioPipe> m_audioPipe;
+    bool m_emitOneTimeStreamingSignal;
+
+private:
+    static const BleUuid m_serviceUuid;
+
+private:
+    static const Event::Type StartServiceRequestEvent   = Event::Type(Event::User + 1);
+    static const Event::Type StopServiceRequestEvent    = Event::Type(Event::User + 2);
+
+    static const Event::Type StartStreamingRequestEvent = Event::Type(Event::User + 3);
+    static const Event::Type StopStreamingRequestEvent  = Event::Type(Event::User + 4);
+
+    static const Event::Type NotificationsEnabledEvent  = Event::Type(Event::User + 5);
+
+    static const Event::Type StreamingStartedEvent      = Event::Type(Event::User + 6);
+    static const Event::Type StreamingStoppedEvent      = Event::Type(Event::User + 7);
+
+    static const Event::Type GattErrorEvent             = Event::Type(Event::User + 8);
+    static const Event::Type OutputPipeCloseEvent       = Event::Type(Event::User + 9);
+};
+
+#endif // !defined(GATT_AUDIOSERVICE_H)

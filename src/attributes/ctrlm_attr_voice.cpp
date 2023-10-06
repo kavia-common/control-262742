@@ -182,7 +182,7 @@ void ctrlm_voice_metrics_t::print(const char *prefix, bool single_line) const {
         ss << "Voice Cmd Short Today <" << voice_cmd_short_today  << "> ";
         ss << "Voice Cmd Short Yesterday <" << voice_cmd_short_yesterday << "> ";
         ss << "Voice Packets Sent Today <" << voice_packets_sent_today << "> ";
-        ss << "Voice Packets Sent Yesterday <" << voice_packets_sent_yesterday << "> ";	
+        ss << "Voice Packets Sent Yesterday <" << voice_packets_sent_yesterday << "> ";
         ss << "Packets Lost Today <" << voice_packets_lost_today << "> "; 
         ss << "Packets Lost Yesterday <" << voice_packets_lost_yesterday << "> ";
         ss << "Utterances Exceeding Pkt Loss Threshold Today <" << utterances_exceeding_packet_loss_threshold_today << "> ";
@@ -209,7 +209,7 @@ std::string ctrlm_voice_metrics_t::to_string() const {
     ss << "Voice Cmd Short Today <" << this->voice_cmd_short_today << "> ";
     ss << "Voice Cmd Short Yesterday <" << this->voice_cmd_short_yesterday << "> "; 
     ss << "Voice Packets Sent Today <" << this->voice_packets_sent_today << "> ";
-    ss << "Voice Packets Sent Yesterday <" << this->voice_packets_sent_yesterday << "> ";	
+    ss << "Voice Packets Sent Yesterday <" << this->voice_packets_sent_yesterday << "> ";
     ss << "Packets Lost Today <" << this->voice_packets_lost_today << "> "; 
     ss << "Packets Lost Yesterday <" << this->voice_packets_lost_yesterday << "> ";
     ss << "Utterances Exceeding Pkt Loss Threshold Today <" << this->utterances_exceeding_packet_loss_threshold_today << "> ";

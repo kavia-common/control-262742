@@ -872,13 +872,13 @@ void ctrlm_device_update_process_device_file(const std::string &file_path_archiv
             // HACK FOR XR15-704
 #ifdef CTRLM_NETWORK_RF4CE
             // Firmware Notify message
-	    errno_t safec_rc = -1;
+            errno_t safec_rc = -1;
             ctrlm_main_queue_msg_notify_firmware_t *msg = (ctrlm_main_queue_msg_notify_firmware_t *)g_malloc(sizeof(ctrlm_main_queue_msg_notify_firmware_t));
             if(NULL == msg) {
                XLOGD_ERROR("Out of memory");
                g_assert(0);
             }
-	    else {
+            else {
                msg->header.type       = CTRLM_MAIN_QUEUE_MSG_TYPE_NOTIFY_FIRMWARE;
                msg->image_type        = image_info.image_type;
                msg->controller_type   = controller_type;

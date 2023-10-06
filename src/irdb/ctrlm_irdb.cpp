@@ -398,7 +398,7 @@ void ctrlm_irdb_t::normalize_string(std::string &str) {
                 c = std::tolower(c);
                 break;
             }
-		}
+        }
         return(c);
     });
 }

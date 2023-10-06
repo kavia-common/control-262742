@@ -157,7 +157,7 @@ public:
    virtual void         hal_init_cfm(void *data, int size);
    ctrlm_hal_result_t   property_get(ctrlm_hal_network_property_t property, void **value);
    ctrlm_hal_result_t   property_set(ctrlm_hal_network_property_t property, void *value);
-   void                 thread_monitor_poll(ctrlm_thread_monitor_response_t *response);
+   virtual void         thread_monitor_poll(ctrlm_thread_monitor_response_t *response);
    bool                 is_ready() const;
    virtual void         disable_hal_calls();
    virtual bool         message_dispatch(gpointer msg);

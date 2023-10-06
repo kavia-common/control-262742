@@ -170,19 +170,6 @@ static ctrlm_hal_result_t ctrlm_hal_ble_SetDbusProperty(GDBusProxy   *gdbus_prox
 // Structs and Globals
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-typedef enum {
-    CTRLM_BLE_KEY_QUEUE_MSG_TYPE_DEVICE_ADDED,
-    CTRLM_BLE_KEY_QUEUE_MSG_TYPE_TICKLE,
-    CTRLM_BLE_KEY_QUEUE_MSG_TYPE_TERMINATE
-} ctrlm_ble_key_queue_msg_type_t;
-
-typedef struct {
-   ctrlm_ble_key_queue_msg_type_t type;
-} ctrlm_ble_key_queue_msg_header_t;
-typedef struct {
-    ctrlm_ble_key_queue_msg_header_t    header;
-    ctrlm_hal_thread_monitor_response_t *response;
-} ctrlm_ble_key_thread_monitor_msg_t;
 
 #define CTRLM_BLE_KEY_MSG_QUEUE_MSG_MAX         (10)
 #define CTRLM_BLE_KEY_MSG_QUEUE_MSG_SIZE_MAX    (sizeof(ctrlm_ble_key_thread_monitor_msg_t))

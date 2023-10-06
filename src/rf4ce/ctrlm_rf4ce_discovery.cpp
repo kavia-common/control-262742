@@ -70,7 +70,7 @@ void ctrlm_obj_network_rf4ce_t::ind_process_discovery(void *data, int size) {
       gboolean is_voice_assistant = ctrlm_rf4ce_is_voice_assistant((char *)dqm->params.org_user_string);
       ctrlm_pairing_restrict_by_remote_t restrict_pairing_by_remote = restrict_pairing_by_remote_get();
       if((!is_voice_remote && (restrict_pairing_by_remote==CTRLM_PAIRING_RESTRICT_TO_VOICE_REMOTES)) ||
-	     (!is_voice_assistant && (restrict_pairing_by_remote==CTRLM_PAIRING_RESTRICT_TO_VOICE_ASSISTANTS))) {
+         (!is_voice_assistant && (restrict_pairing_by_remote==CTRLM_PAIRING_RESTRICT_TO_VOICE_ASSISTANTS))) {
          XLOGD_WARN("Restricting <%s> for <%s>, ignoring discovery request ", ctrlm_rf4ce_pairing_restrict_by_remote_str(restrict_pairing_by_remote), (char *)dqm->params.org_user_string);
          return;
       }

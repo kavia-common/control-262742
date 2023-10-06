@@ -38,7 +38,7 @@ AM_CPPFLAGS = -I$(top_srcdir)/                     \
               -I$(top_srcdir)/src/thunder/helpers  \
               -I$(top_srcdir)/src/thunder/plugins  \
               -I$(top_srcdir)/src/telemetry        \
-              -I$(top_srcdir)/src/ipc
+              -I$(top_srcdir)/src/ipc              
 
 AM_LDFLAGS = -larchive
 
@@ -157,12 +157,58 @@ endif
 if BLE_ENABLED
 AM_CPPFLAGS += -DCTRLM_NETWORK_BLE
 
+AM_CPPFLAGS += -I$(top_srcdir)/src/ble/hal/ \
+               -I$(top_srcdir)/src/ble/hal/blercu/ \
+               -I$(top_srcdir)/src/ble/hal/utils \
+               -I$(top_srcdir)/src/ble/hal/configsettings
+
 controlMgr_SOURCES  += ble/ctrlm_ble_controller.cpp \
-                       ble/ctrlm_ble_iarm.cpp       \
-                       ble/ctrlm_ble_network.cpp    \
-                       ble/ctrlm_ble_utils.cpp      \
-                       ble/ctrlm_hal_ble.cpp        \
-                       ble/ctrlm_ble_controller_attr_version.cpp
+                       ble/ctrlm_ble_iarm.cpp \
+                       ble/ctrlm_ble_network.cpp \
+                       ble/ctrlm_ble_utils.cpp \
+                       ble/ctrlm_ble_controller_attr_version.cpp \
+                       ble/ctrlm_hal_ble.cpp \
+                       ble/ctrlm_ble_rcu_interface.cpp \
+                       ble/hal/blercu/blercucontroller.cpp \
+                       ble/hal/blercu/blercuerror.cpp \
+                       ble/hal/blercu/blercupairingstatemachine.cpp \
+                       ble/hal/blercu/blercuscannerstatemachine.cpp \
+                       ble/hal/blercu/btrmgradapter.cpp \
+                       ble/hal/blercu/bleservices/blercuservicesfactory.cpp \
+                       ble/hal/blercu/bleservices/gatt/gatt_audiopipe.cpp \
+                       ble/hal/blercu/bleservices/gatt/gatt_audioservice.cpp \
+                       ble/hal/blercu/bleservices/gatt/gatt_batteryservice.cpp \
+                       ble/hal/blercu/bleservices/gatt/gatt_deviceinfoservice.cpp \
+                       ble/hal/blercu/bleservices/gatt/gatt_findmeservice.cpp \
+                       ble/hal/blercu/bleservices/gatt/gatt_infraredservice.cpp \
+                       ble/hal/blercu/bleservices/gatt/gatt_infraredsignal.cpp \
+                       ble/hal/blercu/bleservices/gatt/gatt_remotecontrolservice.cpp \
+                       ble/hal/blercu/bleservices/gatt/gatt_services.cpp \
+                       ble/hal/blercu/bleservices/gatt/gatt_upgradeservice.cpp \
+                       ble/hal/blercu/bluez/blegattcharacteristic.cpp \
+                       ble/hal/blercu/bluez/blegattdescriptor.cpp \
+                       ble/hal/blercu/bluez/blegattnotifypipe.cpp \
+                       ble/hal/blercu/bluez/blegattprofile.cpp \
+                       ble/hal/blercu/bluez/blegattservice.cpp \
+                       ble/hal/blercu/bluez/blercuadapter.cpp \
+                       ble/hal/blercu/bluez/blercudevice.cpp \
+                       ble/hal/configsettings/configmodelsettings.cpp \
+                       ble/hal/configsettings/configsettings.cpp \
+                       ble/hal/dbus/dbusabstractinterface.cpp \
+                       ble/hal/dbus/dbusobjectmanager.cpp \
+                       ble/hal/dbus/dbusservicewatcher.cpp \
+                       ble/hal/dbus/dbusutils.cpp \
+                       ble/hal/dbus/dbusvariant.cpp \
+                       ble/hal/dbus/gdbusabstractinterface.cpp \
+                       ble/hal/utils/bleaddress.cpp \
+                       ble/hal/utils/bleconnectionparameters.cpp \
+                       ble/hal/utils/bleuuid.cpp \
+                       ble/hal/utils/crc32.cpp \
+                       ble/hal/utils/filedescriptor.cpp \
+                       ble/hal/utils/futureaggregator.cpp \
+                       ble/hal/utils/fwimagefile.cpp \
+                       ble/hal/utils/hcisocket.cpp \
+                       ble/hal/utils/statemachine.cpp 
 endif
 
 if IP_ENABLED

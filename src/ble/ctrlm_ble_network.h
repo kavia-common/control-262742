@@ -37,14 +37,10 @@
 #include <jansson.h>
 #include "ctrlm_rfc.h"
 #include "ctrlm_ir_rf_db.h"
+#include "ctrlm_ble_rcu_interface.h"
 
 // End Includes
 
-typedef struct {
-   ctrlm_main_queue_msg_header_t               header;
-   ctrlm_iarm_call_BleLogLevels_params_t      *params;
-   sem_t *                                     semaphore;
-} ctrlm_main_queue_msg_ble_log_levels_t;
 
 typedef struct {
    ctrlm_main_queue_msg_header_t               header;
@@ -145,6 +141,12 @@ public:
    virtual std::string           db_name_get() const;
    void                          rfc_retrieved_handler(const ctrlm_rfc_attr_t &attr);
 
+
+   void                          ind_rcu_status(ctrlm_hal_ble_RcuStatusData_t *params);
+   void                          ind_rcu_paired(ctrlm_hal_ble_IndPaired_params_t *params);
+   void                          ind_rcu_unpaired(ctrlm_hal_ble_IndUnPaired_params_t *params);
+   void                          ind_keypress(ctrlm_hal_ble_IndKeypress_params_t *params);
+
    void                          ind_process_rcu_status(void *data, int size);
    void                          ind_process_paired(void *data, int size);
    void                          ind_process_unpaired(void *data, int size);
@@ -163,8 +165,6 @@ public:
    virtual void                  req_process_ir_set_code(void *data, int size);
    virtual void                  req_process_ir_clear_codes(void *data, int size);
    virtual void                  req_process_find_my_remote(void *data, int size);
-   void                          req_process_get_ble_log_levels(void *data, int size);
-   void                          req_process_set_ble_log_levels(void *data, int size);
    void                          req_process_get_rcu_unpair_reason(void *data, int size);
    void                          req_process_get_rcu_reboot_reason(void *data, int size);
    void                          req_process_get_rcu_last_wakeup_key(void *data, int size);
@@ -201,6 +201,7 @@ public:
    virtual void                  factory_reset();
 
    void                          power_state_change(ctrlm_main_queue_power_state_change_t *dqm);
+   void                          thread_monitor_poll(ctrlm_thread_monitor_response_t *response) override;
 
 private:
    ctrlm_obj_network_ble_t();
@@ -249,6 +250,11 @@ private:
    std::map <ctrlm_controller_id_t, ctrlm_obj_controller_ble_t *> controllers_;
    std::map <std::string, ctrlm_ble_upgrade_image_info_t>         upgrade_images_;
    ctrlm_ir_rf_db_t                                               ir_rf_database_;
+
+   ctrlm_power_state_t power_state_;
+
+   std::shared_ptr<bool> is_alive_;
+   std::shared_ptr<ctrlm_ble_rcu_interface_t> ble_rcu_interface_;
 };
 
 // End Class ctrlm_obj_network_ble_t

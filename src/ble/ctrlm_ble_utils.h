@@ -24,6 +24,29 @@
 #include "ctrlm_hal_ble.h"
 #include "ctrlm_ble_controller.h"
 
+
+typedef enum {
+    CTRLM_BLE_KEY_QUEUE_MSG_TYPE_DEVICE_ADDED,
+    CTRLM_BLE_KEY_QUEUE_MSG_TYPE_TICKLE,
+    CTRLM_BLE_KEY_QUEUE_MSG_TYPE_TERMINATE
+} ctrlm_ble_key_queue_msg_type_t;
+
+typedef struct {
+    ctrlm_ble_key_queue_msg_type_t type;
+} ctrlm_ble_key_queue_msg_header_t;
+
+typedef struct {
+    ctrlm_ble_key_queue_msg_header_t    header;
+    ctrlm_hal_thread_monitor_response_t *response;
+} ctrlm_ble_key_thread_monitor_msg_t;
+
+
+
+uint16_t ctrlm_ble_utils_ConvertUsbKbdCodeToLinux(unsigned char usb_code);
+unsigned char ctrlm_ble_utils_ConvertLinuxCodeToUsbKdb(uint16_t linux_code);
+uint8_t ctrlm_ble_utils_VendorToIrControlBitmask(ctrlm_irdb_vendor_t vendor);
+ctrlm_irdb_vendor_t ctrlm_ble_utils_IrControlToVendor(uint8_t irControl);
+
 std::string ctrlm_ble_utils_BuildDBusDeviceObjectPath(const char *path_base, unsigned long long ieee_address);
 unsigned long long ctrlm_ble_utils_GetIEEEAddressFromObjPath(std::string obj_path);
 void ctrlm_ble_utils_PrintRCUStatus(ctrlm_hal_ble_RcuStatusData_t *status);

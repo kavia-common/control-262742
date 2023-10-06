@@ -575,7 +575,7 @@ void ctrlm_obj_network_rf4ce_t::process_pair_result(ctrlm_controller_id_t contro
             }
          }
       } else { // Auto validate
-		 if(ctrlm_pairing_window_active_get()) {
+         if(ctrlm_pairing_window_active_get()) {
             ctrlm_close_pairing_window(CTRLM_CLOSE_PAIRING_WINDOW_REASON_PAIRING_SUCCESS);
          } else {
             ctrlm_stop_binding_button();

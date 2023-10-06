@@ -85,9 +85,11 @@ public:
    void db_load();
    void db_store();
 
+   void set_scan_code(int code);
+
 private:
    /**
-    * Thunder Controller Default Constructor (Private due to it being a Singleton)
+    *  Default Constructor (Private due to it being a Singleton)
     */
    ctrlm_ir_controller_t();
 
@@ -102,6 +104,8 @@ private:
    std::string                             input_device_name_;
    ctrlm_thread_t                          key_thread_        = { 0 };
    xr_mq_t                                 key_thread_msgq_;
+
+   int                                     scan_code_;
 };
 
 // End Class ctrlm_ir_controller_t

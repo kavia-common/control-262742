@@ -366,7 +366,6 @@ bool ctrlm_obj_controller_ble_t::getUpgradeAttempted(void) {
 }
 
 void ctrlm_obj_controller_ble_t::setUpgradeInProgress(bool upgrading) {
-   XLOGD_DEBUG("Controller %u set Upgrade in Progress to %d", controller_id_get(), upgrading);
    upgrade_in_progress_ = upgrading;
 }
 
@@ -648,6 +647,7 @@ void ctrlm_obj_controller_ble_t::print_status() {
    XLOGD_INFO("Wakeup Config Custom List    : %s", wakeupCustomListToString().c_str());
    }
    XLOGD_INFO("");
+   XLOGD_INFO("IR Database Supported        : %s", ctrlm_ble_irdbs_supported_str(irdbs_supported_).c_str());
    XLOGD_INFO("Programmed TV IRDB Code      : %s", irdb_entry_id_name_tv_->to_string().c_str());
    XLOGD_INFO("Programmed AVR IRDB Code     : %s", irdb_entry_id_name_avr_->to_string().c_str());
    XLOGD_INFO("");

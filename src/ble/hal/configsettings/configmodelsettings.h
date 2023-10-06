@@ -1,0 +1,102 @@
+/*
+ * If not stated otherwise in this file or this component's LICENSE file the
+ * following copyright and licenses apply:
+ *
+ * Copyright 2017-2020 Sky UK
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/*
+ * Changed by Comcast and Copyright 2024
+ * Licensed under the Apache License, Version 2.0
+ */
+
+//
+//  configmodelsettings.h
+//
+
+#ifndef CONFIGMODELSETTINGS_H
+#define CONFIGMODELSETTINGS_H
+
+// #include "utils/bleconnectionparameters.h"
+
+#include <memory>
+#include <string>
+#include <regex>
+#include <jansson.h>
+
+
+class ConfigModelSettingsData;
+
+
+class ConfigModelSettings
+{
+public:
+    ConfigModelSettings();
+    ConfigModelSettings(const ConfigModelSettings &other);
+    ~ConfigModelSettings();
+
+private:
+    friend class ConfigSettings;
+    explicit ConfigModelSettings(json_t *json);
+
+public:
+    bool isValid() const;
+
+    std::string manufacturer() const;
+    std::string name() const;
+    uint32_t oui() const;
+
+    bool disabled() const;
+
+    std::string pairingNameFormat() const;
+    std::regex scanNameMatcher() const;
+    std::regex connectNameMatcher() const;
+
+    // QSet<quint8> irFilterBytes() const;
+
+    std::string standbyMode() const;
+
+public:
+    enum ServicesType {
+        GattServiceType
+    };
+
+    ServicesType servicesType() const;
+
+public:
+    enum Service {
+        NoServices = 0x00,
+        AudioService = 0x01,
+        BatteryService = 0x02,
+        DeviceInfoService = 0x04,
+        FindMeService = 0x08,
+        InfraredService = 0x10,
+        TouchService = 0x20,
+        UpgradeService = 0x40,
+        RemoteControlService = 0x80,
+    };
+
+    uint32_t servicesSupported() const;
+
+public:
+    bool hasBleConnParams() const;
+    // BleConnectionParameters bleConnParams() const;
+
+private:
+    std::shared_ptr<ConfigModelSettingsData> d;
+};
+
+
+#endif // !defined(CONFIGMODELSETTINGS_H)

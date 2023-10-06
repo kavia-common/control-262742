@@ -18,7 +18,7 @@
  */
 
 #include "ctrlm_voice_packet_analysis.h"
-#include "rdkx_logger.h"
+#include "ctrlm_log.h"
 
 #define SEQUENCE_NUM_INVALID  (0xFF)
 

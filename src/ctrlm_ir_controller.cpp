@@ -27,6 +27,7 @@
 #include "ctrlm_database.h"
 #include "ctrlm_config_types.h"
 #include "ctrlm_config_default.h"
+#include "ctrlm_network.h"
 
 #include <fcntl.h>
 
@@ -89,7 +90,8 @@ ctrlm_ir_controller_t::ctrlm_ir_controller_t() :
    last_key_code_(std::make_shared<ctrlm_uint64_db_attr_t>("Last Keypress Code", CTRLM_KEY_CODE_INVALID, "", "last_key_code")),
    last_key_time_flush_(0),
    mask_key_codes_(true),
-   key_thread_msgq_(XR_MQ_INVALID)
+   key_thread_msgq_(XR_MQ_INVALID),
+   scan_code_(0)
 {
    enable_key_thread_ = JSON_BOOL_VALUE_IR_ENABLE_KEY_MONITOR_THREAD;
    input_device_path_ = JSON_STR_VALUE_IR_INPUT_DEVICE_PATH;
@@ -206,6 +208,30 @@ void ctrlm_ir_controller_t::last_key_time_update() {
 void ctrlm_ir_controller_t::process_event_key(uint16_t key_code) {
    last_key_code_->set_value((uint64_t)key_code);
    last_key_time_update();
+
+
+   const uint8_t scc = ((scan_code_ >> 20) & 0x0f);
+   const uint8_t filterByte = ((scan_code_ >> 8) & 0xff);
+   const uint8_t commandCode = ((scan_code_ >> 0) & 0xff);
+
+   // Send pairing message to ctrlm main queue if pairing key code is received
+   if (scc == 5 && (key_code == KEY_CONNECT || key_code == KEY_BLUETOOTH)) {
+
+      XLOGD_DEBUG("received IR key for BLE pairing (scan code 0x%06x : scc=%02hhu, fb=%hhu code=%hhu)", 
+            scan_code_, scc, filterByte, commandCode);
+
+
+      ctrlm_iarm_call_StartPairWithCode_params_t params;
+      params.key_code = key_code;
+      params.pair_code = commandCode;
+
+      ctrlm_main_queue_msg_pair_with_code_t msg;
+      errno_t safec_rc = memset_s(&msg, sizeof(msg), 0, sizeof(msg));
+      ERR_CHK(safec_rc);
+      msg.params = &params;
+
+      ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::req_process_pair_with_code, &msg, sizeof(msg), NULL, CTRLM_MAIN_NETWORK_ID_ALL, true);
+   }
 }
 
 void ctrlm_ir_controller_t::db_table_set(const std::string &table) {
@@ -222,6 +248,11 @@ void ctrlm_ir_controller_t::db_store() {
    ctrlm_db_attr_write(last_key_time_);
    ctrlm_db_attr_write(last_key_code_);
 }
+
+void ctrlm_ir_controller_t::set_scan_code(int code) {
+   scan_code_ = code;
+}
+
 
 void ctrlm_ir_controller_t::print_status() {
    XLOGD_WARN("------------------------------------------------------------");
@@ -403,18 +434,40 @@ void* ctrlm_ir_key_monitor_thread(void *data) {
             // int errsv = errno;
             // XLOGD_ERROR("Error reading event: error = <%d>, <%s>", errsv, strerror(errsv));
          } else {
-            if (event.type == EV_KEY && event.code != 0 && event.value >= 0 && event.value < 3) {
-               ctrlm_key_status_t key_status = CTRLM_KEY_STATUS_INVALID;
-               switch (event.value) {
-                  case 0: { key_status = CTRLM_KEY_STATUS_UP; break; }
-                  case 1: { key_status = CTRLM_KEY_STATUS_DOWN; break; }
-                  case 2: { key_status = CTRLM_KEY_STATUS_REPEAT; break; }
-                  default: break;
-               }
-               XLOGD_INFO("%s - code = <%d> (%s key), status = <%s>", ir_controller->name_get().c_str(),
-                     ir_controller->mask_key_codes_get() ? -1 : event.code, ctrlm_ble_key_code_str(event.code, ir_controller->mask_key_codes_get()), ctrlm_key_status_str(key_status));
 
-               ir_controller->process_event_key(event.code);
+            switch (event.type) {
+               case EV_SYN:
+                  ir_controller->set_scan_code(0);
+                  break;
+
+               case EV_KEY:
+                  if (event.code != 0 && event.value >= 0 && event.value < 3) {
+
+                     ctrlm_key_status_t key_status = CTRLM_KEY_STATUS_INVALID;
+                     switch (event.value) {
+                        case 0: { key_status = CTRLM_KEY_STATUS_UP; break; }
+                        case 1: { key_status = CTRLM_KEY_STATUS_DOWN; break; }
+                        case 2: { key_status = CTRLM_KEY_STATUS_REPEAT; break; }
+                        default: break;
+                     }
+                     XLOGD_TELEMETRY("%s - code = <%d> (%s key), status = <%s>", ir_controller->name_get().c_str(),
+                           ir_controller->mask_key_codes_get() ? -1 : event.code, 
+                           ctrlm_ble_key_code_str(event.code, ir_controller->mask_key_codes_get()), ctrlm_key_status_str(key_status));
+
+                     ir_controller->process_event_key(event.code);
+                  }
+
+                  ir_controller->set_scan_code(0);
+                  break;
+
+               case EV_MSC:
+                  if (event.code == MSC_SCAN) {
+                     ir_controller->set_scan_code(event.value);
+                  }
+                  break;
+
+               default:
+                  break;
             }
          }
       }

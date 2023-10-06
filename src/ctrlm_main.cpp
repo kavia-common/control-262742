@@ -482,9 +482,6 @@ int main(int argc, char *argv[]) {
       return(-1);
    }
 
-   // init device manager
-   ctrlm_dsmgr_init();
-
    vsdk_version_info_t version_info[VSDK_VERSION_QTY_MAX] = {0};
 
    uint32_t qty_vsdk = VSDK_VERSION_QTY_MAX;
@@ -2346,7 +2343,6 @@ void ctrlm_main_queue_msg_push(gpointer msg) {
 
 void ctrlm_queue_msg_destroy(gpointer msg) {
    if(msg) {
-      XLOGD_DEBUG("Free %p", msg);
       g_free(msg);
    }
 }
@@ -3059,7 +3055,12 @@ gpointer ctrlm_main_thread(gpointer param) {
             XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_STARTUP");
             // All main thread startup activities can be placed here.
             // RFC Retrieval, NTP check, register for IARM calls
+            
             ctrlm_start_iarm(NULL);
+
+            // init device manager
+            ctrlm_dsmgr_init();
+            
             ctrlm_rfc_t *rfc = ctrlm_rfc_t::get_instance();
             if(rfc) {
                rfc->fetch_attributes();

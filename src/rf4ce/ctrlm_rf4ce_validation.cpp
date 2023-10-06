@@ -113,7 +113,7 @@ void ctrlm_obj_network_rf4ce_t::bind_validation_end(ctrlm_main_queue_msg_bind_va
    }
 
    if(dqm->result != CTRLM_RCU_VALIDATION_RESULT_COLLISION) {
-   	controller_id_to_remove_ = CTRLM_HAL_CONTROLLER_ID_INVALID;
+      controller_id_to_remove_ = CTRLM_HAL_CONTROLLER_ID_INVALID;
    }
 
    // clean up expired discovery deadlines

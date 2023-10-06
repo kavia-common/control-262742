@@ -375,7 +375,7 @@ void ctrlm_obj_controller_rf4ce_t::time_last_heartbeat_update(void) {
       ctrlm_rf4ce_polling_generic_config_t controller_generic_polling_configuration  = obj_network_rf4ce_->controller_generic_polling_configuration_get();
       time_t time_current                                                            = time(NULL);
       gint32 diff                                                                    = 0;
-	  
+  
       //Account for boxes with already paired remotes before this code was added
       if(time_last_heartbeat_ == 0) {
          time_last_heartbeat_ = time_current;
@@ -403,7 +403,7 @@ void ctrlm_obj_controller_rf4ce_t::time_last_heartbeat_update(void) {
                XLOGD_DEBUG("Uptime Start Time <%ld>, Uptime in seconds <%lu>, Privacy Time in seconds <%lu>", uptime_privacy_info_.time_uptime_start, uptime_privacy_info_.uptime_seconds, uptime_privacy_info_.privacy_time_seconds);
             }
          }
-	  
+  
          //Update with the new heartbeat
          time_last_heartbeat_ = time_current;
 

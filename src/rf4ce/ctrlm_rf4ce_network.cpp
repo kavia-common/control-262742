@@ -2948,7 +2948,7 @@ void ctrlm_obj_network_rf4ce_t::polling_config_tr181_read() {
            controller_polling_methods_[i] = default_polling_methods;
            controller_polling_configuration_heartbeat_[i] = default_polling_config_hb;
         }
-	safec_rc = memset_s(tr181_buf, sizeof(tr181_buf), 0, sizeof(tr181_buf));
+        safec_rc = memset_s(tr181_buf, sizeof(tr181_buf), 0, sizeof(tr181_buf));
         ERR_CHK(safec_rc);
         ctrlm_rf4ce_polling_configuration_t controller_polling_configuration;
         if(CTRLM_TR181_RESULT_SUCCESS == ctrlm_tr181_string_get(controller_tr181_str, tr181_buf, sizeof(tr181_buf))) {
