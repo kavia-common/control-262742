@@ -1333,7 +1333,9 @@ const char *ctrlm_wakeup_reason_str(DeepSleep_WakeupReason_t wakeup_reason) {
         case DEEPSLEEP_WAKEUPREASON_CEC:              return("CEC");
         case DEEPSLEEP_WAKEUPREASON_PRESENCE:         return("PRESENCE");
         case DEEPSLEEP_WAKEUPREASON_VOICE:            return("VOICE");
+        case DEEPSLEEP_WAKEUPREASON_KERNEL_PANIC:     return("KERNEL_PANIC");
         case DEEPSLEEP_WAKEUPREASON_UNKNOWN:          return("UNKNOWN");
+        case DEEPSLEEP_WAKEUPREASON_MAX:              return("MAX");
     }
     return(ctrlm_invalid_return(wakeup_reason));
 }
