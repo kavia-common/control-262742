@@ -18,7 +18,7 @@
 */
 #include "json_config.h"
 #include "ctrlm_log.h"
-
+#include <stdexcept>
 
 json_config::json_config() : json_root_obj(0),
                              json_section_obj(0) {
@@ -101,7 +101,7 @@ bool json_config::config_value_get(const char* key, int& val, int min_val, int m
       }
    }
 
-   if(json_obj == 0 || (!json_is_integer(json_obj) && !json_is_boolean(json_obj)) ) {
+   if(json_obj == 0 || (!json_is_integer(json_obj) && !json_is_boolean(json_obj) && !json_is_string(json_obj))) {
       XLOGD_INFO("%-25s - ABSENT", key);
       return false;
    }
@@ -114,13 +114,28 @@ bool json_config::config_value_get(const char* key, int& val, int min_val, int m
       }
       return false;
    }
-   json_int_t value = json_integer_value(json_obj);
-   XLOGD_INFO("%-25s - PRESENT <%" JSON_INTEGER_FORMAT ">", key, value);
-   if((int)value < min_val || (int)value > max_val) {
-      XLOGD_INFO("%-25s - OUT OF RANGE %" JSON_INTEGER_FORMAT "", key, value);
+
+   int value = 0;
+   if (json_is_string(json_obj)) {
+      try {
+         value = std::stoi(json_string_value(json_obj));
+      } catch(std::invalid_argument &e) {
+         XLOGD_ERROR("std::invalid_argument: %s", e.what());
+         return false;
+      } catch(std::out_of_range &e) {
+         XLOGD_ERROR("std::out_of_range: %s", e.what());
+         return false;
+      }
+   } else {
+      value = static_cast<int>(json_integer_value(json_obj));
+   }
+   XLOGD_INFO("%-25s - PRESENT <%d>", key, value);
+
+   if(value < min_val || value > max_val) {
+      XLOGD_INFO("%-25s - OUT OF RANGE %d", key, value);
       return false;
    }
-   val = (int)value;
+   val = value;
    return true;
 }
 
