@@ -1610,6 +1610,15 @@ void ctrlm_obj_network_ble_t::ind_process_rcu_status(void *data, int size) {
                   } else {
                      controller->setUpgradeError(string(dqm->rcu_data.upgrade_error));
                      XLOGD_ERROR("Controller <%s> OTA upgrade keeps failing and reached maximum retries.  Won't try again until a new request is sent.", controller->ieee_address_get().to_string().c_str());
+
+                     // Make sure xconf config file is updated
+                     ctrlm_main_queue_msg_header_t *msg = (ctrlm_main_queue_msg_header_t *)g_malloc(sizeof(ctrlm_main_queue_msg_header_t));
+                     if(msg == NULL) {
+                        XLOGD_ERROR("Out of memory");
+                     } else {
+                        msg->type = CTRLM_MAIN_QUEUE_MSG_TYPE_EXPORT_CONTROLLER_LIST;
+                        ctrlm_main_queue_msg_push((gpointer)msg);
+                     }
                   }
                   controller->ota_failure_cnt_incr();
                   break;
@@ -1635,6 +1644,15 @@ void ctrlm_obj_network_ble_t::ind_process_rcu_status(void *data, int size) {
                   print_status = false;
                   if (dqm->rcu_data.reboot_reason == CTRLM_BLE_RCU_REBOOT_REASON_FW_UPDATE) {
                      controller->ota_clear_all_failure_counters();
+
+                     // Make sure xconf config file is updated
+                     ctrlm_main_queue_msg_header_t *msg = (ctrlm_main_queue_msg_header_t *)g_malloc(sizeof(ctrlm_main_queue_msg_header_t));
+                     if(msg == NULL) {
+                        XLOGD_ERROR("Out of memory");
+                     } else {
+                        msg->type = CTRLM_MAIN_QUEUE_MSG_TYPE_EXPORT_CONTROLLER_LIST;
+                        ctrlm_main_queue_msg_push((gpointer)msg);
+                     }
                   }
                   break;
                case CTRLM_HAL_BLE_PROPERTY_LAST_WAKEUP_KEY:

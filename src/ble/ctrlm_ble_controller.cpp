@@ -186,9 +186,6 @@ bool ctrlm_obj_controller_ble_t::getOTAProductName(string &name) {
          break;
       case BLE_CONTROLLER_TYPE_LC103:
          name = XCONF_PRODUCT_NAME_LC103;
-         if (is_controller_type_z()) {
-            name.append("Z");
-         }
          break;
       case BLE_CONTROLLER_TYPE_EC302:
          name = XCONF_PRODUCT_NAME_EC302;
@@ -199,6 +196,9 @@ bool ctrlm_obj_controller_ble_t::getOTAProductName(string &name) {
       default:
          XLOGD_ERROR("controller of type %s not mapped to OTA product name", controller_type_str_get().c_str());
          return false;
+   }
+   if (is_controller_type_z()) {
+      name.append("Z");
    }
    return true;
 }
@@ -324,11 +324,14 @@ bool ctrlm_obj_controller_ble_t::swUpgradeRequired(ctrlm_sw_version_t newVersion
          XLOGD_WARN("Controller <%s> already has requested software installed", ieee_address_->to_string().c_str());
          ota_clear_all_failure_counters();
       } else if (upgrade_attempted_) {
-         // A type Z OTA failure is recognized by the OTA downloading 100% and completing successfully,
-         // but the remote never reboots and updates its software revision field to the new firmware rev.
-         // So if we've already attempted an upgrade during this upgrade procedure window but the revision is
-         // still not updated then its a type Z failure.
-         ota_failure_type_z_cnt_set(ota_failure_type_z_cnt_get() + 1);
+         if (controller_type_ == BLE_CONTROLLER_TYPE_LC103) {
+            // This is a special case for LC103
+            // A type Z OTA failure is recognized by the OTA downloading 100% and completing successfully,
+            // but the remote never reboots and updates its software revision field to the new firmware rev.
+            // So if we've already attempted an upgrade during this upgrade procedure window but the revision is
+            // still not updated then its a type Z failure.
+            ota_failure_type_z_cnt_set(ota_failure_type_z_cnt_get() + 1);
+         }
       } else if (force) {
          // force flag is true and versions aren't equal, need upgrade
          required = true;
@@ -397,6 +400,9 @@ void ctrlm_obj_controller_ble_t::setUpgradeError(std::string error_str) {
          upgrade_stuck_ = true;
       }
    }
+   if (error_str.compare("Invalid hash error from RCU") == 0) {
+      ota_failure_type_z_cnt_set(ota_failure_type_z_cnt_get() + 1);
+   }
 }
 
 bool ctrlm_obj_controller_ble_t::getUpgradeStuck() {
@@ -422,9 +428,6 @@ void ctrlm_obj_controller_ble_t::ota_failure_cnt_session_clear() {
 }
 
 void ctrlm_obj_controller_ble_t::ota_failure_type_z_cnt_set(uint8_t ota_failures) {
-   if (controller_type_ != BLE_CONTROLLER_TYPE_LC103) {
-      return ;
-   }
    if (ota_failure_type_z_cnt_get() < ota_failures) {
       XLOGD_WARN("Controller %s <%s> type Z OTA failure suspected, incrementing counter.", controller_type_str_get().c_str(), ieee_address_->to_string().c_str());
    }
@@ -439,16 +442,10 @@ void ctrlm_obj_controller_ble_t::ota_failure_type_z_cnt_set(uint8_t ota_failures
 }
 
 uint8_t ctrlm_obj_controller_ble_t::ota_failure_type_z_cnt_get(void) const {
-   if (controller_type_ != BLE_CONTROLLER_TYPE_LC103) {
-      return 0;
-   }
    return ctrlm_obj_controller_t::ota_failure_type_z_cnt_get();
 }
 
 bool ctrlm_obj_controller_ble_t::is_controller_type_z(void) const {
-   if (controller_type_ != BLE_CONTROLLER_TYPE_LC103) {
-      return false;
-   }
    return ctrlm_obj_controller_t::is_controller_type_z();
 }
 
