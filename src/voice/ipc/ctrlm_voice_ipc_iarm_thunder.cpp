@@ -718,6 +718,22 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_request(void *data) 
                                                     } else {
                                                         str_audio_file.clear();
                                                         request_config.format = CTRLM_VOICE_FORMAT_PCM;
+
+                                                        // Optional audio format
+                                                        json_t *obj_audio_format = json_object_get(obj, "audio_format");
+                                                        if(obj_audio_format != NULL && json_is_string(obj_audio_format)) {
+                                                            std::string str_audio_format = std::string(json_string_value(obj_audio_format));
+                                                            transform(str_audio_format.begin(), str_audio_format.end(), str_audio_format.begin(), ::tolower);
+
+                                                            if(0 == str_audio_format.compare("opus")) {
+                                                                request_config.format = CTRLM_VOICE_FORMAT_OPUS;
+                                                            } else if(0 == str_audio_format.compare("pcm")) {
+                                                                request_config.format = CTRLM_VOICE_FORMAT_PCM;
+                                                            } else {
+                                                                XLOGD_ERROR("Invalid audio format <%s>.", str_audio_format.c_str());
+                                                                result = false;
+                                                            }
+                                                        }
                                                     }
                                                 }
                                             } else { // Validate file format
