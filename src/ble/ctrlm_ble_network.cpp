@@ -1419,10 +1419,6 @@ void ctrlm_obj_network_ble_t::req_process_network_managed_upgrade(void *data, in
    XLOGD_INFO("%s network will manage the RCU firmware upgrade", name_get());
    *dqm->network_managing_upgrade = true;
 
-   if(dqm->semaphore) {
-      sem_post(dqm->semaphore);
-   }
-
    if (!ready_) {
       XLOGD_FATAL("Network is not ready!");
    } else {
@@ -1453,6 +1449,10 @@ void ctrlm_obj_network_ble_t::req_process_network_managed_upgrade(void *data, in
       msg.retry_all = true;
 
       ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::req_process_upgrade_controllers, &msg, sizeof(msg), NULL, id_);
+   }
+
+   if(dqm->semaphore) {
+      sem_post(dqm->semaphore);
    }
 }
 

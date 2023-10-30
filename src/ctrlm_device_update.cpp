@@ -1452,8 +1452,6 @@ gpointer ctrlm_device_update_thread(gpointer param) {
             device_update_queue_msg_process_update_t* xconf_msg = (device_update_queue_msg_process_update_t *)msg;
             XLOGD_INFO("DEVICE_UPDATE_QUEUE_MSG_TYPE_PROCESS_XCONF file %s",xconf_msg->update_file_name);
 
-            sem_t semaphore;
-            sem_init(&semaphore, 0, 0);
             bool network_managing_upgrade = false;
 
             ctrlm_main_queue_msg_network_fw_upgrade_t msg;
@@ -1466,14 +1464,23 @@ gpointer ctrlm_device_update_thread(gpointer param) {
             safec_rc = strncpy_s(msg.archive_file_path, sizeof(msg.archive_file_path), xconf_msg->update_file_name, sizeof(msg.archive_file_path) - 1);
             ERR_CHK(safec_rc);
             msg.archive_file_path[CTRLM_DEVICE_UPDATE_PATH_LENGTH - 1] = '\0';
-            msg.semaphore = &semaphore;
             msg.network_managing_upgrade = &network_managing_upgrade;
 
-            ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::req_process_network_managed_upgrade, &msg, sizeof(msg), NULL, CTRLM_MAIN_NETWORK_ID_ALL);
+            // CTRLM_MAIN_NETWORK_ID_ALL does not support a different semaphore for each network, so we need
+            // to interate through all networks manually and create a fresh semaphore each time
+            vector<ctrlm_network_id_t> network_list;
+            ctrlm_network_list_get(&network_list);
+            for(const auto &net_id : network_list) {
+               sem_t semaphore;
+               sem_init(&semaphore, 0, 0);
+               msg.semaphore = &semaphore;
 
-            // Wait for the result semaphore to be signaled
-            sem_wait(&semaphore);
-            sem_destroy(&semaphore);
+               ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::req_process_network_managed_upgrade, &msg, sizeof(msg), NULL, net_id);
+
+               // Wait for the result semaphore to be signaled
+               sem_wait(&semaphore);
+               sem_destroy(&semaphore);
+            }
 
             if (!network_managing_upgrade) {
                ctrlm_device_update_process_device_file(xconf_msg->update_file_name, "", NULL);
