@@ -24,6 +24,7 @@
 #include "ctrlm_log.h"
 
 using namespace rcp_json_keys;
+using namespace rcp_net_status_json_keys;
 
 std::mutex                                     ctrlm_rcp_ipc_iarm_thunder_t::instance_mutex_;
 std::atomic_bool                               ctrlm_rcp_ipc_iarm_thunder_t::atomic_running_{false};
@@ -74,34 +75,22 @@ void ctrlm_rcp_ipc_iarm_thunder_t::deregister_ipc() const
     turn_off(atomic_running_);
 }
 
-bool ctrlm_rcp_ipc_iarm_thunder_t::on_status(const ctrlm_iarm_RcuStatus_params_t &net_status) const
+bool ctrlm_rcp_ipc_iarm_thunder_t::on_status(const ctrlm_rcp_ipc_net_status_t &net_status) const
 {
     if (!is_running(atomic_running_)) {
         XLOGD_ERROR("IARM Call received when IARM component in stopped/terminated state");
         return(false);
     }
 
-    if (net_status.api_revision != CTRLM_BLE_IARM_BUS_API_REVISION) {
-        XLOGD_ERROR("Wrong ctrlm BLE API revision - should be %d, event is %d", CTRLM_BLE_IARM_BUS_API_REVISION, net_status.api_revision);
+    if (net_status.get_api_revision() != CTRLM_BLE_IARM_BUS_API_REVISION) {
+        XLOGD_ERROR("Wrong ctrlm BLE API revision - should be %d, event is %d", CTRLM_BLE_IARM_BUS_API_REVISION, net_status.get_api_revision());
         return(false);
     }
 
-    json_t *ret                = json_object();
-    json_t *status             = json_object();
-    json_t *remote_data        = rcu_status_to_json(net_status);
-    json_t *net_type_supported = json_array();
+    json_t *ret = json_object();
     int err = 0;
 
-    for (auto const &it : ctrlm_network_types_get()) {
-        err |= json_array_append_new(net_type_supported, json_integer(it));
-    }
-
-    err |= json_object_set_new_nocheck(status, REMOTE_DATA,         remote_data);
-    err |= json_object_set_new_nocheck(status, NET_TYPES_SUPPORTED, net_type_supported);
-    err |= json_object_set_new_nocheck(status, NET_TYPE,            json_integer(ctrlm_network_type_get(net_status.network_id)));
-    err |= json_object_set_new_nocheck(status, PAIRING_STATE,       json_string(ctrlm_rf_pair_state_str(net_status.status)));
-    err |= json_object_set_new_nocheck(status, IR_PROG_STATE,       json_string(ctrlm_ir_state_str(net_status.ir_state)));
-    err |= json_object_set_new_nocheck(ret,    STATUS,              status);
+    err |= json_object_set_new_nocheck(ret, STATUS, net_status.to_json());
 
     if (err) {
         XLOGD_ERROR("JSON object set error");
@@ -205,30 +194,19 @@ IARM_Result_t ctrlm_rcp_ipc_iarm_thunder_t::get_net_status(void *arg)
         return(IARM_RESULT_INVALID_PARAM);
     }
 
-    ctrlm_iarm_RcuStatus_params_t params = {};
-    params.network_id = ctrlm_network_id_get(static_cast<ctrlm_network_type_t>(net_type));
+    std::shared_ptr<ctrlm_rcp_ipc_net_status_t> params = std::make_shared<ctrlm_rcp_ipc_net_status_t>();
+    params->set_net_id(ctrlm_network_id_get(static_cast<ctrlm_network_type_t>(net_type)));
 
-    sync_send_netw_handler_to_main_queue<ctrlm_iarm_RcuStatus_params_t *,
-                                         ctrlm_main_queue_msg_get_rcu_status_t>
-                                        (&params,
-                                        (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::req_process_get_rcu_status);
+    sync_send_netw_handler_to_main_queue_new<ctrlm_rcp_ipc_net_status_t,
+                                             ctrlm_main_queue_msg_get_rcu_status_t>
+                                            (params,
+                                            (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::req_process_get_rcu_status);
 
-    json_t *status             = json_object();
-    json_t *remote_data        = rcu_status_to_json(params);
-    json_t *net_type_supported = json_array();
-    json_t *ret                = json_object();
+    json_t *ret = json_object();
     int err = 0;
 
-    for (auto const &it : ctrlm_network_types_get()) {
-        err |= json_array_append_new(net_type_supported, json_integer(it));
-    }
-    err |= json_object_set_new_nocheck(status, REMOTE_DATA,         remote_data);
-    err |= json_object_set_new_nocheck(status, NET_TYPES_SUPPORTED, net_type_supported);
-    err |= json_object_set_new_nocheck(status, NET_TYPE,            json_integer(net_type));
-    err |= json_object_set_new_nocheck(status, PAIRING_STATE,       json_string(ctrlm_rf_pair_state_str(params.status)));
-    err |= json_object_set_new_nocheck(status, IR_PROG_STATE,       json_string(ctrlm_ir_state_str(params.ir_state)));
-    err |= json_object_set_new_nocheck(ret,    SUCCESS,             json_boolean(params.result == CTRLM_IARM_CALL_RESULT_SUCCESS));
-    err |= json_object_set_new_nocheck(ret,    STATUS,              status);
+    err |= json_object_set_new_nocheck(ret, SUCCESS, json_boolean(params->get_result()));
+    err |= json_object_set_new_nocheck(ret, STATUS,  params->to_json());
 
     if (err) {
         XLOGD_ERROR("JSON object set error");
@@ -480,48 +458,4 @@ IARM_Result_t ctrlm_rcp_ipc_iarm_thunder_t::write_rcu_wakeup_config(void *arg)
    }
 
    return(IARM_RESULT_SUCCESS);
-}
-
-
-json_t* ctrlm_rcp_ipc_iarm_thunder_t::rcu_status_to_json(const ctrlm_iarm_RcuStatus_params_t &rcu_status)
-{
-    json_t *remote_data = json_array();
-    int err = 0;
-
-    for (int i = 0; i < rcu_status.num_remotes; i++) {
-        json_t *remote              = json_object();
-        json_t *wakeup_custom_array = json_array();
-
-        err |= json_array_append_new(remote_data, remote);
-        err |= json_object_set_new_nocheck(remote, MAC_ADDRESS,     json_string(rcu_status.remotes[i].ieee_address_str));
-        err |= json_object_set_new_nocheck(remote, CONNECTED,       json_boolean(rcu_status.remotes[i].connected));
-        err |= json_object_set_new_nocheck(remote, NAME,            json_string(rcu_status.remotes[i].name));
-        err |= json_object_set_new_nocheck(remote, REMOTE_ID,       json_integer(rcu_status.remotes[i].controller_id));
-        err |= json_object_set_new_nocheck(remote, DEVICE_ID,       json_integer(rcu_status.remotes[i].deviceid));
-        err |= json_object_set_new_nocheck(remote, MAKE,            json_string(rcu_status.remotes[i].make));
-        err |= json_object_set_new_nocheck(remote, MODEL,           json_string(rcu_status.remotes[i].model));
-        err |= json_object_set_new_nocheck(remote, HW_VERSION,      json_string(rcu_status.remotes[i].hwrev));
-        err |= json_object_set_new_nocheck(remote, SW_VERSION,      json_string(rcu_status.remotes[i].rcuswver));
-        err |= json_object_set_new_nocheck(remote, BTL_VERSION,     json_string(rcu_status.remotes[i].btlswver));
-        err |= json_object_set_new_nocheck(remote, SERIAL_NUMBER,   json_string(rcu_status.remotes[i].serialno));
-        err |= json_object_set_new_nocheck(remote, BATTERY_PERCENT, json_integer(rcu_status.remotes[i].batterylevel));
-        err |= json_object_set_new_nocheck(remote, TV_IR_CODE,      json_string(rcu_status.remotes[i].tv_code));
-        err |= json_object_set_new_nocheck(remote, AMP_IR_CODE,     json_string(rcu_status.remotes[i].avr_code));
-        err |= json_object_set_new_nocheck(remote, WAKEUP_KEY_CODE, json_integer(rcu_status.remotes[i].wakeup_key_code));
-
-        std::string config_str = ctrlm_rcu_wakeup_config_str(rcu_status.remotes[i].wakeup_config);
-        std::transform(config_str.begin(), config_str.end(), config_str.begin(), [](unsigned char c) {return std::tolower(c);});
-
-        err |= json_object_set_new_nocheck(remote, WAKEUP_CONFIG,   json_string(config_str.c_str()));
-
-        if (rcu_status.remotes[i].wakeup_config == CTRLM_RCU_WAKEUP_CONFIG_CUSTOM) {
-            err |= json_object_set_new_nocheck(remote, WAKEUP_CUSTOM_LIST, wakeup_custom_array);
-
-            for (int j = 0; j < rcu_status.remotes[i].wakeup_custom_list_size; j++) {
-                err |= json_array_append_new(wakeup_custom_array, json_integer(rcu_status.remotes[i].wakeup_custom_list[j]));
-            }
-        }
-        if (err) return NULL;
-    }
-    return remote_data;
 }

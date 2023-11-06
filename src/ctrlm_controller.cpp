@@ -202,11 +202,11 @@ void ctrlm_obj_controller_t::irdb_entry_id_name_set(ctrlm_irdb_dev_type_t type, 
    }
 }
 
-std::string ctrlm_obj_controller_t::get_irdb_entry_id_name_tv() {
+std::string ctrlm_obj_controller_t::get_irdb_entry_id_name_tv() const {
    return irdb_entry_id_name_tv_->to_string();
 }
 
-std::string ctrlm_obj_controller_t::get_irdb_entry_id_name_avr() {
+std::string ctrlm_obj_controller_t::get_irdb_entry_id_name_avr() const {
    return irdb_entry_id_name_avr_->to_string();
 }
 
@@ -256,4 +256,68 @@ void ctrlm_obj_controller_t::update_voice_metrics(bool is_short_utterance, uint3
       voice_metrics_->increment_voice_count(voice_packets_sent, voice_packets_lost);
    }
    voice_metrics_->print(__FUNCTION__, true);
+}
+
+int ctrlm_obj_controller_t::get_device_minor_id() const {
+    XLOGD_WARN("not implemented.");
+    return 0;
+}
+
+bool ctrlm_obj_controller_t::get_connected() const {
+    XLOGD_WARN("not implemented.");
+    return false;
+}
+
+std::string ctrlm_obj_controller_t::get_name() const {
+    XLOGD_WARN("not implemented.");
+    return "";
+}
+
+std::string ctrlm_obj_controller_t::get_manufacturer() const {
+    XLOGD_WARN("not implemented.");
+    return "";
+}
+
+std::string ctrlm_obj_controller_t::get_model() const {
+    XLOGD_WARN("not implemented.");
+    return "";
+}
+
+ctrlm_sw_version_t ctrlm_obj_controller_t::get_sw_revision() const {
+    XLOGD_WARN("not implemented.");
+    return ctrlm_sw_version_t();
+}
+
+ctrlm_hw_version_t ctrlm_obj_controller_t::get_hw_revision() const {
+    XLOGD_WARN("not implemented.");
+    return ctrlm_hw_version_t();
+}
+
+std::string ctrlm_obj_controller_t::get_fw_revision() const {
+    XLOGD_WARN("not implemented.");
+    return "";
+}
+std::string ctrlm_obj_controller_t::get_serial_number() const {
+    XLOGD_WARN("not implemented.");
+    return "";
+}
+
+uint8_t ctrlm_obj_controller_t::get_battery_percent() const {
+    XLOGD_WARN("not implemented.");
+    return 0;
+}
+
+uint16_t ctrlm_obj_controller_t::get_last_wakeup_key() const {
+    XLOGD_WARN("not implemented.");
+    return 0;
+}
+
+ctrlm_rcu_wakeup_config_t ctrlm_obj_controller_t::get_wakeup_config() const {
+    XLOGD_WARN("not implemented.");
+    return CTRLM_RCU_WAKEUP_CONFIG_INVALID;
+}
+
+std::vector<uint16_t> ctrlm_obj_controller_t::get_wakeup_custom_list() const {
+    XLOGD_WARN("not implemented.");
+    return {};
 }

@@ -46,6 +46,7 @@
 #include <time.h>
 #include <unordered_map>
 #include "irMgr.h"   // for IARM_BUS_IRMGR_KEYSRC_
+#include "ctrlm_rcp_ipc_iarm_thunder.h"
 
 using namespace std;
 
@@ -452,9 +453,9 @@ void ctrlm_obj_network_ble_t::req_process_voice_session_begin(void *data, int si
          ctrlm_voice_format_t format = CTRLM_VOICE_FORMAT_ADPCM_SKY;
 
          voice_status = ctrlm_get_voice_obj()->voice_session_req(network_id_get(), controller_id, device, format, NULL,
-                                                                controllers_[controller_id]->getModel().c_str(),
-                                                                controllers_[controller_id]->getSwRevision().to_string().c_str(),
-                                                                controllers_[controller_id]->getHwRevision().to_string().c_str(), 0.0,
+                                                                controllers_[controller_id]->get_model().c_str(),
+                                                                controllers_[controller_id]->get_sw_revision().to_string().c_str(),
+                                                                controllers_[controller_id]->get_hw_revision().to_string().c_str(), 0.0,
                                                                 false, NULL, NULL, NULL, true);
          if (!controllers_[controller_id]->get_capabilities().has_capability(ctrlm_controller_capabilities_t::capability::PAR) && (VOICE_SESSION_RESPONSE_AVAILABLE_PAR_VOICE == voice_status)) {
             XLOGD_WARN("PAR voice is enabled but not supported by BLE controller treating as normal voice session");
@@ -799,7 +800,7 @@ ctrlm_controller_id_t ctrlm_obj_network_ble_t::get_last_used_controller(void) {
 
    for (auto const &controller : controllers_) {
       time_controller = controller.second->last_key_time_get();
-      if(controller.second->getConnected() && time_controller >= time_last_used) {
+      if(controller.second->get_connected() && time_controller >= time_last_used) {
          time_last_used = time_controller;
          controller_id  = controller.first;
       }
@@ -1119,13 +1120,13 @@ void ctrlm_obj_network_ble_t::req_process_get_rcu_status(void *data, int size) {
    g_assert(dqm);
    g_assert(size == sizeof(ctrlm_main_queue_msg_get_rcu_status_t));
 
-   dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR;
+   dqm->params->set_result(CTRLM_IARM_CALL_RESULT_ERROR);
 
    if (!ready_) {
       XLOGD_FATAL("Network is not ready!");
    } else {
-      populate_rcu_status_message(dqm->params);
-      dqm->params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
+      dqm->params->populate_status(*this);
+      dqm->params->set_result(CTRLM_IARM_CALL_RESULT_SUCCESS);
    }
    if(dqm->semaphore) {
       sem_post(dqm->semaphore);
@@ -1176,7 +1177,7 @@ void ctrlm_obj_network_ble_t::req_process_get_last_keypress(void *data, int size
          dqm->params->source_key_code  = controllers_[lastKeypressControllerID]->last_key_code_get();
          dqm->params->timestamp        = controllers_[lastKeypressControllerID]->last_key_time_get() * 1000LL; //Not sure why its converted to long long, but I'm staying consistent with rf4ce
 
-         errno_t safec_rc = strncpy_s(dqm->params->source_name, sizeof(dqm->params->source_name), controllers_[lastKeypressControllerID]->getName().c_str(), CTRLM_MAIN_SOURCE_NAME_MAX_LENGTH - 1);
+         errno_t safec_rc = strncpy_s(dqm->params->source_name, sizeof(dqm->params->source_name), controllers_[lastKeypressControllerID]->get_name().c_str(), CTRLM_MAIN_SOURCE_NAME_MAX_LENGTH - 1);
          ERR_CHK(safec_rc);
          dqm->params->source_name[CTRLM_MAIN_SOURCE_NAME_MAX_LENGTH - 1] = '\0';
          dqm->params->source_type = IARM_BUS_IRMGR_KEYSRC_RF;
@@ -1354,7 +1355,7 @@ void ctrlm_obj_network_ble_t::req_process_upgrade_controllers(void *data, int si
 
                      XLOGD_INFO("Attempting to upgrade controller %s from <%s> to <%s>",
                            controller.second->ieee_address_get().to_string().c_str(),
-                           controller.second->getSwRevision().to_string().c_str(),
+                           controller.second->get_sw_revision().to_string().c_str(),
                            upgrade_image.second.version_software.to_string().c_str());
 
                      // Mark that an upgrade was attempted for the remote.  If there is a failure, it will retry only
@@ -1665,8 +1666,8 @@ void ctrlm_obj_network_ble_t::ind_process_rcu_status(void *data, int size) {
                   break;
                case CTRLM_HAL_BLE_PROPERTY_WAKEUP_CONFIG:
                   controller->setWakeupConfig(dqm->rcu_data.wakeup_config);
-                  XLOGD_INFO("Controller <%s> notified wakeup config = <%s>", controller->ieee_address_get().to_string().c_str(), ctrlm_rcu_wakeup_config_str(controller->getWakeupConfig()));
-                  if (controller->getWakeupConfig() == CTRLM_RCU_WAKEUP_CONFIG_CUSTOM) {
+                  XLOGD_INFO("Controller <%s> notified wakeup config = <%s>", controller->ieee_address_get().to_string().c_str(), ctrlm_rcu_wakeup_config_str(controller->get_wakeup_config()));
+                  if (controller->get_wakeup_config() == CTRLM_RCU_WAKEUP_CONFIG_CUSTOM) {
                      // Don't report status yet if its a custom config.  Do that after we receive the custom list
                      report_status = false;
                      print_status = false;
@@ -1675,7 +1676,7 @@ void ctrlm_obj_network_ble_t::ind_process_rcu_status(void *data, int size) {
                case CTRLM_HAL_BLE_PROPERTY_WAKEUP_CUSTOM_LIST:
                   controller->setWakeupCustomList(dqm->rcu_data.wakeup_custom_list, dqm->rcu_data.wakeup_custom_list_size);
                   XLOGD_INFO("Controller <%s> notified wakeup custom list = <%s>", controller->ieee_address_get().to_string().c_str(), controller->wakeupCustomListToString().c_str());
-                  if (controller->getWakeupConfig() != CTRLM_RCU_WAKEUP_CONFIG_CUSTOM) {
+                  if (controller->get_wakeup_config() != CTRLM_RCU_WAKEUP_CONFIG_CUSTOM) {
                      // Only report status if the config is set to custom
                      report_status = false;
                      print_status = false;
@@ -1717,27 +1718,27 @@ void ctrlm_obj_network_ble_t::populate_rcu_status_message(ctrlm_iarm_RcuStatus_p
    errno_t safec_rc = -1;
    for(auto it = controllers_.begin(); it != controllers_.end(); it++) {
       msg->remotes[i].controller_id             = it->second->controller_id_get();
-      msg->remotes[i].deviceid                  = it->second->getDeviceMinorID();
-      msg->remotes[i].batterylevel              = it->second->getBatteryPercent();
-      msg->remotes[i].connected                 = (it->second->getConnected()) ? 1 : 0;
-      msg->remotes[i].wakeup_key_code           = (CTRLM_KEY_CODE_INVALID == it->second->getLastWakeupKey()) ? -1 : it->second->getLastWakeupKey();
-      msg->remotes[i].wakeup_config             = it->second->getWakeupConfig();
-      msg->remotes[i].wakeup_custom_list_size   = it->second->getWakeupCustomList().size();
+      msg->remotes[i].deviceid                  = it->second->get_device_minor_id();
+      msg->remotes[i].batterylevel              = it->second->get_battery_percent();
+      msg->remotes[i].connected                 = (it->second->get_connected()) ? 1 : 0;
+      msg->remotes[i].wakeup_key_code           = (CTRLM_KEY_CODE_INVALID == it->second->get_last_wakeup_key()) ? -1 : it->second->get_last_wakeup_key();
+      msg->remotes[i].wakeup_config             = it->second->get_wakeup_config();
+      msg->remotes[i].wakeup_custom_list_size   = it->second->get_wakeup_custom_list().size();
       int idx = 0;
-      for (auto const key : it->second->getWakeupCustomList()) {
+      for (auto const key : it->second->get_wakeup_custom_list()) {
          msg->remotes[i].wakeup_custom_list[idx] = key;
          idx++;
       }
 
       safec_rc = strncpy_s(msg->remotes[i].ieee_address_str, sizeof(msg->remotes[i].ieee_address_str), it->second->ieee_address_get().to_string().c_str(), CTRLM_MAX_PARAM_STR_LEN-1); ERR_CHK(safec_rc);
-      safec_rc = strncpy_s(msg->remotes[i].btlswver, sizeof(msg->remotes[i].btlswver), it->second->getFwRevision().c_str(), CTRLM_MAX_PARAM_STR_LEN-1); ERR_CHK(safec_rc);
-      safec_rc = strncpy_s(msg->remotes[i].hwrev, sizeof(msg->remotes[i].hwrev), it->second->getHwRevision().to_string().c_str(), CTRLM_MAX_PARAM_STR_LEN-1); ERR_CHK(safec_rc);
-      safec_rc = strncpy_s(msg->remotes[i].rcuswver, sizeof(msg->remotes[i].rcuswver), it->second->getSwRevision().to_string().c_str(), CTRLM_MAX_PARAM_STR_LEN-1); ERR_CHK(safec_rc);
+      safec_rc = strncpy_s(msg->remotes[i].btlswver, sizeof(msg->remotes[i].btlswver), it->second->get_fw_revision().c_str(), CTRLM_MAX_PARAM_STR_LEN-1); ERR_CHK(safec_rc);
+      safec_rc = strncpy_s(msg->remotes[i].hwrev, sizeof(msg->remotes[i].hwrev), it->second->get_hw_revision().to_string().c_str(), CTRLM_MAX_PARAM_STR_LEN-1); ERR_CHK(safec_rc);
+      safec_rc = strncpy_s(msg->remotes[i].rcuswver, sizeof(msg->remotes[i].rcuswver), it->second->get_sw_revision().to_string().c_str(), CTRLM_MAX_PARAM_STR_LEN-1); ERR_CHK(safec_rc);
 
-      safec_rc = strncpy_s(msg->remotes[i].make, sizeof(msg->remotes[i].make), it->second->getManufacturer().c_str(), CTRLM_MAX_PARAM_STR_LEN-1); ERR_CHK(safec_rc);
-      safec_rc = strncpy_s(msg->remotes[i].model, sizeof(msg->remotes[i].model), it->second->getModel().c_str(), CTRLM_MAX_PARAM_STR_LEN-1); ERR_CHK(safec_rc);
-      safec_rc = strncpy_s(msg->remotes[i].name, sizeof(msg->remotes[i].name), it->second->getName().c_str(), CTRLM_MAX_PARAM_STR_LEN-1); ERR_CHK(safec_rc);
-      safec_rc = strncpy_s(msg->remotes[i].serialno, sizeof(msg->remotes[i].serialno), it->second->getSerialNumber().c_str(), CTRLM_MAX_PARAM_STR_LEN-1); ERR_CHK(safec_rc);
+      safec_rc = strncpy_s(msg->remotes[i].make, sizeof(msg->remotes[i].make), it->second->get_manufacturer().c_str(), CTRLM_MAX_PARAM_STR_LEN-1); ERR_CHK(safec_rc);
+      safec_rc = strncpy_s(msg->remotes[i].model, sizeof(msg->remotes[i].model), it->second->get_model().c_str(), CTRLM_MAX_PARAM_STR_LEN-1); ERR_CHK(safec_rc);
+      safec_rc = strncpy_s(msg->remotes[i].name, sizeof(msg->remotes[i].name), it->second->get_name().c_str(), CTRLM_MAX_PARAM_STR_LEN-1); ERR_CHK(safec_rc);
+      safec_rc = strncpy_s(msg->remotes[i].serialno, sizeof(msg->remotes[i].serialno), it->second->get_serial_number().c_str(), CTRLM_MAX_PARAM_STR_LEN-1); ERR_CHK(safec_rc);
 
       safec_rc = strncpy_s(msg->remotes[i].tv_code, sizeof(msg->remotes[i].tv_code), it->second->get_irdb_entry_id_name_tv().c_str(), CTRLM_MAX_PARAM_STR_LEN-1); ERR_CHK(safec_rc);
       safec_rc = strncpy_s(msg->remotes[i].avr_code, sizeof(msg->remotes[i].avr_code), it->second->get_irdb_entry_id_name_avr().c_str(), CTRLM_MAX_PARAM_STR_LEN-1); ERR_CHK(safec_rc);
@@ -1749,12 +1750,12 @@ void ctrlm_obj_network_ble_t::populate_rcu_status_message(ctrlm_iarm_RcuStatus_p
 void ctrlm_obj_network_ble_t::iarm_event_rcu_status() {
    XLOGD_DEBUG("Enter...");
 
-   ctrlm_iarm_RcuStatus_params_t msg;
-   populate_rcu_status_message(&msg);
-   msg.api_revision = CTRLM_BLE_IARM_BUS_API_REVISION;
+   ctrlm_rcp_ipc_net_status_t msg;
+   msg.populate_status(*this);
 
    XLOGD_INFO("Broadcasting IARM message BLE RCU Status....");
-   if (!rcp_ipc_->on_status(msg)) {
+   ctrlm_rcp_ipc_iarm_thunder_t *rcp_ipc = ctrlm_rcp_ipc_iarm_thunder_t::get_instance();
+   if (!rcp_ipc->on_status(msg)) {
        XLOGD_ERROR("Error broadcasting IARM message");
    }
 }
@@ -2004,11 +2005,10 @@ ctrlm_hal_result_t ctrlm_ble_IndicateHAL_RcuStatus(ctrlm_network_id_t id, ctrlm_
       return(CTRLM_HAL_RESULT_ERROR_NETWORK_ID);
    }
 
-   ctrlm_hal_ble_RcuStatusData_t dqm;
-   errno_t safec_rc = memset_s(&dqm, sizeof(dqm), 0, sizeof(dqm));
-   ERR_CHK(safec_rc);
-   dqm = *params;
-   ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_ble_t::ind_process_rcu_status, &dqm, sizeof(dqm), NULL, id);
+   std::shared_ptr<ctrlm_hal_ble_RcuStatusData_t> dqm = std::make_shared<ctrlm_hal_ble_RcuStatusData_t>();
+   *dqm = *params;
+   ctrlm_main_queue_handler_push_new<ctrlm_msg_handler_network_t, ctrlm_hal_ble_RcuStatusData_t>
+       (CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_ble_t::ind_process_rcu_status, dqm, NULL, id);
    return(CTRLM_HAL_RESULT_SUCCESS);
 }
 
@@ -2019,9 +2019,10 @@ ctrlm_hal_result_t ctrlm_ble_IndicateHAL_Paired(ctrlm_network_id_t id, ctrlm_hal
       return(CTRLM_HAL_RESULT_ERROR_NETWORK_ID);
    }
 
-   ctrlm_hal_ble_IndPaired_params_t dqm = {0};
-   dqm = *params;
-   ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_ble_t::ind_process_paired, &dqm, sizeof(dqm), NULL, id);
+   std::shared_ptr<ctrlm_hal_ble_IndPaired_params_t> dqm = std::make_shared<ctrlm_hal_ble_IndPaired_params_t>();
+   *dqm = *params;
+   ctrlm_main_queue_handler_push_new<ctrlm_msg_handler_network_t, ctrlm_hal_ble_IndPaired_params_t>
+       (CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_ble_t::ind_process_paired, dqm, NULL, id);
    return(CTRLM_HAL_RESULT_SUCCESS);
 }
 ctrlm_hal_result_t ctrlm_ble_IndicateHAL_UnPaired(ctrlm_network_id_t id, ctrlm_hal_ble_IndUnPaired_params_t *params) {
@@ -2031,9 +2032,10 @@ ctrlm_hal_result_t ctrlm_ble_IndicateHAL_UnPaired(ctrlm_network_id_t id, ctrlm_h
       return(CTRLM_HAL_RESULT_ERROR_NETWORK_ID);
    }
 
-   ctrlm_hal_ble_IndUnPaired_params_t dqm = {0};
-   dqm = *params;
-   ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_ble_t::ind_process_unpaired, &dqm, sizeof(dqm), NULL, id);
+   std::shared_ptr<ctrlm_hal_ble_IndUnPaired_params_t> dqm = std::make_shared<ctrlm_hal_ble_IndUnPaired_params_t>();
+   *dqm = *params;
+   ctrlm_main_queue_handler_push_new<ctrlm_msg_handler_network_t, ctrlm_hal_ble_IndUnPaired_params_t>
+       (CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_ble_t::ind_process_unpaired, dqm, NULL, id);
    return(CTRLM_HAL_RESULT_SUCCESS);
 }
 
@@ -2209,7 +2211,7 @@ void ctrlm_obj_network_ble_t::controllers_load() {
    for (auto &id : controller_ids) {
       ctrlm_obj_controller_ble_t *add_controller = new ctrlm_obj_controller_ble_t(id, *this, 0, CTRLM_BLE_RESULT_VALIDATION_SUCCESS);
       add_controller->db_load();
-      if (add_controller->getName().find("IR Device") != std::string::npos) {
+      if (add_controller->get_name().find("IR Device") != std::string::npos) {
          XLOGD_WARN("deleting legacy IR controller object");
          add_controller->db_destroy();
          delete add_controller;
@@ -2266,7 +2268,7 @@ json_t *ctrlm_obj_network_ble_t::xconf_export_controllers() {
       }
 
       string xconf_name;
-      ctrlm_sw_version_t revController = controller->getSwRevision();
+      ctrlm_sw_version_t revController = controller->get_sw_revision();
       if (controller->is_controller_type_z()) {
          revController.from_string(string("0.0.0"));
       }
@@ -2289,7 +2291,7 @@ json_t *ctrlm_obj_network_ble_t::xconf_export_controllers() {
          }
          else {
             // we dont have type in map so add it;
-            minVersions[xconf_name] = make_tuple(revController, controller->getHwRevision());
+            minVersions[xconf_name] = make_tuple(revController, controller->get_hw_revision());
          }
       } else {
          XLOGD_WARN("controller of type %s ignored", controller->controller_type_str_get().c_str());
@@ -2336,3 +2338,19 @@ void ctrlm_obj_network_ble_t::rfc_retrieved_handler(const ctrlm_rfc_attr_t &attr
    // TODO - No RFC parameters as of now
 }
 
+std::vector<ctrlm_obj_controller_t *> ctrlm_obj_network_ble_t::get_controller_obj_list() const {
+    std::vector<ctrlm_obj_controller_t *> controller_obj_list;
+
+    for (auto const &it : controllers_) {
+        controller_obj_list.push_back(it.second);
+    }
+    return controller_obj_list;
+}
+
+ctrlm_ir_state_t ctrlm_obj_network_ble_t::get_ir_prog_state() const {
+    return ir_state_;
+}
+
+ctrlm_rf_pair_state_t ctrlm_obj_network_ble_t::get_rf_pair_state() const {
+    return state_;
+}

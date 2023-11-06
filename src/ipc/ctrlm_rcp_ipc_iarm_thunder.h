@@ -26,36 +26,12 @@
 #include "ctrlm_ipc_iarm.h"
 #include "ctrlm_ipc.h"
 #include "ctrlm_utils.h"
+#include "ctrlm_rcp_ipc_event.h"
 
 namespace rcp_json_keys
 {
     constexpr char const* TIMEOUT              = "timeout";
     constexpr char const* LEVEL                = "level";
-    constexpr char const* STATUS               = "status";
-    constexpr char const* NET_TYPE             = "netType";
-    constexpr char const* NET_TYPES_SUPPORTED  = "netTypesSupported";
-    constexpr char const* PAIRING_STATE        = "pairingState";
-    constexpr char const* IR_PROG_STATE        = "irProgState";
-    constexpr char const* REMOTE_DATA          = "remoteData";
-    constexpr char const* MAC_ADDRESS          = "macAddress";
-    constexpr char const* CONNECTED            = "connected";
-    constexpr char const* NAME                 = "name";
-    constexpr char const* REMOTE_ID            = "remoteId";
-    constexpr char const* DEVICE_ID            = "deviceId";
-    constexpr char const* MAKE                 = "make";
-    constexpr char const* MODEL                = "model";
-    constexpr char const* HW_VERSION           = "hwVersion";
-    constexpr char const* SW_VERSION           = "swVersion";
-    constexpr char const* BTL_VERSION          = "btlVersion";
-    constexpr char const* SERIAL_NUMBER        = "serialNumber";
-    constexpr char const* BATTERY_PERCENT      = "batteryPercent";
-    constexpr char const* TV_IR_CODE           = "tvIRCode";
-    constexpr char const* AMP_IR_CODE          = "ampIRCode";
-    constexpr char const* WAKEUP_KEY_CODE      = "wakeupKeyCode";
-    constexpr char const* WAKEUP_CONFIG        = "wakeupConfig";
-    constexpr char const* WAKEUP_CUSTOM_LIST   = "wakeupCustomList";
-    constexpr char const* CUSTOM_KEYS          = "customKeys";
-    constexpr char const* CONTROLLER_ID        = "controllerId";
     constexpr char const* TIMESTAMP            = "timestamp";
     constexpr char const* SOURCE_NAME          = "sourceName";
     constexpr char const* SOURCE_TYPE          = "sourceType";
@@ -85,7 +61,7 @@ public:
     bool register_ipc() const override;
     void deregister_ipc() const override;
 
-    bool on_status(const ctrlm_iarm_RcuStatus_params_t &net_status) const;
+    bool on_status(const ctrlm_rcp_ipc_net_status_t &net_status) const;
 
 protected:
     static IARM_Result_t start_pairing(void *arg);
@@ -94,8 +70,6 @@ protected:
     static IARM_Result_t find_my_remote(void *arg);
     static IARM_Result_t factory_reset(void *arg);
     static IARM_Result_t write_rcu_wakeup_config(void *arg);
-
-    static json_t* rcu_status_to_json(const ctrlm_iarm_RcuStatus_params_t &rcu_status);
 
     template <typename T1, typename T2>
     static void sync_send_netw_handler_to_main_queue(T1 params, ctrlm_msg_handler_network_t handler)
@@ -110,6 +84,24 @@ protected:
         msg.semaphore      = &semaphore;
 
         ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, handler, &msg, sizeof(msg), NULL, params->network_id);
+
+        sem_wait(&semaphore);
+        sem_destroy(&semaphore);
+    }
+
+    template <typename T1, typename T2>
+    static void sync_send_netw_handler_to_main_queue_new(std::shared_ptr<T1> params, ctrlm_msg_handler_network_t handler)
+    {
+        sem_t semaphore;
+        std::shared_ptr<T2> msg = std::make_shared<T2>();
+
+        sem_init(&semaphore, 0, 0);
+
+        msg->params    = params;
+        msg->semaphore = &semaphore;
+        msg->params->set_result(CTRLM_IARM_CALL_RESULT_ERROR);
+
+        ctrlm_main_queue_handler_push_new<ctrlm_msg_handler_network_t, T2>(CTRLM_HANDLER_NETWORK, handler, msg, NULL, params->get_net_id());
 
         sem_wait(&semaphore);
         sem_destroy(&semaphore);

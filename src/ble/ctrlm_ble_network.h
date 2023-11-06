@@ -189,6 +189,9 @@ public:
    void                          controllers_load();
    virtual void                  controller_list_get(std::vector<ctrlm_controller_id_t>& list) const;
    virtual bool                  controller_exists(ctrlm_controller_id_t controller_id);
+   virtual std::vector<ctrlm_obj_controller_t *> get_controller_obj_list() const;
+   virtual ctrlm_ir_state_t      get_ir_prog_state() const;
+   virtual ctrlm_rf_pair_state_t get_rf_pair_state() const;
 
    bool                          getControllerId(unsigned long long ieee_address, ctrlm_controller_id_t *controller_id);
 

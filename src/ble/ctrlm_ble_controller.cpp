@@ -208,7 +208,7 @@ void ctrlm_obj_controller_ble_t::setDeviceMinorID(int device_minor_id) {
    device_minor_id_ = device_minor_id;
 }
 
-int ctrlm_obj_controller_ble_t::getDeviceMinorID() {
+int ctrlm_obj_controller_ble_t::get_device_minor_id() const {
    return device_minor_id_;
 }
 
@@ -221,7 +221,7 @@ void ctrlm_obj_controller_ble_t::setConnected(bool connected) {
       ctrlm_db_attr_write(last_activity_time_);
    }
 }
-bool ctrlm_obj_controller_ble_t::getConnected() {
+bool ctrlm_obj_controller_ble_t::get_connected() const {
    return connected_;
 }
 
@@ -232,7 +232,7 @@ void ctrlm_obj_controller_ble_t::setSerialNumber(const std::string &sn, bool wri
       ctrlm_db_attr_write(serial_number_);
    }
 }
-string ctrlm_obj_controller_ble_t::getSerialNumber() {
+string ctrlm_obj_controller_ble_t::get_serial_number() const {
    return serial_number_->to_string();
 }
 
@@ -245,7 +245,7 @@ void ctrlm_obj_controller_ble_t::setName(const std::string &controller_name, boo
    }
 }
 
-string ctrlm_obj_controller_ble_t::getName() {
+string ctrlm_obj_controller_ble_t::get_name() const {
    return product_name_->to_string();
 }
 
@@ -256,7 +256,7 @@ void ctrlm_obj_controller_ble_t::setManufacturer(const std::string &controller_m
       ctrlm_db_attr_write(manufacturer_);
    }
 }
-string ctrlm_obj_controller_ble_t::getManufacturer() {
+string ctrlm_obj_controller_ble_t::get_manufacturer() const {
    return manufacturer_->to_string();
 }
 
@@ -267,7 +267,7 @@ void ctrlm_obj_controller_ble_t::setModel(const std::string &controller_model, b
       ctrlm_db_attr_write(model_);
    }
 }
-string ctrlm_obj_controller_ble_t::getModel() {
+string ctrlm_obj_controller_ble_t::get_model() const {
    return model_->to_string();
 }
 
@@ -278,7 +278,7 @@ void ctrlm_obj_controller_ble_t::setFwRevision(const std::string &rev, bool writ
       ctrlm_db_attr_write(fw_revision_);
    }
 }
-string ctrlm_obj_controller_ble_t::getFwRevision() {
+string ctrlm_obj_controller_ble_t::get_fw_revision() const {
    return fw_revision_->to_string();
 }
 
@@ -289,7 +289,7 @@ void ctrlm_obj_controller_ble_t::setHwRevision(const std::string &rev, bool writ
       ctrlm_db_attr_write(hw_revision_);
    }
 }
-ctrlm_ble_hw_version_t ctrlm_obj_controller_ble_t::getHwRevision() {
+ctrlm_hw_version_t ctrlm_obj_controller_ble_t::get_hw_revision() const {
    return *hw_revision_;
 }
 
@@ -300,7 +300,7 @@ void ctrlm_obj_controller_ble_t::setSwRevision(const std::string &rev, bool writ
       ctrlm_db_attr_write(sw_revision_);
    }
 }
-ctrlm_ble_sw_version_t ctrlm_obj_controller_ble_t::getSwRevision() {
+ctrlm_sw_version_t ctrlm_obj_controller_ble_t::get_sw_revision() const {
    return *sw_revision_;
 }
 
@@ -311,7 +311,7 @@ void ctrlm_obj_controller_ble_t::setBatteryPercent(uint8_t percent, bool write_t
       ctrlm_db_attr_write(battery_percent_);
    }
 }
-uint8_t ctrlm_obj_controller_ble_t::getBatteryPercent() {
+uint8_t ctrlm_obj_controller_ble_t::get_battery_percent() const {
    return (uint8_t)(battery_percent_->get_value() & 0xFF);
 }
 
@@ -481,7 +481,7 @@ void ctrlm_obj_controller_ble_t::setTouchModeSettable(bool param) {
 void ctrlm_obj_controller_ble_t::setLastWakeupKey(guint16 code) {
    last_wakeup_key_code_ = code;
 }
-guint16 ctrlm_obj_controller_ble_t::getLastWakeupKey() {
+guint16 ctrlm_obj_controller_ble_t::get_last_wakeup_key() const {
    return last_wakeup_key_code_;
 }
 
@@ -492,7 +492,7 @@ void ctrlm_obj_controller_ble_t::setWakeupConfig(uint8_t config) {
       wakeup_config_ = (ctrlm_rcu_wakeup_config_t)config;
    }
 }
-ctrlm_rcu_wakeup_config_t ctrlm_obj_controller_ble_t::getWakeupConfig() {
+ctrlm_rcu_wakeup_config_t ctrlm_obj_controller_ble_t::get_wakeup_config() const {
    return wakeup_config_;
 }
 
@@ -506,7 +506,7 @@ void ctrlm_obj_controller_ble_t::setWakeupCustomList(int *list, int size) {
       wakeup_custom_list_.push_back(list[i]);
    }
 }
-vector<uint16_t> ctrlm_obj_controller_ble_t::getWakeupCustomList() {
+vector<uint16_t> ctrlm_obj_controller_ble_t::get_wakeup_custom_list() const {
    return wakeup_custom_list_;
 }
 
@@ -601,7 +601,7 @@ void ctrlm_obj_controller_ble_t::getStatus(ctrlm_controller_status_t *status) {
    ERR_CHK(safec_rc);
    status->type[CTRLM_RCU_MAX_USER_STRING_LENGTH - 1] = '\0';
 
-   status->battery_level_percent = getBatteryPercent();
+   status->battery_level_percent = get_battery_percent();
 
    // ctrlm_print_controller_status(__FUNCTION__, status);
 }
@@ -618,7 +618,7 @@ void ctrlm_obj_controller_ble_t::print_status() {
    XLOGD_INFO("Model                        : %s", model_->to_string().c_str());
    XLOGD_INFO("MAC Address                  : %s", ieee_address_->to_string().c_str());
    XLOGD_INFO("Device Minor ID              : %d", device_minor_id_);
-   XLOGD_INFO("Battery Level                : %u%%", getBatteryPercent());
+   XLOGD_INFO("Battery Level                : %u%%", get_battery_percent());
    XLOGD_INFO("HW Revision                  : %s", hw_revision_->to_string().c_str());
    XLOGD_INFO("FW Revision                  : %s", fw_revision_->to_string().c_str());
    XLOGD_INFO("SW Revision                  : %s", sw_revision_->to_string().c_str());

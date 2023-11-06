@@ -80,8 +80,9 @@ controlMgr_SOURCES = ctrlm_main.cpp                           \
                      irdb/ctrlm_irdb.cpp                      \
                      irdb/ctrlm_irdb_stub.cpp                 \
                      irdb/ipc/ctrlm_irdb_ipc_iarm_thunder.cpp \
-                     ipc/ctrlm_rcp_ipc_iarm_thunder.cpp      \
-                     ipc/ctrlm_ipc_iarm.cpp
+                     ipc/ctrlm_rcp_ipc_iarm_thunder.cpp       \
+                     ipc/ctrlm_ipc_iarm.cpp                   \
+                     ipc/ctrlm_rcp_ipc_event.cpp
 
 if PLATFORM_STB
 AM_CPPFLAGS += -DPLATFORM_STB

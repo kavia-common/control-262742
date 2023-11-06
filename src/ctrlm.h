@@ -24,6 +24,7 @@
 #include <semaphore.h>
 #include <vector>
 #include <string>
+#include <memory>
 #include <string.h>
 #include "ctrlm_hal.h"
 #include "ctrlm_hal_rf4ce.h"
@@ -117,7 +118,8 @@ typedef enum {
    CTRLM_MAIN_QUEUE_MSG_TYPE_POWER_STATE_CHANGE,
    CTRLM_MAIN_QUEUE_MSG_TYPE_EXPORT_CONTROLLER_LIST,
    CTRLM_MAIN_QUEUE_MSG_TYPE_ACCOUNT_ID_UPDATE,
-   CTRLM_MAIN_QUEUE_MSG_TYPE_STARTUP
+   CTRLM_MAIN_QUEUE_MSG_TYPE_STARTUP,
+   CTRLM_MAIN_QUEUE_MSG_TYPE_HANDLER_NEW
    // End global messages
 } ctrlm_main_queue_msg_type_t;
 
@@ -381,6 +383,19 @@ typedef struct {
    unsigned char                  data[1];
 } ctrlm_main_queue_msg_handler_t;
 
+struct ctrlm_main_queue_msg_handler_new_t {
+   ctrlm_main_queue_msg_header_t  header;
+   ctrlm_handler_type_t           type;
+   void                          *obj;
+   union {
+      ctrlm_msg_handler_network_t    n;
+      ctrlm_msg_handler_controller_t c;
+      ctrlm_msg_handler_voice_t      v;
+   } msg_handler;
+   int                            data_len;
+   std::shared_ptr<void>          data;
+};
+
 typedef struct {
    ctrlm_main_queue_msg_header_t header;
    ctrlm_audio_container_t       container;
@@ -528,6 +543,31 @@ void ctrlm_main_queue_handler_push(ctrlm_handler_type_t type, T handler, void *d
       safec_rc = memcpy_s(msg->data, msg->data_len, data, size);
       ERR_CHK(safec_rc);
    }
+   ctrlm_main_queue_msg_push(msg);
+}
+
+template <typename T1, typename T2>
+void ctrlm_main_queue_handler_push_new(ctrlm_handler_type_t type, T1 handler, std::shared_ptr<T2> data, void *obj = NULL, ctrlm_network_id_t network_id = CTRLM_MAIN_NETWORK_ID_INVALID) {
+   ctrlm_main_queue_msg_handler_new_t *msg = new (std::nothrow) ctrlm_main_queue_msg_handler_new_t();
+   if(NULL == msg) {
+      g_assert(0);
+      return;
+   }
+
+   msg->header.type       = CTRLM_MAIN_QUEUE_MSG_TYPE_HANDLER_NEW;
+   msg->header.network_id = network_id;
+   msg->obj               = obj;
+   msg->type              = type;
+   msg->data_len          = sizeof(T2);
+   msg->data              = data;
+
+   switch(type) {
+      case CTRLM_HANDLER_NETWORK:    msg->msg_handler.n = (ctrlm_msg_handler_network_t)handler;    break;
+      case CTRLM_HANDLER_CONTROLLER: msg->msg_handler.c = (ctrlm_msg_handler_controller_t)handler; break;
+      case CTRLM_HANDLER_VOICE:      msg->msg_handler.v = (ctrlm_msg_handler_voice_t)handler;      break;
+      default:                       msg->msg_handler.n = NULL;                                    break;
+   }
+
    ctrlm_main_queue_msg_push(msg);
 }
 

@@ -25,6 +25,7 @@
 #include "ctrlm_network.h"
 #include "ctrlm_recovery.h"
 #include "ctrlm_rcu.h"
+#include "ctrlm_rcp_ipc_iarm_thunder.h"
 
 using namespace std;
 
@@ -52,7 +53,6 @@ ctrlm_obj_network_t::ctrlm_obj_network_t(ctrlm_network_type_t type, ctrlm_networ
    type_(type),
    id_(id),
    name_(name),
-   rcp_ipc_(ctrlm_rcp_ipc_iarm_thunder_t::get_instance()),
    mask_key_codes_(mask_key_codes)
 {
    XLOGD_INFO("constructor - Type (%u) Id (%u) Name (%s)", type_, id_, name_.c_str());
@@ -112,10 +112,11 @@ ctrlm_obj_network_t::~ctrlm_obj_network_t() {
       }
    }
 
-   if (rcp_ipc_) {
-       rcp_ipc_->deregister_ipc();
+   ctrlm_rcp_ipc_iarm_thunder_t *rcp_ipc = ctrlm_rcp_ipc_iarm_thunder_t::get_instance();
+   if (rcp_ipc) {
+       rcp_ipc->deregister_ipc();
    }
-   // No need to also destroy rcp_ipc_ instance here because its a singleton and will get 
+   // No need to also destroy rcp_ipc instance here because its a singleton and will get 
    // automatically destroyed at ctrlm-main shutdown.
 }
 
@@ -489,8 +490,9 @@ ctrlm_hal_result_t ctrlm_obj_network_t::network_init(GThread *ctrlm_main_thread)
       // Post HAL initialization
       hal_init_complete();
       // Remote Control Plugin IARM register
-      if (rcp_ipc_) {
-          rcp_ipc_->register_ipc();
+      ctrlm_rcp_ipc_iarm_thunder_t *rcp_ipc = ctrlm_rcp_ipc_iarm_thunder_t::get_instance();
+      if (rcp_ipc) {
+          rcp_ipc->register_ipc();
       }
       // Xconf
       xconf_configuration();
@@ -850,4 +852,19 @@ time_t ctrlm_obj_network_t::stale_remote_time_threshold_get() {
    }
    // The time elapsed for a remote to be denoted as stale is 1 week
    return (stale_entry_time - 604800);
+}
+
+std::vector<ctrlm_obj_controller_t *> ctrlm_obj_network_t::get_controller_obj_list() const {
+   XLOGD_WARN("not implemented for %s network", name_get());
+   return {};
+}
+
+ctrlm_ir_state_t ctrlm_obj_network_t::get_ir_prog_state() const {
+   XLOGD_WARN("not implemented for %s network", name_get());
+   return CTRLM_IR_STATE_UNKNOWN;
+}
+
+ctrlm_rf_pair_state_t ctrlm_obj_network_t::get_rf_pair_state() const {
+   XLOGD_WARN("not implemented for %s network", name_get());
+   return CTRLM_RF_PAIR_STATE_UNKNOWN;
 }

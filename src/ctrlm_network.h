@@ -22,6 +22,7 @@
 #include <string>
 #include <map>
 #include <vector>
+#include <memory>
 #include <glib.h>
 #include "ctrlm.h"
 #include "ctrlm_rcu.h"
@@ -32,7 +33,7 @@
 #include "ctrlm_ipc_device_update.h"
 #include "ctrlm_voice_types.h"
 #include "ctrlm_voice_obj.h"
-#include "ctrlm_rcp_ipc_iarm_thunder.h"
+#include "ctrlm_rcp_ipc_event.h"
 
 #define THREAD_ID_VALIDATE() thread_id_validate(__FUNCTION__)
 
@@ -63,9 +64,9 @@ typedef struct {
 } ctrlm_main_queue_msg_voice_session_t;
 
 typedef struct {
-   ctrlm_main_queue_msg_header_t             header;
-   ctrlm_iarm_RcuStatus_params_t            *params;
-   sem_t *                                   semaphore;
+   ctrlm_main_queue_msg_header_t               header;
+   std::shared_ptr<ctrlm_rcp_ipc_net_status_t> params;
+   sem_t *                                     semaphore;
 } ctrlm_main_queue_msg_get_rcu_status_t;
 
 typedef struct {
@@ -190,7 +191,9 @@ public:
    virtual void         bind_validation_begin(ctrlm_main_queue_msg_bind_validation_begin_t *dqm);
    virtual void         bind_validation_end(ctrlm_main_queue_msg_bind_validation_end_t *dqm);
    virtual bool         bind_validation_timeout(ctrlm_controller_id_t controller_id);
-
+   virtual std::vector<ctrlm_obj_controller_t *> get_controller_obj_list() const;
+   virtual ctrlm_ir_state_t                      get_ir_prog_state() const;
+   virtual ctrlm_rf_pair_state_t                 get_rf_pair_state() const;
 
    virtual void         req_process_network_status(void *data, int size);
    virtual void         req_process_chip_status(void *data, int size);
@@ -239,7 +242,6 @@ protected:
    ctrlm_network_type_t           type_ = CTRLM_NETWORK_TYPE_INVALID;
    ctrlm_network_id_t             id_   = 0;
    std::string                    name_;
-   ctrlm_rcp_ipc_iarm_thunder_t  *rcp_ipc_ = NULL;
 
    const char *         get_thread_name(const GThread *thread_id) const;
    void                 thread_id_validate(const char *pCallingFunction) const;

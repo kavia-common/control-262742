@@ -3116,6 +3116,56 @@ gpointer ctrlm_main_thread(gpointer param) {
             }
             break;
          }
+         case CTRLM_MAIN_QUEUE_MSG_TYPE_HANDLER_NEW: {
+            ctrlm_main_queue_msg_handler_new_t *dqm = (ctrlm_main_queue_msg_handler_new_t *) msg;
+
+            switch(dqm->type) {
+               case CTRLM_HANDLER_NETWORK: {
+                  ctrlm_obj_network_t *net = (ctrlm_obj_network_t *)dqm->obj;
+                  if(net != NULL) { // This occurs when the network object is passed in
+                     (net->*dqm->msg_handler.n)(dqm->data.get(), dqm->data_len);
+                  } else {               // This occurs when the network_id is "supposed" to be passed in, let's check
+                     vector<ctrlm_obj_network_t *> nets;
+                     if(dqm->header.network_id == CTRLM_MAIN_NETWORK_ID_ALL) { // This is for ALL networks, this is still valid
+                        for(const auto &itr : g_ctrlm.networks) {
+                           nets.push_back(itr.second);
+                        }
+                     } else if(ctrlm_network_id_is_valid(dqm->header.network_id)) { // Valid network id, this is only for one network
+                        nets.push_back(g_ctrlm.networks[dqm->header.network_id]);
+                     } else {
+                        if(dqm->header.network_id != CTRLM_MAIN_NETWORK_ID_DSP) {
+                           XLOGD_ERROR("Invalid Network ID! %u", dqm->header.network_id);
+                        }
+                        break;
+                     }
+                     for(const auto &itr : nets) {
+                        (itr->*dqm->msg_handler.n)(dqm->data.get(), dqm->data_len);
+                     }
+                  }
+                  break;
+               }
+               case CTRLM_HANDLER_VOICE: {
+                  ctrlm_voice_endpoint_t *voice = (ctrlm_voice_endpoint_t *)dqm->obj;
+                  (voice->*dqm->msg_handler.v)(dqm->data.get(), dqm->data_len);
+                  break;
+               }
+               case CTRLM_HANDLER_CONTROLLER: {
+                 ctrlm_obj_controller_t *controller = (ctrlm_obj_controller_t *)dqm->obj;
+                 if(controller) {
+                    (controller->*dqm->msg_handler.c)(dqm->data.get(), dqm->data_len);
+                 } else {
+                    XLOGD_ERROR("Controller object NULL!");
+                 }
+                 break;
+               }
+               default: {
+                  XLOGD_ERROR("unnkown handler type");
+                  break;
+               }
+            }
+            delete dqm; msg = NULL;
+            break;
+         }
          default: {
             if (obj_net == 0 || !obj_net->message_dispatch(msg)) {
                XLOGD_ERROR("Network: %s. Unknown message type %u", (obj_net !=0?obj_net->name_get():"N/A"), hdr->type);

@@ -84,25 +84,25 @@ public:
    void                             setTypeFromProductName();
    bool                             getOTAProductName(std::string &name);
    void                             setName(const std::string &controller_name, bool write_to_db = false);
-   std::string                      getName( void );
+   virtual std::string              get_name() const;
    void                             setBatteryPercent(uint8_t percent, bool write_to_db = false);
-   uint8_t                          getBatteryPercent();
+   virtual uint8_t                  get_battery_percent() const;
    void                             setConnected(bool connected);
-   bool                             getConnected( void );
+   virtual bool                     get_connected() const;
    void                             setDeviceMinorID(int device_minor_id);
-   int                              getDeviceMinorID(void);
+   virtual int                      get_device_minor_id() const;
    void                             setSerialNumber(const std::string &sn, bool write_to_db = false);
-   std::string                      getSerialNumber();
+   virtual std::string              get_serial_number() const;
    void                             setManufacturer(const std::string &controller_manufacturer, bool write_to_db = false);
-   std::string                      getManufacturer();
+   virtual std::string              get_manufacturer() const;
    void                             setModel(const std::string &controller_model, bool write_to_db = false);
-   std::string                      getModel();
+   virtual std::string              get_model() const;
    void                             setFwRevision(const std::string &rev, bool write_to_db = false);
-   std::string                      getFwRevision();
+   virtual std::string              get_fw_revision() const;
    void                             setHwRevision(const std::string &rev, bool write_to_db = false);
-   ctrlm_ble_hw_version_t           getHwRevision();
+   virtual ctrlm_hw_version_t       get_hw_revision() const;
    void                             setSwRevision(const std::string &rev, bool write_to_db = false);
-   ctrlm_ble_sw_version_t           getSwRevision();
+   virtual ctrlm_sw_version_t       get_sw_revision() const;
 
    bool                             swUpgradeRequired(ctrlm_sw_version_t newVersion, bool force);
 
@@ -127,12 +127,12 @@ public:
    void                             setTouchModeSettable(bool param);
 
    void                             setLastWakeupKey(guint16 code);
-   guint16                          getLastWakeupKey();
+   virtual uint16_t                 get_last_wakeup_key() const;
 
    void                             setWakeupConfig(uint8_t config);
-   ctrlm_rcu_wakeup_config_t        getWakeupConfig();
+   virtual ctrlm_rcu_wakeup_config_t get_wakeup_config() const;
    void                             setWakeupCustomList(int *list, int size);
-   std::vector<uint16_t>            getWakeupCustomList();
+   virtual std::vector<uint16_t>    get_wakeup_custom_list() const;
    std::string                      wakeupCustomListToString();
 
    void                             setUpgradePaused(bool paused);

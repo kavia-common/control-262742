@@ -25,6 +25,7 @@
 #include "ctrlm_irdb.h"
 #include "ctrlm_attr_general.h"
 #include "ctrlm_attr_voice.h"
+#include "ctrlm_version.h"
 
 #define LAST_KEY_DATABASE_FLUSH_INTERVAL (2 * 60 * 60) // in seconds
 
@@ -54,8 +55,8 @@ public:
 
    void                    send_to(unsigned long delay, unsigned long length, char *data);
    virtual void            irdb_entry_id_name_set(ctrlm_irdb_dev_type_t type, ctrlm_irdb_ir_entry_id_t irdb_ir_entry_id);
-   std::string             get_irdb_entry_id_name_tv();
-   std::string             get_irdb_entry_id_name_avr();
+   std::string             get_irdb_entry_id_name_tv() const;
+   std::string             get_irdb_entry_id_name_avr() const;
 
    ctrlm_controller_id_t   controller_id_get() const;
    ctrlm_network_id_t      network_id_get() const;
@@ -78,6 +79,20 @@ public:
    virtual bool            is_controller_type_z(void) const;
 
    virtual bool            is_stale(time_t stale_time_threshold) const;
+
+   virtual int                       get_device_minor_id() const;
+   virtual bool                      get_connected() const;
+   virtual std::string               get_name() const;
+   virtual std::string               get_manufacturer() const;
+   virtual std::string               get_model() const;
+   virtual ctrlm_sw_version_t        get_sw_revision() const;
+   virtual ctrlm_hw_version_t        get_hw_revision() const;
+   virtual std::string               get_fw_revision() const;
+   virtual std::string               get_serial_number() const;
+   virtual uint8_t                   get_battery_percent() const;
+   virtual uint16_t                  get_last_wakeup_key() const;
+   virtual ctrlm_rcu_wakeup_config_t get_wakeup_config() const;
+   virtual std::vector<uint16_t>     get_wakeup_custom_list() const;
 
    void                    update_voice_metrics(bool is_short_utterance, uint32_t voice_packets_sent, uint32_t voice_packets_lost);
 
