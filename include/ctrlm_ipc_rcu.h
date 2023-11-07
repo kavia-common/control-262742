@@ -792,6 +792,7 @@ typedef struct {
 /// | CTRLM_MAIN_IARM_BUS_NAME | CTRLM_RCU_IARM_EVENT_KEY_SETUP             | ctrlm_rcu_iarm_event_key_setup_t *        | Generated when the setup key combo is entered on a controller |
 /// | CTRLM_MAIN_IARM_BUS_NAME | CTRLM_RCU_IARM_EVENT_KEY_GHOST             | ctrlm_rcu_iarm_event_key_ghost_t *        | Generated when a ghost code is received from a controller |
 /// | CTRLM_MAIN_IARM_BUS_NAME | CTRLM_RCU_IARM_EVENT_RIB_ACCESS_CONTROLLER | ctrlm_rcu_iarm_event_rib_entry_access_t * | Generated when a controller accesses the RIB |
+/// | CTRLM_MAIN_IARM_BUS_NAME | CTRLM_RCU_IARM_EVENT_RCU_STATUS            | ctrlm_main_iarm_event_json_t &            | Generated when a controller status has been updated by a network |
 ///
 /// IARM events are available on a subscription basis. In order to receive an event, a client must explicitly register to receive the event by calling
 /// IARM_Bus_RegisterEventHandler() with the bus name, event name and a @link IARM_EventHandler_t handler function@endlink. Events may be generated at any time by the

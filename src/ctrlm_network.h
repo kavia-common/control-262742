@@ -37,6 +37,20 @@
 #define THREAD_ID_VALIDATE() thread_id_validate(__FUNCTION__)
 
 typedef struct {
+   unsigned char            api_revision;
+   ctrlm_network_id_t       network_id;
+   unsigned int             timeout;
+   ctrlm_iarm_call_result_t result;
+} ctrlm_iarm_call_StartPairing_params_t;
+
+typedef struct {
+   ctrlm_network_id_t       network_id;
+   ctrlm_fmr_alarm_level_t  level;
+   unsigned int             duration;
+   ctrlm_iarm_call_result_t result;
+} ctrlm_iarm_call_FindMyRemote_params_t;
+
+typedef struct {
    ctrlm_main_queue_msg_header_t header;
    ctrlm_hal_network_property_t  property;
    void *                        value;

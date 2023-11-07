@@ -203,6 +203,11 @@ typedef struct {
 } ctrlm_main_queue_msg_main_precommision_config_t;
 
 typedef struct {
+   ctrlm_iarm_call_result_t result;
+   ctrlm_network_id_t       network_id;
+} ctrlm_main_iarm_call_factory_reset_t;
+
+typedef struct {
    ctrlm_main_queue_msg_header_t         header;
    ctrlm_main_iarm_call_factory_reset_t *reset;
    sem_t *                               semaphore;

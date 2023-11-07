@@ -388,8 +388,7 @@ IARM_Result_t ctrlm_rcp_ipc_iarm_thunder_t::factory_reset(void *arg)
     }
 
     ctrlm_main_iarm_call_factory_reset_t factory_reset = {};
-    factory_reset.api_revision = CTRLM_MAIN_IARM_BUS_API_REVISION;
-    factory_reset.network_id   = CTRLM_MAIN_NETWORK_ID_ALL;
+    factory_reset.network_id = CTRLM_MAIN_NETWORK_ID_ALL;
 
     json_t *ret = json_object();
     int err = 0;

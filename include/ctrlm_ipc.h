@@ -571,14 +571,6 @@ typedef struct {
    unsigned long long       controllers[CTRLM_MAIN_MAX_BOUND_CONTROLLERS]; ///< IEEE Address for precommissioned controllers
 } ctrlm_main_iarm_call_precommision_config_t;
 
-/// @brief Factory Reset Call Structure
-/// @details The Factory Reset Call structure is used in the CTRLM_IARM_CALL_FACTORY_RESET call. See the @link CTRLM_IPC_MAIN_CALLS Calls@endlink section for more details on invoking this call.
-typedef struct {
-   unsigned char            api_revision; ///< Revision of this API
-   ctrlm_iarm_call_result_t result;       ///< Result of the operation
-   ctrlm_network_id_t       network_id;   ///< IN - identifier of network or CTRLM_MAIN_NETWORK_ID_ALL for all networks
-} ctrlm_main_iarm_call_factory_reset_t;
-
 /// @brief Controller Unbind Call Structure
 /// @details This structure provides a method to remove a binding between the target and a controller.  For RF4CE controllers, only the target will be unbound since
 /// there is no method to wake up the controller to unbind it.
@@ -742,24 +734,9 @@ typedef struct {
 typedef struct {
    unsigned char            api_revision;       ///< Revision of this API
    ctrlm_network_id_t       network_id;         ///< IN - Identifier of network
-   unsigned int             timeout;            ///< IN - The timeout in seconds. Set to default value in the HAL if 0
-   ctrlm_iarm_call_result_t result;             ///< OUT - return code of the operation
-} ctrlm_iarm_call_StartPairing_params_t;
-
-typedef struct {
-   unsigned char            api_revision;       ///< Revision of this API
-   ctrlm_network_id_t       network_id;         ///< IN - Identifier of network
    unsigned int             pair_code;          ///< IN - Pairing code from device
    ctrlm_iarm_call_result_t result;             ///< OUT - return code of the operation
 } ctrlm_iarm_call_StartPairWithCode_params_t;
-
-typedef struct {
-   unsigned char            api_revision;                      ///< Revision of this API
-   ctrlm_network_id_t       network_id;                        ///< IN - Identifier of network
-   ctrlm_fmr_alarm_level_t  level;                             ///< IN - volume of the alarm
-   unsigned int             duration;                          ///< IN - duration
-   ctrlm_iarm_call_result_t result;                            ///< OUT - return code of the operation
-} ctrlm_iarm_call_FindMyRemote_params_t;
 
 typedef struct {
    unsigned char                 api_revision;
@@ -796,15 +773,19 @@ typedef struct {
    ctrlm_power_state_t new_state;
 } ctrlm_main_iarm_call_power_state_change_t;
 
+/// @brief Control Manager General Thunder IARM IPC Call Structure
+/// @details The Control Manager General Thunder IARM IPC Call structure is used by multiple CTRLM_MAIN_IARM calls. See the @link CTRLM_IPC_MAIN_CALLS Calls@endlink section for more details on invoking this call.
 typedef struct {
-   unsigned char api_revision;
-   char          result[CTRLM_MAIN_IARM_CALL_RESULT_LEN_MAX];
-   char          payload[];
+   unsigned char api_revision;                                ///< Revision of this API
+   char          result[CTRLM_MAIN_IARM_CALL_RESULT_LEN_MAX]; ///< OUT - Result of the operation formatted in JSON
+   char          payload[];                                   ///< IN - Input params specific to RPC formatted in JSON (e.g. Network ID)
 } ctrlm_main_iarm_call_json_t;
 
+/// @brief Control Manager General Thunder IARM IPC Event Structure
+/// @details The Control Manager General Thunder IARM IPC Event structure is used by multiple CTRLM_MAIN_IARM events. See the @link CTRLM_IPC_MAIN_EVENTS Calls@endlink section for more details on invoking this call.
 typedef struct {
-   unsigned char api_revision;
-   char          payload[];
+   unsigned char api_revision; ///< Revision of this API
+   char          payload[];    ///< OUT - Result of the operation formmated in JSON
 } ctrlm_main_iarm_event_json_t;
 
 /// @}
@@ -868,8 +849,11 @@ typedef struct {
 /// | CTRLM_MAIN_IARM_BUS_NAME | CTRLM_IARM_CALL_UNIQUE_REFERENCE_ID_SET  | ctrlm_main_iarm_call_unique_reference_id_t | Sets the unique reference id for the STB |
 /// | CTRLM_MAIN_IARM_BUS_NAME | CTRLM_IARM_CALL_AUTOBIND_CONFIG_SET      | ctrlm_main_iarm_call_autobind_config_t     | Sets the configuration settings for autobind |
 /// | CTRLM_MAIN_IARM_BUS_NAME | CTRLM_IARM_CALL_PRECOMMISSION_CONFIG_SET | ctrlm_main_iarm_call_precommision_config_t | Sets the pre-commission settings |
-/// | CTRLM_MAIN_IARM_BUS_NAME | CTRLM_IARM_CALL_FACTORY_RESET            | ctrlm_main_iarm_call_factory_reset_t       | Resets settings to factory default for the specified network |
+/// | CTRLM_MAIN_IARM_BUS_NAME | CTRLM_IARM_CALL_FACTORY_RESET            | ctrlm_main_iarm_call_json_t                | Resets settings to factory default for the specified network |
 /// | CTRLM_MAIN_IARM_BUS_NAME | CTRLM_IARM_CALL_CONTROLLER_UNBIND        | ctrlm_main_iarm_call_controller_unbind_t   | Removes a controller from the specified network |
+/// | CTRLM_MAIN_IARM_BUS_NAME | CTRLM_IARM_CALL_LAST_KEYPRESS_GET        | ctrlm_main_iarm_call_json_t                | Returns last key pressed from a controller on a specified network |
+/// | CTRLM_MAIN_IARM_BUS_NAME | CTRLM_IARM_CALL_START_PAIRING            | ctrlm_main_iarm_call_json_t                | Initiates the pairing process for a specified network |
+/// | CTRLM_MAIN_IARM_BUS_NAME | CTRLM_IARM_CALL_FIND_MY_REMOTE           | ctrlm_main_iarm_call_json_t                | Initiates find my remote for controllers on a specified network |
 ///
 /// Examples:
 ///
