@@ -158,37 +158,38 @@ ctrlm_voice_t::ctrlm_voice_t() {
     #ifdef JSON_ARRAY_VAL_STR_VOICE_SERVER_HOSTS_3
     this->url_hostname_pattern_add(JSON_ARRAY_VAL_STR_VOICE_SERVER_HOSTS_3);
     #endif
-    this->prefs.aspect_ratio              = JSON_STR_VALUE_VOICE_ASPECT_RATIO;
-    this->prefs.guide_language            = JSON_STR_VALUE_VOICE_LANGUAGE;
-    this->prefs.app_id_http               = JSON_STR_VALUE_VOICE_APP_ID_HTTP;
-    this->prefs.app_id_ws                 = JSON_STR_VALUE_VOICE_APP_ID_WS;
-    this->prefs.timeout_vrex_connect      = JSON_INT_VALUE_VOICE_VREX_REQUEST_TIMEOUT;
-    this->prefs.timeout_vrex_session      = JSON_INT_VALUE_VOICE_VREX_RESPONSE_TIMEOUT;
-    this->prefs.timeout_stats             = JSON_INT_VALUE_VOICE_TIMEOUT_STATS;
-    this->prefs.timeout_packet_initial    = JSON_INT_VALUE_VOICE_TIMEOUT_PACKET_INITIAL;
-    this->prefs.timeout_packet_subsequent = JSON_INT_VALUE_VOICE_TIMEOUT_PACKET_SUBSEQUENT;
-    this->prefs.bitrate_minimum           = JSON_INT_VALUE_VOICE_BITRATE_MINIMUM;
-    this->prefs.time_threshold            = JSON_INT_VALUE_VOICE_TIME_THRESHOLD;
-    this->prefs.utterance_save            = ctrlm_is_production_build() ? JSON_ARRAY_VAL_BOOL_VOICE_SAVE_LAST_UTTERANCE_0 : JSON_ARRAY_VAL_BOOL_VOICE_SAVE_LAST_UTTERANCE_1;
-    this->prefs.utterance_use_curtail     = JSON_BOOL_VALUE_VOICE_UTTERANCE_USE_CURTAIL;
-    this->prefs.utterance_file_qty_max    = JSON_INT_VALUE_VOICE_UTTERANCE_FILE_QTY_MAX;
-    this->prefs.utterance_file_size_max   = JSON_INT_VALUE_VOICE_UTTERANCE_FILE_SIZE_MAX;
-    this->prefs.utterance_path            = JSON_STR_VALUE_VOICE_UTTERANCE_PATH;
-    this->prefs.utterance_duration_min    = JSON_INT_VALUE_VOICE_MINIMUM_DURATION;
-    this->prefs.ffv_leading_samples       = JSON_INT_VALUE_VOICE_FFV_LEADING_SAMPLES;
-    this->prefs.force_voice_settings      = JSON_BOOL_VALUE_VOICE_FORCE_VOICE_SETTINGS;
-    this->prefs.keyword_sensitivity       = JSON_FLOAT_VALUE_VOICE_KEYWORD_DETECT_SENSITIVITY;
-    this->prefs.vrex_test_flag            = JSON_BOOL_VALUE_VOICE_VREX_TEST_FLAG;
-    this->prefs.vrex_wuw_bypass_flag      = JSON_BOOL_VALUE_VOICE_VREX_WUW_BYPASS_FLAG;
-    this->prefs.force_toggle_fallback     = JSON_BOOL_VALUE_VOICE_FORCE_TOGGLE_FALLBACK;
-    this->prefs.par_voice_enabled         = false;
-    this->prefs.par_voice_eos_method      = JSON_INT_VALUE_VOICE_PAR_VOICE_EOS_METHOD;
-    this->prefs.par_voice_eos_timeout     = JSON_INT_VALUE_VOICE_PAR_VOICE_EOS_TIMEOUT;
+    this->prefs.aspect_ratio                 = JSON_STR_VALUE_VOICE_ASPECT_RATIO;
+    this->prefs.guide_language               = JSON_STR_VALUE_VOICE_LANGUAGE;
+    this->prefs.app_id_http                  = JSON_STR_VALUE_VOICE_APP_ID_HTTP;
+    this->prefs.app_id_ws                    = JSON_STR_VALUE_VOICE_APP_ID_WS;
+    this->prefs.timeout_vrex_connect         = JSON_INT_VALUE_VOICE_VREX_REQUEST_TIMEOUT;
+    this->prefs.timeout_vrex_session         = JSON_INT_VALUE_VOICE_VREX_RESPONSE_TIMEOUT;
+    this->prefs.timeout_stats                = JSON_INT_VALUE_VOICE_TIMEOUT_STATS;
+    this->prefs.timeout_packet_initial       = JSON_INT_VALUE_VOICE_TIMEOUT_PACKET_INITIAL;
+    this->prefs.timeout_packet_subsequent    = JSON_INT_VALUE_VOICE_TIMEOUT_PACKET_SUBSEQUENT;
+    this->prefs.bitrate_minimum              = JSON_INT_VALUE_VOICE_BITRATE_MINIMUM;
+    this->prefs.time_threshold               = JSON_INT_VALUE_VOICE_TIME_THRESHOLD;
+    this->prefs.utterance_save               = ctrlm_is_production_build() ? JSON_ARRAY_VAL_BOOL_VOICE_SAVE_LAST_UTTERANCE_0 : JSON_ARRAY_VAL_BOOL_VOICE_SAVE_LAST_UTTERANCE_1;
+    this->prefs.utterance_use_curtail        = JSON_BOOL_VALUE_VOICE_UTTERANCE_USE_CURTAIL;
+    this->prefs.utterance_file_qty_max       = JSON_INT_VALUE_VOICE_UTTERANCE_FILE_QTY_MAX;
+    this->prefs.utterance_file_size_max      = JSON_INT_VALUE_VOICE_UTTERANCE_FILE_SIZE_MAX;
+    this->prefs.utterance_path               = JSON_STR_VALUE_VOICE_UTTERANCE_PATH;
+    this->prefs.utterance_duration_min       = JSON_INT_VALUE_VOICE_MINIMUM_DURATION;
+    this->prefs.ffv_leading_samples          = JSON_INT_VALUE_VOICE_FFV_LEADING_SAMPLES;
+    this->prefs.force_voice_settings         = JSON_BOOL_VALUE_VOICE_FORCE_VOICE_SETTINGS;
+    this->prefs.keyword_sensitivity          = JSON_FLOAT_VALUE_VOICE_KEYWORD_DETECT_SENSITIVITY;
+    this->prefs.vrex_test_flag               = JSON_BOOL_VALUE_VOICE_VREX_TEST_FLAG;
+    this->prefs.vrex_wuw_bypass_success_flag = JSON_BOOL_VALUE_VOICE_VREX_WUW_BYPASS_SUCCESS_FLAG;
+    this->prefs.vrex_wuw_bypass_failure_flag = JSON_BOOL_VALUE_VOICE_VREX_WUW_BYPASS_FAILURE_FLAG;
+    this->prefs.force_toggle_fallback        = JSON_BOOL_VALUE_VOICE_FORCE_TOGGLE_FALLBACK;
+    this->prefs.par_voice_enabled            = false;
+    this->prefs.par_voice_eos_method         = JSON_INT_VALUE_VOICE_PAR_VOICE_EOS_METHOD;
+    this->prefs.par_voice_eos_timeout        = JSON_INT_VALUE_VOICE_PAR_VOICE_EOS_TIMEOUT;
     this->voice_params_opus_encoder_default();
-    this->xrsr_opened                     = false;
-    this->voice_ipc                       = NULL;
-    this->packet_loss_threshold           = JSON_INT_VALUE_VOICE_PACKET_LOSS_THRESHOLD;
-    this->vsdk_config                     = NULL;
+    this->xrsr_opened                        = false;
+    this->voice_ipc                          = NULL;
+    this->packet_loss_threshold              = JSON_INT_VALUE_VOICE_PACKET_LOSS_THRESHOLD;
+    this->vsdk_config                        = NULL;
 
     ctrlm_telemetry_t *telemetry = ctrlm_get_telemetry_obj();
     if(telemetry) {
@@ -445,7 +446,8 @@ bool ctrlm_voice_t::voice_configure_config_file_json(json_t *obj_voice, json_t *
         conf.config_value_get(JSON_STR_NAME_VOICE_APP_ID_WS,                    this->prefs.app_id_ws);
         conf.config_value_get(JSON_FLOAT_NAME_VOICE_KEYWORD_DETECT_SENSITIVITY, this->prefs.keyword_sensitivity, 0.0, DBL_MAX);
         conf.config_value_get(JSON_BOOL_NAME_VOICE_VREX_TEST_FLAG,              this->prefs.vrex_test_flag);
-        conf.config_value_get(JSON_BOOL_NAME_VOICE_VREX_WUW_BYPASS_FLAG,        this->prefs.vrex_wuw_bypass_flag);
+        conf.config_value_get(JSON_BOOL_NAME_VOICE_VREX_WUW_BYPASS_SUCCESS_FLAG,this->prefs.vrex_wuw_bypass_success_flag);
+        conf.config_value_get(JSON_BOOL_NAME_VOICE_VREX_WUW_BYPASS_FAILURE_FLAG,this->prefs.vrex_wuw_bypass_failure_flag);
         conf.config_value_get(JSON_BOOL_NAME_VOICE_FORCE_TOGGLE_FALLBACK,       this->prefs.force_toggle_fallback);
 
         std::string opus_encoder_params_str;
@@ -2281,8 +2283,12 @@ bool ctrlm_voice_t::voice_stb_data_test_get() const {
     return(this->prefs.vrex_test_flag);
 }
 
-bool ctrlm_voice_t::voice_stb_data_bypass_wuw_verification_get() const {
-    return(this->prefs.vrex_wuw_bypass_flag);
+bool ctrlm_voice_t::voice_stb_data_bypass_wuw_verify_success_get() const {
+    return(this->prefs.vrex_wuw_bypass_success_flag);
+}
+
+bool ctrlm_voice_t::voice_stb_data_bypass_wuw_verify_failure_get() const {
+    return(this->prefs.vrex_wuw_bypass_failure_flag);
 }
 
 void ctrlm_voice_t::voice_stb_data_pii_mask_set(bool mask_pii) {
@@ -3971,7 +3977,8 @@ void ctrlm_voice_t::voice_rfc_retrieved_handler(const ctrlm_rfc_attr_t& attr) {
         }
     }
     attr.get_rfc_value(JSON_BOOL_NAME_VOICE_VREX_TEST_FLAG,              this->prefs.vrex_test_flag);
-    attr.get_rfc_value(JSON_BOOL_NAME_VOICE_VREX_WUW_BYPASS_FLAG,        this->prefs.vrex_wuw_bypass_flag);
+    attr.get_rfc_value(JSON_BOOL_NAME_VOICE_VREX_WUW_BYPASS_SUCCESS_FLAG,this->prefs.vrex_wuw_bypass_success_flag);
+    attr.get_rfc_value(JSON_BOOL_NAME_VOICE_VREX_WUW_BYPASS_FAILURE_FLAG,this->prefs.vrex_wuw_bypass_failure_flag);
     attr.get_rfc_value(JSON_BOOL_NAME_VOICE_FORCE_TOGGLE_FALLBACK,       this->prefs.force_toggle_fallback);
 
     std::string opus_encoder_params_str;

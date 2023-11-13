@@ -96,18 +96,19 @@ bool ctrlm_voice_endpoint_ws_nextgen_t::open() {
 #endif
 
     xrsv_ws_nextgen_params_t      params_ws = {
-       .device_id               = (device_id.empty() == false ? device_id.c_str() : NULL),
-       .account_id              = (account_number.empty() == false ? account_number.c_str() : NULL),
-       .partner_id              = (partner_id.empty() == false ? partner_id.c_str() : NULL),
-       .experience              = (experience.empty() == false ? experience.c_str() : NULL),
-       .audio_profile           = controller_name_to_audio_profile(""),
-       .audio_model             = controller_name_to_audio_model(""),
-       .language                = language.c_str(),
-       .device_mac              = (device_mac.empty() == false ? device_mac.c_str() : NULL),
-       .test_flag               = this->voice_obj->voice_stb_data_test_get(),
-       .bypass_wuw_verification = this->voice_obj->voice_stb_data_bypass_wuw_verification_get(),
-       .mask_pii                = ctrlm_is_pii_mask_enabled(),
-       .user_data               = (void *)this
+       .device_id                 = (device_id.empty() == false ? device_id.c_str() : NULL),
+       .account_id                = (account_number.empty() == false ? account_number.c_str() : NULL),
+       .partner_id                = (partner_id.empty() == false ? partner_id.c_str() : NULL),
+       .experience                = (experience.empty() == false ? experience.c_str() : NULL),
+       .audio_profile             = controller_name_to_audio_profile(""),
+       .audio_model               = controller_name_to_audio_model(""),
+       .language                  = language.c_str(),
+       .device_mac                = (device_mac.empty() == false ? device_mac.c_str() : NULL),
+       .test_flag                 = this->voice_obj->voice_stb_data_test_get(),
+       .bypass_wuw_verify_success = this->voice_obj->voice_stb_data_bypass_wuw_verify_success_get(),
+       .bypass_wuw_verify_failure = this->voice_obj->voice_stb_data_bypass_wuw_verify_failure_get(),
+       .mask_pii                  = ctrlm_is_pii_mask_enabled(),
+       .user_data                 = (void *)this
    };
 
    if((this->xrsv_obj_ws_nextgen = xrsv_ws_nextgen_create(&params_ws)) == NULL) {

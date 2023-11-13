@@ -303,7 +303,8 @@ typedef struct {
    bool                        force_voice_settings;
    double                      keyword_sensitivity;
    bool                        vrex_test_flag;
-   bool                        vrex_wuw_bypass_flag;
+   bool                        vrex_wuw_bypass_success_flag;
+   bool                        vrex_wuw_bypass_failure_flag;
    std::string                 opus_encoder_params_str;
    uint8_t                     opus_encoder_params[CTRLM_RCU_RIB_ATTR_LEN_OPUS_ENCODING_PARAMS];
    bool                        force_toggle_fallback;
@@ -508,7 +509,8 @@ class ctrlm_voice_t {
     virtual void                          voice_stb_data_sat_set(std::string &sat_token);
     const char *                          voice_stb_data_sat_get() const;
     bool                                  voice_stb_data_test_get() const;
-    bool                                  voice_stb_data_bypass_wuw_verification_get() const;
+    bool                                  voice_stb_data_bypass_wuw_verify_success_get() const;
+    bool                                  voice_stb_data_bypass_wuw_verify_failure_get() const;
     virtual void                          voice_stb_data_pii_mask_set(bool mask_pii);
     bool                                  voice_stb_data_pii_mask_get() const;
     virtual bool                          voice_stb_data_device_certificate_set(ctrlm_voice_cert_t &device_cert, bool &ocsp_verify);
