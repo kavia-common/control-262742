@@ -1274,6 +1274,7 @@ static const map<uint16_t, tuple<const char*, const char*>> ctrlm_ble_key_names 
    {KEY_KPASTERISK,    {"Mute",                 "Mute"}},
    {KEY_HOME,          {"Home",                 "Home"}},
    {KEY_F17,           {"Proximity Sensor",     "Proximity Sensor"}},
+   {KEY_F18,           {"Xumo App",             "Xumo App"}},
    {KEY_F8,            {"Voice",                "Voice"}},
    {KEY_ESC,           {"Dismiss",              "Dismiss"}},
    {KEY_F9,            {"Info",                 "Info"}},
