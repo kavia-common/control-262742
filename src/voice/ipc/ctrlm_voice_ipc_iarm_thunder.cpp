@@ -601,12 +601,14 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_types(void *data) {
             XLOGD_WARN("JSON error..");
         }
     } else {
-         XLOGD_ERROR("Voice Object is NULL!");
+        XLOGD_ERROR("Voice Object is NULL!");
     }
     if(obj_result != NULL) {
-         json_result(obj_result, call_data->result, sizeof(call_data->result));
+        json_result(obj_result, call_data->result, sizeof(call_data->result));
+        json_decref(obj_result);
+        obj_result = NULL;
     } else {
-         json_result_bool(false, call_data->result, sizeof(call_data->result));
+        json_result_bool(false, call_data->result, sizeof(call_data->result));
     }
 
     return(IARM_RESULT_SUCCESS);
@@ -622,6 +624,8 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_request(void *data) 
         ret = IARM_RESULT_INVALID_PARAM;
     } else {
         ctrlm_voice_t *voice_obj = ctrlm_get_voice_obj();
+        uuid_t request_uuid;
+
         if(voice_obj) {
             XLOGD_INFO("payload = <%s>", call_data->payload);
 
@@ -644,6 +648,8 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_request(void *data) 
                 request_config.format                 = CTRLM_VOICE_FORMAT_ADPCM;
                 request_config.device                 = CTRLM_VOICE_DEVICE_PTT;
                 
+                uuid_generate(request_uuid);
+
                 json_t *obj_type = json_object_get(obj, "type");
                 std::string str_type = "";
                 std::string str_transcription = "";
@@ -774,7 +780,7 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_request(void *data) 
                     ctrlm_voice_session_response_status_t voice_status = voice_obj->voice_session_req(
                             CTRLM_MAIN_NETWORK_ID_INVALID, CTRLM_MAIN_CONTROLLER_ID_INVALID, 
                             request_config.device, request_config.format, NULL, "APPLICATION", "0.0.0.0", "0.0.0.0", 0.0,
-                            false, NULL, NULL, NULL, (fd >= 0) ? true : false, str_transcription.empty() ? NULL : str_transcription.c_str(), str_audio_file.empty() ? NULL : str_audio_file.c_str(), request_config.low_latency, request_config.low_cpu_util);
+                            false, NULL, NULL, NULL, (fd >= 0) ? true : false, str_transcription.empty() ? NULL : str_transcription.c_str(), str_audio_file.empty() ? NULL : str_audio_file.c_str(), &request_uuid, request_config.low_latency, request_config.low_cpu_util);
                     if (voice_status != VOICE_SESSION_RESPONSE_AVAILABLE && 
                         voice_status != VOICE_SESSION_RESPONSE_AVAILABLE_PAR_VOICE) {
                         XLOGD_ERROR("Failed opening voice session <%s>", ctrlm_voice_session_response_status_str(voice_status));
@@ -784,7 +790,7 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_request(void *data) 
                     if(fd >= 0) {
                         if(result == true) {
                             XLOGD_INFO("Acquired voice session. update pipe fd = <%d>", fd);
-                            result = ctrlm_get_voice_obj()->voice_session_data(CTRLM_MAIN_NETWORK_ID_INVALID, CTRLM_MAIN_CONTROLLER_ID_INVALID, fd);
+                            result = ctrlm_get_voice_obj()->voice_session_data(CTRLM_MAIN_NETWORK_ID_INVALID, CTRLM_MAIN_CONTROLLER_ID_INVALID, fd, &request_uuid);
                         }
                         if(result != true) {
                             close(fd);
@@ -797,7 +803,25 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_request(void *data) 
             XLOGD_ERROR("Voice Object is NULL!");
             result = false;
         }
-        json_result_bool(result, call_data->result, sizeof(call_data->result));
+        json_t *obj_result = json_object();
+
+        int rc = 0;
+        if(!result) {
+            rc |= json_object_set_new_nocheck(obj_result, JSON_THUNDER_RESULT, json_false());
+        } else {
+            char uuid_str[37] = {'\0'};
+            uuid_unparse_lower(request_uuid, uuid_str);
+            rc |= json_object_set_new_nocheck(obj_result, JSON_THUNDER_RESULT, json_true());
+            rc |= json_object_set_new_nocheck(obj_result, JSON_SESSION_ID, json_string(uuid_str));
+        }
+
+        if(rc) {
+            XLOGD_WARN("JSON error..");
+        }
+
+        json_result(obj_result, call_data->result, sizeof(call_data->result));
+        json_decref(obj_result);
+        obj_result = NULL;
     }
 
     return(ret);

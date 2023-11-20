@@ -1328,7 +1328,7 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
                                                                        ctrlm_voice_device_t device_type, ctrlm_voice_format_t format,
                                                                        voice_session_req_stream_params *stream_params,
                                                                        const char *controller_name, const char *sw_version, const char *hw_version, double voltage, bool command_status,
-                                                                       ctrlm_timestamp_t *timestamp, ctrlm_voice_session_rsp_confirm_t *cb_confirm, void **cb_confirm_param, bool use_external_data_pipe, const char *l_transcription_in, const char *audio_file_in, bool low_latency, bool low_cpu_util) {
+                                                                       ctrlm_timestamp_t *timestamp, ctrlm_voice_session_rsp_confirm_t *cb_confirm, void **cb_confirm_param, bool use_external_data_pipe, const char *l_transcription_in, const char *audio_file_in, const uuid_t *uuid, bool low_latency, bool low_cpu_util) {
 
     ctrlm_voice_session_t *session = &this->voice_session[voice_device_to_session_group(device_type)];
     ctrlm_power_state_t    power_state = ctrlm_main_get_power_state();
@@ -1397,7 +1397,7 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
             XLOGD_ERROR("unable to accept a text-only session due to current session - state src <%s> dst <%s>.", ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
             return VOICE_SESSION_RESPONSE_BUSY;
         }
-        if (false == xrsr_session_request(voice_device_to_xrsr(device_type), XRSR_AUDIO_FORMAT_NONE, l_transcription_in, NULL, false, false)) {
+        if (false == xrsr_session_request(voice_device_to_xrsr(device_type), XRSR_AUDIO_FORMAT_NONE, l_transcription_in, NULL, uuid, false, false)) {
             XLOGD_ERROR("Failed to acquire the text-only session from the speech router.");
             return VOICE_SESSION_RESPONSE_BUSY;
         }
@@ -1407,7 +1407,7 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
             XLOGD_ERROR("unable to accept an audio file session due to current session - state src <%s> dst <%s>.", ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
             return VOICE_SESSION_RESPONSE_BUSY;
         }
-        if (false == xrsr_session_request(voice_device_to_xrsr(device_type), XRSR_AUDIO_FORMAT_PCM, NULL, audio_file_in, false, false)) {
+        if (false == xrsr_session_request(voice_device_to_xrsr(device_type), XRSR_AUDIO_FORMAT_PCM, NULL, audio_file_in, uuid, false, false)) {
             XLOGD_ERROR("Failed to acquire the audio file session from the speech router.");
             return VOICE_SESSION_RESPONSE_BUSY;
         }
@@ -1421,7 +1421,7 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
        } else if(format == CTRLM_VOICE_FORMAT_PCM_32_BIT_MULTI) {
           xrsr_format = XRSR_AUDIO_FORMAT_PCM_32_BIT_MULTI;
        }
-       if (false == xrsr_session_request(voice_device_to_xrsr(device_type), xrsr_format, NULL, NULL, low_latency, low_cpu_util)) {
+       if (false == xrsr_session_request(voice_device_to_xrsr(device_type), xrsr_format, NULL, NULL, uuid, low_latency, low_cpu_util)) {
            XLOGD_ERROR("Failed to acquire the microphone session from the speech router.");
            return VOICE_SESSION_RESPONSE_BUSY;
        }
@@ -1745,7 +1745,7 @@ void ctrlm_voice_t::voice_session_data_post_processing(int bytes_sent, const cha
     }
 }
 
-bool ctrlm_voice_t::voice_session_data(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, int fd) {
+bool ctrlm_voice_t::voice_session_data(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, int fd, const uuid_t *uuid) {
     bool ret = false;
 
     ctrlm_voice_session_t *session = &this->voice_session[VOICE_SESSION_GROUP_DEFAULT]; // This is for PTT only
@@ -1778,6 +1778,7 @@ bool ctrlm_voice_t::voice_session_data(ctrlm_network_id_t network_id, ctrlm_cont
             ctrlm_hal_input_params_t hal_input_params;
             hal_input_params.device = voice_device_to_hal(session->voice_device);
             hal_input_params.fd     = fd;
+            hal_input_params.uuid   = uuid;
 
             hal_input_params.input_format.container   = XRAUDIO_CONTAINER_NONE;
             hal_input_params.input_format.encoding    = voice_format_to_xraudio(session->format);
