@@ -121,17 +121,19 @@ void ctrlm_voice_endpoint_ws_nsp_t::voice_session_begin_callback_ws_nsp(void *da
 
     ctrlm_voice_device_t source = xrsr_to_voice_device(dqm->src);
 
-    bool ocsp_verify = false;
+    bool ocsp_verify_stapling = false;
+    bool ocsp_verify_ca       = false;
     xrsr_cert_t *client_cert = &config_in.ws.client_cert;
-    bool has_cert = this->voice_stb_data_client_certificate_get(client_cert, ocsp_verify);
+    bool use_mtls = this->voice_stb_data_client_certificate_get(client_cert, ocsp_verify_stapling, ocsp_verify_ca);
 
-    config_in.ws.host_verify        = true;
-    config_in.ws.ocsp_verify        = ocsp_verify;
-    config_in.ws.cert_expired_allow = true;
-    config_in.ws.cert_revoked_allow = false;
-    config_in.ws.ocsp_expired_allow = false;
+    config_in.ws.host_verify          = true;
+    config_in.ws.ocsp_verify_stapling = ocsp_verify_stapling;
+    config_in.ws.ocsp_verify_ca       = ocsp_verify_ca;
+    config_in.ws.cert_expired_allow   = true;
+    config_in.ws.cert_revoked_allow   = false;
+    config_in.ws.ocsp_expired_allow   = false;
 
-    XLOGD_INFO("session begin - src <%s> device cert <%s>", ctrlm_voice_device_str(source), has_cert ? "YES" : "NO");
+    XLOGD_TELEMETRY("session begin - src <%s> x_MTLS <%s> x_OCSPst <%s> x_OCSPca <%s>", ctrlm_voice_device_str(source), use_mtls ? "YES" : "NO", ocsp_verify_stapling ? "YES" : "NO", ocsp_verify_ca ? "YES" : "NO");
 
     ctrlm_voice_session_begin_cb_t session_begin;
     uuid_copy(session_begin.header.uuid, dqm->uuid);

@@ -667,12 +667,13 @@ int main(int argc, char *argv[]) {
    g_ctrlm.authservice = ctrlm_auth_service_create(g_ctrlm.server_url_authservice);
 
    ctrlm_voice_cert_t device_cert;
-   bool ocsp_verify = false;
+   bool ocsp_verify_stapling = false;
+   bool ocsp_verify_ca       = false;
 
-   if(!g_ctrlm.authservice->device_cert_get(device_cert, ocsp_verify)) {
+   if(!g_ctrlm.authservice->device_cert_get(device_cert, ocsp_verify_stapling, ocsp_verify_ca)) {
       XLOGD_ERROR("unable to get device certificate");
    } else {
-      if(!g_ctrlm.voice_session->voice_stb_data_device_certificate_set(device_cert, ocsp_verify)) {
+      if(!g_ctrlm.voice_session->voice_stb_data_device_certificate_set(device_cert, ocsp_verify_stapling, ocsp_verify_ca)) {
          XLOGD_ERROR("unable to set device certificate");
       }
    }

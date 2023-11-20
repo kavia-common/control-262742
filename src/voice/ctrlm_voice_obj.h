@@ -513,11 +513,11 @@ class ctrlm_voice_t {
     bool                                  voice_stb_data_bypass_wuw_verify_failure_get() const;
     virtual void                          voice_stb_data_pii_mask_set(bool mask_pii);
     bool                                  voice_stb_data_pii_mask_get() const;
-    virtual bool                          voice_stb_data_device_certificate_set(ctrlm_voice_cert_t &device_cert, bool &ocsp_verify);
+    virtual bool                          voice_stb_data_device_certificate_set(ctrlm_voice_cert_t &device_cert, bool &ocsp_verify_stapling, bool &ocsp_verify_ca);
     virtual bool                          voice_stb_data_device_certificate_set(const char *p12_cert, const char *p12_pass);
     virtual bool                          voice_stb_data_device_certificate_set(const char *pem_cert, const char *pem_pkey, const char *pem_chain, const char *pem_passphrase);
     virtual bool                          voice_stb_data_device_certificate_set(X509 *cert_x509, EVP_PKEY *cert_pkey, STACK_OF(X509) *cert_chain);
-    virtual void                          voice_stb_data_device_certificate_get(ctrlm_voice_cert_t &device_cert, bool &ocsp_verify);
+    virtual void                          voice_stb_data_device_certificate_get(ctrlm_voice_cert_t &device_cert, bool &ocsp_verify_stapling, bool &ocsp_verify_ca);
 
     virtual bool                          voice_configure_config_file_json(json_t *obj_voice, json_t *json_obj_vsdk, bool local_conf);
     virtual bool                          voice_configure(ctrlm_voice_iarm_call_settings_t *settings, bool db_write);
@@ -646,7 +646,8 @@ public:
     bool                     mtls_required;
     bool                     secure_url_required;
     bool                     mask_pii;
-    bool                     ocsp_verify;
+    bool                     ocsp_verify_stapling;
+    bool                     ocsp_verify_ca;
     bool                     capture_active;
     ctrlm_voice_cert_t       device_cert;
     voice_session_prefss_t   prefs;

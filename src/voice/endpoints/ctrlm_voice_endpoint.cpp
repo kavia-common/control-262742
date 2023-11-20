@@ -67,24 +67,24 @@ void ctrlm_voice_endpoint_t::voice_stb_data_experience_set(std::string &experien
 void ctrlm_voice_endpoint_t::voice_stb_data_guide_language_set(const char *language) {}
 void ctrlm_voice_endpoint_t::voice_stb_data_mask_pii_set(bool enable) {}
 
-bool ctrlm_voice_endpoint_t::voice_stb_data_client_certificate_get(xrsr_cert_t *client_cert, bool &ocsp_verify) {
-    bool has_cert = false;
+bool ctrlm_voice_endpoint_t::voice_stb_data_client_certificate_get(xrsr_cert_t *client_cert, bool &ocsp_verify_stapling, bool &ocsp_verify_ca) {
+    bool use_mtls = false;
     ctrlm_voice_cert_t device_cert;
-    this->voice_obj->voice_stb_data_device_certificate_get(device_cert, ocsp_verify);
+    this->voice_obj->voice_stb_data_device_certificate_get(device_cert, ocsp_verify_stapling, ocsp_verify_ca);
 
     if(device_cert.type == CTRLM_VOICE_CERT_TYPE_P12) {
         const ctrlm_voice_cert_p12_t *cert_p12 = &device_cert.cert.p12;
         client_cert->type                = XRSR_CERT_TYPE_P12;
         client_cert->cert.p12.filename   = cert_p12->certificate;
         client_cert->cert.p12.passphrase = cert_p12->passphrase;
-        has_cert = true;
+        use_mtls = true;
     } else if(device_cert.type == CTRLM_VOICE_CERT_TYPE_X509) {
         const ctrlm_voice_cert_x509_t *cert_x509 = &device_cert.cert.x509;
         client_cert->type            = XRSR_CERT_TYPE_X509;
         client_cert->cert.x509.x509  = cert_x509->cert_x509;
         client_cert->cert.x509.pkey  = cert_x509->cert_pkey;
         client_cert->cert.x509.chain = cert_x509->cert_chain;
-        has_cert = true;
+        use_mtls = true;
     } else if(device_cert.type == CTRLM_VOICE_CERT_TYPE_PEM) {
         const ctrlm_voice_cert_pem_t *cert_pem = &device_cert.cert.pem;
         client_cert->type                    = XRSR_CERT_TYPE_PEM;
@@ -92,9 +92,9 @@ bool ctrlm_voice_endpoint_t::voice_stb_data_client_certificate_get(xrsr_cert_t *
         client_cert->cert.pem.filename_pkey  = cert_pem->filename_pkey;
         client_cert->cert.pem.filename_chain = cert_pem->filename_chain;
         client_cert->cert.pem.passphrase     = cert_pem->passphrase;
-        has_cert = true;
+        use_mtls = true;
     }
-    return(has_cert);
+    return(use_mtls);
 }
 
 sem_t* ctrlm_voice_endpoint_t::voice_session_vsr_semaphore_get() {

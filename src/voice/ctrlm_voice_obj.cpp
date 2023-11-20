@@ -138,7 +138,8 @@ ctrlm_voice_t::ctrlm_voice_t() {
     this->session_id                      =  0;
     this->software_version                = "N/A";
     this->mask_pii                        = ctrlm_is_production_build() ? JSON_ARRAY_VAL_BOOL_CTRLM_GLOBAL_MASK_PII_0 : JSON_ARRAY_VAL_BOOL_CTRLM_GLOBAL_MASK_PII_1;
-    this->ocsp_verify                     = false;
+    this->ocsp_verify_stapling            = false;
+    this->ocsp_verify_ca                  = false;
     this->capture_active                  = false;
     this->device_cert.type                = CTRLM_VOICE_CERT_TYPE_NONE;
     this->prefs.server_url_src_ptt        = JSON_STR_VALUE_VOICE_URL_SRC_PTT;
@@ -232,6 +233,8 @@ ctrlm_voice_t::ctrlm_voice_t() {
     this->sat_token_required        = JSON_BOOL_VALUE_VOICE_ENABLE_SAT;
     this->mtls_required             = JSON_BOOL_VALUE_VOICE_ENABLE_MTLS;
     this->secure_url_required       = JSON_BOOL_VALUE_VOICE_REQUIRE_SECURE_URL;
+
+    XLOGD_TELEMETRY("require i_SAT <%s> i_MTLS <%s> i_secure_url <%s>", this->sat_token_required ? "YES" : "NO", this->mtls_required ? "YES" : "NO", this->secure_url_required ? "YES" : "NO");
 
     errno_t safec_rc = memset_s(this->sat_token, sizeof(this->sat_token), 0, sizeof(this->sat_token));
     ERR_CHK(safec_rc);
@@ -418,10 +421,13 @@ bool ctrlm_voice_t::voice_configure_config_file_json(json_t *obj_voice, json_t *
             #endif
             conf.config_value_get(JSON_STR_NAME_VOICE_LANGUAGE,                     this->prefs.guide_language);
             conf.config_value_get(JSON_INT_NAME_VOICE_MINIMUM_DURATION,             this->prefs.utterance_duration_min);
-            conf.config_value_get(JSON_BOOL_NAME_VOICE_ENABLE_SAT,                  this->sat_token_required);
+            if(conf.config_value_get(JSON_BOOL_NAME_VOICE_ENABLE_SAT,                  this->sat_token_required)) {
+                ctrlm_sm_voice_sat_enable_write(this->sat_token_required);
+                XLOGD_TELEMETRY("require c_SAT <%s>", this->sat_token_required ? "YES" : "NO");
+            }
             conf.config_value_get(JSON_STR_NAME_VOICE_ASPECT_RATIO,                 this->prefs.aspect_ratio);
         }
- 
+
         std::vector<std::string> obj_server_hosts;
         if(conf.config_value_get(JSON_ARRAY_NAME_VOICE_SERVER_HOSTS, obj_server_hosts)) {
            this->url_hostname_patterns(obj_server_hosts);
@@ -434,8 +440,14 @@ bool ctrlm_voice_t::voice_configure_config_file_json(json_t *obj_voice, json_t *
         conf.config_value_get(JSON_INT_NAME_VOICE_TIMEOUT_PACKET_SUBSEQUENT,    this->prefs.timeout_packet_subsequent);
         conf.config_value_get(JSON_INT_NAME_VOICE_BITRATE_MINIMUM,              this->prefs.bitrate_minimum);
         conf.config_value_get(JSON_INT_NAME_VOICE_TIME_THRESHOLD,               this->prefs.time_threshold);
-        conf.config_value_get(JSON_BOOL_NAME_VOICE_ENABLE_MTLS,                 this->mtls_required);
-        conf.config_value_get(JSON_BOOL_NAME_VOICE_REQUIRE_SECURE_URL,          this->secure_url_required);
+        if(conf.config_value_get(JSON_BOOL_NAME_VOICE_ENABLE_MTLS,              this->mtls_required)) {
+            ctrlm_sm_voice_mtls_enable_write(this->mtls_required);
+            XLOGD_TELEMETRY("require c_MTLS <%s>", this->mtls_required ? "YES" : "NO");
+        }
+        if(conf.config_value_get(JSON_BOOL_NAME_VOICE_REQUIRE_SECURE_URL,       this->secure_url_required)) {
+            ctrlm_sm_voice_secure_url_required_write(this->secure_url_required);
+            XLOGD_TELEMETRY("require c_secure_url <%s>", this->secure_url_required ? "YES" : "NO");
+        }
         conf.config_value_get(JSON_ARRAY_NAME_VOICE_SAVE_LAST_UTTERANCE,        this->prefs.utterance_save, ctrlm_is_production_build() ? CTRLM_JSON_ARRAY_INDEX_PRD : CTRLM_JSON_ARRAY_INDEX_DEV);
         conf.config_value_get(JSON_BOOL_NAME_VOICE_UTTERANCE_USE_CURTAIL,       this->prefs.utterance_use_curtail);
         conf.config_value_get(JSON_INT_NAME_VOICE_UTTERANCE_FILE_QTY_MAX,       this->prefs.utterance_file_qty_max, 1, 100000);
@@ -520,6 +532,8 @@ bool ctrlm_voice_t::voice_configure_config_file_json(json_t *obj_voice, json_t *
             ctrlm_sm_voice_sat_enable_read(this->sat_token_required);
             ctrlm_sm_voice_mtls_enable_read(this->mtls_required);
             ctrlm_sm_voice_secure_url_required_read(this->secure_url_required);
+            XLOGD_TELEMETRY("require m_SAT <%s> m_MTLS <%s> m_secure_url <%s>", this->sat_token_required ? "YES" : "NO", this->mtls_required ? "YES" : "NO", this->secure_url_required ? "YES" : "NO");
+
             ctrlm_db_voice_read_guide_language(this->prefs.guide_language);
             ctrlm_db_voice_read_aspect_ratio(this->prefs.aspect_ratio);
             ctrlm_db_voice_read_utterance_duration_min(this->prefs.utterance_duration_min);
@@ -2305,8 +2319,9 @@ bool ctrlm_voice_t::voice_stb_data_pii_mask_get() const {
    return(this->mask_pii);
 }
 
-bool ctrlm_voice_t::voice_stb_data_device_certificate_set(ctrlm_voice_cert_t &device_cert, bool &ocsp_verify) {
-   this->ocsp_verify = ocsp_verify;
+bool ctrlm_voice_t::voice_stb_data_device_certificate_set(ctrlm_voice_cert_t &device_cert, bool &ocsp_verify_stapling, bool &ocsp_verify_ca) {
+   this->ocsp_verify_stapling = ocsp_verify_stapling;
+   this->ocsp_verify_ca       = ocsp_verify_ca;
    if(device_cert.type == CTRLM_VOICE_CERT_TYPE_P12) {
       return(this->voice_stb_data_device_certificate_set(device_cert.cert.p12.certificate, device_cert.cert.p12.passphrase));
    }
@@ -2316,7 +2331,8 @@ bool ctrlm_voice_t::voice_stb_data_device_certificate_set(ctrlm_voice_cert_t &de
    if(device_cert.type == CTRLM_VOICE_CERT_TYPE_X509) {
       return(this->voice_stb_data_device_certificate_set(device_cert.cert.x509.cert_x509, device_cert.cert.x509.cert_pkey, device_cert.cert.x509.cert_chain));
    }
-   this->ocsp_verify = false;
+   this->ocsp_verify_stapling = false;
+   this->ocsp_verify_ca       = false;
    if(device_cert.type == CTRLM_VOICE_CERT_TYPE_NONE) {
       XLOGD_WARN("NO certificate specified");
       return(true);
@@ -2371,14 +2387,17 @@ bool ctrlm_voice_t::voice_stb_data_device_certificate_set(X509 *cert_x509, EVP_P
    return(true);
 }
 
-void ctrlm_voice_t::voice_stb_data_device_certificate_get(ctrlm_voice_cert_t &device_cert, bool &ocsp_verify) {
+void ctrlm_voice_t::voice_stb_data_device_certificate_get(ctrlm_voice_cert_t &device_cert, bool &ocsp_verify_stapling, bool &ocsp_verify_ca) {
    if(!this->mtls_required) {
       device_cert.type = CTRLM_VOICE_CERT_TYPE_NONE;
-   } else if(this->device_cert.type == CTRLM_VOICE_CERT_TYPE_NONE) {
+      return;
+   }
+   if(this->device_cert.type == CTRLM_VOICE_CERT_TYPE_NONE) {
       XLOGD_ERROR("device cert not available for MTLS");
    }
-   device_cert = this->device_cert;
-   ocsp_verify = this->ocsp_verify;
+   device_cert          = this->device_cert;
+   ocsp_verify_stapling = this->ocsp_verify_stapling;
+   ocsp_verify_ca       = this->ocsp_verify_ca;
 }
 
 bool ctrlm_voice_t::voice_session_requires_stb_data(ctrlm_voice_device_t device_type) {
@@ -3948,12 +3967,15 @@ void ctrlm_voice_t::voice_rfc_retrieved_handler(const ctrlm_rfc_attr_t& attr) {
     attr.get_rfc_value(JSON_INT_NAME_VOICE_TIME_THRESHOLD,               this->prefs.time_threshold);
     if(attr.get_rfc_value(JSON_BOOL_NAME_VOICE_ENABLE_SAT,               this->sat_token_required)) {
         ctrlm_sm_voice_sat_enable_write(this->sat_token_required);
+        XLOGD_TELEMETRY("require r_SAT <%s>",  this->sat_token_required  ? "YES" : "NO");
     }
     if(attr.get_rfc_value(JSON_BOOL_NAME_VOICE_ENABLE_MTLS,              this->mtls_required)) {
         ctrlm_sm_voice_mtls_enable_write(this->mtls_required);
+        XLOGD_TELEMETRY("require r_MTLS <%s>", this->mtls_required ? "YES" : "NO");
     }
     if(attr.get_rfc_value(JSON_BOOL_NAME_VOICE_REQUIRE_SECURE_URL,       this->secure_url_required)) {
         ctrlm_sm_voice_secure_url_required_write(this->secure_url_required);
+        XLOGD_TELEMETRY("require r_secure_url <%s>", this->secure_url_required ? "YES" : "NO");
     }
     attr.get_rfc_value(JSON_INT_NAME_VOICE_FFV_LEADING_SAMPLES,          this->prefs.ffv_leading_samples, 0);
     attr.get_rfc_value(JSON_STR_NAME_VOICE_APP_ID_HTTP,                  this->prefs.app_id_http);

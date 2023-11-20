@@ -32,6 +32,7 @@
 #include "ctrlm_log.h"
 #include "ctrlm_ipc_voice.h"
 #include "ctrlm_shared_memory.h"
+#include "ctrlm_config_default.h"
 
 #define CTRLM_SHARED_MEMORY_NAME "/ctrlm_shared_memory"
 
@@ -121,6 +122,11 @@ bool ctrlm_sm_init() {
       if(created) {
          errno_t safec_rc = memset_s(g_ctrlm_sm.mmap, sizeof(ctrlm_shared_memory_t), 0, sizeof(ctrlm_shared_memory_t));
          ERR_CHK(safec_rc);
+
+         // Set initial values
+         g_ctrlm_sm.mmap->sat_enabled         = JSON_BOOL_VALUE_VOICE_ENABLE_SAT;
+         g_ctrlm_sm.mmap->mtls_enabled        = JSON_BOOL_VALUE_VOICE_ENABLE_MTLS;
+         g_ctrlm_sm.mmap->secure_url_required = JSON_BOOL_VALUE_VOICE_REQUIRE_SECURE_URL;
       }
    }
 

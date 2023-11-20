@@ -75,14 +75,14 @@ public:
    virtual bool get_experience(std::string &experience)       = 0;
    virtual bool get_sat(std::string &sat, time_t &expiration) = 0;
    virtual bool supports_sat_expiration() const               = 0;
-   virtual bool device_cert_get(ctrlm_voice_cert_t &device_cert, bool &ocsp_verify);
+   virtual bool device_cert_get(ctrlm_voice_cert_t &device_cert, bool &ocsp_verify_stapling, bool &ocsp_verify_ca);
 
 private:
    virtual bool device_cert_p12_set(const char *certificate, const char *passphrase);
 
    ctrlm_voice_cert_t device_cert;
-   bool               ocsp_verify;
-
+   bool               ocsp_verify_stapling;
+   bool               ocsp_verify_ca;
 };
 
 ctrlm_auth_t *ctrlm_auth_service_create(std::string url);

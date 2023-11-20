@@ -59,7 +59,7 @@ protected:
     // Helper Functions
     sem_t* voice_session_vsr_semaphore_get();
     static rdkx_timestamp_t valid_timestamp_get(rdkx_timestamp_t *t = NULL);
-    bool   voice_stb_data_client_certificate_get(xrsr_cert_t *client_cert, bool &ocsp_verify);
+    bool   voice_stb_data_client_certificate_get(xrsr_cert_t *client_cert, bool &ocsp_verify_stapling, bool &ocsp_verify_ca);
     // End Helper Functions
 
 protected:
