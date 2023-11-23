@@ -68,7 +68,6 @@
 #ifdef SYSTEMD_NOTIFY
 #include <systemd/sd-daemon.h>
 #endif
-#include <systemd/sd-bus.h>
 #include "xr_voice_sdk.h"
 #include "ctrlm_voice_obj.h"
 #include "ctrlm_voice_obj_generic.h"
@@ -3149,22 +3148,7 @@ gboolean ctrlm_timeout_recently_booted(gpointer user_data) {
 
 gboolean ctrlm_timeout_systemd_restart_delay(gpointer user_data) {
    XLOGD_INFO("Timeout - Update systemd restart delay to " CTRLM_RESTART_DELAY_SHORT "");
-   sd_bus *bus = NULL;
-   int bus_ret = 0;
-   const char *env_variable = "CTRLM_RESTART_DELAY=" CTRLM_RESTART_DELAY_SHORT;
-
-   if((bus_ret = sd_bus_open_system(&bus)) < 0) {
-      XLOGD_ERROR("failed to open system bus");
-      return(FALSE);
-   }
-   if((bus_ret = sd_bus_call_method(bus, "org.freedesktop.systemd1", "/org/freedesktop/systemd1", "org.freedesktop.systemd1.Manager", "SetEnvironment", NULL, NULL, "as", 1, env_variable)) < 0) {
-      XLOGD_ERROR("failed to call SetEnvironment via system bus <%d>", bus_ret);
-      return(FALSE);
-   }
-   if(bus) {
-      sd_bus_unref(bus);
-      bus = NULL;
-   }
+   v_secure_system("systemctl set-environment CTRLM_RESTART_DELAY=" CTRLM_RESTART_DELAY_SHORT);
    return(FALSE);
 }
 

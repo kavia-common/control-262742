@@ -24,14 +24,9 @@
 #include <secure_wrapper.h>
 #include "ctrlm_thunder_helpers.h"
 #include <glib.h>
-#include "safec_lib.h"
-#ifdef THUNDER_SECURITY
-#include <securityagent/SecurityTokenUtil.h>
-#endif
 
 #define THUNDER_CONTROLLER_OPEN_RETRY_MAX      (15)
 #define THUNDER_CONTROLLER_OPEN_RETRY_INTERVAL (5000)
-#define THUNDER_SECURITY_TOKEN_MAX_LENGTH      (2048)
 
 using namespace Thunder;
 using namespace Controller;
@@ -199,26 +194,32 @@ void ctrlm_thunder_controller_t::remove_ready_handler(thunder_ready_handler_t ha
 std::string ctrlm_thunder_controller_t::get_security_token() {
     std::string sToken = "";
 #ifdef THUNDER_SECURITY
-    unsigned char security_buffer[THUNDER_SECURITY_TOKEN_MAX_LENGTH+1] = {0};
-    int security_len = 0;
-    errno_t safec_rc = memset_s(security_buffer, sizeof(security_buffer), 0, sizeof(security_buffer));
-    ERR_CHK(safec_rc);
-    if((security_len = GetSecurityToken(THUNDER_SECURITY_TOKEN_MAX_LENGTH, security_buffer)) > 0) {
-        sToken = (char *)security_buffer;
-        sToken = "token=" + sToken;
-        XLOGD_INFO("Security Token retrieved successfully", sToken.c_str());
-    } else {
-        if(security_len == 0) {
-            XLOGD_WARN("0 length token");
+    FILE *pSecurity = v_secure_popen("r", "/usr/bin/WPEFrameworkSecurityUtility");
+    if(pSecurity) {
+        JsonObject pSecurityJson;
+        std::string pSecurityOutput;
+        std::array<char, 256> pSecurityBuffer;
+
+        while(fgets(pSecurityBuffer.data(), 256, pSecurity) != NULL) {
+            pSecurityOutput += pSecurityBuffer.data();
         }
-        XLOGD_WARN("Security Token retrieval failed!");
+        v_secure_pclose(pSecurity);
+        pSecurityJson.FromString(pSecurityOutput);
+        if(pSecurityJson["success"].Boolean() == true) {
+            XLOGD_INFO("Security Token retrieved successfully");
+            sToken = "token=" + pSecurityJson["token"].String();
+        } else {
+            XLOGD_ERROR("Security Token retrieval failed!");
+        }
+    } else {
+        XLOGD_ERROR("Failed to open security utility");
     }
 #endif
    return sToken;
 }
 
 bool ctrlm_thunder_controller_t::is_thunder_active() {
-   return Thunder::Helpers::is_systemd_process_active("wpeframework.service");
+   return Thunder::Helpers::is_systemd_process_active("wpeframework");
 }
 
 bool ctrlm_thunder_controller_t::open_controller() {

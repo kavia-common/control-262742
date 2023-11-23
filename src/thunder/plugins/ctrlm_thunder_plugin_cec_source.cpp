@@ -94,7 +94,7 @@ ctrlm_thunder_plugin_cec_source_t *ctrlm_thunder_plugin_cec_source_t::getInstanc
 
 bool ctrlm_thunder_plugin_cec_source_t::is_activated() {
     bool ret = false;
-    if(Thunder::Helpers::is_systemd_process_active("cecdaemon.service")) {
+    if(Thunder::Helpers::is_systemd_process_active("cecdaemon")) {
         ret = ctrlm_thunder_plugin_t::is_activated();
     } else {
         XLOGD_WARN("Cec daemon is not running...");
@@ -104,7 +104,7 @@ bool ctrlm_thunder_plugin_cec_source_t::is_activated() {
 
 bool ctrlm_thunder_plugin_cec_source_t::activate() {
     bool ret = false;
-    if(Thunder::Helpers::is_systemd_process_active("cecdaemon.service")) {
+    if(Thunder::Helpers::is_systemd_process_active("cecdaemon")) {
         ret = ctrlm_thunder_plugin_t::activate();
     } else {
         XLOGD_ERROR("Cec daemon is not running...");
