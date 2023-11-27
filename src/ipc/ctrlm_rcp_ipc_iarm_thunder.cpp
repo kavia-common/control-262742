@@ -17,6 +17,7 @@
  * limitations under the License.
 */
 
+#include "algorithm"
 #include "ctrlm_rcp_ipc_iarm_thunder.h"
 #include "ctrlm_network.h"
 #include "irMgr.h"
@@ -507,7 +508,11 @@ json_t* ctrlm_rcp_ipc_iarm_thunder_t::rcu_status_to_json(const ctrlm_iarm_RcuSta
         err |= json_object_set_new_nocheck(remote, TV_IR_CODE,      json_string(rcu_status.remotes[i].tv_code));
         err |= json_object_set_new_nocheck(remote, AMP_IR_CODE,     json_string(rcu_status.remotes[i].avr_code));
         err |= json_object_set_new_nocheck(remote, WAKEUP_KEY_CODE, json_integer(rcu_status.remotes[i].wakeup_key_code));
-        err |= json_object_set_new_nocheck(remote, WAKEUP_CONFIG,   json_string(ctrlm_rcu_wakeup_config_str(rcu_status.remotes[i].wakeup_config)));
+
+        std::string config_str = ctrlm_rcu_wakeup_config_str(rcu_status.remotes[i].wakeup_config);
+        std::transform(config_str.begin(), config_str.end(), config_str.begin(), [](unsigned char c) {return std::tolower(c);});
+
+        err |= json_object_set_new_nocheck(remote, WAKEUP_CONFIG,   json_string(config_str.c_str()));
 
         if (rcu_status.remotes[i].wakeup_config == CTRLM_RCU_WAKEUP_CONFIG_CUSTOM) {
             err |= json_object_set_new_nocheck(remote, WAKEUP_CUSTOM_LIST, wakeup_custom_array);
