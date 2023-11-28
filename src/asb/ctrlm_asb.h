@@ -69,7 +69,6 @@ int                          asb_key_derivation(uint8_t *input, uint8_t *output,
 void                         asb_destroy();
 
 /* -- Defines -- */
-#define ASB_VERSION             "1.3"        ///< Version of this ASB Library
 #define AES_KEY_LEN             (16)         ///< AES Key Length
 #define ASB_KEY_DERIVATION_NONE (0b00000000) ///< Key Derivation Method None bit
 #define ASB_KEY_DERIVATION_1    (0b10000000) ///< Key Derivation Method 1 bit
