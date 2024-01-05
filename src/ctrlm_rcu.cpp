@@ -166,6 +166,11 @@ gboolean ctrlm_rcu_rib_request_set(ctrlm_rcu_iarm_call_rib_request_t *params) {
       XLOGD_ERROR("Invalid length %u", params->length);
       return(false);
    }
+   if(params->network_id == CTRLM_MAIN_NETWORK_ID_ALL) {
+      XLOGD_ERROR("Cannot set rib for multiple networks");
+      return(false);
+   }
+
    sem_t semaphore;
    ctrlm_rib_request_cmd_result_t cmd_result = CTRLM_RIB_REQUEST_PENDING;
 
@@ -320,6 +325,11 @@ gboolean ctrlm_rcu_controller_type_get(ctrlm_network_id_t network_id, ctrlm_cont
 
 gboolean ctrlm_rcu_rf4ce_polling_action(ctrlm_rcu_iarm_call_rf4ce_polling_action_t *params) {
    XLOGD_INFO("(%u, %u)", params->network_id, params->controller_id);
+
+   if(params->network_id == CTRLM_MAIN_NETWORK_ID_ALL) {
+      XLOGD_ERROR("Cannot set polling action for multiple networks");
+      return(false);
+   }
 
    errno_t safec_rc = -1;
    sem_t semaphore;

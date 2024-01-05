@@ -721,6 +721,10 @@ IARM_Result_t ctrlm_main_iarm_call_voice_session_begin(void *arg) {
       XLOGD_ERROR("NULL parameter");
       return(IARM_RESULT_INVALID_PARAM);
    }
+   if(params->network_id == CTRLM_MAIN_NETWORK_ID_ALL) {
+      XLOGD_ERROR("Cannot begin voice session for multiple networks");
+      return(IARM_RESULT_INVALID_PARAM);
+   }
 
    XLOGD_INFO("params->network_id = <%d>", params->network_id);
 
@@ -758,6 +762,10 @@ IARM_Result_t ctrlm_main_iarm_call_voice_session_end(void *arg) {
       XLOGD_ERROR("NULL parameter");
       return(IARM_RESULT_INVALID_PARAM);
    }
+   if(params->network_id == CTRLM_MAIN_NETWORK_ID_ALL) {
+      XLOGD_ERROR("Cannot end voice session for multiple networks");
+      return(IARM_RESULT_INVALID_PARAM);
+   }
 
    XLOGD_INFO("params->network_id = <%d>", params->network_id);
 
@@ -793,6 +801,10 @@ IARM_Result_t ctrlm_main_iarm_call_start_pair_with_code(void *arg) {
    }
    if(params == NULL) {
       XLOGD_ERROR("NULL parameter");
+      return(IARM_RESULT_INVALID_PARAM);
+   }
+   if(params->network_id == CTRLM_MAIN_NETWORK_ID_ALL) {
+      XLOGD_ERROR("Cannot start pair with code for multiple networks");
       return(IARM_RESULT_INVALID_PARAM);
    }
 

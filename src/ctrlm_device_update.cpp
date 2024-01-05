@@ -1466,21 +1466,7 @@ gpointer ctrlm_device_update_thread(gpointer param) {
             msg.archive_file_path[CTRLM_DEVICE_UPDATE_PATH_LENGTH - 1] = '\0';
             msg.network_managing_upgrade = &network_managing_upgrade;
 
-            // CTRLM_MAIN_NETWORK_ID_ALL does not support a different semaphore for each network, so we need
-            // to interate through all networks manually and create a fresh semaphore each time
-            vector<ctrlm_network_id_t> network_list;
-            ctrlm_network_list_get(&network_list);
-            for(const auto &net_id : network_list) {
-               sem_t semaphore;
-               sem_init(&semaphore, 0, 0);
-               msg.semaphore = &semaphore;
-
-               ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::req_process_network_managed_upgrade, &msg, sizeof(msg), NULL, net_id);
-
-               // Wait for the result semaphore to be signaled
-               sem_wait(&semaphore);
-               sem_destroy(&semaphore);
-            }
+            ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::req_process_network_managed_upgrade, &msg, sizeof(msg), NULL, CTRLM_MAIN_NETWORK_ID_ALL, true);
 
             if (!network_managing_upgrade) {
                ctrlm_device_update_process_device_file(xconf_msg->update_file_name, "", NULL);

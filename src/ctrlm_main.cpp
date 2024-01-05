@@ -3114,6 +3114,9 @@ gpointer ctrlm_main_thread(gpointer param) {
                   break;
                }
             }
+            if(dqm->semaphore != NULL) {
+               sem_post(dqm->semaphore);
+            }
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_HANDLER_NEW: {
@@ -3162,6 +3165,9 @@ gpointer ctrlm_main_thread(gpointer param) {
                   XLOGD_ERROR("unnkown handler type");
                   break;
                }
+            }
+            if(dqm->semaphore != NULL) {
+               sem_post(dqm->semaphore);
             }
             delete dqm; msg = NULL;
             break;

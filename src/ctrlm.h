@@ -373,6 +373,7 @@ typedef void (ctrlm_voice_endpoint_t::*ctrlm_msg_handler_voice_t)(void*,int);
 typedef struct {
    ctrlm_main_queue_msg_header_t  header;
    ctrlm_handler_type_t           type;
+   sem_t *                        semaphore;
    void                          *obj;
    union {
       ctrlm_msg_handler_network_t    n;
@@ -386,6 +387,7 @@ typedef struct {
 struct ctrlm_main_queue_msg_handler_new_t {
    ctrlm_main_queue_msg_header_t  header;
    ctrlm_handler_type_t           type;
+   sem_t *                        semaphore;
    void                          *obj;
    union {
       ctrlm_msg_handler_network_t    n;
@@ -514,7 +516,7 @@ std::string ctrlm_main_ir_controller_name_get();
 
 
 template <typename T>
-void ctrlm_main_queue_handler_push(ctrlm_handler_type_t type, T handler, void *data, int size, void *obj = NULL, ctrlm_network_id_t network_id = CTRLM_MAIN_NETWORK_ID_INVALID) {
+void ctrlm_main_queue_handler_push(ctrlm_handler_type_t type, T handler, void *data, int size, void *obj = NULL, ctrlm_network_id_t network_id = CTRLM_MAIN_NETWORK_ID_INVALID, bool synchronous = false) {
    int msg_size = sizeof(ctrlm_main_queue_msg_handler_t) + size;
    if (size > 1) {
       --msg_size;
@@ -526,12 +528,17 @@ void ctrlm_main_queue_handler_push(ctrlm_handler_type_t type, T handler, void *d
       g_assert(0);
       return;
    }
+   sem_t semaphore;
+   if(synchronous) {
+      sem_init(&semaphore, 0, 0);
+   }
    safec_rc = memset_s(msg, msg_size, 0, msg_size);
    ERR_CHK(safec_rc);
    msg->header.type       = CTRLM_MAIN_QUEUE_MSG_TYPE_HANDLER;
    msg->header.network_id = network_id;
    msg->obj               = obj;
    msg->type              = type;
+   msg->semaphore         = synchronous ? &semaphore : NULL;
    switch(type) {
       case CTRLM_HANDLER_NETWORK:    msg->msg_handler.n = (ctrlm_msg_handler_network_t)handler;    break;
       case CTRLM_HANDLER_CONTROLLER: msg->msg_handler.c = (ctrlm_msg_handler_controller_t)handler; break;
@@ -544,20 +551,30 @@ void ctrlm_main_queue_handler_push(ctrlm_handler_type_t type, T handler, void *d
       ERR_CHK(safec_rc);
    }
    ctrlm_main_queue_msg_push(msg);
+
+   if(synchronous) { // Wait for the result semaphore to be signaled
+      sem_wait(&semaphore);
+      sem_destroy(&semaphore);
+   }
 }
 
 template <typename T1, typename T2>
-void ctrlm_main_queue_handler_push_new(ctrlm_handler_type_t type, T1 handler, std::shared_ptr<T2> data, void *obj = NULL, ctrlm_network_id_t network_id = CTRLM_MAIN_NETWORK_ID_INVALID) {
+void ctrlm_main_queue_handler_push_new(ctrlm_handler_type_t type, T1 handler, std::shared_ptr<T2> data, void *obj = NULL, ctrlm_network_id_t network_id = CTRLM_MAIN_NETWORK_ID_INVALID, bool synchronous = false) {
    ctrlm_main_queue_msg_handler_new_t *msg = new (std::nothrow) ctrlm_main_queue_msg_handler_new_t();
    if(NULL == msg) {
       g_assert(0);
       return;
+   }
+   sem_t semaphore;
+   if(synchronous) {
+      sem_init(&semaphore, 0, 0);
    }
 
    msg->header.type       = CTRLM_MAIN_QUEUE_MSG_TYPE_HANDLER_NEW;
    msg->header.network_id = network_id;
    msg->obj               = obj;
    msg->type              = type;
+   msg->semaphore         = synchronous ? &semaphore : NULL;
    msg->data_len          = sizeof(T2);
    msg->data              = data;
 
@@ -569,6 +586,11 @@ void ctrlm_main_queue_handler_push_new(ctrlm_handler_type_t type, T1 handler, st
    }
 
    ctrlm_main_queue_msg_push(msg);
+
+   if(synchronous) { // Wait for the result semaphore to be signaled
+      sem_wait(&semaphore);
+      sem_destroy(&semaphore);
+   }
 }
 
 #endif
