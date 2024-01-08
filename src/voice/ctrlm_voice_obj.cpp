@@ -1431,6 +1431,7 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
     ctrlm_hal_input_params_t hal_input_params;
     hal_input_params.device                   = voice_device_to_hal(device_type);
     hal_input_params.fd                       = -1;
+    hal_input_params.uuid                     = uuid;
     hal_input_params.input_format.container   = XRAUDIO_CONTAINER_NONE;
     hal_input_params.input_format.encoding    = voice_format_to_xraudio(format);
     hal_input_params.input_format.sample_rate = 16000;
