@@ -1407,7 +1407,7 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
             XLOGD_ERROR("unable to accept an audio file session due to current session - state src <%s> dst <%s>.", ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
             return VOICE_SESSION_RESPONSE_BUSY;
         }
-        if (false == xrsr_session_request(voice_device_to_xrsr(device_type), XRSR_AUDIO_FORMAT_PCM, NULL, audio_file_in, uuid, false, false)) {
+        if (false == xrsr_session_request(voice_device_to_xrsr(device_type), (format == CTRLM_VOICE_FORMAT_OPUS) ? XRSR_AUDIO_FORMAT_OPUS : XRSR_AUDIO_FORMAT_PCM, NULL, audio_file_in, uuid, false, false)) {
             XLOGD_ERROR("Failed to acquire the audio file session from the speech router.");
             return VOICE_SESSION_RESPONSE_BUSY;
         }

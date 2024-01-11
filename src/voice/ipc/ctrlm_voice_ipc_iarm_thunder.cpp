@@ -687,89 +687,92 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_request(void *data) 
                                 }
                             }
                             if(request_config.requires_audio_file) {
-                                json_t *obj_audio_file = json_object_get(obj, "audio_file");
-                                if(obj_audio_file == NULL || !json_is_string(obj_audio_file)) {
-                                    XLOGD_ERROR("invalid audio file parameter.");
-                                    result = false;
-                                } else {
-                                    str_audio_file = std::string(json_string_value(obj_audio_file));
-                                    if(str_audio_file.empty()) {
-                                        XLOGD_ERROR("Empty audio file.");
+                                request_config.format = CTRLM_VOICE_FORMAT_PCM;
+
+                                // Optional audio format
+                                json_t *obj_audio_format = json_object_get(obj, "audio_format");
+                                if(obj_audio_format != NULL && json_is_string(obj_audio_format)) {
+                                    std::string str_audio_format = std::string(json_string_value(obj_audio_format));
+                                    transform(str_audio_format.begin(), str_audio_format.end(), str_audio_format.begin(), ::tolower);
+
+                                    if(0 == str_audio_format.compare("opus")) {
+                                        request_config.format = CTRLM_VOICE_FORMAT_OPUS;
+                                    } else if(0 == str_audio_format.compare("pcm")) {
+                                        request_config.format = CTRLM_VOICE_FORMAT_PCM;
+                                    } else {
+                                        XLOGD_ERROR("Invalid audio format <%s>.", str_audio_format.c_str());
+                                        result = false;
+                                    }
+                                }
+
+                                if(result) {
+                                    json_t *obj_audio_file = json_object_get(obj, "audio_file");
+                                    if(obj_audio_file == NULL || !json_is_string(obj_audio_file)) {
+                                        XLOGD_ERROR("invalid audio file parameter.");
                                         result = false;
                                     } else {
-                                        struct stat buf;
-
-                                        XLOGD_INFO("stat file <%s>", str_audio_file.c_str());
-
-                                        errno = 0;
-                                        if(stat(str_audio_file.c_str(), &buf)) {
-                                            int errsv = errno;
-                                            XLOGD_ERROR("Unable to stat file <%s> <%s>", str_audio_file.c_str(), strerror(errsv));
+                                        str_audio_file = std::string(json_string_value(obj_audio_file));
+                                        if(str_audio_file.empty()) {
+                                            XLOGD_ERROR("Empty audio file.");
                                             result = false;
                                         } else {
-                                            bool is_named_pipe = S_ISFIFO(buf.st_mode);
+                                            struct stat buf;
 
-                                            if(is_named_pipe) {
-                                                if(!request_config.supports_named_pipe) {
-                                                    XLOGD_ERROR("named pipe is not supported for request type <%s>", str_request_type);
-                                                    result = false;
-                                                } else {
-                                                    XLOGD_INFO("open named pipe <%s>", str_audio_file.c_str());
-                                                    errno = 0;
-                                                    fd = open(str_audio_file.c_str(), O_RDONLY | O_NONBLOCK);
-                                                    if(fd < 0) {
-                                                        int errsv = errno;
-                                                        XLOGD_ERROR("Unable to open named pipe <%s> <%s>", str_audio_file.c_str(), strerror(errsv));
+                                            XLOGD_INFO("stat file <%s>", str_audio_file.c_str());
+
+                                            errno = 0;
+                                            if(stat(str_audio_file.c_str(), &buf)) {
+                                                int errsv = errno;
+                                                XLOGD_ERROR("Unable to stat file <%s> <%s>", str_audio_file.c_str(), strerror(errsv));
+                                                result = false;
+                                            } else {
+                                                bool is_named_pipe = S_ISFIFO(buf.st_mode);
+
+                                                if(is_named_pipe) {
+                                                    if(!request_config.supports_named_pipe) {
+                                                        XLOGD_ERROR("named pipe is not supported for request type <%s>", str_request_type);
                                                         result = false;
                                                     } else {
-                                                        str_audio_file.clear();
-                                                        request_config.format = CTRLM_VOICE_FORMAT_PCM;
-
-                                                        // Optional audio format
-                                                        json_t *obj_audio_format = json_object_get(obj, "audio_format");
-                                                        if(obj_audio_format != NULL && json_is_string(obj_audio_format)) {
-                                                            std::string str_audio_format = std::string(json_string_value(obj_audio_format));
-                                                            transform(str_audio_format.begin(), str_audio_format.end(), str_audio_format.begin(), ::tolower);
-
-                                                            if(0 == str_audio_format.compare("opus")) {
-                                                                request_config.format = CTRLM_VOICE_FORMAT_OPUS;
-                                                            } else if(0 == str_audio_format.compare("pcm")) {
-                                                                request_config.format = CTRLM_VOICE_FORMAT_PCM;
-                                                            } else {
-                                                                XLOGD_ERROR("Invalid audio format <%s>.", str_audio_format.c_str());
-                                                                result = false;
-                                                            }
+                                                        XLOGD_INFO("open named pipe <%s>", str_audio_file.c_str());
+                                                        errno = 0;
+                                                        fd = open(str_audio_file.c_str(), O_RDONLY | O_NONBLOCK);
+                                                        if(fd < 0) {
+                                                            int errsv = errno;
+                                                            XLOGD_ERROR("Unable to open named pipe <%s> <%s>", str_audio_file.c_str(), strerror(errsv));
+                                                            result = false;
+                                                        } else {
+                                                            str_audio_file.clear();
                                                         }
                                                     }
-                                                }
-                                            } else { // Validate file format
-                                                // open the audio input file
-                                                errno = 0;
-                                                int audio_fd = open(str_audio_file.c_str(), O_RDONLY);
-                                                if(audio_fd < 0) {
-                                                   int errsv = errno;
-                                                   XLOGD_ERROR("Unable to open file <%s> <%s>", str_audio_file.c_str(), strerror(errsv));
-                                                   result = false;
-                                                } else {
-                                                   // verify the audio format
-                                                   uint32_t data_length = 0;
-                                                   xraudio_output_format_t format;
-                                                   int32_t offset =  xraudio_container_header_parse_wave(audio_fd, NULL, 0, &format, &data_length);
-                                                   if(offset < 0) {
-                                                      XLOGD_ERROR("failed to parse wave header <%s>", str_audio_file.c_str());
-                                                      result = false;
-                                                   } else if(format.channel_qty != 1 || format.sample_rate != 16000 || format.sample_size != 2 || format.encoding != XRAUDIO_ENCODING_PCM) {
-                                                      XLOGD_ERROR("unsupported wave file format - channel qty <%u> sample rate <%d> sample size <%u> encoding <%d>", format.channel_qty, format.sample_rate, format.sample_size, format.encoding);
-                                                      result = false;
-                                                   } else if(data_length == 0) {
-                                                      XLOGD_ERROR("zero length audio data <%s>", str_audio_file.c_str());
-                                                      result = false;
+                                                } else { // Validate file format
+                                                    // open the audio input file
+                                                    errno = 0;
+                                                    int audio_fd = open(str_audio_file.c_str(), O_RDONLY);
+                                                    if(audio_fd < 0) {
+                                                        int errsv = errno;
+                                                        XLOGD_ERROR("Unable to open file <%s> <%s>", str_audio_file.c_str(), strerror(errsv));
+                                                        result = false;
+                                                    } else if(request_config.format == CTRLM_VOICE_FORMAT_PCM) {
+                                                       // verify the audio format
+                                                       uint32_t data_length = 0;
+                                                       xraudio_output_format_t format;
+                                                       int32_t offset =  xraudio_container_header_parse_wave(audio_fd, NULL, 0, &format, &data_length);
+                                                       if(offset < 0) {
+                                                           XLOGD_ERROR("failed to parse wave header <%s>", str_audio_file.c_str());
+                                                           result = false;
+                                                       } else if(format.channel_qty != 1 || format.sample_rate != 16000 || format.sample_size != 2 || format.encoding != XRAUDIO_ENCODING_PCM) {
+                                                           XLOGD_ERROR("unsupported wave file format - channel qty <%u> sample rate <%d> sample size <%u> encoding <%d>", format.channel_qty, format.sample_rate, format.sample_size, format.encoding);
+                                                           result = false;
+                                                       } else if(data_length == 0) {
+                                                           XLOGD_ERROR("zero length audio data <%s>", str_audio_file.c_str());
+                                                           result = false;
+                                                       }
+                                                       close(audio_fd);
                                                    }
-                                                   close(audio_fd);
-                                                }
-                                            }
-                                        }
-                                    }
+                                               }
+                                           }
+                                       }
+                                   }
                                 }
                             }
                         }
