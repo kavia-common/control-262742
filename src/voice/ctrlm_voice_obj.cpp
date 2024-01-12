@@ -107,6 +107,7 @@ ctrlm_voice_t::ctrlm_voice_t() {
         session->transcription             = "";
 
         session->is_session_by_file        = false;
+        session->is_session_by_fifo        = false;
 
         session->keyword_verified          = false;
 
@@ -1328,7 +1329,7 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
                                                                        ctrlm_voice_device_t device_type, ctrlm_voice_format_t format,
                                                                        voice_session_req_stream_params *stream_params,
                                                                        const char *controller_name, const char *sw_version, const char *hw_version, double voltage, bool command_status,
-                                                                       ctrlm_timestamp_t *timestamp, ctrlm_voice_session_rsp_confirm_t *cb_confirm, void **cb_confirm_param, bool use_external_data_pipe, const char *l_transcription_in, const char *audio_file_in, const uuid_t *uuid, bool low_latency, bool low_cpu_util) {
+                                                                       ctrlm_timestamp_t *timestamp, ctrlm_voice_session_rsp_confirm_t *cb_confirm, void **cb_confirm_param, bool use_external_data_pipe, const char *l_transcription_in, const char *audio_file_in, const uuid_t *uuid, bool low_latency, bool low_cpu_util, bool audio_fifo_in) {
 
     ctrlm_voice_session_t *session = &this->voice_session[voice_device_to_session_group(device_type)];
     ctrlm_power_state_t    power_state = ctrlm_main_get_power_state();
@@ -1470,6 +1471,7 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
     session->is_session_by_text        = is_session_by_text;
     session->transcription_in          = is_session_by_text ? l_transcription_in : "";
     session->is_session_by_file        = is_session_by_file;
+    session->is_session_by_fifo        = audio_fifo_in;
     session->hal_input_object          = hal_input_object;
     session->state_src                 = CTRLM_VOICE_STATE_SRC_STREAMING;
     session->state_dst                 = CTRLM_VOICE_STATE_DST_REQUESTED;
@@ -1525,7 +1527,7 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
 
         // Start packet timeout, but not if this is a voice session by text or file
         if(!session->is_session_by_text && !session->is_session_by_file) {
-            if(session->network_type == CTRLM_NETWORK_TYPE_IP) {
+            if(session->network_type == CTRLM_NETWORK_TYPE_IP || session->is_session_by_fifo) {
                 session->timeout_packet_tag = g_timeout_add(3000, ctrlm_voice_packet_timeout, NULL);
             } else {
                 session->timeout_packet_tag = g_timeout_add(this->prefs.timeout_packet_initial, ctrlm_voice_packet_timeout, NULL);
@@ -1650,13 +1652,21 @@ void ctrlm_voice_t::voice_session_data_post_processing(int bytes_sent, const cha
     if(session->timeout_packet_tag > 0) {
         g_source_remove(session->timeout_packet_tag);
         // QOS timeout handled at end of this function as it depends on time stamps and samples transmitted
-        if(!this->controller_supports_qos(session->voice_device)) {
-            if(session->network_type == CTRLM_NETWORK_TYPE_IP) {
+        if(!this->controller_supports_qos(session->voice_device) && bytes_sent != 0) {
+            if(session->network_type == CTRLM_NETWORK_TYPE_IP || session->is_session_by_fifo) {
                 session->timeout_packet_tag = g_timeout_add(3000, ctrlm_voice_packet_timeout, NULL);
             } else {
                  session->timeout_packet_tag = g_timeout_add(this->prefs.timeout_packet_subsequent, ctrlm_voice_packet_timeout, NULL);
             }
         }
+    }
+    if(bytes_sent == 0) { // Signals end of stream.  Just stop interpacket timer above...
+       XLOGD_INFO("Audio end of stream");
+       return;
+    }
+    if(bytes_sent < 0) {
+       XLOGD_INFO("Audio read error <%d>", bytes_sent);
+       return;
     }
 
     #ifdef VOICE_BUFFER_STATS
