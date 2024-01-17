@@ -3,7 +3,7 @@
       "minidump_path"                    : "/opt/minidumps",
       "db_path"                          : "/opt/ctrlm.sql",
       "thread_monitor_period"            :        60,
-      "thread_monitor_minidump"          :     false,
+      "thread_monitor_minidump"          :      true,
       "authservice_poll_period"          :         5,
       "authservice_fast_poll_period"     :      1000,
       "authservice_fast_max_retries"     :        25,
