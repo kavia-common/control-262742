@@ -127,7 +127,7 @@
             }
          },
          "xr15v1" : {
-            "methods"                    :         0,
+            "methods"                    :         1,
             "heartbeat" : {
                "trigger"                 :         1,
                "kp_counter"              :         0,
@@ -149,7 +149,7 @@
             }
          },
          "xr16v1" : {
-            "methods"                    :         2,
+            "methods"                    :         3,
             "heartbeat" : {
                "trigger"                 :         1,
                "kp_counter"              :         0,
@@ -168,7 +168,7 @@
             }
          },
          "xrav1" : {
-            "methods"                    :         0,
+            "methods"                    :         1,
             "heartbeat" : {
                "trigger"                 :         1,
                "kp_counter"              :         0,
