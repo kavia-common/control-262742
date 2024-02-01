@@ -153,6 +153,8 @@ void ctrlm_voice_generic_t::voice_sdk_close() {
         this->obj_sdt = NULL;
     }
     #endif
+
+    this->endpoints.clear();
 }
 
 void ctrlm_voice_generic_t::voice_sdk_update_routes() {
