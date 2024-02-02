@@ -73,6 +73,14 @@ void ctrlm_rfc_t::destroy_instance() {
     }
 }
 
+void ctrlm_rfc_t::add_fetch_completed_listener(const ctrlm_rfc_fetch_completed_t &listener) {
+   this->listeners.push_back(listener);
+}
+
+void ctrlm_rfc_t::remove_fetch_completed_listener(const ctrlm_rfc_fetch_completed_t &listener) {
+   // TODO
+}
+
 void ctrlm_rfc_t::add_changed_listener(ctrlm_rfc_t::attrs type, const ctrlm_rfc_attr_changed_t &listener) {
     if(this->attributes.count(type) > 0) {
         this->attributes[type]->add_changed_listener(listener);
@@ -118,6 +126,10 @@ void ctrlm_rfc_t::fetch_attributes() {
         } else {
             XLOGD_DEBUG("rfc is disabled for <%s>", attr->get_tr181_string().c_str());
         }
+    }
+    // Notify fetch completed listeners
+    for(auto &itr : this->listeners) {
+        itr();
     }
 }
 

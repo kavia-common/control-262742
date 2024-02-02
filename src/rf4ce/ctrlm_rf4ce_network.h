@@ -320,6 +320,7 @@ public:
 
    void                                 power_state_change(ctrlm_main_queue_power_state_change_t *dqm);
 
+   void                                 rfc_fetch_completed_handler(void);
    void                                 rfc_retrieved_handler(const ctrlm_rfc_attr_t& attr);
    void                                 rsp_time_updated_handler(const ctrlm_rf4ce_rsp_time_t& attr);
    void                                 notify_controllers_polling_configuration(void *data, size_t size);

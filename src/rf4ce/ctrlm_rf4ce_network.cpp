@@ -277,6 +277,7 @@ ctrlm_obj_network_rf4ce_t::ctrlm_obj_network_rf4ce_t(ctrlm_network_type_t type, 
 
    ctrlm_rfc_t *rfc = ctrlm_rfc_t::get_instance();
    if(rfc) {
+      rfc->add_fetch_completed_listener(std::bind(&ctrlm_obj_network_rf4ce_t::rfc_fetch_completed_handler, this));
       rfc->add_changed_listener(ctrlm_rfc_t::attrs::RF4CE, std::bind(&ctrlm_obj_network_rf4ce_t::rfc_retrieved_handler, this, std::placeholders::_1));
    }
 }
@@ -4618,6 +4619,11 @@ bool ctrlm_obj_network_rf4ce_t::is_key_adjacent(ctrlm_controller_id_t controller
    return ret;
 }
 
+void ctrlm_obj_network_rf4ce_t::rfc_fetch_completed_handler(void) {
+   XLOGD_INFO("configuration may have changed.. notify remotes via heartbeat action");
+   ctrlm_rf4ce_polling_action_push(network_id_get(), CTRLM_MAIN_CONTROLLER_ID_ALL, RF4CE_POLLING_ACTION_PROFILE_CONFIGURATION, NULL, 0);
+}
+
 void ctrlm_obj_network_rf4ce_t::rfc_retrieved_handler(const ctrlm_rfc_attr_t& attr) {
    attr.get_rfc_value(JSON_STR_NAME_NETWORK_RF4CE_USER_STRING,user_string_);
    attr.get_rfc_value(JSON_INT_NAME_NETWORK_RF4CE_TIMEOUT_KEY_RELEASE, timeout_key_release_, 0);
@@ -4845,8 +4851,8 @@ void ctrlm_obj_network_rf4ce_t::rfc_retrieved_handler(const ctrlm_rfc_attr_t& at
 }
 
 void ctrlm_obj_network_rf4ce_t::rsp_time_updated_handler(const ctrlm_rf4ce_rsp_time_t& attr) {
-   XLOGD_INFO("rsp times have changed.. notify remotes via heartbeat action");
-   ctrlm_rf4ce_polling_action_push(network_id_get(), CTRLM_MAIN_CONTROLLER_ID_ALL, RF4CE_POLLING_ACTION_PROFILE_CONFIGURATION, NULL, 0);
+   XLOGD_INFO("rsp times have changed.. do not notify remotes since this is done every restart");
+   //ctrlm_rf4ce_polling_action_push(network_id_get(), CTRLM_MAIN_CONTROLLER_ID_ALL, RF4CE_POLLING_ACTION_PROFILE_CONFIGURATION, NULL, 0);
 }
 
 void ctrlm_obj_network_rf4ce_t::notify_controllers_polling_configuration(void *data, size_t size) {

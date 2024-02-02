@@ -27,6 +27,11 @@
  * This class is a singleton that manages all RFC interactions
  */
 class ctrlm_rfc_t {
+/**
+ * This is the callback type that will be called when an RFC fetch has completed
+ */
+typedef std::function<void(void)> ctrlm_rfc_fetch_completed_t;
+
 public:
     enum attrs {
         VSDK,
@@ -59,6 +64,17 @@ public:
     void fetch_attributes();
 
 public:
+    /**
+     * Adds the callback that is called when an RFC fetch has been completed
+     * @param listener The callback
+     */
+    void add_fetch_completed_listener(const ctrlm_rfc_fetch_completed_t &listener);
+    /**
+     * Removes the callback that is called when an RFC fetch has been completed
+     * @param listener The callback
+     */
+    void remove_fetch_completed_listener(const ctrlm_rfc_fetch_completed_t &listener);
+
     /**
      * Adds the callback that is called when an RFC attribute value has changed
      * @param type The RFC attribute type
@@ -100,6 +116,7 @@ private:
 
 private:
     std::map<attrs, ctrlm_rfc_attr_t *> attributes;
+    std::vector<ctrlm_rfc_fetch_completed_t> listeners;
 };
 
 #endif
