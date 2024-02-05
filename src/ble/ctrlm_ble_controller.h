@@ -40,11 +40,15 @@
 // Enumerations
 //////////////////////////////////////////
 
+// This controller type enumeration lists the family of remotes
+// that all take the same firmware image.
+// For example, the LC103 family includes LC103, LC203, LC102, etc.
 typedef enum {
    BLE_CONTROLLER_TYPE_PR1,
    BLE_CONTROLLER_TYPE_LC103,
    BLE_CONTROLLER_TYPE_EC302,
    BLE_CONTROLLER_TYPE_XR100,
+   BLE_CONTROLLER_TYPE_PR3,
    BLE_CONTROLLER_TYPE_UNKNOWN,
    BLE_CONTROLLER_TYPE_INVALID
 } ctrlm_ble_controller_type_t;

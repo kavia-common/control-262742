@@ -56,6 +56,10 @@ using namespace std;
 
 #define BROADCAST_PRODUCT_NAME_XR100                     ("Xumo XR100")
 #define XCONF_PRODUCT_NAME_XR100                         ("XR100-10")
+
+#define BROADCAST_PRODUCT_NAME_PR3                       ("PR3 EntOS RCU")
+#define BROADCAST_PRODUCT_NAME_PR4                       ("PR4 EntOS RCU")
+#define XCONF_PRODUCT_NAME_PR3                           ("PR3-10")
 // End Defines
 
 
@@ -153,6 +157,7 @@ std::string ctrlm_obj_controller_ble_t::controller_type_str_get(void) {
       case BLE_CONTROLLER_TYPE_LC103:   return(string("BLE_CONTROLLER_LC103"));
       case BLE_CONTROLLER_TYPE_EC302:   return(string("BLE_CONTROLLER_EC302"));
       case BLE_CONTROLLER_TYPE_XR100:   return(string("BLE_CONTROLLER_XR100"));
+      case BLE_CONTROLLER_TYPE_PR3:     return(string("BLE_CONTROLLER_PR3"));
       case BLE_CONTROLLER_TYPE_UNKNOWN: return(string("BLE_CONTROLLER_UNKNOWN"));
       case BLE_CONTROLLER_TYPE_INVALID: return(string("BLE_CONTROLLER_INVALID"));
       default:                          return(string("INVALID__TYPE"));
@@ -173,6 +178,9 @@ void ctrlm_obj_controller_ble_t::setTypeFromProductName() {
       controller_type_ = BLE_CONTROLLER_TYPE_LC103;
    } else if (name.find(BROADCAST_PRODUCT_NAME_XR100) != std::string::npos) {
       controller_type_ = BLE_CONTROLLER_TYPE_XR100;
+   } else if (name.find(BROADCAST_PRODUCT_NAME_PR3) != std::string::npos ||
+              name.find(BROADCAST_PRODUCT_NAME_PR4) != std::string::npos) {
+      controller_type_ = BLE_CONTROLLER_TYPE_PR3;
    } else {
       controller_type_ = BLE_CONTROLLER_TYPE_UNKNOWN;
    }
@@ -192,6 +200,9 @@ bool ctrlm_obj_controller_ble_t::getOTAProductName(string &name) {
          break;
       case BLE_CONTROLLER_TYPE_XR100:
          name = XCONF_PRODUCT_NAME_XR100;
+         break;
+      case BLE_CONTROLLER_TYPE_PR3:
+         name = XCONF_PRODUCT_NAME_PR3;
          break;
       default:
          XLOGD_ERROR("controller of type %s not mapped to OTA product name", controller_type_str_get().c_str());
