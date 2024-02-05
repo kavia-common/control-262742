@@ -51,7 +51,6 @@ controlMgr_SOURCES = ctrlm_main.cpp                           \
                      ctrlm_main_iarm.cpp                      \
                      ctrlm_utils.cpp                          \
                      ctrlm_network.cpp                        \
-                     ctrlm_network_iarm.cpp                   \
                      ctrlm_controller.cpp                     \
                      ctrlm_ir_controller.cpp                  \
                      ctrlm_rcu.cpp                            \

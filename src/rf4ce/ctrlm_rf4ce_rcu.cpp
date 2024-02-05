@@ -574,6 +574,8 @@ void ctrlm_obj_network_rf4ce_t::ind_process_data_rcu(ctrlm_main_queue_msg_rf4ce_
       case RF4CE_FRAME_CONTROL_CONFIGURATION_COMPLETE: {
          XLOGD_INFO("Configuration Complete command");
          controllers_[dqm->controller_id]->rib_configuration_complete(dqm->timestamp, (ctrlm_rf4ce_rib_configuration_complete_status_t)cmd_data[1]);
+         set_rf_pair_state(CTRLM_RF_PAIR_STATE_COMPLETE);
+         iarm_event_rcu_status();
          break;
       }
       default: {

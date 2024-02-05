@@ -552,7 +552,7 @@ public:
    void db_store();
 
    virtual void configure_rib();
-   bool is_bound(void);
+   bool is_bound(void) const;
    void backup_pairing(void *data);
    void restore_pairing(void);
    void user_string_set(guchar *user_string);
@@ -624,6 +624,15 @@ public:
    virtual void           controller_product_name_updated(const ctrlm_rf4ce_product_name_t& product_name);
    virtual void           controller_irdb_status_updated(const ctrlm_rf4ce_controller_irdb_status_t& status);
    guint8                 polling_methods_get() const;
+
+   virtual bool               get_connected() const;
+   virtual std::string        get_name() const;
+   virtual std::string        get_manufacturer() const;
+   virtual ctrlm_sw_version_t get_sw_revision() const;
+   virtual ctrlm_hw_version_t get_hw_revision() const;
+   virtual std::string        get_fw_revision() const;
+   virtual uint8_t            get_battery_percent() const;
+   virtual uint16_t           get_last_wakeup_key() const;
 
    void print_remote_firmware_debug_info(ctrlm_rf4ce_controller_firmware_log_t, std::string message = "");
 

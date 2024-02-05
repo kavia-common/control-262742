@@ -94,7 +94,6 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_manufacturers(void *arg) {
     bool success                           = false;
     ctrlm_ir_device_type_t ir_dev_type     = CTRLM_IR_DEVICE_UNKNOWN;
     ctrlm_irdb_dev_type_t dev_type         = CTRLM_IRDB_DEV_TYPE_INVALID;
-    int network_type_val                   = 0;
     std::string av_dev_str;
     std::string manufacturer;
     json_config conf;
@@ -107,11 +106,6 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_manufacturers(void *arg) {
 
     if(payload == NULL || !conf.config_object_set(payload)) {
         XLOGD_ERROR("Invalid payload from parameters");
-        return(IARM_RESULT_INVALID_PARAM);
-    }
-
-    if(!conf.config_value_get(NET_TYPE, network_type_val)) {
-        XLOGD_ERROR("Missing %s parameter", NET_TYPE);
         return(IARM_RESULT_INVALID_PARAM);
     }
 
@@ -172,7 +166,6 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_models(void *arg) {
     bool success                           = false;
     ctrlm_ir_device_type_t ir_dev_type     = CTRLM_IR_DEVICE_UNKNOWN;
     ctrlm_irdb_dev_type_t dev_type         = CTRLM_IRDB_DEV_TYPE_INVALID;
-    int network_type_val                   = 0;
     std::string av_dev_str, manufacturer, model;
     json_config conf;
 
@@ -184,11 +177,6 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_models(void *arg) {
 
     if(payload == NULL || !conf.config_object_set(payload)) {
         XLOGD_ERROR("Invalid payload from parameters");
-        return(IARM_RESULT_INVALID_PARAM);
-    }
-
-    if(!conf.config_value_get(NET_TYPE, network_type_val)) {
-        XLOGD_ERROR("Missing %s parameter", NET_TYPE);
         return(IARM_RESULT_INVALID_PARAM);
     }
 
@@ -255,7 +243,6 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_ir_codes_by_auto_lookup(void *a
     json_t *avr_man, *avr_model, *avr_codes = NULL;
     ctrlm_irdb_t *irdb                      = ctrlm_main_irdb_get();
     bool success                            = false;
-    int network_type_val                    = 0;
     json_config conf;
 
     if(call_data == NULL || call_data->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
@@ -266,11 +253,6 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_ir_codes_by_auto_lookup(void *a
 
     if(payload == NULL || !conf.config_object_set(payload)) {
         XLOGD_ERROR("Invalid payload from parameters");
-        return(IARM_RESULT_INVALID_PARAM);
-    }
-
-    if(!conf.config_value_get(NET_TYPE, network_type_val)) {
-        XLOGD_ERROR("Missing %s parameter", NET_TYPE);
         return(IARM_RESULT_INVALID_PARAM);
     }
 
@@ -335,7 +317,6 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_ir_codes_by_names(void *arg) {
     bool success                            = false;
     ctrlm_ir_device_type_t ir_dev_type      = CTRLM_IR_DEVICE_UNKNOWN;
     ctrlm_irdb_dev_type_t dev_type          = CTRLM_IRDB_DEV_TYPE_INVALID;
-    int network_type_val                    = 0;
     std::string av_dev_str, manufacturer, model;
     json_config conf;
 
@@ -347,11 +328,6 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_ir_codes_by_names(void *arg) {
 
     if(payload == NULL || !conf.config_object_set(payload)) {
         XLOGD_ERROR("Invalid payload from parameters");
-        return(IARM_RESULT_INVALID_PARAM);
-    }
-
-    if(!conf.config_value_get(NET_TYPE, network_type_val)) {
-        XLOGD_ERROR("Missing %s parameter", NET_TYPE);
         return(IARM_RESULT_INVALID_PARAM);
     }
 
@@ -419,7 +395,8 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::set_ir_codes_by_name(void *arg) {
     bool success                            = false;
     ctrlm_irdb_dev_type_t dev_type          = CTRLM_IRDB_DEV_TYPE_INVALID;
     ctrlm_ir_device_type_t ir_dev_type      = CTRLM_IR_DEVICE_UNKNOWN;
-    int network_type_val, remote_id         = 0;
+    int network_type_val                    = CTRLM_NETWORK_TYPE_INVALID;
+    int remote_id                           = 0;
     std::string av_dev_str, code;
     json_config conf;
 
@@ -435,8 +412,7 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::set_ir_codes_by_name(void *arg) {
     }
 
     if(!conf.config_value_get(NET_TYPE, network_type_val)) {
-        XLOGD_ERROR("Missing %s parameter", NET_TYPE);
-        return(IARM_RESULT_INVALID_PARAM);
+        XLOGD_INFO("Missing %s parameter - defaulting to all networks", NET_TYPE);
     }
 
     if(!conf.config_value_get(AV_DEV_TYPE, av_dev_str)) {
@@ -454,7 +430,9 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::set_ir_codes_by_name(void *arg) {
         return(IARM_RESULT_INVALID_PARAM);
     }
 
-    ctrlm_network_id_t network_id       = ctrlm_network_id_get(static_cast<ctrlm_network_type_t>(network_type_val));
+    ctrlm_network_id_t network_id       = (network_type_val == CTRLM_NETWORK_TYPE_INVALID) ?
+                                          CTRLM_MAIN_NETWORK_ID_ALL :
+                                          ctrlm_network_id_get(static_cast<ctrlm_network_type_t>(network_type_val));
     ctrlm_controller_id_t controller_id = static_cast<ctrlm_controller_id_t>(remote_id);
     ir_dev_type                         = (av_dev_str == "AMP") ? CTRLM_IR_DEVICE_AMP : CTRLM_IR_DEVICE_TV;
 
@@ -488,7 +466,8 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::clear_ir_codes(void *arg) {
     json_t *payload                         = NULL;
     ctrlm_irdb_t *irdb                      = ctrlm_main_irdb_get();
     bool success                            = false;
-    int network_type_val, remote_id         = 0;
+    int network_type_val                    = CTRLM_NETWORK_TYPE_INVALID;
+    int remote_id                           = 0;
     json_config conf;
 
     if(call_data == NULL || call_data->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
@@ -503,8 +482,7 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::clear_ir_codes(void *arg) {
     }
 
     if(!conf.config_value_get(NET_TYPE, network_type_val)) {
-        XLOGD_ERROR("Missing %s parameter", NET_TYPE);
-        return(IARM_RESULT_INVALID_PARAM);
+        XLOGD_INFO("Missing %s parameter - defaulting to all networks", NET_TYPE);
     }
 
     if(!conf.config_value_get(REMOTE_ID, remote_id)){
@@ -512,7 +490,9 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::clear_ir_codes(void *arg) {
         return(IARM_RESULT_INVALID_PARAM);
     }
 
-    ctrlm_network_id_t network_id       = ctrlm_network_id_get(static_cast<ctrlm_network_type_t>(network_type_val));
+    ctrlm_network_id_t network_id       = (network_type_val == CTRLM_NETWORK_TYPE_INVALID) ?
+                                          CTRLM_MAIN_NETWORK_ID_ALL :
+                                          ctrlm_network_id_get(static_cast<ctrlm_network_type_t>(network_type_val));
     ctrlm_controller_id_t controller_id = static_cast<ctrlm_controller_id_t>(remote_id);
 
     if(irdb) {
@@ -540,7 +520,6 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::initialize_irdb(void *arg) {
     json_t *payload                         = NULL;
     ctrlm_irdb_t *irdb                      = ctrlm_main_irdb_get();
     bool success                            = false;
-    int network_type_val                    = 0;
     json_config conf;
 
     if(call_data == NULL || call_data->api_revision != CTRLM_MAIN_IARM_BUS_API_REVISION) {
@@ -551,11 +530,6 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::initialize_irdb(void *arg) {
 
     if(payload == NULL || !conf.config_object_set(payload)) {
         XLOGD_ERROR("Invalid payload from parameters");
-        return(IARM_RESULT_INVALID_PARAM);
-    }
-
-    if(!conf.config_value_get(NET_TYPE, network_type_val)) {
-        XLOGD_ERROR("Missing %s parameter", NET_TYPE);
         return(IARM_RESULT_INVALID_PARAM);
     }
 

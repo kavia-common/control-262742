@@ -37,18 +37,14 @@
 
 #define THREAD_ID_VALIDATE() thread_id_validate(__FUNCTION__)
 
-typedef struct {
+typedef struct : public ctrlm_network_all_ipc_result_wrapper_t {
    unsigned char            api_revision;
-   ctrlm_network_id_t       network_id;
    unsigned int             timeout;
-   ctrlm_iarm_call_result_t result;
 } ctrlm_iarm_call_StartPairing_params_t;
 
-typedef struct {
-   ctrlm_network_id_t       network_id;
+typedef struct : public ctrlm_network_all_ipc_result_wrapper_t {
    ctrlm_fmr_alarm_level_t  level;
    unsigned int             duration;
-   ctrlm_iarm_call_result_t result;
 } ctrlm_iarm_call_FindMyRemote_params_t;
 
 typedef struct {
@@ -65,19 +61,19 @@ typedef struct {
 
 typedef struct {
    ctrlm_main_queue_msg_header_t               header;
-   std::shared_ptr<ctrlm_rcp_ipc_net_status_t> params;
+   std::shared_ptr<ctrlm_network_all_ipc_reply_wrapper_t<ctrlm_rcp_ipc_net_status_t>> params;
    sem_t *                                     semaphore;
 } ctrlm_main_queue_msg_get_rcu_status_t;
 
 typedef struct {
    ctrlm_main_queue_msg_header_t             header;
-   ctrlm_main_iarm_call_last_key_info_t     *params;
+   std::shared_ptr<ctrlm_network_all_ipc_reply_wrapper_t<ctrlm_main_iarm_call_last_key_info_t>> params;
    sem_t *                                   semaphore;
 } ctrlm_main_queue_msg_get_last_keypress_t;
 
 typedef struct {
    ctrlm_main_queue_msg_header_t             header;
-   ctrlm_iarm_call_StartPairing_params_t    *params;
+   std::shared_ptr<ctrlm_iarm_call_StartPairing_params_t> params;
    sem_t *                                   semaphore;
 } ctrlm_main_queue_msg_start_pairing_t;
 
@@ -89,7 +85,7 @@ typedef struct {
 
 typedef struct {
    ctrlm_main_queue_msg_header_t             header;
-   ctrlm_iarm_call_FindMyRemote_params_t    *params;
+   std::shared_ptr<ctrlm_iarm_call_FindMyRemote_params_t> params;
    sem_t *                                   semaphore;
 } ctrlm_main_queue_msg_find_my_remote_t;
 
@@ -114,7 +110,6 @@ typedef struct {
 } ctrlm_network_term_hal_t;
 
 void ctrlm_network_property_set(ctrlm_network_id_t network_id, ctrlm_hal_network_property_t property, void *value, guint32 length);
-void ctrlm_network_iarm_event_controller_unbind(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, ctrlm_unbind_reason_t reason);
 
 typedef void *(*ctrlm_hal_network_main_t)(ctrlm_hal_main_init_t *main_init);
 typedef ctrlm_hal_result_t (*ctrlm_hal_req_network_term_t)(void);
@@ -193,6 +188,7 @@ public:
    virtual bool         bind_validation_timeout(ctrlm_controller_id_t controller_id);
    virtual std::vector<ctrlm_obj_controller_t *> get_controller_obj_list() const;
    virtual ctrlm_ir_state_t                      get_ir_prog_state() const;
+   virtual void                                  set_rf_pair_state(ctrlm_rf_pair_state_t rf_pair_state);
    virtual ctrlm_rf_pair_state_t                 get_rf_pair_state() const;
 
    virtual void         req_process_network_status(void *data, int size);
@@ -226,6 +222,8 @@ public:
    virtual void         power_state_change(ctrlm_main_queue_power_state_change_t *dqm);
    time_t               stale_remote_time_threshold_get();
 
+   virtual void         iarm_event_rcu_status(void);
+
    // Internal methods
 
    std::string              version_;
@@ -242,6 +240,8 @@ protected:
    ctrlm_network_type_t           type_ = CTRLM_NETWORK_TYPE_INVALID;
    ctrlm_network_id_t             id_   = 0;
    std::string                    name_;
+   ctrlm_rf_pair_state_t          state_    = CTRLM_RF_PAIR_STATE_INITIALIZING;
+   ctrlm_ir_state_t               ir_state_ = CTRLM_IR_STATE_IDLE;
 
    const char *         get_thread_name(const GThread *thread_id) const;
    void                 thread_id_validate(const char *pCallingFunction) const;

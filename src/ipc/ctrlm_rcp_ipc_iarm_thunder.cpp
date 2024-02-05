@@ -125,10 +125,9 @@ IARM_Result_t ctrlm_rcp_ipc_iarm_thunder_t::start_pairing(void *arg)
         return(IARM_RESULT_INVALID_PARAM);
     }
 
-    int net_type = 0;
+    int net_type = CTRLM_NETWORK_TYPE_INVALID;
     if(!config.config_value_get(NET_TYPE, net_type)) {
-        XLOGD_ERROR("Missing %s parameter", NET_TYPE);
-        return(IARM_RESULT_INVALID_PARAM);
+        XLOGD_INFO("Missing %s parameter - defaulting to all networks", NET_TYPE);
     }
 
     int timeout = 0;
@@ -136,19 +135,19 @@ IARM_Result_t ctrlm_rcp_ipc_iarm_thunder_t::start_pairing(void *arg)
         XLOGD_INFO("Missing %s parameter - defaulting to no timeout (0s)", TIMEOUT);
     }
 
-    ctrlm_iarm_call_StartPairing_params_t params = {};
-    params.network_id = ctrlm_network_id_get(static_cast<ctrlm_network_type_t>(net_type));
-    params.timeout    = timeout;
+    std::shared_ptr<ctrlm_iarm_call_StartPairing_params_t> params = std::make_shared<ctrlm_iarm_call_StartPairing_params_t>();
+    params->set_net_id((net_type == CTRLM_NETWORK_TYPE_INVALID) ? CTRLM_MAIN_NETWORK_ID_ALL : ctrlm_network_id_get(static_cast<ctrlm_network_type_t>(net_type)));
+    params->timeout = timeout;
 
-    sync_send_netw_handler_to_main_queue<ctrlm_iarm_call_StartPairing_params_t *,
-                                         ctrlm_main_queue_msg_start_pairing_t>
-                                        (&params,
-                                        (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::req_process_start_pairing);
+    sync_send_netw_handler_to_main_queue_new<ctrlm_iarm_call_StartPairing_params_t,
+                                             ctrlm_main_queue_msg_start_pairing_t>
+                                             (params,
+                                             (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::req_process_start_pairing);
 
     json_t *ret = json_object();
     int err = 0;
 
-    err |= json_object_set_new_nocheck(ret, SUCCESS, json_boolean(params.result == CTRLM_IARM_CALL_RESULT_SUCCESS));
+    err |= json_object_set_new_nocheck(ret, SUCCESS, json_boolean(params->get_result()));
 
     if (err) {
         XLOGD_ERROR("JSON object set error");
@@ -188,25 +187,33 @@ IARM_Result_t ctrlm_rcp_ipc_iarm_thunder_t::get_net_status(void *arg)
         return(IARM_RESULT_INVALID_PARAM);
     }
 
-    int net_type = 0;
-    if(!config.config_value_get(NET_TYPE, net_type)) {
-        XLOGD_ERROR("Missing %s parameter", NET_TYPE);
-        return(IARM_RESULT_INVALID_PARAM);
+    int net_type = CTRLM_NETWORK_TYPE_INVALID;
+    if (!config.config_value_get(NET_TYPE, net_type)) {
+        XLOGD_INFO("Missing %s parameter - defaulting to all networks", NET_TYPE);
     }
 
-    std::shared_ptr<ctrlm_rcp_ipc_net_status_t> params = std::make_shared<ctrlm_rcp_ipc_net_status_t>();
-    params->set_net_id(ctrlm_network_id_get(static_cast<ctrlm_network_type_t>(net_type)));
+    std::shared_ptr<ctrlm_network_all_ipc_reply_wrapper_t<ctrlm_rcp_ipc_net_status_t>> params = std::make_shared<ctrlm_network_all_ipc_reply_wrapper_t<ctrlm_rcp_ipc_net_status_t>>();
+    params->set_net_id((net_type == CTRLM_NETWORK_TYPE_INVALID) ? CTRLM_MAIN_NETWORK_ID_ALL : ctrlm_network_id_get(static_cast<ctrlm_network_type_t>(net_type)));
 
-    sync_send_netw_handler_to_main_queue_new<ctrlm_rcp_ipc_net_status_t,
+    sync_send_netw_handler_to_main_queue_new<ctrlm_network_all_ipc_reply_wrapper_t<ctrlm_rcp_ipc_net_status_t>,
                                              ctrlm_main_queue_msg_get_rcu_status_t>
-                                            (params,
-                                            (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::req_process_get_rcu_status);
+                                             (params,
+                                             (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::req_process_get_rcu_status);
 
     json_t *ret = json_object();
+    json_t *status_array = json_array();
+    std::map<ctrlm_network_id_t, ctrlm_rcp_ipc_net_status_t> status_map = params->get_reply();
     int err = 0;
 
+    if (params->get_net_id() != CTRLM_MAIN_NETWORK_ID_ALL) {
+        err |= json_object_set_new_nocheck(ret, STATUS, status_map[params->get_net_id()].to_json());
+    } else {
+        for (const auto &it : status_map) {
+            err |= json_array_append_new(status_array, it.second.to_json());
+        }
+        err |= json_object_set_new_nocheck(ret, STATUS, status_array);
+    }
     err |= json_object_set_new_nocheck(ret, SUCCESS, json_boolean(params->get_result()));
-    err |= json_object_set_new_nocheck(ret, STATUS,  params->to_json());
 
     if (err) {
         XLOGD_ERROR("JSON object set error");
@@ -246,31 +253,48 @@ IARM_Result_t ctrlm_rcp_ipc_iarm_thunder_t::get_last_keypress(void *arg)
         return(IARM_RESULT_INVALID_PARAM);
     }
 
-    int net_type = 0;
-    if(!config.config_value_get(NET_TYPE, net_type)) {
-        XLOGD_ERROR("Missing %s parameter", NET_TYPE);
-        return(IARM_RESULT_INVALID_PARAM);
+    int net_type = CTRLM_NETWORK_TYPE_INVALID;
+    if (!config.config_value_get(NET_TYPE, net_type)) {
+        XLOGD_INFO("Missing %s parameter - defaulting to all networks", NET_TYPE);
     }
 
-    ctrlm_main_iarm_call_last_key_info_t params = {};
-    params.network_id = ctrlm_network_id_get(static_cast<ctrlm_network_type_t>(net_type));
+    std::shared_ptr<ctrlm_network_all_ipc_reply_wrapper_t<ctrlm_main_iarm_call_last_key_info_t>> params = std::make_shared<ctrlm_network_all_ipc_reply_wrapper_t<ctrlm_main_iarm_call_last_key_info_t>>();
+    params->set_net_id((net_type == CTRLM_NETWORK_TYPE_INVALID) ? CTRLM_MAIN_NETWORK_ID_ALL : ctrlm_network_id_get(static_cast<ctrlm_network_type_t>(net_type)));
 
-    sync_send_netw_handler_to_main_queue<ctrlm_main_iarm_call_last_key_info_t *,
-                                         ctrlm_main_queue_msg_get_last_keypress_t>
-                                        (&params,
-                                        (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::req_process_get_last_keypress);
+    sync_send_netw_handler_to_main_queue_new<ctrlm_network_all_ipc_reply_wrapper_t<ctrlm_main_iarm_call_last_key_info_t>,
+                                             ctrlm_main_queue_msg_get_last_keypress_t>
+                                             (params,
+                                             (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::req_process_get_last_keypress);
 
     json_t *ret = json_object();
-    int err = 0;
+    std::map<ctrlm_network_id_t, ctrlm_main_iarm_call_last_key_info_t> key_info_map = params->get_reply();
+    std::map<ctrlm_network_id_t, ctrlm_main_iarm_call_last_key_info_t>::iterator itr;
+    ctrlm_main_iarm_call_last_key_info_t key_info = {};
+    long long          time_last_key = 0;
+    ctrlm_network_id_t net_id_index = 0;
+    int                err = 0;
 
-    err |= json_object_set_new_nocheck(ret, CONTROLLER_ID,        json_integer(params.controller_id));
-    err |= json_object_set_new_nocheck(ret, TIMESTAMP,            json_integer(params.timestamp));
-    err |= json_object_set_new_nocheck(ret, SOURCE_NAME,          json_string(params.source_name));
-    err |= json_object_set_new_nocheck(ret, SOURCE_TYPE,          json_string((params.source_type == IARM_BUS_IRMGR_KEYSRC_RF) ? "RF" : "IR"));
-    err |= json_object_set_new_nocheck(ret, SOURCE_KEY_CODE,      json_integer(params.source_key_code));
-    err |= json_object_set_new_nocheck(ret, SCREENBIND_MODE,      json_boolean(params.is_screen_bind_mode));
-    err |= json_object_set_new_nocheck(ret, REMOTE_KEYPAD_CONFIG, json_integer(params.remote_keypad_config));
-    err |= json_object_set_new_nocheck(ret, SUCCESS,              json_boolean(params.result == CTRLM_IARM_CALL_RESULT_SUCCESS));
+    if (params->get_net_id() != CTRLM_MAIN_NETWORK_ID_ALL) {
+        itr = key_info_map.find(params->get_net_id());
+        key_info = itr->second;
+    } else {
+        for (itr = key_info_map.begin(); itr != key_info_map.end(); itr++) {
+            if (itr->second.timestamp > time_last_key) {
+                time_last_key = itr->second.timestamp;
+                net_id_index = itr->first;
+            }
+        }
+        key_info = key_info_map[net_id_index];
+    }
+
+    err |= json_object_set_new_nocheck(ret, CONTROLLER_ID,        json_integer(key_info.controller_id));
+    err |= json_object_set_new_nocheck(ret, TIMESTAMP,            json_integer(key_info.timestamp));
+    err |= json_object_set_new_nocheck(ret, SOURCE_NAME,          json_string(key_info.source_name));
+    err |= json_object_set_new_nocheck(ret, SOURCE_TYPE,          json_string((key_info.source_type == IARM_BUS_IRMGR_KEYSRC_RF) ? "RF" : "IR"));
+    err |= json_object_set_new_nocheck(ret, SOURCE_KEY_CODE,      json_integer(key_info.source_key_code));
+    err |= json_object_set_new_nocheck(ret, SCREENBIND_MODE,      json_boolean(key_info.is_screen_bind_mode));
+    err |= json_object_set_new_nocheck(ret, REMOTE_KEYPAD_CONFIG, json_integer(key_info.remote_keypad_config));
+    err |= json_object_set_new_nocheck(ret, SUCCESS,              json_boolean(params->get_result()));
 
     if (err) {
         XLOGD_ERROR("JSON object set error");
@@ -310,10 +334,9 @@ IARM_Result_t ctrlm_rcp_ipc_iarm_thunder_t::find_my_remote(void *arg)
         return(IARM_RESULT_INVALID_PARAM);
     }
 
-    int net_type = 0;
+    int net_type = CTRLM_NETWORK_TYPE_INVALID;
     if(!config.config_value_get(NET_TYPE, net_type)) {
-        XLOGD_ERROR("Missing %s parameter", NET_TYPE);
-        return(IARM_RESULT_INVALID_PARAM);
+        XLOGD_INFO("Missing %s parameter - defaulting to all networks", NET_TYPE);
     }
 
     std::string level;
@@ -322,19 +345,20 @@ IARM_Result_t ctrlm_rcp_ipc_iarm_thunder_t::find_my_remote(void *arg)
         return(IARM_RESULT_INVALID_PARAM);
     }
 
-    ctrlm_iarm_call_FindMyRemote_params_t params = {};
-    params.network_id = ctrlm_network_id_get(static_cast<ctrlm_network_type_t>(net_type));
-    params.level      = ctrlm_utils_str_to_fmr_level(level);
+    std::shared_ptr<ctrlm_iarm_call_FindMyRemote_params_t> params = std::make_shared<ctrlm_iarm_call_FindMyRemote_params_t>();
+    params->set_net_id((net_type == CTRLM_NETWORK_TYPE_INVALID) ? CTRLM_MAIN_NETWORK_ID_ALL : ctrlm_network_id_get(static_cast<ctrlm_network_type_t>(net_type)));
+    params->level    = ctrlm_utils_str_to_fmr_level(level);
+    params->duration = 0;
 
-    sync_send_netw_handler_to_main_queue<ctrlm_iarm_call_FindMyRemote_params_t *,
-                                         ctrlm_main_queue_msg_find_my_remote_t>
-                                        (&params,
-                                        (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::req_process_find_my_remote);
+    sync_send_netw_handler_to_main_queue_new<ctrlm_iarm_call_FindMyRemote_params_t,
+                                              ctrlm_main_queue_msg_find_my_remote_t>
+                                             (params,
+                                             (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::req_process_find_my_remote);
 
     json_t *ret = json_object();
     int err = 0;
 
-    err |= json_object_set_new_nocheck(ret, SUCCESS, json_boolean(params.result == CTRLM_IARM_CALL_RESULT_SUCCESS));
+    err |= json_object_set_new_nocheck(ret, SUCCESS, json_boolean(params->get_result()));
 
     if (err) {
         XLOGD_ERROR("JSON object set error");
@@ -412,10 +436,9 @@ IARM_Result_t ctrlm_rcp_ipc_iarm_thunder_t::write_rcu_wakeup_config(void *arg)
         return(IARM_RESULT_INVALID_PARAM);
    }
 
-   int net_type = 0;
+   int net_type = CTRLM_NETWORK_TYPE_INVALID;
    if(!config.config_value_get(NET_TYPE, net_type)) {
-        XLOGD_ERROR("Missing %s parameter", NET_TYPE);
-        return(IARM_RESULT_INVALID_PARAM);
+        XLOGD_INFO("Missing %s parameter - defaulting to all networks", NET_TYPE);
    }
 
    std::string wakeup_config;
@@ -433,7 +456,7 @@ IARM_Result_t ctrlm_rcp_ipc_iarm_thunder_t::write_rcu_wakeup_config(void *arg)
    }
 
    ctrlm_iarm_call_WriteRcuWakeupConfig_params_t params = {};
-   params.network_id     = ctrlm_network_id_get(static_cast<ctrlm_network_type_t>(net_type));
+   params.network_id     = (net_type == CTRLM_NETWORK_TYPE_INVALID) ? CTRLM_MAIN_NETWORK_ID_ALL : ctrlm_network_id_get(static_cast<ctrlm_network_type_t>(net_type));
    params.config         = ctrlm_utils_str_to_wakeup_config(wakeup_config);
    params.customListSize = ctrlm_utils_custom_key_str_to_array(custom_keys, params.customList);
 

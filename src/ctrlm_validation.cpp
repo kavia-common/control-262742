@@ -26,6 +26,7 @@
 #include "ctrlm_rcu.h"
 #include "ctrlm_validation.h"
 #include "ctrlm_config_default.h"
+#include <algorithm>
 
 #define CTRLM_VALIDATION_NUMBER_QTY (10)
 #define CTRLM_VALIDATION_LETTER_QTY ( 4)
@@ -297,12 +298,8 @@ void ctrlm_validation_begin(ctrlm_network_id_t network_id, ctrlm_controller_id_t
          for(unsigned long index = 0; index < CTRLM_RCU_VALIDATION_KEY_QTY; index++) {
             XLOGD_INFO("Golden Code %lu <%s>", index, ctrlm_key_code_str(g_ctrlm_validation.golden_code[index]));
          }
-         // Broadcast the Bind Validation Begin Event
-         ctrlm_rcu_iarm_event_validation_begin(network_id, controller_id, controller_type, CTRLM_RCU_BINDING_TYPE_INTERACTIVE, validation_type, g_ctrlm_validation.golden_code);
-      } else {
-         // Broadcast the Bind Validation Begin Event
-         ctrlm_rcu_iarm_event_validation_begin(network_id, controller_id, controller_type, CTRLM_RCU_BINDING_TYPE_INTERACTIVE, validation_type, NULL);
       }
+      XLOGD_INFO("(%u, %u) Binding type <%s> Validation Type <%s> Controller Type <%s>", network_id, controller_id, ctrlm_rcu_binding_type_str(CTRLM_RCU_BINDING_TYPE_INTERACTIVE), ctrlm_rcu_validation_type_str(validation_type), ctrlm_rcu_controller_type_str(controller_type));
 
       // Start a timeout for the validation response
       g_ctrlm_validation.timeout_source_id      = ctrlm_timeout_create(g_ctrlm_validation.timeout_initial, ctrlm_validation_timeout, NULL);
@@ -318,8 +315,12 @@ void ctrlm_validation_begin(ctrlm_network_id_t network_id, ctrlm_controller_id_t
 gboolean ctrlm_validation_end(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, ctrlm_rcu_controller_type_t controller_type, ctrlm_rcu_binding_type_t binding_type, ctrlm_rcu_validation_type_t validation_type, ctrlm_rcu_validation_result_t validation_result, sem_t *semaphore, ctrlm_validation_end_cmd_result_t *cmd_result) {
    XLOGD_INFO("(%u, %u) Type <%s> result <%s>", network_id, controller_id, ctrlm_rcu_validation_type_str(validation_type), ctrlm_rcu_validation_result_str(validation_result));
 
+   for(unsigned long index = 0; index < CTRLM_RCU_VALIDATION_KEY_QTY; index++) {
+      g_ctrlm_validation.golden_code[index]     = CTRLM_KEY_CODE_OK;
+   }
+
    if(validation_type == CTRLM_RCU_VALIDATION_TYPE_AUTOMATIC || validation_type == CTRLM_RCU_VALIDATION_TYPE_SCREEN_BIND) {
-      ctrlm_rcu_iarm_event_validation_end(network_id, controller_id, controller_type, binding_type, validation_type, validation_result);
+      XLOGD_INFO("(%u, %u) Binding Type <%s> Validation Type <%s> Controller Type <%s> Result <%s>", network_id, controller_id, ctrlm_rcu_binding_type_str(binding_type), ctrlm_rcu_validation_type_str(validation_type), ctrlm_rcu_controller_type_str(controller_type), ctrlm_rcu_validation_result_str(validation_result));
 
       if(validation_result == CTRLM_RCU_VALIDATION_RESULT_SUCCESS) {
          // Move to configuration in progress state
@@ -348,7 +349,7 @@ gboolean ctrlm_validation_end(ctrlm_network_id_t network_id, ctrlm_controller_id
             validation_result = CTRLM_RCU_VALIDATION_RESULT_FULL_ABORT;
          }
 
-         ctrlm_rcu_iarm_event_validation_end(network_id, controller_id, controller_type, CTRLM_RCU_BINDING_TYPE_INTERACTIVE, validation_type, validation_result);
+         XLOGD_INFO("(%u, %u) Binding Type <%s> Validation Type <%s> Controller Type <%s> Result <%s>", network_id, controller_id, ctrlm_rcu_binding_type_str(binding_type), ctrlm_rcu_validation_type_str(validation_type), ctrlm_rcu_controller_type_str(controller_type), ctrlm_rcu_validation_result_str(validation_result));
 
          if(validation_result == CTRLM_RCU_VALIDATION_RESULT_SUCCESS) {
             // Move to configuration in progress state
@@ -382,9 +383,7 @@ gboolean ctrlm_configuration_complete(ctrlm_network_id_t network_id, ctrlm_contr
       }
       // Cancel validation response timer
       ctrlm_timeout_destroy(&g_ctrlm_validation.timeout_source_id);
-
-      ctrlm_rcu_iarm_event_configuration_complete(network_id, controller_id, controller_type, binding_type, status, configuration_result);
-
+      XLOGD_INFO("(%u, %u) Controller Type <%s> Binding Type <%s> Result <%s>", network_id, controller_id, ctrlm_rcu_controller_type_str(controller_type), ctrlm_rcu_binding_type_str(binding_type), ctrlm_rcu_configuration_result_str(configuration_result));
       g_ctrlm_validation.configuration_in_progress = FALSE;
       return(true);
    }
@@ -603,4 +602,10 @@ ctrlm_key_code_t ctrlm_validation_random_letter(void) {
 
 gboolean ctrlm_validation_ignore_abort(void) {
    return(g_ctrlm_validation.ignore_abort);
+}
+
+std::vector<ctrlm_key_code_t> ctrlm_validation_golden_code_get(void) {
+    std::vector<ctrlm_key_code_t> golden_code;
+    golden_code.insert(golden_code.end(), &g_ctrlm_validation.golden_code[0], &g_ctrlm_validation.golden_code[CTRLM_RCU_VALIDATION_KEY_QTY]);
+    return (std::all_of(golden_code.begin(), golden_code.end(), [](int i) { return i == 0; })) ? std::vector<ctrlm_key_code_t>() : golden_code;
 }

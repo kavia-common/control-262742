@@ -335,7 +335,6 @@ static void     ctrlm_signals_register(void);
 static void     ctrlm_signal_handler(int signal);
 
 static void     ctrlm_main_iarm_call_status_get_(ctrlm_main_iarm_call_status_t *status);
-static void     ctrlm_main_iarm_call_property_set_(ctrlm_main_iarm_call_property_t *property);
 static void     ctrlm_main_iarm_call_property_get_(ctrlm_main_iarm_call_property_t *property);
 static void     ctrlm_main_iarm_call_discovery_config_set_(ctrlm_main_iarm_call_discovery_config_t *config);
 static void     ctrlm_main_iarm_call_autobind_config_set_(ctrlm_main_iarm_call_autobind_config_t *config);
@@ -346,7 +345,6 @@ static void     ctrlm_main_update_export_controller_list(void);
 static void     ctrlm_main_iarm_call_ir_remote_usage_get_(ctrlm_main_iarm_call_ir_remote_usage_t *ir_remote_usage);
 static void     ctrlm_main_iarm_call_pairing_metrics_get_(ctrlm_main_iarm_call_pairing_metrics_t *pairing_metrics);
 static void     ctrlm_main_iarm_call_last_key_info_get_(ctrlm_main_iarm_call_last_key_info_t *last_key_info);
-static void     ctrlm_main_iarm_call_control_service_start_pairing_mode_(ctrlm_main_iarm_call_control_service_pairing_mode_t *pairing);
 static void     ctrlm_main_iarm_call_control_service_end_pairing_mode_(ctrlm_main_iarm_call_control_service_pairing_mode_t *pairing);
 static void     ctrlm_stop_one_touch_autobind_(ctrlm_network_id_t network_id);
 static void     ctrlm_close_pairing_window_(ctrlm_network_id_t network_id, ctrlm_close_pairing_window_reason reason);
@@ -2484,6 +2482,7 @@ gpointer ctrlm_main_thread(gpointer param) {
 
             ctrlm_validation_begin(hdr->network_id, dqm->controller_id, obj_net->ctrlm_controller_type_get(dqm->controller_id));
             obj_net->bind_validation_begin(dqm);
+            obj_net->iarm_event_rcu_status();
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_BIND_VALIDATION_END: {
@@ -2492,6 +2491,7 @@ gpointer ctrlm_main_thread(gpointer param) {
 
             ctrlm_validation_end(hdr->network_id, dqm->controller_id, obj_net->ctrlm_controller_type_get(dqm->controller_id), dqm->binding_type, dqm->validation_type, dqm->result, dqm->semaphore, dqm->cmd_result);
             obj_net->bind_validation_end(dqm);
+            obj_net->iarm_event_rcu_status();
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_BIND_VALIDATION_FAILED_TIMEOUT: {
@@ -5511,19 +5511,23 @@ void ctrlm_close_pairing_window_(ctrlm_network_id_t network_id, ctrlm_close_pair
    if(g_ctrlm.pairing_window.active) {
       g_ctrlm.pairing_window.active             = false;
       g_ctrlm.pairing_window.restrict_by_remote = CTRLM_PAIRING_RESTRICT_NONE;
+      ctrlm_rf_pair_state_t rf_pair_state       = CTRLM_RF_PAIR_STATE_UNKNOWN;
       switch(reason) {
         case(CTRLM_CLOSE_PAIRING_WINDOW_REASON_PAIRING_SUCCESS): {
             ctrlm_pairing_window_bind_status_set_(CTRLM_BIND_STATUS_SUCCESS);
+            rf_pair_state = CTRLM_RF_PAIR_STATE_PAIRING;
             break;
          }
          case(CTRLM_CLOSE_PAIRING_WINDOW_REASON_END): {
             g_ctrlm.autobind = true;
+            rf_pair_state = CTRLM_RF_PAIR_STATE_FAILED;
             break;
          }
          case(CTRLM_CLOSE_PAIRING_WINDOW_REASON_TIMEOUT): {
             ctrlm_pairing_window_bind_status_set_(CTRLM_BIND_STATUS_BIND_WINDOW_TIMEOUT);
             g_ctrlm.autobind = true;
-            ctrlm_rcu_iarm_event_rf4ce_pairing_window_timeout();
+            rf_pair_state = CTRLM_RF_PAIR_STATE_FAILED;
+            XLOGD_INFO("Result <%s>", ctrlm_rcu_validation_result_str(CTRLM_RCU_VALIDATION_RESULT_TIMEOUT));
             break;
          }
          default: {
@@ -5532,6 +5536,22 @@ void ctrlm_close_pairing_window_(ctrlm_network_id_t network_id, ctrlm_close_pair
          }
       }
       XLOGD_INFO("reason <%s>, bind status <%s>", ctrlm_close_pairing_window_reason_str(reason), ctrlm_bind_status_str(g_ctrlm.pairing_window.bind_status));
+
+      std::map<ctrlm_network_id_t, ctrlm_obj_network_t *>::iterator network_itr;
+      if (network_id != CTRLM_MAIN_NETWORK_ID_ALL) {
+          network_itr = g_ctrlm.networks.find(network_id);
+      } else {
+          for (network_itr = g_ctrlm.networks.begin(); network_itr != g_ctrlm.networks.end(); network_itr++) {
+              if (network_itr->second->type_get() == CTRLM_NETWORK_TYPE_RF4CE) {
+                  break;
+              }
+          }
+      }
+
+      if (network_itr != g_ctrlm.networks.end()) {
+          network_itr->second->set_rf_pair_state(rf_pair_state);
+          network_itr->second->iarm_event_rcu_status();
+      }
    }
    if (g_ctrlm.binding_button) {
       ctrlm_timeout_destroy(&g_ctrlm.binding_button_timeout_tag);

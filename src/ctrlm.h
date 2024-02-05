@@ -468,6 +468,7 @@ gboolean                           ctrlm_power_state_change(ctrlm_power_state_t 
 gboolean ctrlm_main_iarm_call_status_get(ctrlm_main_iarm_call_status_t *status);
 gboolean ctrlm_main_iarm_call_network_status_get(ctrlm_main_iarm_call_network_status_t *status);
 gboolean ctrlm_main_iarm_call_property_set(ctrlm_main_iarm_call_property_t *property);
+void     ctrlm_main_iarm_call_property_set_(ctrlm_main_iarm_call_property_t *property);
 gboolean ctrlm_main_iarm_call_property_get(ctrlm_main_iarm_call_property_t *property);
 gboolean ctrlm_main_iarm_call_discovery_config_set(ctrlm_main_iarm_call_discovery_config_t *config);
 gboolean ctrlm_main_iarm_call_autobind_config_set(ctrlm_main_iarm_call_autobind_config_t *config);
@@ -481,6 +482,7 @@ gboolean ctrlm_main_iarm_call_control_service_set_values(ctrlm_main_iarm_call_co
 gboolean ctrlm_main_iarm_call_control_service_get_values(ctrlm_main_iarm_call_control_service_settings_t *settings);
 gboolean ctrlm_main_iarm_call_control_service_can_find_my_remote(ctrlm_main_iarm_call_control_service_can_find_my_remote_t *can_find_my_remote);
 gboolean ctrlm_main_iarm_call_control_service_start_pairing_mode(ctrlm_main_iarm_call_control_service_pairing_mode_t *pairing);
+void     ctrlm_main_iarm_call_control_service_start_pairing_mode_(ctrlm_main_iarm_call_control_service_pairing_mode_t *pairing);
 gboolean ctrlm_main_iarm_call_control_service_end_pairing_mode(ctrlm_main_iarm_call_control_service_pairing_mode_t *pairing);
 gboolean ctrlm_main_iarm_call_chip_status_get(ctrlm_main_iarm_call_chip_status_t *status);
 

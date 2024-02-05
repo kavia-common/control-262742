@@ -440,6 +440,9 @@ public:
 
    void                                 req_process_ir_set_code(void *data, int size);
    void                                 req_process_ir_clear_codes(void *data, int size);
+   virtual void                         req_process_start_pairing(void *data, int size) override;
+   virtual void                         req_process_find_my_remote(void *data, int size);
+   virtual std::vector<ctrlm_obj_controller_t *> get_controller_obj_list() const;
 
 protected:
    virtual gboolean                     key_event_hook(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, ctrlm_key_status_t key_status, ctrlm_key_code_t key_code);

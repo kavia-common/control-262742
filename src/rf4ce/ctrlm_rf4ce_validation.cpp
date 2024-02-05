@@ -33,6 +33,7 @@ void ctrlm_obj_network_rf4ce_t::bind_validation_begin(ctrlm_main_queue_msg_bind_
       XLOGD_ERROR("dqm is null");
       return;
    }
+   set_rf_pair_state(CTRLM_RF_PAIR_STATE_PAIRING);
    XLOGD_INFO("Controller Id %u 0x%016llX", dqm->controller_id, dqm->ieee_address);
    // Destroy the timeout because we switch the state at validation end
    ctrlm_timeout_destroy(&binding_in_progress_tag_);
@@ -55,18 +56,18 @@ void ctrlm_obj_network_rf4ce_t::bind_validation_end(ctrlm_main_queue_msg_bind_va
    ctrlm_rf4ce_result_validation_t result_rf4ce;
 
    switch(dqm->result) {
-      case CTRLM_RCU_VALIDATION_RESULT_SUCCESS:         result_rf4ce = CTRLM_RF4CE_RESULT_VALIDATION_SUCCESS;         break;
-      case CTRLM_RCU_VALIDATION_RESULT_PENDING:         result_rf4ce = CTRLM_RF4CE_RESULT_VALIDATION_PENDING;         break;
-      case CTRLM_RCU_VALIDATION_RESULT_TIMEOUT:         result_rf4ce = CTRLM_RF4CE_RESULT_VALIDATION_TIMEOUT;         break;
-      case CTRLM_RCU_VALIDATION_RESULT_COLLISION:       result_rf4ce = CTRLM_RF4CE_RESULT_VALIDATION_COLLISION;       break;
-      case CTRLM_RCU_VALIDATION_RESULT_ABORT:           result_rf4ce = CTRLM_RF4CE_RESULT_VALIDATION_ABORT;           break;
-      case CTRLM_RCU_VALIDATION_RESULT_FULL_ABORT:      result_rf4ce = CTRLM_RF4CE_RESULT_VALIDATION_FULL_ABORT;      break;
-      case CTRLM_RCU_VALIDATION_RESULT_FAILED:          result_rf4ce = CTRLM_RF4CE_RESULT_VALIDATION_FAILED;          break;
-      case CTRLM_RCU_VALIDATION_RESULT_BIND_TABLE_FULL: result_rf4ce = CTRLM_RF4CE_RESULT_VALIDATION_BIND_TABLE_FULL; break;
-      case CTRLM_RCU_VALIDATION_RESULT_IN_PROGRESS:     result_rf4ce = CTRLM_RF4CE_RESULT_VALIDATION_IN_PROGRESS;     break;
-      case CTRLM_RCU_VALIDATION_RESULT_CTRLM_RESTART:   result_rf4ce = CTRLM_RF4CE_RESULT_VALIDATION_FULL_ABORT;      break;
+      case CTRLM_RCU_VALIDATION_RESULT_SUCCESS:         result_rf4ce = CTRLM_RF4CE_RESULT_VALIDATION_SUCCESS;         set_rf_pair_state(CTRLM_RF_PAIR_STATE_PAIRING); break;
+      case CTRLM_RCU_VALIDATION_RESULT_PENDING:         result_rf4ce = CTRLM_RF4CE_RESULT_VALIDATION_PENDING;         set_rf_pair_state(CTRLM_RF_PAIR_STATE_PAIRING); break;
+      case CTRLM_RCU_VALIDATION_RESULT_TIMEOUT:         result_rf4ce = CTRLM_RF4CE_RESULT_VALIDATION_TIMEOUT;         set_rf_pair_state(CTRLM_RF_PAIR_STATE_FAILED); break;
+      case CTRLM_RCU_VALIDATION_RESULT_COLLISION:       result_rf4ce = CTRLM_RF4CE_RESULT_VALIDATION_COLLISION;       set_rf_pair_state(CTRLM_RF_PAIR_STATE_FAILED); break;
+      case CTRLM_RCU_VALIDATION_RESULT_ABORT:           result_rf4ce = CTRLM_RF4CE_RESULT_VALIDATION_ABORT;           set_rf_pair_state(CTRLM_RF_PAIR_STATE_FAILED); break;
+      case CTRLM_RCU_VALIDATION_RESULT_FULL_ABORT:      result_rf4ce = CTRLM_RF4CE_RESULT_VALIDATION_FULL_ABORT;      set_rf_pair_state(CTRLM_RF_PAIR_STATE_FAILED); break;
+      case CTRLM_RCU_VALIDATION_RESULT_FAILED:          result_rf4ce = CTRLM_RF4CE_RESULT_VALIDATION_FAILED;          set_rf_pair_state(CTRLM_RF_PAIR_STATE_FAILED); break;
+      case CTRLM_RCU_VALIDATION_RESULT_BIND_TABLE_FULL: result_rf4ce = CTRLM_RF4CE_RESULT_VALIDATION_BIND_TABLE_FULL; set_rf_pair_state(CTRLM_RF_PAIR_STATE_FAILED); break;
+      case CTRLM_RCU_VALIDATION_RESULT_IN_PROGRESS:     result_rf4ce = CTRLM_RF4CE_RESULT_VALIDATION_IN_PROGRESS;     set_rf_pair_state(CTRLM_RF_PAIR_STATE_PAIRING); break;
+      case CTRLM_RCU_VALIDATION_RESULT_CTRLM_RESTART:   result_rf4ce = CTRLM_RF4CE_RESULT_VALIDATION_FULL_ABORT;      set_rf_pair_state(CTRLM_RF_PAIR_STATE_FAILED); break;
       case CTRLM_RCU_VALIDATION_RESULT_FAILURE:
-      default:                                          result_rf4ce = CTRLM_RF4CE_RESULT_VALIDATION_FAILURE;         break;
+      default:                                          result_rf4ce = CTRLM_RF4CE_RESULT_VALIDATION_FAILURE;         set_rf_pair_state(CTRLM_RF_PAIR_STATE_FAILED); break;
    }
 
    if(!controller_exists(dqm->controller_id)) { 

@@ -644,7 +644,7 @@ ctrlm_hal_result_t ctrlm_obj_controller_rf4ce_t::network_property_set(ctrlm_hal_
    return(obj_network_rf4ce_->property_set(property, value));
 }
 
-bool ctrlm_obj_controller_rf4ce_t::is_bound(void) {
+bool ctrlm_obj_controller_rf4ce_t::is_bound(void) const {
    return(stored_in_db_);
 }
 
@@ -3270,4 +3270,35 @@ bool ctrlm_obj_controller_rf4ce_t::is_controller_type_z(void) const {
    bool is_type_z = ctrlm_obj_controller_t::is_controller_type_z();
    XLOGD_INFO("Controller id %d (%s) is %s", controller_id_get(), ctrlm_rf4ce_controller_type_str(controller_type_), is_type_z ? "TYPE Z" : "NOT TYPE Z");
    return is_type_z;
+}
+
+bool ctrlm_obj_controller_rf4ce_t::get_connected() const {
+    return is_bound();
+}
+
+std::string ctrlm_obj_controller_rf4ce_t::get_name() const {
+    return product_name_get();
+}
+
+std::string ctrlm_obj_controller_rf4ce_t::get_manufacturer() const {
+    return version_hardware_->get_manufacturer_name();
+}
+
+ctrlm_sw_version_t ctrlm_obj_controller_rf4ce_t::get_sw_revision() const {
+    return *version_software_;
+}
+
+ctrlm_hw_version_t ctrlm_obj_controller_rf4ce_t::get_hw_revision() const {
+    return *version_hardware_;
+}
+
+std::string ctrlm_obj_controller_rf4ce_t::get_fw_revision() const {
+    return version_bootloader_->to_string();
+}
+
+uint8_t ctrlm_obj_controller_rf4ce_t::get_battery_percent() const {
+    return battery_milestones_->get_actual_battery_percent_last_good();
+}
+uint16_t ctrlm_obj_controller_rf4ce_t::get_last_wakeup_key() const {
+    return this->last_key_code_get();
 }

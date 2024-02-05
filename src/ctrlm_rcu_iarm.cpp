@@ -130,66 +130,6 @@ void ctrlm_rcu_iarm_event_key_press_validation(ctrlm_network_id_t network_id, ct
    }
 }
 
-void ctrlm_rcu_iarm_event_validation_begin(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, ctrlm_rcu_controller_type_t controller_type, ctrlm_rcu_binding_type_t binding_type, ctrlm_rcu_validation_type_t validation_type, ctrlm_key_code_t *validation_keys) {
-   ctrlm_rcu_iarm_event_validation_begin_t msg;
-   init_iarm_event_struct(msg, network_id, controller_id);
-   msg.binding_type    = binding_type;
-   msg.validation_type = validation_type;
-   errno_t safec_rc = strncpy_s(msg.controller_type, sizeof(msg.controller_type), ctrlm_rcu_controller_type_str(controller_type), CTRLM_RCU_MAX_USER_STRING_LENGTH - 1);
-   ERR_CHK(safec_rc);
-   msg.controller_type[CTRLM_RCU_MAX_USER_STRING_LENGTH - 1] = '\0';
-   if(validation_keys != NULL) {
-      for(unsigned long index = 0; index < CTRLM_RCU_VALIDATION_KEY_QTY; index++) {
-         msg.validation_keys[index] = validation_keys[index];
-      }
-   } else {
-      for(unsigned long index = 0; index < CTRLM_RCU_VALIDATION_KEY_QTY; index++) {
-         msg.validation_keys[index] = CTRLM_KEY_CODE_OK;
-      }
-   }
-
-   XLOGD_INFO("(%u, %u) Binding type <%s> Validation Type <%s> Controller Type <%s>", network_id, controller_id, ctrlm_rcu_binding_type_str(binding_type), ctrlm_rcu_validation_type_str(validation_type), msg.controller_type);
-   IARM_Result_t result = IARM_Bus_BroadcastEvent(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_RCU_IARM_EVENT_VALIDATION_BEGIN, &msg, sizeof(msg));
-   if(IARM_RESULT_SUCCESS != result) {
-      XLOGD_ERROR("IARM Bus Error!");
-   }
-}
-
-void ctrlm_rcu_iarm_event_validation_end(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, ctrlm_rcu_controller_type_t controller_type, ctrlm_rcu_binding_type_t binding_type, ctrlm_rcu_validation_type_t validation_type, ctrlm_rcu_validation_result_t validation_result) {
-   ctrlm_rcu_iarm_event_validation_end_t msg;
-   init_iarm_event_struct(msg, network_id, controller_id);
-   msg.binding_type    = binding_type;
-   msg.validation_type = validation_type;
-   msg.result          = validation_result;
-   errno_t safec_rc = strncpy_s(msg.controller_type, sizeof(msg.controller_type), ctrlm_rcu_controller_type_str(controller_type), CTRLM_RCU_MAX_USER_STRING_LENGTH - 1);
-   ERR_CHK(safec_rc);
-   msg.controller_type[CTRLM_RCU_MAX_USER_STRING_LENGTH - 1] = '\0';
-
-   XLOGD_INFO("(%u, %u) Binding Type <%s> Validation Type <%s> Controller Type <%s> Result <%s>", network_id, controller_id, ctrlm_rcu_binding_type_str(binding_type), ctrlm_rcu_validation_type_str(validation_type), msg.controller_type, ctrlm_rcu_validation_result_str(validation_result));
-   IARM_Result_t result = IARM_Bus_BroadcastEvent(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_RCU_IARM_EVENT_VALIDATION_END, &msg, sizeof(msg));
-   if(IARM_RESULT_SUCCESS != result) {
-      XLOGD_ERROR("IARM Bus Error!");
-   }
-}
-
-void ctrlm_rcu_iarm_event_configuration_complete(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, ctrlm_rcu_controller_type_t controller_type, ctrlm_rcu_binding_type_t binding_type, ctrlm_controller_status_t *status, ctrlm_rcu_configuration_result_t configuration_result) {
-   ctrlm_rcu_iarm_event_configuration_complete_t msg;
-   init_iarm_event_struct(msg, network_id, controller_id);
-   msg.binding_type    = binding_type;
-   msg.result          = configuration_result;
-   errno_t safec_rc = strncpy_s(msg.controller_type, sizeof(msg.controller_type), ctrlm_rcu_controller_type_str(controller_type), CTRLM_RCU_MAX_USER_STRING_LENGTH - 1);
-   ERR_CHK(safec_rc);
-   msg.controller_type[CTRLM_RCU_MAX_USER_STRING_LENGTH - 1] = '\0';
-   safec_rc = memcpy_s(&msg.status, sizeof(ctrlm_controller_status_t), status, sizeof(ctrlm_controller_status_t));
-   ERR_CHK(safec_rc);
-
-   XLOGD_INFO("(%u, %u) Controller Type <%s> Binding Type <%s> Result <%s>", network_id, controller_id, msg.controller_type, ctrlm_rcu_binding_type_str(binding_type), ctrlm_rcu_configuration_result_str(configuration_result));
-   IARM_Result_t result = IARM_Bus_BroadcastEvent(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_RCU_IARM_EVENT_CONFIGURATION_COMPLETE, &msg, sizeof(msg));
-   if(IARM_RESULT_SUCCESS != result) {
-      XLOGD_ERROR("IARM Bus Error!");
-   }
-}
-
 void ctrlm_rcu_iarm_event_function(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, ctrlm_rcu_function_t function, unsigned long value) {
    ctrlm_rcu_iarm_event_function_t msg;
    init_iarm_event_struct(msg, network_id, controller_id);
@@ -366,20 +306,6 @@ void ctrlm_rcu_iarm_event_remote_reboot(ctrlm_network_id_t network_id, ctrlm_con
       XLOGD_INFO("(%u, %u) Voltage <%d> Reboot Reason <%s>", network_id, controller_id, voltage, ctrlm_rf4ce_reboot_reason_str(reason));
    }
    IARM_Result_t result = IARM_Bus_BroadcastEvent(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_RCU_IARM_EVENT_REMOTE_REBOOT, &msg, sizeof(msg));
-   if(IARM_RESULT_SUCCESS != result) {
-      XLOGD_ERROR("IARM Bus Error!");
-   }
-}
-
-void ctrlm_rcu_iarm_event_rf4ce_pairing_window_timeout() {
-   ctrlm_rcu_iarm_event_rf4ce_pairing_window_timeout_t msg;
-   ctrlm_rcu_validation_result_t                       validation_result = CTRLM_RCU_VALIDATION_RESULT_TIMEOUT;
-
-   msg.api_revision      = CTRLM_RCU_IARM_BUS_API_REVISION;
-   msg.validation_result = validation_result;
-
-   XLOGD_INFO("Result <%s>", ctrlm_rcu_validation_result_str(validation_result));
-   IARM_Result_t result = IARM_Bus_BroadcastEvent(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_RCU_IARM_EVENT_RF4CE_PAIRING_WINDOW_TIMEOUT, &msg, sizeof(msg));
    if(IARM_RESULT_SUCCESS != result) {
       XLOGD_ERROR("IARM Bus Error!");
    }

@@ -26,6 +26,7 @@
 #include "ctrlm_recovery.h"
 #include "ctrlm_rcu.h"
 #include "ctrlm_rcp_ipc_iarm_thunder.h"
+#include "irMgr.h"
 
 using namespace std;
 
@@ -487,13 +488,12 @@ ctrlm_hal_result_t ctrlm_obj_network_t::network_init(GThread *ctrlm_main_thread)
       XLOGD_FATAL("Failed to initialize %s network", name_get());
    } else {
       XLOGD_INFO("Initialized %s network version %s", name_get(), version_get());
-      // Post HAL initialization
-      hal_init_complete();
-      // Remote Control Plugin IARM register
       ctrlm_rcp_ipc_iarm_thunder_t *rcp_ipc = ctrlm_rcp_ipc_iarm_thunder_t::get_instance();
       if (rcp_ipc) {
           rcp_ipc->register_ipc();
       }
+      // Post HAL initialization
+      hal_init_complete();
       // Xconf
       xconf_configuration();
    }
@@ -699,24 +699,93 @@ void ctrlm_obj_network_t::req_process_find_my_remote(void *data, int size){
 }
 
 void ctrlm_obj_network_t::req_process_get_rcu_status(void *data, int size){
-   XLOGD_WARN("request is not valid for %s network", name_get());
+   XLOGD_DEBUG("Enter...");
+   THREAD_ID_VALIDATE();
    ctrlm_main_queue_msg_get_rcu_status_t *dqm = (ctrlm_main_queue_msg_get_rcu_status_t *)data;
+
    g_assert(dqm);
    g_assert(size == sizeof(ctrlm_main_queue_msg_get_rcu_status_t));
+   ctrlm_rcp_ipc_net_status_t net_status;
+   ctrlm_iarm_call_result_t   result = CTRLM_IARM_CALL_RESULT_ERROR;
 
-   // post the semaphore just to ensure nothing blocks
+   if (!ready_) {
+      XLOGD_FATAL("Network is not ready!");
+   } else {
+      net_status.populate_status(*this);
+      result = CTRLM_IARM_CALL_RESULT_SUCCESS;
+   }
+
+   net_status.set_result(result);
+   dqm->params->set_result(result, network_id_get());
+   dqm->params->set_reply(net_status, network_id_get());
+
    if(dqm->semaphore) {
       sem_post(dqm->semaphore);
    }
 }
 
 void ctrlm_obj_network_t::req_process_get_last_keypress(void *data, int size){
-   XLOGD_WARN("request is not valid for %s network", name_get());
+   XLOGD_DEBUG("Enter...");
+   THREAD_ID_VALIDATE();
    ctrlm_main_queue_msg_get_last_keypress_t *dqm = (ctrlm_main_queue_msg_get_last_keypress_t *)data;
+
    g_assert(dqm);
    g_assert(size == sizeof(ctrlm_main_queue_msg_get_last_keypress_t));
 
-   // post the semaphore just to ensure nothing blocks
+   ctrlm_main_iarm_call_last_key_info_t key_info = {};
+   key_info.result = CTRLM_IARM_CALL_RESULT_ERROR;
+
+   if (!ready_) {
+      XLOGD_FATAL("Network is not ready!");
+   } else {
+      key_info.is_screen_bind_mode  = false;
+      key_info.remote_keypad_config = CTRLM_REMOTE_KEYPAD_CONFIG_NA;
+
+      //Find the controller ID of the most recent keypress
+      time_t lastKeypressTime = 0;
+      uint16_t lastKeypressValue = 0;
+      std::string lastKeypressControllerName;
+      ctrlm_controller_id_t lastKeypressControllerID = 0;
+
+      for (auto controller : get_controller_obj_list()) {
+         if (controller->last_key_time_get() >= lastKeypressTime) {
+            lastKeypressValue = controller->last_key_code_get();
+            lastKeypressTime = controller->last_key_time_get();
+            lastKeypressControllerID = controller->controller_id_get();
+            lastKeypressControllerName = controller->get_name();
+         }
+      }
+      ctrlm_ir_last_keypress_t ir_last_keypress;
+      ctrlm_main_ir_last_keypress_get(&ir_last_keypress);
+      if (ir_last_keypress.last_key_time > lastKeypressTime) {
+         // last keypress is from the IR controller
+         key_info.controller_id   = -1;
+         key_info.source_key_code = ir_last_keypress.last_key_code;
+         key_info.timestamp       = ir_last_keypress.last_key_time * 1000LL;
+
+         errno_t safec_rc = strncpy_s(key_info.source_name, sizeof(key_info.source_name), ctrlm_main_ir_controller_name_get().c_str(), CTRLM_MAIN_SOURCE_NAME_MAX_LENGTH - 1);
+         ERR_CHK(safec_rc);
+         key_info.source_name[CTRLM_MAIN_SOURCE_NAME_MAX_LENGTH - 1] = '\0';
+         key_info.source_type = IARM_BUS_IRMGR_KEYSRC_IR;
+         key_info.result = CTRLM_IARM_CALL_RESULT_SUCCESS;
+
+      } else if (controller_exists(lastKeypressControllerID)) {
+         key_info.controller_id   = lastKeypressControllerID;
+         key_info.source_key_code = lastKeypressValue;
+         key_info.timestamp       = lastKeypressTime * 1000LL;
+
+         errno_t safec_rc = strncpy_s(key_info.source_name, sizeof(key_info.source_name), lastKeypressControllerName.c_str(), CTRLM_MAIN_SOURCE_NAME_MAX_LENGTH - 1);
+         ERR_CHK(safec_rc);
+         key_info.source_name[CTRLM_MAIN_SOURCE_NAME_MAX_LENGTH - 1] = '\0';
+         key_info.source_type = IARM_BUS_IRMGR_KEYSRC_RF;
+         key_info.result = CTRLM_IARM_CALL_RESULT_SUCCESS;
+      } else {
+         XLOGD_ERROR("No controller keypresses found, returning error...");
+      }
+   }
+   dqm->params->set_result(key_info.result, network_id_get());
+   dqm->params->set_reply(key_info, network_id_get());
+
    if(dqm->semaphore) {
       sem_post(dqm->semaphore);
    }
@@ -860,11 +929,28 @@ std::vector<ctrlm_obj_controller_t *> ctrlm_obj_network_t::get_controller_obj_li
 }
 
 ctrlm_ir_state_t ctrlm_obj_network_t::get_ir_prog_state() const {
-   XLOGD_WARN("not implemented for %s network", name_get());
-   return CTRLM_IR_STATE_UNKNOWN;
+   return ir_state_;
+}
+
+void ctrlm_obj_network_t::set_rf_pair_state(ctrlm_rf_pair_state_t rf_pair_state) {
+   state_ = rf_pair_state;
 }
 
 ctrlm_rf_pair_state_t ctrlm_obj_network_t::get_rf_pair_state() const {
-   XLOGD_WARN("not implemented for %s network", name_get());
-   return CTRLM_RF_PAIR_STATE_UNKNOWN;
+   return state_;
+}
+
+void ctrlm_obj_network_t::iarm_event_rcu_status(void) {
+   XLOGD_DEBUG("Enter...");
+
+   ctrlm_rcp_ipc_net_status_t msg;
+   msg.populate_status(*this);
+
+   XLOGD_INFO("Broadcasting IARM message %s RCU Status....", name_get());
+   XLOGD_DEBUG("%s", msg.to_string());
+
+   ctrlm_rcp_ipc_iarm_thunder_t *rcp_ipc = ctrlm_rcp_ipc_iarm_thunder_t::get_instance();
+   if (!rcp_ipc->on_status(msg)) {
+       XLOGD_ERROR("Error broadcasting IARM message");
+   }
 }

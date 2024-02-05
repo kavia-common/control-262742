@@ -421,6 +421,7 @@ void ctrlm_obj_network_rf4ce_t::hal_init_confirm(ctrlm_hal_rf4ce_cfm_init_params
    nvm_backup_data_ = params.nvm_backup_data;
    nvm_backup_len_  = params.nvm_backup_len;
 #endif
+   state_           = CTRLM_RF_PAIR_STATE_IDLE;
 
    // Unblock the caller of hal_init
    sem_post(&semaphore_);
@@ -463,7 +464,8 @@ void ctrlm_obj_network_rf4ce_t::controller_unbind(ctrlm_controller_id_t controll
    controller_remove(controller_id, true);
 
    // Send controller unbind event
-   ctrlm_network_iarm_event_controller_unbind(network_id_get(), controller_id, reason);
+   XLOGD_INFO("(%u, %u) Reason <%s>", network_id_get(), controller_id, ctrlm_unbind_reason_str(reason));
+   iarm_event_rcu_status();
 }
 
 ctrlm_rf4ce_controller_type_t ctrlm_obj_network_rf4ce_t::controller_type_get(ctrlm_controller_id_t controller_id) {
@@ -902,6 +904,7 @@ void ctrlm_obj_network_rf4ce_t::hal_init_complete() {
    if(polling_methods_ & POLLING_METHODS_FLAG_MAC) {
       indirect_tx_interval_set();
    }
+   iarm_event_rcu_status();
 }
 
 void ctrlm_obj_network_rf4ce_t::indirect_tx_interval_set() {
@@ -4857,5 +4860,118 @@ void ctrlm_obj_network_rf4ce_t::notify_controllers_polling_configuration(void *d
    // Notify Controllers of potential polling changes
    for(auto &itr : this->controllers_) {
       itr.second->update_polling_configurations(true);
+   }
+}
+
+void ctrlm_obj_network_rf4ce_t::req_process_start_pairing(void *data, int size) {
+   THREAD_ID_VALIDATE();
+   ctrlm_main_queue_msg_start_pairing_t *dqm = (ctrlm_main_queue_msg_start_pairing_t *)data;
+
+   g_assert(dqm);
+   g_assert(size == sizeof(ctrlm_main_queue_msg_start_pairing_t));
+
+   dqm->params->set_result(CTRLM_IARM_CALL_RESULT_SUCCESS, network_id_get());
+
+   ctrlm_main_iarm_call_property_t property = {};
+   property.api_revision = CTRLM_MAIN_IARM_BUS_API_REVISION;
+   property.result       = CTRLM_IARM_CALL_RESULT_INVALID;
+   property.network_id   = CTRLM_MAIN_NETWORK_ID_ALL;
+   property.name         = CTRLM_PROPERTY_ACTIVE_PERIOD_SCREENBIND;
+   property.value        = dqm->params->timeout * 1000;
+
+   ctrlm_main_iarm_call_property_set_(&property);
+   if (property.result != CTRLM_IARM_CALL_RESULT_SUCCESS) {
+       XLOGD_ERROR("Failed to set ACTIVE PERIOD SCREENBIND property");
+       set_rf_pair_state(CTRLM_RF_PAIR_STATE_FAILED);
+       dqm->params->set_result(CTRLM_IARM_CALL_RESULT_ERROR, network_id_get());
+
+       if (dqm->semaphore) {
+           sem_post(dqm->semaphore);
+       }
+       return ;
+   }
+
+   ctrlm_main_iarm_call_control_service_pairing_mode_t pairing = {};
+   pairing.api_revision       = CTRLM_MAIN_IARM_BUS_API_REVISION;
+   pairing.network_id         = network_id_get();
+   pairing.pairing_mode       = 1;
+   pairing.restrict_by_remote = 0;
+   pairing.result             = CTRLM_IARM_CALL_RESULT_INVALID;
+
+   ctrlm_main_iarm_call_control_service_start_pairing_mode_(&pairing);
+   if (pairing.result != CTRLM_IARM_CALL_RESULT_SUCCESS) {
+       XLOGD_ERROR("Failed to start pairing mode timer");
+       set_rf_pair_state(CTRLM_RF_PAIR_STATE_FAILED);
+       dqm->params->set_result(CTRLM_IARM_CALL_RESULT_ERROR, network_id_get());
+
+       if (dqm->semaphore) {
+           sem_post(dqm->semaphore);
+       }
+       return ;
+   }
+
+   set_rf_pair_state(CTRLM_RF_PAIR_STATE_SEARCHING);
+   iarm_event_rcu_status();
+   if (dqm->semaphore) {
+       sem_post(dqm->semaphore);
+   }
+}
+
+std::vector<ctrlm_obj_controller_t *> ctrlm_obj_network_rf4ce_t::get_controller_obj_list() const {
+    std::vector<ctrlm_obj_controller_t *> controller_obj_list;
+
+    for (auto const &it : controllers_) {
+        controller_obj_list.push_back(it.second);
+    }
+    return controller_obj_list;
+}
+
+void ctrlm_obj_network_rf4ce_t::req_process_find_my_remote(void *data, int size) {
+   XLOGD_DEBUG("Enter...");
+   THREAD_ID_VALIDATE();
+   ctrlm_main_queue_msg_find_my_remote_t *dqm = (ctrlm_main_queue_msg_find_my_remote_t *)data;
+
+   g_assert(dqm);
+   g_assert(size == sizeof(ctrlm_main_queue_msg_find_my_remote_t));
+
+   dqm->params->set_result(CTRLM_IARM_CALL_RESULT_SUCCESS, network_id_get());
+
+   ctrlm_main_queue_msg_rcu_reverse_cmd_t dqm_fmr = {};
+   unsigned char alert_flags     = (CTRLM_RCU_ALERT_AUDIBLE | CTRLM_RCU_ALERT_VISUAL);
+   size_t alert_flags_size       = 1;
+   unsigned short alert_duration = (unsigned short) 10 * 1000;
+   size_t alert_duration_size    = 2;
+   errno_t safec_rc              = -1;
+
+   dqm_fmr.header.type       = dqm->header.type;
+   dqm_fmr.header.network_id = dqm->header.network_id;
+   dqm_fmr.controller_id     = CTRLM_MAIN_CONTROLLER_ID_LAST_USED;
+
+   dqm_fmr.reverse_command.api_revision  = CTRLM_RCU_IARM_BUS_API_REVISION;
+   dqm_fmr.reverse_command.result        = CTRLM_IARM_CALL_RESULT_INVALID;
+   dqm_fmr.reverse_command.network_type  = type_get();
+   dqm_fmr.reverse_command.controller_id = CTRLM_MAIN_CONTROLLER_ID_LAST_USED;
+   dqm_fmr.reverse_command.cmd           = CTRLM_RCU_REVERSE_CMD_FIND_MY_REMOTE;
+   dqm_fmr.reverse_command.cmd_result    = CTRLM_RCU_REVERSE_CMD_INVALID;
+   dqm_fmr.reverse_command.total_size    = sizeof(ctrlm_main_iarm_call_rcu_reverse_cmd_t) + alert_flags_size + alert_duration_size - 1;
+   dqm_fmr.reverse_command.num_params    = 2;
+
+   dqm_fmr.reverse_command.params_desc[0].param_id = CTRLM_RCU_FMR_ALERT_FLAGS_ID;
+   dqm_fmr.reverse_command.params_desc[0].size     = alert_flags_size;
+   safec_rc = memcpy_s(&(dqm_fmr.reverse_command.param_data[0]), alert_flags_size, &alert_flags, sizeof(alert_flags));
+   ERR_CHK(safec_rc);
+
+   dqm_fmr.reverse_command.params_desc[1].param_id = CTRLM_FIND_RCU_FMR_ALERT_DURATION_ID;
+   dqm_fmr.reverse_command.params_desc[1].size     = alert_duration_size;
+   safec_rc = memcpy_s(&(dqm_fmr.reverse_command.param_data[1]), alert_duration_size, &alert_duration, sizeof(alert_duration));
+   ERR_CHK(safec_rc);
+
+   if (req_process_reverse_cmd(&dqm_fmr) != CTRLM_CONTROLLER_STATUS_REQUEST_SUCCESS) {
+       XLOGD_ERROR("Unable to start Find My Remote!");
+       dqm->params->set_result(CTRLM_IARM_CALL_RESULT_ERROR, network_id_get());
+   }
+
+   if (dqm->semaphore) {
+       sem_post(dqm->semaphore);
    }
 }

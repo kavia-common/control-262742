@@ -74,37 +74,23 @@ protected:
     template <typename T1, typename T2>
     static void sync_send_netw_handler_to_main_queue(T1 params, ctrlm_msg_handler_network_t handler)
     {
-        sem_t semaphore;
-        T2    msg = {};
-
-        sem_init(&semaphore, 0, 0);
+        T2 msg = {};
 
         msg.params         = params;
         msg.params->result = CTRLM_IARM_CALL_RESULT_ERROR;
-        msg.semaphore      = &semaphore;
 
-        ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, handler, &msg, sizeof(msg), NULL, params->network_id);
-
-        sem_wait(&semaphore);
-        sem_destroy(&semaphore);
+        ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, handler, &msg, sizeof(msg), NULL, params->network_id, true);
     }
 
     template <typename T1, typename T2>
     static void sync_send_netw_handler_to_main_queue_new(std::shared_ptr<T1> params, ctrlm_msg_handler_network_t handler)
     {
-        sem_t semaphore;
         std::shared_ptr<T2> msg = std::make_shared<T2>();
 
-        sem_init(&semaphore, 0, 0);
-
         msg->params    = params;
-        msg->semaphore = &semaphore;
-        msg->params->set_result(CTRLM_IARM_CALL_RESULT_ERROR);
+        msg->semaphore = NULL;
 
-        ctrlm_main_queue_handler_push_new<ctrlm_msg_handler_network_t, T2>(CTRLM_HANDLER_NETWORK, handler, msg, NULL, params->get_net_id());
-
-        sem_wait(&semaphore);
-        sem_destroy(&semaphore);
+        ctrlm_main_queue_handler_push_new<ctrlm_msg_handler_network_t, T2>(CTRLM_HANDLER_NETWORK, handler, msg, NULL, params->get_net_id(), true);
     }
 };
 

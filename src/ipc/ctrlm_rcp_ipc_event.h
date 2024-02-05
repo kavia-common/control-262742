@@ -20,6 +20,7 @@
 #define _CTRLM_RCP_IPC_EVENT_H
 
 #include <string>
+#include <map>
 #include "ctrlm_ipc.h"
 #include "ctrlm_attr_general.h"
 #include "jansson.h"
@@ -31,6 +32,7 @@ namespace rcp_net_status_json_keys
     constexpr char const* NET_TYPES_SUPPORTED  = "netTypesSupported";
     constexpr char const* PAIRING_STATE        = "pairingState";
     constexpr char const* IR_PROG_STATE        = "irProgState";
+    constexpr char const* MANUAL_PAIR_CODE     = "manualPairCode";
     constexpr char const* REMOTE_DATA          = "remoteData";
 
     constexpr char const* MAC_ADDRESS          = "macAddress";
@@ -101,6 +103,7 @@ public:
 
     virtual json_t *to_json() const;
 
+    char              *to_string() const;
     uint8_t            get_api_revision() const                             { return api_revision_; }
     bool               get_result() const                                   { return (result_ == CTRLM_IARM_CALL_RESULT_SUCCESS) ? true : false; }
     void               set_result(ctrlm_iarm_call_result_t result)          { result_ = result; }
@@ -118,6 +121,49 @@ private:
     ctrlm_iarm_call_result_t result_         = CTRLM_IARM_CALL_RESULT_INVALID;
 
     std::vector<ctrlm_rcp_ipc_controller_status_t> controller_status_list_;
+};
+
+class ctrlm_network_all_ipc_result_wrapper_t {
+private:
+    ctrlm_network_id_t network_id_;
+    std::map<ctrlm_network_id_t, ctrlm_iarm_call_result_t> result_map_;
+
+public:
+    void set_net_id(ctrlm_network_id_t net_id) {
+        network_id_ = net_id;
+    }
+    ctrlm_network_id_t get_net_id(void) { return network_id_; }
+
+    void set_result(ctrlm_iarm_call_result_t res, ctrlm_network_id_t net_id) {
+       result_map_[net_id] = res;
+    }
+    bool get_result(void) {
+        if (network_id_ != CTRLM_MAIN_NETWORK_ID_ALL) {
+            return (result_map_[network_id_] == CTRLM_IARM_CALL_RESULT_SUCCESS);
+        } else {
+            for (const auto &it : result_map_) {
+                if (it.second != CTRLM_IARM_CALL_RESULT_SUCCESS) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+};
+
+template <typename T>
+class ctrlm_network_all_ipc_reply_wrapper_t : public ctrlm_network_all_ipc_result_wrapper_t {
+private:
+    std::map<ctrlm_network_id_t, T> reply_map_;
+
+public:
+    void set_reply(T reply, ctrlm_network_id_t net_id) {
+        reply_map_[net_id] = reply;
+    }
+
+    std::map<ctrlm_network_id_t, T> get_reply(void) {
+        return reply_map_;
+    }
 };
 
 #endif

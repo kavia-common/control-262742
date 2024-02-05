@@ -160,8 +160,6 @@ public:
 
    virtual void                  req_process_start_pairing(void *data, int size);
    virtual void                  req_process_pair_with_code(void *data, int size);
-   virtual void                  req_process_get_rcu_status(void *data, int size);
-   virtual void                  req_process_get_last_keypress(void *data, int size);
    virtual void                  req_process_ir_set_code(void *data, int size);
    virtual void                  req_process_ir_clear_codes(void *data, int size);
    virtual void                  req_process_find_my_remote(void *data, int size);
@@ -190,13 +188,10 @@ public:
    virtual void                  controller_list_get(std::vector<ctrlm_controller_id_t>& list) const;
    virtual bool                  controller_exists(ctrlm_controller_id_t controller_id);
    virtual std::vector<ctrlm_obj_controller_t *> get_controller_obj_list() const;
-   virtual ctrlm_ir_state_t      get_ir_prog_state() const;
-   virtual ctrlm_rf_pair_state_t get_rf_pair_state() const;
 
    bool                          getControllerId(unsigned long long ieee_address, ctrlm_controller_id_t *controller_id);
 
    void                          populate_rcu_status_message(ctrlm_iarm_RcuStatus_params_t *status);
-   void                          iarm_event_rcu_status();
    void                          printStatus();
    virtual void                  factory_reset();
 
@@ -241,8 +236,6 @@ private:
 
    gboolean                                  load_config(json_t *json_obj_net);
 
-   ctrlm_rf_pair_state_t                     state_                     = CTRLM_RF_PAIR_STATE_INITIALIZING;
-   ctrlm_ir_state_t                          ir_state_                  = CTRLM_IR_STATE_IDLE;
    bool                                      upgrade_in_progress_       = false;
    bool                                      unpair_on_remote_request_  = true;
    ctrlm_ble_unpair_metrics_t                last_rcu_unpair_metrics_;

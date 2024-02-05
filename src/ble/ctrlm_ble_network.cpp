@@ -660,7 +660,7 @@ void ctrlm_obj_network_ble_t::req_process_start_pairing(void *data, int size) {
    g_assert(dqm);
    g_assert(size == sizeof(ctrlm_main_queue_msg_start_pairing_t));
 
-   dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR;
+   dqm->params->set_result(CTRLM_IARM_CALL_RESULT_ERROR, network_id_get());
 
    if (!ready_) {
       XLOGD_FATAL("Network is not ready!");
@@ -669,7 +669,7 @@ void ctrlm_obj_network_ble_t::req_process_start_pairing(void *data, int size) {
          if (!ble_rcu_interface_->startScanning(dqm->params->timeout * 1000)) {
             XLOGD_ERROR("failed to start BLE remote scan");
          } else {
-            dqm->params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
+            dqm->params->set_result(CTRLM_IARM_CALL_RESULT_SUCCESS, network_id_get());
          }
       } else {
 
@@ -678,7 +678,7 @@ void ctrlm_obj_network_ble_t::req_process_start_pairing(void *data, int size) {
 
          if (hal_api_discovery_start_) {
             if (CTRLM_HAL_RESULT_SUCCESS == hal_api_discovery_start_(params)) {
-               dqm->params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
+               dqm->params->set_result(CTRLM_IARM_CALL_RESULT_SUCCESS, network_id_get());
             }
          } else {
             XLOGD_FATAL("hal_api_discovery_start_ is NULL!");
@@ -1005,7 +1005,7 @@ void ctrlm_obj_network_ble_t::req_process_find_my_remote(void *data, int size) {
    g_assert(dqm);
    g_assert(size == sizeof(ctrlm_main_queue_msg_find_my_remote_t));
 
-   dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR;
+   dqm->params->set_result(CTRLM_IARM_CALL_RESULT_ERROR, network_id_get());
 
    if (!ready_) {
       XLOGD_FATAL("Network is not ready!");
@@ -1014,13 +1014,13 @@ void ctrlm_obj_network_ble_t::req_process_find_my_remote(void *data, int size) {
 
       if (CTRLM_HAL_CONTROLLER_ID_INVALID == controller_id) {
          XLOGD_ERROR("no connected controllers to find!!");
-         dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR;
+         dqm->params->set_result(CTRLM_IARM_CALL_RESULT_ERROR, network_id_get());
       } else {
          if (ble_rcu_interface_) {
             if (!ble_rcu_interface_->findMe(controllers_[controller_id]->ieee_address_get().get_value(), dqm->params->level)) {
                XLOGD_ERROR("failed to trigger findMe operation on the remote");
             } else {
-               dqm->params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
+               dqm->params->set_result(CTRLM_IARM_CALL_RESULT_SUCCESS, network_id_get());
             }
          } else {
 
@@ -1031,7 +1031,7 @@ void ctrlm_obj_network_ble_t::req_process_find_my_remote(void *data, int size) {
 
             if (hal_api_find_me_) {
                if (CTRLM_HAL_RESULT_SUCCESS == hal_api_find_me_(params)) {
-                  dqm->params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
+                  dqm->params->set_result(CTRLM_IARM_CALL_RESULT_SUCCESS, network_id_get());
                }
             } else {
                XLOGD_FATAL("hal_api_find_me_ is NULL!");
@@ -1318,85 +1318,6 @@ void ctrlm_obj_network_ble_t::factory_reset(void) {
             XLOGD_FATAL("hal_api_send_rcu_action_ is NULL!");
          }
       }
-   }
-}
-
-void ctrlm_obj_network_ble_t::req_process_get_rcu_status(void *data, int size) {
-   XLOGD_DEBUG("Enter...");
-   THREAD_ID_VALIDATE();
-   ctrlm_main_queue_msg_get_rcu_status_t *dqm = (ctrlm_main_queue_msg_get_rcu_status_t *)data;
-
-   g_assert(dqm);
-   g_assert(size == sizeof(ctrlm_main_queue_msg_get_rcu_status_t));
-
-   dqm->params->set_result(CTRLM_IARM_CALL_RESULT_ERROR);
-
-   if (!ready_) {
-      XLOGD_FATAL("Network is not ready!");
-   } else {
-      dqm->params->populate_status(*this);
-      dqm->params->set_result(CTRLM_IARM_CALL_RESULT_SUCCESS);
-   }
-   if(dqm->semaphore) {
-      sem_post(dqm->semaphore);
-   }
-}
-
-void ctrlm_obj_network_ble_t::req_process_get_last_keypress(void *data, int size) {
-   XLOGD_DEBUG("Enter...");
-   THREAD_ID_VALIDATE();
-   ctrlm_main_queue_msg_get_last_keypress_t *dqm = (ctrlm_main_queue_msg_get_last_keypress_t *)data;
-
-   g_assert(dqm);
-   g_assert(size == sizeof(ctrlm_main_queue_msg_get_last_keypress_t));
-
-   dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR;
-
-   if (!ready_) {
-      XLOGD_FATAL("Network is not ready!");
-   } else {
-      dqm->params->is_screen_bind_mode    = false;
-      dqm->params->remote_keypad_config   = CTRLM_REMOTE_KEYPAD_CONFIG_NA;
-
-      //Find the controller ID of the most recent keypress
-      time_t lastKeypressTime = 0;
-      ctrlm_controller_id_t lastKeypressControllerID = 0;
-      for (auto &controller : controllers_) {
-         if (controller.second->last_key_time_get() >= lastKeypressTime) {
-            lastKeypressTime = controller.second->last_key_time_get();
-            lastKeypressControllerID = controller.first;
-         }
-      }
-      ctrlm_ir_last_keypress_t ir_last_keypress;
-      ctrlm_main_ir_last_keypress_get(&ir_last_keypress);
-      if (ir_last_keypress.last_key_time > lastKeypressTime) {
-         // last keypress is from the IR controller
-         dqm->params->controller_id    = -1;
-         dqm->params->source_key_code  = ir_last_keypress.last_key_code;
-         dqm->params->timestamp        = ir_last_keypress.last_key_time * 1000LL; //Not sure why its converted to long long, but I'm staying consistent with rf4ce
-         
-         errno_t safec_rc = strncpy_s(dqm->params->source_name, sizeof(dqm->params->source_name), ctrlm_main_ir_controller_name_get().c_str(), CTRLM_MAIN_SOURCE_NAME_MAX_LENGTH - 1);
-         ERR_CHK(safec_rc);
-         dqm->params->source_name[CTRLM_MAIN_SOURCE_NAME_MAX_LENGTH - 1] = '\0';
-         dqm->params->source_type = IARM_BUS_IRMGR_KEYSRC_IR;
-         dqm->params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-      
-      } else if (controller_exists(lastKeypressControllerID)) {
-         dqm->params->controller_id    = lastKeypressControllerID;
-         dqm->params->source_key_code  = controllers_[lastKeypressControllerID]->last_key_code_get();
-         dqm->params->timestamp        = controllers_[lastKeypressControllerID]->last_key_time_get() * 1000LL; //Not sure why its converted to long long, but I'm staying consistent with rf4ce
-
-         errno_t safec_rc = strncpy_s(dqm->params->source_name, sizeof(dqm->params->source_name), controllers_[lastKeypressControllerID]->get_name().c_str(), CTRLM_MAIN_SOURCE_NAME_MAX_LENGTH - 1);
-         ERR_CHK(safec_rc);
-         dqm->params->source_name[CTRLM_MAIN_SOURCE_NAME_MAX_LENGTH - 1] = '\0';
-         dqm->params->source_type = IARM_BUS_IRMGR_KEYSRC_RF;
-         dqm->params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-      } else {
-         XLOGD_ERROR("No controller keypresses found, returning error...");
-      }
-   }
-   if(dqm->semaphore) {
-      sem_post(dqm->semaphore);
    }
 }
 
@@ -1984,19 +1905,6 @@ void ctrlm_obj_network_ble_t::populate_rcu_status_message(ctrlm_iarm_RcuStatus_p
       i++;
    }
    msg->num_remotes = i;
-}
-
-void ctrlm_obj_network_ble_t::iarm_event_rcu_status() {
-   XLOGD_DEBUG("Enter...");
-
-   ctrlm_rcp_ipc_net_status_t msg;
-   msg.populate_status(*this);
-
-   XLOGD_INFO("Broadcasting IARM message BLE RCU Status....");
-   ctrlm_rcp_ipc_iarm_thunder_t *rcp_ipc = ctrlm_rcp_ipc_iarm_thunder_t::get_instance();
-   if (!rcp_ipc->on_status(msg)) {
-       XLOGD_ERROR("Error broadcasting IARM message");
-   }
 }
 
 ctrlm_controller_id_t ctrlm_obj_network_ble_t::controller_add(ctrlm_hal_ble_rcu_data_t &rcu_data) {
@@ -2714,12 +2622,4 @@ std::vector<ctrlm_obj_controller_t *> ctrlm_obj_network_ble_t::get_controller_ob
         controller_obj_list.push_back(it.second);
     }
     return controller_obj_list;
-}
-
-ctrlm_ir_state_t ctrlm_obj_network_ble_t::get_ir_prog_state() const {
-    return ir_state_;
-}
-
-ctrlm_rf_pair_state_t ctrlm_obj_network_ble_t::get_rf_pair_state() const {
-    return state_;
 }

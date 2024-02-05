@@ -21,6 +21,7 @@
 #include "ctrlm_rcp_ipc_event.h"
 #include "ctrlm_network.h"
 #include "ctrlm_utils.h"
+#include "ctrlm_validation.h"
 
 using namespace rcp_net_status_json_keys;
 
@@ -95,6 +96,7 @@ json_t *ctrlm_rcp_ipc_net_status_t::to_json() const
     json_t *status             = json_object();
     json_t *net_type_supported = json_array();
     json_t *remote_data_array  = json_array();
+    json_t *manual_pair_code   = json_array();
     int err                    = 0;
 
     for (auto const &it : ctrlm_network_types_get()) {
@@ -110,6 +112,14 @@ json_t *ctrlm_rcp_ipc_net_status_t::to_json() const
     err |= json_object_set_new_nocheck(status, NET_TYPE,            json_integer(net_type_));
     err |= json_object_set_new_nocheck(status, PAIRING_STATE,       json_string(ctrlm_rf_pair_state_str(pair_state_)));
     err |= json_object_set_new_nocheck(status, IR_PROG_STATE,       json_string(ctrlm_ir_state_str(irdb_state_)));
+
+    std::vector<ctrlm_key_code_t> golden_code = ctrlm_validation_golden_code_get();
+    if (!golden_code.empty()) {
+       for (auto digit : golden_code) {
+           err |= json_array_append_new(manual_pair_code, json_integer(atoi(ctrlm_key_code_str(digit))));
+       }
+       err |= json_object_set_new_nocheck(status, MANUAL_PAIR_CODE, manual_pair_code);
+    }
 
     return (err) ? NULL : status;
 }
@@ -130,4 +140,9 @@ void ctrlm_rcp_ipc_net_status_t::populate_status(const ctrlm_obj_network_t &netw
     for (auto controller : controller_list) {
         controller_status_list_.push_back(ctrlm_rcp_ipc_controller_status_t(*controller));
     }
+}
+
+char *ctrlm_rcp_ipc_net_status_t::to_string() const
+{
+    return json_dumps(to_json(), JSON_ENCODE_ANY);
 }

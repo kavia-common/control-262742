@@ -676,6 +676,8 @@ void ctrlm_obj_network_rf4ce_t::ind_process_unpair(void *data, int size) { //ctr
          XLOGD_INFO("Fail configuration in progress");
          // Inform control manager that the configuration has failed
          ctrlm_inform_configuration_complete(network_id_get(), controller_id, CTRLM_RCU_CONFIGURATION_RESULT_FAILURE);
+         set_rf_pair_state(CTRLM_RF_PAIR_STATE_FAILED);
+         iarm_event_rcu_status();
       }
 
       // Unbind the controller

@@ -20,6 +20,7 @@
 #define _CTRLM_VALIDATION_H_
 
 #include "jansson.h"
+#include <vector>
 
 typedef enum {
    CTRLM_VALIDATION_END_CMD_RESULT_PENDING = 0,
@@ -65,6 +66,7 @@ guint    ctrlm_validation_timeout_configuration_get(void);
 void     ctrlm_validation_timeout_configuration_set(guint value);
 guint    ctrlm_validation_max_attempts_get(void);
 void     ctrlm_validation_max_attempts_set(guint value);
+std::vector<ctrlm_key_code_t> ctrlm_validation_golden_code_get(void);
 
 void     ctrlm_inform_validation_begin(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, unsigned long long ieee_address);
 gboolean ctrlm_inform_validation_end(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, ctrlm_rcu_binding_type_t binding_type, ctrlm_rcu_validation_type_t validation_type, ctrlm_rcu_validation_result_t validation_result, sem_t *semaphore, ctrlm_validation_end_cmd_result_t *cmd_result);
