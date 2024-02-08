@@ -1282,10 +1282,10 @@ static const map<uint16_t, tuple<const char*, const char*>> ctrlm_ble_key_names 
    {KEY_BATTERY,       {"Battery Low",          "Battery Low"}},
    {KEY_F16,           {"Plus",                 "Plus"}},
    {KEY_F13,           {"Option",               "Option"}},
-   {KEY_F4,            {"App 1",                "App 1"}},  // APP key for PLATCO
-   {KEY_INSERT,        {"App 2",                "App 2"}},  // APP key for PLATCO
-   {KEY_END,           {"App 3",                "App 3"}},  // APP key for PLATCO
-   {KEY_DELETE,        {"App 4",                "App 4"}},  // APP key for PLATCO
+   {KEY_F4,            {"Netflix App",          "Netflix App"}},  // APP key for PLATCO
+   {KEY_INSERT,        {"Peacock App",          "Peakcock App"}},  // APP key for PLATCO
+   {KEY_END,           {"Disney+ App",          "Disney+ App"}},  // APP key for PLATCO
+   {KEY_DELETE,        {"Prime Video App",      "Prime Video App"}},  // APP key for PLATCO
    {KEY_PAGEUP,        {"Channel+",             "Channel+"}},
    {KEY_PAGEDOWN,      {"Channel-",             "Channel-"}},
    {KEY_F2,            {"Help/Cog",             "Help/Cog"}},
