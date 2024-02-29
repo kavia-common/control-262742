@@ -108,6 +108,18 @@ AC_ARG_ENABLE([irdb],
 [irdb=false])
 AM_CONDITIONAL([IRDB_ENABLED], [test x$irdb = xtrue])
 
+AC_ARG_ENABLE([irdb-mode],
+[  --enable-irdb-mode    Configure IRDB mode],
+[case "${enableval}" in
+  hybrid)     irdb_mode=hybrid ;;
+  offline)    irdb_mode=offline ;;
+  online)     irdb_mode=online ;;
+  *) AC_MSG_ERROR([bad value ${enableval} for --enable-irdb-mode]) ;;
+esac],[irdb_mode=false])
+AM_CONDITIONAL([IRDB_MODE_HYBRID],  [test x$irdb_mode = xhybrid])
+AM_CONDITIONAL([IRDB_MODE_OFFLINE], [test x$irdb_mode = xoffline])
+AM_CONDITIONAL([IRDB_MODE_ONLINE],  [test x$irdb_mode = xonline])
+
 AC_ARG_ENABLE([rf4ce-packet-analysis],
 [  --enable-rf4ce-packet-analysis    Enable RF4CE packet analysis support],
 [rf4ce_packet_analysis=true],
