@@ -30,15 +30,6 @@ AC_CONFIG_FILES([
  src/Makefile
 ])
 
-AC_ARG_ENABLE([rdkxlogger],
-[  --enable-rdkxlogger    Turn on RDKX logger support],
-[case "${enableval}" in
-  yes) rdkxlogger=true ;;
-  no)  rdkxlogger=false ;;
-  *) AC_MSG_ERROR([bad value ${enableval} for --enable-rdkxlogger]) ;;
-esac],[rdkxlogger=false])
-AM_CONDITIONAL([RDKX_LOGGER_ENABLED], [test x$rdkxlogger = xtrue])
-
 AC_ARG_ENABLE([rf4ce],
 [  --enable-rf4ce    Turn on RF4CE support],
 [case "${enableval}" in
