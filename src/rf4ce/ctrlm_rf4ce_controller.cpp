@@ -2906,7 +2906,7 @@ bool ctrlm_obj_controller_rf4ce_t::polling_action_pop(ctrlm_rf4ce_polling_action
       return(false);
    }
 
-   *action = (ctrlm_rf4ce_polling_action_msg_t *)((guint)g_async_queue_try_pop(polling_actions_)); // Try pop returns 0 which is action NONE
+   *action = (ctrlm_rf4ce_polling_action_msg_t *)(g_async_queue_try_pop(polling_actions_)); // Try pop returns 0 which is action NONE
    return(g_async_queue_length(polling_actions_) ? true : false);
 }
 

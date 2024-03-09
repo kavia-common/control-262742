@@ -1919,32 +1919,30 @@ unsigned int ctrlm_obj_network_rf4ce_t::restore_hal_nvm(unsigned char **nvm_back
    XLOGD_INFO("Restoring HAL NVM from \"%s\"", HAL_NVM_BACKUP);
 
    // Initialize return
-   unsigned int   ret = 0;
+   gsize    length = 0;
    GFile    *g_file   = g_file_new_for_path(HAL_NVM_BACKUP);
    guchar   *contents = NULL;
    GError   *error    = NULL;
 
-   if(FALSE == g_file_load_contents(g_file, NULL, (char **)&contents, &ret, NULL, &error)) {
+   if(FALSE == g_file_load_contents(g_file, NULL, (char **)&contents, &length, NULL, &error)) {
       XLOGD_INFO("Could not open HAL NVM backup due to %s", (error != NULL ? error->message : "unknown reason"));
       if(error) {
          g_error_free(error);
       }
       g_object_unref(g_file);
-      ret = 0;
-      return ret;
+      return 0;
    }
 
    if(!contents) {
       XLOGD_ERROR("Contents of backup NVM file is NULL");
       g_object_unref(g_file);
-      ret = 0;
-      return ret;
+      return 0;
    }
 
    *nvm_backup_data = contents;
    g_object_unref(g_file);
 
-   return ret;
+   return (unsigned int)length;
 }
 
 void ctrlm_obj_network_rf4ce_t::disable_hal_calls() {
