@@ -868,35 +868,27 @@ bool ctrlm_ble_rcu_interface_t::writeAdvertisingConfig(uint64_t ieee_address,
                                                        int *customList,
                                                        int customListSize)
 {
-    // This method will wait for the operation to complete, so init a semaphore
-    sem_t semaphore;
-    
-    bool success = false;
+    BleAddress address(ieee_address);
 
     // lambda invoked when the request returns
-    auto replyHandler = [this, &semaphore, &success](PendingReply<> *reply) mutable
+    auto replyHandler = [this, address](PendingReply<> *reply) mutable
         {
             // check for errors (only for logging)
             if (reply->isError()) {
-                XLOGD_ERROR("writeAdvertisingConfig failed due to <%s>", reply->errorMessage().c_str());
-                success = false;
+                XLOGD_ERROR("%s: writeAdvertisingConfig failed due to <%s>", 
+                        address.toString().c_str(), reply->errorMessage().c_str());
             } else {
-                XLOGD_DEBUG("writeAdvertisingConfig succeeded");
-                success = true;
+                XLOGD_INFO("%s: writeAdvertisingConfig succeeded", address.toString().c_str());
             }
-            sem_post(&semaphore);
         };
 
 
-    BleAddress address(ieee_address);
     XLOGD_INFO("writing RCU advertising config on remote %s", address.toString().c_str());
 
     if (m_controller) {
         const auto device = m_controller->managedDevice(address);
         if (device) {
 
-            sem_init(&semaphore, 0, 0);
-            
             vector<uint8_t> listConverted;
             if (config == CTRLM_RCU_WAKEUP_CONFIG_CUSTOM && customList != NULL) {
                 for (int i = 0; i < customListSize; i++) {
@@ -904,21 +896,15 @@ bool ctrlm_ble_rcu_interface_t::writeAdvertisingConfig(uint64_t ieee_address,
                     listConverted.push_back(0);     // 0 to send directed advertisment for the key
                 }
             }
-            
             device->writeAdvertisingConfig((uint8_t)config, listConverted, PendingReply<>(m_isAlive, replyHandler));
 
+            return true;
         } else {
             return false;
         }
     } else {
         return false;
     }
-
-    // Wait for the result semaphore to be signaled
-    sem_wait(&semaphore);
-    sem_destroy(&semaphore);
-
-    return success;
 }
 
 
