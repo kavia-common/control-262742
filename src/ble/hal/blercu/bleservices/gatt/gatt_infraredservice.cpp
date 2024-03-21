@@ -607,7 +607,7 @@ void GattInfraredService::writeCodeIdValue(int32_t codeId, PendingReply<> &&repl
         {
             // check for errors
             if (dbusReply->isError()) {
-                XLOGD_WARN("failed to write codeId %d due to", codeId, 
+                XLOGD_WARN("failed to write codeId %d due to <%s>", codeId, 
                         dbusReply->errorMessage().c_str());
                 
                 reply.setError(dbusReply->errorMessage());
@@ -742,7 +742,7 @@ void GattInfraredService::programIrSignalWaveforms(const map<uint32_t, vector<ui
 
             // check for errors
             if (dbusReply->isError()) {
-                XLOGD_WARN("Cannot continue IR programming due to", dbusReply->errorMessage().c_str());
+                XLOGD_WARN("Cannot continue IR programming due to <%s>", dbusReply->errorMessage().c_str());
 
                 m_outstandingOperation->setError(dbusReply->errorMessage());
                 m_outstandingOperation->finish();
