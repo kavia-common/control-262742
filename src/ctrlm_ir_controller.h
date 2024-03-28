@@ -47,15 +47,10 @@ public:
 
    virtual ~ctrlm_ir_controller_t();
    
-   /**
-    * This function is used to read the IR section of the ctrlm config. 
-    */
-   bool read_config();
 
    void print_status();
 
    std::string name_get(void);
-   bool enable_key_thread_get(void);
 
    /**
     * These functions are used to mask key codes in log messages. 
@@ -74,8 +69,6 @@ public:
 
    void process_event_key(uint16_t key_code);
 
-   std::string input_device_path_get(void);
-   std::string input_device_name_get(void);
    xr_mq_t key_thread_msgq_get() const;
    void thread_poll(void *data);
    /**
@@ -99,9 +92,6 @@ private:
 
    bool                                    mask_key_codes_;
 
-   bool                                    enable_key_thread_;
-   std::string                             input_device_path_;
-   std::string                             input_device_name_;
    ctrlm_thread_t                          key_thread_        = { 0 };
    xr_mq_t                                 key_thread_msgq_;
 

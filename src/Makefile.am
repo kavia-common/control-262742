@@ -276,10 +276,6 @@ endif
 controlMgr_SOURCES += ctrlm_rf4ce_voice_packet_analysis.cpp \
                       ctrlm_vendor_network_factory.cpp
 
-if IR_INPUT_DEVICE_BY_NAME
-AM_CPPFLAGS += -DIR_INPUT_DEVICE_BY_NAME
-endif
-
 if VOICE_NEXTGEN_MAC
 AM_CPPFLAGS += -DVOICE_NEXTGEN_MAC
 endif

@@ -927,14 +927,12 @@ void ctrlm_thread_monitor_init(void) {
    thread_monitor.response    = CTRLM_THREAD_MONITOR_RESPONSE_ALIVE;
    g_ctrlm.monitor_threads.push_back(thread_monitor);
 
-   if (g_ctrlm.ir_controller->enable_key_thread_get()) {
-      thread_monitor.name        = CTRLM_THREAD_NAME_IR_CONTROLLER;
-      thread_monitor.queue_push  = NULL;
-      thread_monitor.obj_network = NULL;
-      thread_monitor.function    = ctrlm_ir_controller_thread_poll;
-      thread_monitor.response    = CTRLM_THREAD_MONITOR_RESPONSE_ALIVE;
-      g_ctrlm.monitor_threads.push_back(thread_monitor);
-   }
+   thread_monitor.name        = CTRLM_THREAD_NAME_IR_CONTROLLER;
+   thread_monitor.queue_push  = NULL;
+   thread_monitor.obj_network = NULL;
+   thread_monitor.function    = ctrlm_ir_controller_thread_poll;
+   thread_monitor.response    = CTRLM_THREAD_MONITOR_RESPONSE_ALIVE;
+   g_ctrlm.monitor_threads.push_back(thread_monitor);
 
    for(auto const &itr : g_ctrlm.networks) {
       if(CTRLM_HAL_RESULT_SUCCESS == itr.second->init_result_) {
@@ -4569,7 +4567,7 @@ void ctrlm_check_for_key_tag(int key_tag) {
       }
    }
    if(key_tag != XMP_TAG_COMCAST) {
-      XLOGD_INFO("key_tag <%s>", ctrlm_rcu_ir_remote_types_str(g_ctrlm.last_key_info.last_ir_remote_type));
+      XLOGD_DEBUG("key_tag <%s>", ctrlm_rcu_ir_remote_types_str(g_ctrlm.last_key_info.last_ir_remote_type));
    }
 }
 
@@ -5160,13 +5158,11 @@ void ctrlm_update_last_key_info(int controller_id, guchar source_type, guint32 s
    }
 #endif
 
-   if(ctrlm_is_key_code_mask_enabled()) {
-      XLOGD_INFO("controller_id <%d>, key_code <*>, key_src <%d>, timestamp <%lldms>, is_screen_bind_mode <%d>, remote_keypad_config <%d>, sourceName <%s>", g_ctrlm.last_key_info.controller_id, g_ctrlm.last_key_info.source_type, g_ctrlm.last_key_info.timestamp, is_screen_bind_mode, remote_keypad_config, g_ctrlm.last_key_info.source_name);
-   } else {
-      XLOGD_INFO("controller_id <%d>, key_code <%d>, key_src <%d>, timestamp <%lldms>, is_screen_bind_mode <%d>, remote_keypad_config <%d>, sourceName <%s>", g_ctrlm.last_key_info.controller_id, g_ctrlm.last_key_info.source_key_code, g_ctrlm.last_key_info.source_type, g_ctrlm.last_key_info.timestamp, is_screen_bind_mode, remote_keypad_config, g_ctrlm.last_key_info.source_name);
-   }
-
    if(write_last_key_info) {
+      XLOGD_INFO("Writing last key info: controller_id <%d>, key_code <%d>, key_src <%d>, timestamp <%lldms>, is_screen_bind_mode <%d>, remote_keypad_config <%d>, sourceName <%s>", 
+            g_ctrlm.last_key_info.controller_id, g_ctrlm.mask_pii ? -1 : g_ctrlm.last_key_info.source_key_code, g_ctrlm.last_key_info.source_type, 
+            g_ctrlm.last_key_info.timestamp, is_screen_bind_mode, remote_keypad_config, g_ctrlm.last_key_info.source_name);
+
       ctrlm_property_write_last_key_info();
    }
 }

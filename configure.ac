@@ -195,12 +195,6 @@ AC_ARG_ENABLE([voice-keyword-beep],
 [voice_keyword_beep=false])
 AM_CONDITIONAL([VOICE_KEYWORD_BEEP], [test x$voice_keyword_beep = xtrue])
 
-AC_ARG_ENABLE([ir-input-device-by-name],
-[  --enable-ir-input-device-by-name    Enable search for IR input device by name when its not guaranteed to always be at same path],
-[ir_input_device_by_name=true],
-[ir_input_device_by_name=false])
-AM_CONDITIONAL([IR_INPUT_DEVICE_BY_NAME], [test x$ir_input_device_by_name = xtrue])
-
 AC_ARG_ENABLE([rf4ce-hal-qorvo],
 [  --enable-rf4ce-hal-qorvo    Enable for Qorvo RF4CE platforms],
 [rf4ce_hal_qorvo=true],

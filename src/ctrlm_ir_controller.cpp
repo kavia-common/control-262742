@@ -31,15 +31,15 @@
 
 #include <fcntl.h>
 
-#ifdef IR_INPUT_DEVICE_BY_NAME
 #include <libevdev-1.0/libevdev/libevdev.h>
-#endif
 
 using namespace std;
 
+
+
 static void* ctrlm_ir_key_monitor_thread(void *data);
 static gboolean ctrlm_ir_retry_input_open(gpointer user_data);
-static int ctrlm_ir_open_key_input_device(string path, string name);
+static int ctrlm_ir_open_key_input_device(string name);
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -93,13 +93,15 @@ ctrlm_ir_controller_t::ctrlm_ir_controller_t() :
    key_thread_msgq_(XR_MQ_INVALID),
    scan_code_(0)
 {
-   enable_key_thread_ = JSON_BOOL_VALUE_IR_ENABLE_KEY_MONITOR_THREAD;
-   input_device_path_ = JSON_STR_VALUE_IR_INPUT_DEVICE_PATH;
-   input_device_name_ = JSON_STR_VALUE_IR_INPUT_DEVICE_NAME;
-   read_config();
 
    key_thread_.running = false;
-   if (enable_key_thread_) {
+
+   string input_device_name(IR_INPUT_DEVICE_NAME);
+
+   if (input_device_name.empty()) {
+      XLOGD_WARN("IR input device name is empty, not starting key monitor thread...");
+   } else {
+
       // Create an asynchronous queue to receive incoming messages
       if (false == ctrlm_utils_message_queue_open(&key_thread_msgq_, CTRLM_IR_KEY_MSG_QUEUE_MSG_MAX, CTRLM_IR_KEY_MSG_QUEUE_MSG_SIZE_MAX)) {
          XLOGD_ERROR("failed to create message queue to key monitor thread");
@@ -114,59 +116,20 @@ ctrlm_ir_controller_t::ctrlm_ir_controller_t() :
 ctrlm_ir_controller_t::~ctrlm_ir_controller_t() {
    XLOGD_INFO("destructor");
 
-   if (enable_key_thread_) {
-      if (key_thread_.running) {
-         ctrlm_ir_key_queue_msg_header_t msg;
-         msg.type = CTRLM_IR_KEY_QUEUE_MSG_TYPE_TERMINATE;
-         ctrlm_utils_queue_msg_push(key_thread_msgq_, (const char *)&msg, sizeof(msg));
-         ctrlm_utils_thread_join(&key_thread_, 2);
-      }
-      ctrlm_timeout_destroy(&g_retry_input_open_timer_tag);
-      ctrlm_utils_message_queue_close(&key_thread_msgq_);
+   if (key_thread_.running) {
+      ctrlm_ir_key_queue_msg_header_t msg;
+      msg.type = CTRLM_IR_KEY_QUEUE_MSG_TYPE_TERMINATE;
+      ctrlm_utils_queue_msg_push(key_thread_msgq_, (const char *)&msg, sizeof(msg));
+      ctrlm_utils_thread_join(&key_thread_, 2);
    }
-}
-
-
-bool ctrlm_ir_controller_t::read_config() {
-    bool ret = false;
-    ctrlm_config_bool_t enable("ir.enable_key_monitor_thread");
-    if(enable.get_config_value(this->enable_key_thread_)) {
-        XLOGD_INFO("IR key thread enable from config file: %s", this->enable_key_thread_ ? "TRUE" : "FALSE");
-        ret = true;
-    } else {
-        XLOGD_WARN("Failed to read from config, using IR key thread enable default: %s", this->enable_key_thread_ ? "TRUE" : "FALSE");
-    }
-    ctrlm_config_string_t path("ir.input_device_path");
-    if(path.get_config_value(this->input_device_path_)) {
-        XLOGD_INFO("IR input device path from config file: %s", this->input_device_path_.c_str());
-        ret = true;
-    } else {
-        XLOGD_WARN("Failed to read from config, using IR input device path default: %s", this->input_device_path_.c_str());
-    }
-    ctrlm_config_string_t name("ir.input_device_name");
-    if(name.get_config_value(this->input_device_name_)) {
-        XLOGD_INFO("IR input device name from config file: %s", this->input_device_name_.c_str());
-        ret = true;
-    } else {
-        XLOGD_WARN("Failed to read from config, using IR input device name default: %s", this->input_device_name_.c_str());
-    }
-    return(ret);
+   ctrlm_timeout_destroy(&g_retry_input_open_timer_tag);
+   ctrlm_utils_message_queue_close(&key_thread_msgq_);
 }
 
 std::string ctrlm_ir_controller_t::name_get(void) {
    return "INFRARED_CONTROLLER";
 }
 
-bool ctrlm_ir_controller_t::enable_key_thread_get(void) {
-   return enable_key_thread_;
-}
-
-std::string ctrlm_ir_controller_t::input_device_path_get(void) {
-   return input_device_path_;
-}
-std::string ctrlm_ir_controller_t::input_device_name_get(void) {
-   return input_device_name_;
-}
 
 xr_mq_t ctrlm_ir_controller_t::key_thread_msgq_get() const {
    return  key_thread_msgq_;
@@ -269,7 +232,7 @@ void ctrlm_ir_controller_t::thread_poll(void *data) {
       return;
    }
    if (!key_thread_.running) {
-      XLOGD_ERROR("key thread is not running at all, returning success");
+      XLOGD_DEBUG("IR key thread is not running at all, returning success");
       ctrlm_thread_monitor_response_t *response = (ctrlm_thread_monitor_response_t *)data;
       *response = CTRLM_THREAD_MONITOR_RESPONSE_ALIVE;
       return;
@@ -281,21 +244,13 @@ void ctrlm_ir_controller_t::thread_poll(void *data) {
    ctrlm_utils_queue_msg_push(key_thread_msgq_, (const char *)&msg, sizeof(msg));
 }
 
-static int ctrlm_ir_open_key_input_device(string path, string name) {
+static int ctrlm_ir_open_key_input_device(string name) {
    int fd = -1;
-   if (!path.empty()) {
-      // the path takes precedence if its present
-      fd = open(path.c_str(), O_RDONLY|O_NONBLOCK);
-      if (fd < 0) {
-         int errsv = errno;
-         XLOGD_ERROR("Failed to open input device at path <%s>: error = <%d>, <%s>", path.c_str(), errsv, strerror(errsv));
-      } else {
-         XLOGD_INFO("Successfully opened IR input device from PATH <%s>", path.c_str());
-      }
-   }
-#ifdef IR_INPUT_DEVICE_BY_NAME
-   if (fd < 0 && !name.empty()) {
-      //failed to open the input device with the path, now try to find it by the name
+   
+   XLOGD_INFO("Searching for IR input device named <%s>", name.c_str());
+
+   if (!name.empty()) {
+
       string keyInputBaseDir(KEY_INPUT_DEVICE_BASE_DIR);
       DIR *dir_p = opendir(keyInputBaseDir.c_str());
       if (NULL == dir_p) {
@@ -303,6 +258,7 @@ static int ctrlm_ir_open_key_input_device(string path, string name) {
          XLOGD_ERROR("Failed to open key input device dir at path <%s>: error = <%d>, <%s>", keyInputBaseDir.c_str(), errsv, strerror(errsv));
          return -1;
       }
+
       dirent *file_p;
       while ((file_p = readdir(dir_p)) != NULL) {
          if (strstr(file_p->d_name, KEY_INPUT_DEVICE_BASE_FILE) != NULL) {
@@ -339,7 +295,6 @@ static int ctrlm_ir_open_key_input_device(string path, string name) {
       }
       closedir(dir_p);
    }
-#endif   //IR_INPUT_DEVICE_BY_NAME
    return fd;
 }
 
@@ -369,12 +324,11 @@ void* ctrlm_ir_key_monitor_thread(void *data) {
    char msg[CTRLM_IR_KEY_MSG_QUEUE_MSG_SIZE_MAX];
    xr_mq_t msgq = ir_controller->key_thread_msgq_get();
 
-   string input_device_path = ir_controller->input_device_path_get();
-   string input_device_name = ir_controller->input_device_name_get();
+   string input_device_name(IR_INPUT_DEVICE_NAME);
 
    do {
       if (input_device_fd < 0) {
-         if (0 > (input_device_fd = ctrlm_ir_open_key_input_device(input_device_path, input_device_name))) {
+         if (0 > (input_device_fd = ctrlm_ir_open_key_input_device(input_device_name))) {
             // failed to open the key input device, maybe ctrlm started before the device was created.  Wait a bit and try again.
             ctrlm_timeout_destroy(&g_retry_input_open_timer_tag);
             g_retry_input_open_timer_tag = ctrlm_timeout_create(30 * 1000, ctrlm_ir_retry_input_open, &msgq);
