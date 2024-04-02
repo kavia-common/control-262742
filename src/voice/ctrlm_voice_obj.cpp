@@ -37,7 +37,6 @@
 #include "jansson.h"
 #include "xrsr.h"
 #include "xrsv_http.h"
-#include "ctrlm_xraudio_hal.h"
 #include "json_config.h"
 #include "ctrlm_voice_ipc_iarm_all.h"
 #include "ctrlm_voice_endpoint.h"
@@ -58,7 +57,7 @@
 #define ADPCM_COMMAND_ID_MAX             (0x3F)    ///< Maximum bound of command id as defined by XVP Spec.
 
 static void ctrlm_voice_session_response_confirm(bool result, signed long long rsp_time, unsigned int rsp_window, const std::string &err_str, ctrlm_timestamp_t *timestamp, void *user_data);
-static void ctrlm_voice_data_post_processing_cb (ctrlm_hal_data_cb_params_t *param);
+static void ctrlm_voice_data_post_processing_cb(int bytes_sent, void *user_data);
 
 static ctrlm_voice_session_group_t voice_device_to_session_group(ctrlm_voice_device_t device_type);
 
@@ -93,7 +92,6 @@ ctrlm_voice_t::ctrlm_voice_t() {
         session->state_src                 = CTRLM_VOICE_STATE_SRC_INVALID;
         session->state_dst                 = CTRLM_VOICE_STATE_DST_INVALID;
         session->end_reason                = CTRLM_VOICE_SESSION_END_REASON_DONE;
-        session->hal_input_object          = NULL;
 
         session->audio_pipe[PIPE_READ]     = -1;
         session->audio_pipe[PIPE_WRITE]    = -1;
@@ -1330,7 +1328,7 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
                                                                        ctrlm_voice_device_t device_type, ctrlm_voice_format_t format,
                                                                        voice_session_req_stream_params *stream_params,
                                                                        const char *controller_name, const char *sw_version, const char *hw_version, double voltage, bool command_status,
-                                                                       ctrlm_timestamp_t *timestamp, ctrlm_voice_session_rsp_confirm_t *cb_confirm, void **cb_confirm_param, bool use_external_data_pipe, const char *l_transcription_in, const char *audio_file_in, const uuid_t *uuid, bool low_latency, bool low_cpu_util, bool audio_fifo_in) {
+                                                                       ctrlm_timestamp_t *timestamp, ctrlm_voice_session_rsp_confirm_t *cb_confirm, void **cb_confirm_param, bool use_external_data_pipe, const char *l_transcription_in, const char *audio_file_in, const uuid_t *uuid, bool low_latency, bool low_cpu_util, int audio_fd) {
 
     ctrlm_voice_session_t *session = &this->voice_session[voice_device_to_session_group(device_type)];
 
@@ -1380,22 +1378,26 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
         }
     }
 
-    #ifdef CTRLM_LOCAL_MIC
-    bool is_nsm = ((device_type == CTRLM_VOICE_DEVICE_MICROPHONE) && (network_id == CTRLM_MAIN_NETWORK_ID_DSP));
-    #else
-    bool is_nsm = false;
-    #endif
+    int fds[2] = { -1, -1 };
     bool is_mic = ctrlm_voice_device_is_mic(device_type);
-
     bool is_session_by_text = (l_transcription_in != NULL);
     bool is_session_by_file = (audio_file_in      != NULL);
+    bool is_session_by_fifo = (use_external_data_pipe && audio_fd != -1);
+    fds[PIPE_READ] = audio_fd;
+
+    xrsr_session_request_t request_params;
+    request_params.type = XRSR_SESSION_REQUEST_TYPE_INVALID;
+    
     if(is_session_by_text) {
         XLOGD_INFO("Requesting the speech router start a text-only session with transcription = <%s>", l_transcription_in);
         if(session->state_src == CTRLM_VOICE_STATE_SRC_STREAMING || session->state_dst != CTRLM_VOICE_STATE_DST_READY) {
             XLOGD_ERROR("unable to accept a text-only session due to current session - state src <%s> dst <%s>.", ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
             return VOICE_SESSION_RESPONSE_BUSY;
         }
-        if (false == xrsr_session_request(voice_device_to_xrsr(device_type), XRSR_AUDIO_FORMAT_NONE, l_transcription_in, NULL, uuid, false, false)) {
+        request_params.type = XRSR_SESSION_REQUEST_TYPE_TEXT;
+        request_params.value.text.text = l_transcription_in;
+
+        if (false == xrsr_session_request(voice_device_to_xrsr(device_type), XRSR_AUDIO_FORMAT_NONE, request_params, uuid, false, false)) {
             XLOGD_ERROR("Failed to acquire the text-only session from the speech router.");
             return VOICE_SESSION_RESPONSE_BUSY;
         }
@@ -1405,11 +1407,14 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
             XLOGD_ERROR("unable to accept an audio file session due to current session - state src <%s> dst <%s>.", ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
             return VOICE_SESSION_RESPONSE_BUSY;
         }
-        if (false == xrsr_session_request(voice_device_to_xrsr(device_type), (format == CTRLM_VOICE_FORMAT_OPUS) ? XRSR_AUDIO_FORMAT_OPUS : XRSR_AUDIO_FORMAT_PCM, NULL, audio_file_in, uuid, false, false)) {
+        request_params.type = XRSR_SESSION_REQUEST_TYPE_AUDIO_FILE;
+        request_params.value.audio_file.path = audio_file_in;
+
+        if (false == xrsr_session_request(voice_device_to_xrsr(device_type), (format == CTRLM_VOICE_FORMAT_OPUS) ? XRSR_AUDIO_FORMAT_OPUS : XRSR_AUDIO_FORMAT_PCM, request_params, uuid, false, false)) {
             XLOGD_ERROR("Failed to acquire the audio file session from the speech router.");
             return VOICE_SESSION_RESPONSE_BUSY;
         }
-    } else if(is_mic && stream_params == NULL && !is_nsm) {
+    } else if(is_mic) {
        XLOGD_INFO("Requesting the speech router start a session with device <%s> format <%s> low latency <%s> low cpu <%s>", ctrlm_voice_device_str(device_type), ctrlm_voice_format_str(format), low_latency ? "YES" : "NO", low_cpu_util ? "YES" : "NO");
        xrsr_audio_format_t xrsr_format = XRSR_AUDIO_FORMAT_PCM;
        if(format == CTRLM_VOICE_FORMAT_PCM_RAW) {
@@ -1419,28 +1424,19 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
        } else if(format == CTRLM_VOICE_FORMAT_PCM_32_BIT_MULTI) {
           xrsr_format = XRSR_AUDIO_FORMAT_PCM_32_BIT_MULTI;
        }
-       if (false == xrsr_session_request(voice_device_to_xrsr(device_type), xrsr_format, NULL, NULL, uuid, low_latency, low_cpu_util)) {
+       request_params.type = XRSR_SESSION_REQUEST_TYPE_AUDIO_MIC;
+
+       if(false == xrsr_session_request(voice_device_to_xrsr(device_type), xrsr_format, request_params, uuid, low_latency, low_cpu_util)) {
            XLOGD_ERROR("Failed to acquire the microphone session from the speech router.");
            return VOICE_SESSION_RESPONSE_BUSY;
        }
-    }
+    } else {
+        XLOGD_INFO("Requesting the speech router start a session with audio fd <%d>", fds[PIPE_READ]);
+        if(session->state_src == CTRLM_VOICE_STATE_SRC_STREAMING || session->state_dst != CTRLM_VOICE_STATE_DST_READY) {
+            XLOGD_ERROR("unable to accept an audio fd session due to current session - state src <%s> dst <%s>.", ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
+            return VOICE_SESSION_RESPONSE_BUSY;
+        }
 
-    ctrlm_hal_input_params_t hal_input_params;
-    hal_input_params.device                   = voice_device_to_hal(device_type);
-    hal_input_params.fd                       = -1;
-    hal_input_params.uuid                     = uuid;
-    hal_input_params.input_format.container   = XRAUDIO_CONTAINER_NONE;
-    hal_input_params.input_format.encoding    = voice_format_to_xraudio(format);
-    hal_input_params.input_format.sample_rate = 16000;
-    hal_input_params.input_format.sample_size = voice_format_to_sample_size(format);
-    hal_input_params.input_format.channel_qty = 1;
-    hal_input_params.require_stream_params    = is_nsm ? true : false;
-    hal_input_params.begin_session            = ((device_type == CTRLM_VOICE_DEVICE_PTT && !use_external_data_pipe) || is_nsm) ? true : false;
-
-    ctrlm_hal_input_object_t hal_input_object = NULL;
-    int fds[2] = { -1, -1 };
-
-    if(!is_session_by_text && !is_session_by_file) {
         bool create_pipe = (device_type == CTRLM_VOICE_DEVICE_PTT && !use_external_data_pipe);
         if(create_pipe) {
             errno = 0;
@@ -1452,10 +1448,13 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
             } // set to non-blocking
         }
 
-        hal_input_params.fd = fds[PIPE_READ];
-        // request the xraudio session and begin as needed
-        hal_input_object = ctrlm_xraudio_hal_input_open(&hal_input_params);
-        if(hal_input_object == NULL) {
+        request_params.type = XRSR_SESSION_REQUEST_TYPE_AUDIO_FD;
+        request_params.value.audio_fd.audio_fd     = fds[PIPE_READ];
+        request_params.value.audio_fd.audio_format = voice_format_to_xrsr(format);
+        request_params.value.audio_fd.callback     = (create_pipe) ? NULL : ctrlm_voice_data_post_processing_cb; // RF4CE does not use pipe read callback
+        request_params.value.audio_fd.user_data    = (create_pipe) ? NULL : (void *)this;
+
+        if(false == xrsr_session_request(voice_device_to_xrsr(device_type), voice_format_to_xrsr(format), request_params, uuid, false, false)) {
             XLOGD_TELEMETRY("Failed to acquire voice session");
             this->voice_session_notify_abort(network_id, controller_id, 0, CTRLM_VOICE_SESSION_ABORT_REASON_BUSY);
             if(create_pipe) {
@@ -1469,8 +1468,7 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
     session->is_session_by_text        = is_session_by_text;
     session->transcription_in          = is_session_by_text ? l_transcription_in : "";
     session->is_session_by_file        = is_session_by_file;
-    session->is_session_by_fifo        = audio_fifo_in;
-    session->hal_input_object          = hal_input_object;
+    session->is_session_by_fifo        = is_session_by_fifo;
     session->state_src                 = CTRLM_VOICE_STATE_SRC_STREAMING;
     session->state_dst                 = CTRLM_VOICE_STATE_DST_REQUESTED;
     session->voice_device              = device_type;
@@ -1635,10 +1633,9 @@ void ctrlm_voice_t::voice_session_rsp_confirm(bool result, signed long long rsp_
    }
 }
 
-static void ctrlm_voice_data_post_processing_cb (ctrlm_hal_data_cb_params_t *param) {
-    g_assert(param);
-    if (NULL != param->user_data) {
-        ((ctrlm_voice_t *)param->user_data)->voice_session_data_post_processing(param->bytes_sent, "sent", NULL);
+static void ctrlm_voice_data_post_processing_cb(int bytes_sent, void *user_data) {
+    if(NULL != user_data) {
+        ((ctrlm_voice_t *)user_data)->voice_session_data_post_processing(bytes_sent, "sent", NULL);
     } else {
         XLOGD_ERROR("voice object NULL");
     }
@@ -1762,13 +1759,11 @@ bool ctrlm_voice_t::voice_session_data(ctrlm_network_id_t network_id, ctrlm_cont
         XLOGD_ERROR("Data from wrong controller, ignoring");
         return(false); 
     }
-    if(session->hal_input_object != NULL && !session->is_session_by_text && !session->is_session_by_file) {
-        if (false == ctrlm_xraudio_hal_input_set_ctrlm_data_read_cb(session->hal_input_object, ctrlm_voice_data_post_processing_cb, (void*)this)) {
+    if(!session->is_session_by_text && !session->is_session_by_file) {
+        if(false == xrsr_session_audio_fd_set(voice_device_to_xrsr(session->voice_device), fd, voice_format_to_xrsr(session->format), ctrlm_voice_data_post_processing_cb, (void *)this)) {
             XLOGD_ERROR("Failed setting post data read callback to ctrlm");
             return(false); 
-        }
-
-        if (true == (ret = ctrlm_xraudio_hal_input_use_external_pipe(session->hal_input_object, fd))) {
+        } else {
             if(session->audio_pipe[PIPE_READ] >= 0) {
                 XLOGD_INFO("Closing previous pipe - READ fd <%d>", session->audio_pipe[PIPE_READ]);
                 close(session->audio_pipe[PIPE_READ]);
@@ -1782,20 +1777,7 @@ bool ctrlm_voice_t::voice_session_data(ctrlm_network_id_t network_id, ctrlm_cont
 
             XLOGD_INFO("Setting read pipe to fd <%d> and beginning session...", fd);
             session->audio_pipe[PIPE_READ] = fd;
-
-            ctrlm_hal_input_params_t hal_input_params;
-            hal_input_params.device = voice_device_to_hal(session->voice_device);
-            hal_input_params.fd     = fd;
-            hal_input_params.uuid   = uuid;
-
-            hal_input_params.input_format.container   = XRAUDIO_CONTAINER_NONE;
-            hal_input_params.input_format.encoding    = voice_format_to_xraudio(session->format);
-            hal_input_params.input_format.sample_rate = 16000;
-            hal_input_params.input_format.sample_size = 2;
-            hal_input_params.input_format.channel_qty = 1;
-            hal_input_params.require_stream_params    = false;
-
-            ret = ctrlm_xraudio_hal_input_session_begin(session->hal_input_object, &hal_input_params);
+            ret = true;
         }
     }
     return ret;
@@ -1908,10 +1890,6 @@ void ctrlm_voice_t::voice_session_end(ctrlm_voice_session_t *session, ctrlm_voic
         XLOGD_INFO("Close write pipe - fd <%d>", session->audio_pipe[PIPE_WRITE]);
         close(session->audio_pipe[PIPE_WRITE]);
         session->audio_pipe[PIPE_WRITE] = -1;
-    }
-    if(session->hal_input_object != NULL) {
-        ctrlm_xraudio_hal_input_close(session->hal_input_object);
-        session->hal_input_object = NULL;
     }
 
     // Send main queue message
@@ -3211,36 +3189,6 @@ const char *ctrlm_voice_audio_ducking_type_str(ctrlm_voice_audio_ducking_type_t 
     return("UNKNOWN");
 }
 
-ctrlm_hal_input_device_t voice_device_to_hal(ctrlm_voice_device_t device) {
-    ctrlm_hal_input_device_t ret = CTRLM_HAL_INPUT_INVALID;
-    switch(device) {
-        case CTRLM_VOICE_DEVICE_PTT: {
-            ret = CTRLM_HAL_INPUT_PTT;
-            break;
-        }
-        case CTRLM_VOICE_DEVICE_FF: {
-            ret = CTRLM_HAL_INPUT_FF;
-            break;
-        }
-        #ifdef CTRLM_LOCAL_MIC
-        case CTRLM_VOICE_DEVICE_MICROPHONE: {
-            ret = CTRLM_HAL_INPUT_MICS;
-            break;
-        }
-        #endif
-        #ifdef CTRLM_LOCAL_MIC_TAP
-        case CTRLM_VOICE_DEVICE_MICROPHONE_TAP: {
-            ret = CTRLM_HAL_INPUT_MIC_TAP;
-            break;
-        }
-        #endif
-        default: {
-            break;
-        }
-    }
-    return(ret);
-}
-
 ctrlm_voice_device_t xrsr_to_voice_device(xrsr_src_t device) {
     ctrlm_voice_device_t ret = CTRLM_VOICE_DEVICE_INVALID;
     switch(device) {
@@ -3312,39 +3260,40 @@ ctrlm_voice_session_group_t voice_device_to_session_group(ctrlm_voice_device_t d
    return(VOICE_SESSION_GROUP_DEFAULT);
 }
 
-xraudio_encoding_t voice_format_to_xraudio(ctrlm_voice_format_t format) {
-    xraudio_encoding_t ret = XRAUDIO_ENCODING_INVALID;
+xrsr_audio_format_t voice_format_to_xrsr(ctrlm_voice_format_t format) {
+    xrsr_audio_format_t ret = XRSR_AUDIO_FORMAT_NONE;
+
     switch(format) {
         case CTRLM_VOICE_FORMAT_ADPCM: {
-            ret = XRAUDIO_ENCODING_ADPCM_XVP;
+            ret = XRSR_AUDIO_FORMAT_ADPCM_95;
             break;
         }
         case CTRLM_VOICE_FORMAT_ADPCM_SKY: {
-            ret = XRAUDIO_ENCODING_ADPCM_SKY;
+            ret = XRSR_AUDIO_FORMAT_ADPCM_100;
             break;
         }
         case CTRLM_VOICE_FORMAT_OPUS_XVP: {
-            ret = XRAUDIO_ENCODING_OPUS_XVP;
+            ret = XRSR_AUDIO_FORMAT_OPUS; // TODO
             break;
         }
         case CTRLM_VOICE_FORMAT_OPUS: {
-            ret = XRAUDIO_ENCODING_OPUS;
+            ret = XRSR_AUDIO_FORMAT_OPUS;
             break;
         }
         case CTRLM_VOICE_FORMAT_PCM: {
-            ret = XRAUDIO_ENCODING_PCM;
+            ret = XRSR_AUDIO_FORMAT_PCM;
             break;
         }
         case CTRLM_VOICE_FORMAT_PCM_32_BIT: {
-            ret = XRAUDIO_ENCODING_PCM;
+            ret = XRSR_AUDIO_FORMAT_PCM_32_BIT;
             break;
         }
         case CTRLM_VOICE_FORMAT_PCM_32_BIT_MULTI: {
-            ret = XRAUDIO_ENCODING_PCM;
+            ret = XRSR_AUDIO_FORMAT_PCM_32_BIT_MULTI;
             break;
         }
         case CTRLM_VOICE_FORMAT_PCM_RAW: {
-            ret = XRAUDIO_ENCODING_PCM;
+            ret = XRSR_AUDIO_FORMAT_PCM_RAW;
             break;
         }
         default: {
@@ -3352,26 +3301,6 @@ xraudio_encoding_t voice_format_to_xraudio(ctrlm_voice_format_t format) {
         }
     }
     return(ret);
-}
-
-uint8_t voice_format_to_sample_size(ctrlm_voice_format_t format) {
-    uint8_t sample_size = 1;
-    switch(format) {
-        case CTRLM_VOICE_FORMAT_PCM: {
-            sample_size = 2;
-            break;
-        }
-        case CTRLM_VOICE_FORMAT_PCM_32_BIT:
-        case CTRLM_VOICE_FORMAT_PCM_32_BIT_MULTI:
-        case CTRLM_VOICE_FORMAT_PCM_RAW: {
-            sample_size = 4;
-            break;
-        }
-        default: {
-            break;
-        }
-    }
-    return(sample_size);
 }
 
 bool ctrlm_voice_t::is_voice_assistant(ctrlm_voice_device_t device) {
