@@ -128,6 +128,7 @@ ctrlm_obj_controller_rf4ce_t::ctrlm_obj_controller_rf4ce_t(ctrlm_controller_id_t
    manual_poll_audio_data_(false),
    audio_theme_(RF4CE_DEVICE_UPDATE_AUDIO_THEME_INVALID),
    memory_dump_(this),
+   uinput_writer_(new ctrlm_input_event_writer()),
    configuration_complete_failure_(false),
    privacy_(0),
    time_metrics_(0),
@@ -231,6 +232,8 @@ ctrlm_obj_controller_rf4ce_t::~ctrlm_obj_controller_rf4ce_t() {
    if(polling_actions_ != NULL) {
       g_async_queue_unref(polling_actions_);
    }
+
+   uinput_writer_->shutdown();
 }
  
 void ctrlm_obj_controller_rf4ce_t::controller_destroy() {
@@ -3301,4 +3304,27 @@ uint8_t ctrlm_obj_controller_rf4ce_t::get_battery_percent() const {
 }
 uint16_t ctrlm_obj_controller_rf4ce_t::get_last_wakeup_key() const {
     return this->last_key_code_get();
+}
+
+bool ctrlm_obj_controller_rf4ce_t::init_uinput_writer() {
+    if (!uinput_writer_) {
+        return false;
+    }
+    std::string uinput_name = product_name_get() + " " + std::to_string(controller_id_get());
+    return uinput_writer_->init(uinput_name, version_hardware_->get_manufacturer(), version_hardware_->get_model());
+}
+
+void ctrlm_obj_controller_rf4ce_t::process_event_key(ctrlm_key_status_t key_status, uint16_t key_code, bool mask) {
+    uint16_t linux_code = uinput_writer_->write_event(static_cast<ctrlm_key_code_t>(key_code), key_status);
+
+    if (linux_code == KEY_RESERVED) {
+        XLOGD_ERROR("Something went wrong while trying to inject the %s key", ctrlm_key_code_str(static_cast<ctrlm_key_code_t>(key_code)));
+        return;
+    }
+
+    ctrlm_obj_controller_t::process_event_key(key_status, linux_code, mask);
+}
+
+std::string ctrlm_obj_controller_rf4ce_t::controller_type_str_get(void) {
+    return std::string("RF4CE_CONTROLLER_") + std::string(ctrlm_rf4ce_controller_type_str(controller_type_));
 }

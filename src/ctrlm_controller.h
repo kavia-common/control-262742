@@ -51,7 +51,7 @@ public:
    uint16_t                last_key_code_get() const;
    void                    last_key_code_set(uint16_t val);
    virtual void            last_key_time_update();
-   void                    process_event_key(ctrlm_key_status_t key_status, uint16_t key_code);
+   virtual void            process_event_key(ctrlm_key_status_t key_status, uint16_t key_code, bool mask);
 
    void                    send_to(unsigned long delay, unsigned long length, char *data);
    virtual void            irdb_entry_id_name_set(ctrlm_irdb_dev_type_t type, ctrlm_irdb_ir_entry_id_t irdb_ir_entry_id);

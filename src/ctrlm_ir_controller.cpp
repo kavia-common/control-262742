@@ -221,7 +221,7 @@ void ctrlm_ir_controller_t::print_status() {
    XLOGD_WARN("------------------------------------------------------------");
    XLOGD_INFO("Controller                   : %s", name_get().c_str());
    XLOGD_INFO("");
-   XLOGD_INFO("Last Key Code                : %u (%s key)", this->last_key_code_get(), ctrlm_ble_key_code_str(this->last_key_code_get(), false));
+   XLOGD_INFO("Last Key Code                : %u (%s key)", this->last_key_code_get(), ctrlm_linux_key_code_str(this->last_key_code_get(), false));
    XLOGD_INFO("Last Key Time                : %s", ctrlm_utils_time_as_string(this->last_key_time_get()).c_str());
    XLOGD_WARN("------------------------------------------------------------");
 }
@@ -406,7 +406,7 @@ void* ctrlm_ir_key_monitor_thread(void *data) {
                      }
                      XLOGD_TELEMETRY("%s - code = <%d> (%s key), status = <%s>", ir_controller->name_get().c_str(),
                            ir_controller->mask_key_codes_get() ? -1 : event.code, 
-                           ctrlm_ble_key_code_str(event.code, ir_controller->mask_key_codes_get()), ctrlm_key_status_str(key_status));
+                           ctrlm_linux_key_code_str(event.code, ir_controller->mask_key_codes_get()), ctrlm_key_status_str(key_status));
 
                      ir_controller->process_event_key(event.code);
                   }

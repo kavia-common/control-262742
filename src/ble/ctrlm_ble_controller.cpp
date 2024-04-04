@@ -638,10 +638,10 @@ void ctrlm_obj_controller_ble_t::print_status() {
    XLOGD_INFO("Last Activity Time           : %s", ctrlm_utils_time_as_string(this->last_activity_time_get()).c_str());
    XLOGD_INFO("Bound Time                   : %s", ctrlm_utils_time_as_string(this->time_binding_get()).c_str());
    XLOGD_INFO("");
-   XLOGD_INFO("Last Key Code                : %u (%s key)", this->last_key_code_get(), ctrlm_ble_key_code_str(this->last_key_code_get(), false));
+   XLOGD_INFO("Last Key Code                : %u (%s key)", this->last_key_code_get(), ctrlm_linux_key_code_str(this->last_key_code_get(), false));
    XLOGD_INFO("Last Key Time                : %s", ctrlm_utils_time_as_string(this->last_key_time_get()).c_str());
    XLOGD_INFO("");
-   XLOGD_INFO("Last Wakeup Key              : %u (%s key)", last_wakeup_key_code_, ctrlm_ble_key_code_str(last_wakeup_key_code_, false));
+   XLOGD_INFO("Last Wakeup Key              : %u (%s key)", last_wakeup_key_code_, ctrlm_linux_key_code_str(last_wakeup_key_code_, false));
    XLOGD_INFO("Wakeup Config                : %s", ctrlm_rcu_wakeup_config_str(wakeup_config_));
    if (wakeup_config_ == CTRLM_RCU_WAKEUP_CONFIG_CUSTOM) {
    XLOGD_INFO("Wakeup Config Custom List    : %s", wakeupCustomListToString().c_str());

@@ -895,6 +895,7 @@ void ctrlm_obj_network_rf4ce_t::hal_init_complete() {
       // Get controller stats for the consolidated controllers
       for(map<ctrlm_controller_id_t, ctrlm_obj_controller_rf4ce_t *>::iterator it = controllers_.begin(); it != controllers_.end(); it++) {
          controller_stats_update(it->first);
+         controller_init_uinput(it->first);
       }
 
       // Free the memory associated with the request
@@ -1482,7 +1483,7 @@ void ctrlm_obj_network_rf4ce_t::process_event_key(ctrlm_controller_id_t controll
       return;
    }
    // Inform the controller about the key event
-   controllers_[controller_id]->process_event_key(key_status, key_code);
+   controllers_[controller_id]->process_event_key(key_status, static_cast<uint16_t>(key_code), mask_key_codes_get());
 }
 
 void ctrlm_obj_network_rf4ce_t::req_process_rib_set(void *data, int size) {
@@ -4969,5 +4970,16 @@ void ctrlm_obj_network_rf4ce_t::req_process_find_my_remote(void *data, int size)
 
    if (dqm->semaphore) {
        sem_post(dqm->semaphore);
+   }
+}
+
+void ctrlm_obj_network_rf4ce_t::controller_init_uinput(ctrlm_controller_id_t controller_id) {
+   if(!controller_exists(controller_id)) {
+      XLOGD_WARN("Controller %u doesn't exist.", controller_id);
+      return;
+   }
+   if(!controllers_[controller_id]->init_uinput_writer()) {
+      XLOGD_ERROR("Failed to initialize a uinput device for controller %d", controller_id);
+      return;
    }
 }

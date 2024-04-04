@@ -1818,7 +1818,7 @@ void ctrlm_obj_network_ble_t::ind_process_rcu_status(void *data, int size) {
                   break;
                case CTRLM_HAL_BLE_PROPERTY_LAST_WAKEUP_KEY:
                   XLOGD_INFO("Controller <%s> notified last wakeup key = %u (%s key)", controller->ieee_address_get().to_string().c_str(),
-                        dqm->rcu_data.last_wakeup_key, ctrlm_ble_key_code_str(dqm->rcu_data.last_wakeup_key, false));
+                        dqm->rcu_data.last_wakeup_key, ctrlm_linux_key_code_str(dqm->rcu_data.last_wakeup_key, false));
                   controller->setLastWakeupKey(dqm->rcu_data.last_wakeup_key);
                   print_status = false;
                   break;
@@ -2106,10 +2106,6 @@ void ctrlm_obj_network_ble_t::ind_process_keypress(void *data, int size) {
    if (true == getControllerId(dqm->ieee_address, &controller_id)) {
       ctrlm_obj_controller_ble_t *controller = controllers_[controller_id];
 
-      XLOGD_TELEMETRY("%s - MAC Address <%s>, code = <%d> (%s key), status = <%s>", controller->controller_type_str_get().c_str(),
-         controller->ieee_address_get().to_string().c_str(), mask_key_codes_get() ? -1 : dqm->event.code, ctrlm_ble_key_code_str(dqm->event.code, mask_key_codes_get()), ctrlm_key_status_str(key_status));
-
-
       if (key_status == CTRLM_KEY_STATUS_DOWN) {
 
          if (dqm->event.code == CODE_VOICE_KEY) {
@@ -2187,7 +2183,7 @@ void ctrlm_obj_network_ble_t::ind_process_keypress(void *data, int size) {
          }
       }
 
-      controller->process_event_key(key_status, dqm->event.code);
+      controller->process_event_key(key_status, dqm->event.code, mask_key_codes_get());
    } else {
       XLOGD_WARN("Controller (%s) doesn't exist in the network, doing nothing...", 
             ctrlm_convert_mac_long_to_string(dqm->ieee_address).c_str());

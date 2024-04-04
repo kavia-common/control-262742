@@ -1249,7 +1249,7 @@ const char *ctrlm_key_code_str(ctrlm_key_code_t key_code) {
 
 // map to convert a key code to its identifiable name on the remote.
 // map<key code, tuple<name, masked_name>>
-static const map<uint16_t, tuple<const char*, const char*>> ctrlm_ble_key_names {
+static const map<uint16_t, tuple<const char*, const char*>> ctrlm_linux_key_names {
    {KEY_1,             {"1",                    "Numeric"}},
    {KEY_2,             {"2",                    "Numeric"}},
    {KEY_3,             {"3",                    "Numeric"}},
@@ -1303,9 +1303,9 @@ static const map<uint16_t, tuple<const char*, const char*>> ctrlm_ble_key_names 
 };
 
 
-const char *ctrlm_ble_key_code_str(uint16_t code, bool mask) {
-   if (ctrlm_ble_key_names.end() != ctrlm_ble_key_names.find(code)) {
-      return mask ? get<1>(ctrlm_ble_key_names.at(code)) : get<0>(ctrlm_ble_key_names.at(code));
+const char *ctrlm_linux_key_code_str(uint16_t code, bool mask) {
+   if (ctrlm_linux_key_names.end() != ctrlm_linux_key_names.find(code)) {
+      return mask ? get<1>(ctrlm_linux_key_names.at(code)) : get<0>(ctrlm_linux_key_names.at(code));
    } else {
       return "Unknown";
    }

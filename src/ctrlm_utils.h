@@ -147,7 +147,7 @@ const char *ctrlm_controller_status_cmd_result_str(ctrlm_controller_status_cmd_r
 
 const char *ctrlm_key_status_str(ctrlm_key_status_t key_status);
 const char *ctrlm_key_code_str(ctrlm_key_code_t key_code);
-const char *ctrlm_ble_key_code_str(uint16_t code, bool mask);
+const char *ctrlm_linux_key_code_str(uint16_t code, bool mask);
 const char *ctrlm_iarm_call_result_str(ctrlm_iarm_call_result_t result);
 const char *ctrlm_iarm_result_str(IARM_Result_t result);
 const char *ctrlm_access_type_str(ctrlm_access_type_t access_type);

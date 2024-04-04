@@ -35,6 +35,7 @@
 #include "ctrlm_asb.h"
 #endif
 #include "ctrlm_voice_obj.h"
+#include "ctrlm_input_event_writer.h"
 
 class ctrlm_obj_network_rf4ce_t;
 
@@ -599,6 +600,8 @@ public:
    virtual uint8_t ota_failure_type_z_cnt_get(void) const;
    virtual bool    is_controller_type_z(void) const;
 
+   bool init_uinput_writer(void);
+
    // These functions are HACKS for XR15-704
 #ifdef XR15_704
    void set_reset();
@@ -633,6 +636,8 @@ public:
    virtual std::string        get_fw_revision() const;
    virtual uint8_t            get_battery_percent() const;
    virtual uint16_t           get_last_wakeup_key() const;
+   virtual void               process_event_key(ctrlm_key_status_t key_status, uint16_t key_code, bool mask);
+   virtual std::string        controller_type_str_get(void);
 
    void print_remote_firmware_debug_info(ctrlm_rf4ce_controller_firmware_log_t, std::string message = "");
 
@@ -734,6 +739,7 @@ private:
    gboolean                                                 has_battery_;
    gboolean                                                 has_dsp_;
    gboolean                                                 battery_first_write_;
+   std::unique_ptr<ctrlm_input_event_writer>                uinput_writer_;
 
    gboolean                                configuration_complete_failure_;
 

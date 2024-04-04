@@ -70,16 +70,17 @@ using namespace std;
 #define KEY_COMBO_MODE_CLIP_DISCOVERY         (CTRLM_KEY_CODE_OCAP_D)
 
 typedef struct {
-   ctrlm_network_id_t    network_id;
-   ctrlm_controller_id_t controller_id;
-   ctrlm_key_code_t      key_code;
-   guint                 timeout_tag;
+   ctrlm_network_id_t            network_id;
+   ctrlm_controller_id_t         controller_id;
+   ctrlm_key_code_t              key_code;
+   guint                         timeout_tag;
+   bool                          ignore_first_repeat;
 } timeout_key_release_t;
 
 // Mapping from controller id to last rf4ce keypress
 map <guint64, timeout_key_release_t> g_ctrlm_rcu_keypress_last_rf4ce;
 
-static gboolean ctrlm_rcu_timeout_key_release(gpointer user_data);
+static gboolean ctrlm_rcu_timeout_key_release_handler(gpointer user_data);
 
 void ctrlm_obj_network_rf4ce_t::ind_process_data(void *data, int size) { // ctrlm_main_queue_msg_rf4ce_ind_data_t *dqm
    ctrlm_main_queue_msg_rf4ce_ind_data_t *dqm = (ctrlm_main_queue_msg_rf4ce_ind_data_t *)data;
@@ -123,8 +124,8 @@ void ctrlm_obj_network_rf4ce_t::ind_process_data_rcu(ctrlm_main_queue_msg_rf4ce_
    }
    if(g_ctrlm_rcu_keypress_last_rf4ce.count(dqm->controller_id) == 0) {
       XLOGD_INFO("New controller id %u", dqm->controller_id);
-      g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id].network_id    = network_id_get();
-      g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id].controller_id = dqm->controller_id;
+      g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id].network_id     = network_id_get();
+      g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id].controller_id  = dqm->controller_id;
    }
 
    frame_control = (ctrlm_rf4ce_frame_control_t)((guchar)cmd_data[0]);
@@ -137,32 +138,35 @@ void ctrlm_obj_network_rf4ce_t::ind_process_data_rcu(ctrlm_main_queue_msg_rf4ce_
          // If new key, then send key release and delete key release timer
          if(g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id].timeout_tag) {
             ctrlm_timeout_destroy(&g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id].timeout_tag);
-            ctrlm_rcu_iarm_event_key_press(g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id].network_id, dqm->controller_id, CTRLM_KEY_STATUS_UP, g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id].key_code);
+            process_event_key(dqm->controller_id, CTRLM_KEY_STATUS_UP, key_code);
          }
 
          if(key_event_hook(network_id_get(), dqm->controller_id, CTRLM_KEY_STATUS_DOWN, key_code)) {         
             controllers_[dqm->controller_id]->print_remote_firmware_debug_info(RF4CE_PRINT_FIRMWARE_LOG_BUTTON_PRESS);
 
             g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id].key_code = key_code;
-            ctrlm_rcu_iarm_event_key_press(network_id_get(), dqm->controller_id, CTRLM_KEY_STATUS_DOWN, g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id].key_code);
-
+            g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id].ignore_first_repeat = true;
             process_event_key(dqm->controller_id, CTRLM_KEY_STATUS_DOWN, key_code);
 
             // Set a timer to release the key if no repeats are received for a while
-            g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id].timeout_tag = ctrlm_timeout_create(timeout_key_release_, ctrlm_rcu_timeout_key_release, (gpointer)&g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id]);
+            g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id].timeout_tag = ctrlm_timeout_create(timeout_key_release_, ctrlm_rcu_timeout_key_release_handler, (gpointer)&g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id]);
          }
          break;
       }
       case RF4CE_FRAME_CONTROL_USER_CONTROL_REPEATED: {
          XLOGD_DEBUG("User control repeated.");
          
-         if(key_event_hook(network_id_get(), dqm->controller_id, CTRLM_KEY_STATUS_REPEAT, (ctrlm_key_code_t) 0)) {
+         if(key_event_hook(network_id_get(), dqm->controller_id, CTRLM_KEY_STATUS_REPEAT, (ctrlm_key_code_t) 0) &&
+            !g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id].ignore_first_repeat) {
             // Need to store last key and repeat it here
-            ctrlm_rcu_iarm_event_key_press(network_id_get(), dqm->controller_id, CTRLM_KEY_STATUS_REPEAT, g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id].key_code);
+            process_event_key(dqm->controller_id, CTRLM_KEY_STATUS_REPEAT, g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id].key_code);
 
             // Kick key release timer
             ctrlm_timeout_destroy(&g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id].timeout_tag);
-            g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id].timeout_tag = ctrlm_timeout_create(timeout_key_release_, ctrlm_rcu_timeout_key_release, (gpointer)&g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id]);
+            g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id].timeout_tag = ctrlm_timeout_create(timeout_key_release_, ctrlm_rcu_timeout_key_release_handler, (gpointer)&g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id]);
+         }
+         if (g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id].ignore_first_repeat) {
+            g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id].ignore_first_repeat = false;
          }
          break;
       }
@@ -170,7 +174,6 @@ void ctrlm_obj_network_rf4ce_t::ind_process_data_rcu(ctrlm_main_queue_msg_rf4ce_
          XLOGD_DEBUG("User control released.");
          if(key_event_hook(network_id_get(), dqm->controller_id, CTRLM_KEY_STATUS_UP, (ctrlm_key_code_t) 0)) {
             // Need to store last key and release it here
-            ctrlm_rcu_iarm_event_key_press(network_id_get(), dqm->controller_id, CTRLM_KEY_STATUS_UP, g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id].key_code);
 
             process_event_key(dqm->controller_id, CTRLM_KEY_STATUS_UP, g_ctrlm_rcu_keypress_last_rf4ce[dqm->controller_id].key_code);
 
@@ -642,13 +645,22 @@ gboolean  ctrlm_obj_network_rf4ce_t::key_event_hook(ctrlm_network_id_t network_i
    return true;
 }
 
-gboolean ctrlm_rcu_timeout_key_release(gpointer user_data) {
+gboolean ctrlm_rcu_timeout_key_release_handler(gpointer user_data) {
    timeout_key_release_t *key_release = (timeout_key_release_t *) user_data;
-   XLOGD_INFO("Timeout - Key Release - Id %u.", key_release->controller_id);
-   
-   ctrlm_rcu_iarm_event_key_press(key_release->network_id, key_release->controller_id, CTRLM_KEY_STATUS_UP, (ctrlm_key_code_t) key_release->key_code);
+
+   auto msg = std::make_shared<ctrlm_main_queue_msg_rf4ce_timeout_key_release_t>();
+   msg->controller_id = key_release->controller_id;
+   msg->key_code      = key_release->key_code;
+
+   ctrlm_main_queue_handler_push_new<ctrlm_msg_handler_network_t, ctrlm_main_queue_msg_rf4ce_timeout_key_release_t>
+       (CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_rf4ce_t::rcu_timeout_key_release, std::move(msg), NULL, key_release->network_id);
+
    key_release->timeout_tag = 0;
-   return(FALSE);
+   return false;
 };
 
-
+void ctrlm_obj_network_rf4ce_t::rcu_timeout_key_release(void *data, int data_size) {
+   ctrlm_main_queue_msg_rf4ce_timeout_key_release_t *msg = static_cast<ctrlm_main_queue_msg_rf4ce_timeout_key_release_t *>(data);
+   XLOGD_INFO("Timeout - Key Release - Id %u.", msg->controller_id);
+   process_event_key(msg->controller_id, CTRLM_KEY_STATUS_UP, msg->key_code);
+}

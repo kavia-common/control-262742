@@ -164,6 +164,11 @@ typedef struct {
 } ctrlm_main_queue_msg_voice_session_response_confirm_t;
 
 typedef struct {
+   ctrlm_controller_id_t controller_id;
+   ctrlm_key_code_t      key_code;
+} ctrlm_main_queue_msg_rf4ce_timeout_key_release_t;
+
+typedef struct {
    bool enabled;
    bool require_line_of_sight;
 } ctrlm_rf4ce_discovery_config_t;
@@ -443,6 +448,7 @@ public:
    virtual void                         req_process_start_pairing(void *data, int size) override;
    virtual void                         req_process_find_my_remote(void *data, int size);
    virtual std::vector<ctrlm_obj_controller_t *> get_controller_obj_list() const;
+   void                                 rcu_timeout_key_release(void *data, int data_size);
 
 protected:
    virtual gboolean                     key_event_hook(ctrlm_network_id_t network_id, ctrlm_controller_id_t controller_id, ctrlm_key_status_t key_status, ctrlm_key_code_t key_code);
@@ -638,5 +644,6 @@ private:
    ctrlm_hal_result_t        hal_rf4ce_decrypt(ctrlm_hal_rf4ce_decrypt_params_t* param);
    static ctrlm_hal_result_t hal_rf4ce_decrypt_callback(ctrlm_hal_rf4ce_decrypt_params_t* param);
 #endif
+   void                  controller_init_uinput(ctrlm_controller_id_t controller_id);
 };
 #endif
