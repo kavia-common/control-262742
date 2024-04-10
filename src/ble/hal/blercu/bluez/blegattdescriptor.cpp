@@ -18,7 +18,8 @@
  */
 
 /*
- * Changed by Comcast and Copyright 2024
+ * Changes made by Comcast
+ * Copyright 2024 Comcast Cable Communications Management, LLC
  * Licensed under the Apache License, Version 2.0
  */
 
