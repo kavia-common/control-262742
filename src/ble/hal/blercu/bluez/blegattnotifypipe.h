@@ -34,8 +34,9 @@
 #include <semaphore.h>
 #include <cstdint>
 #include <memory>
-#include <string>
 #include <pthread.h>
+
+#include "bleuuid.h"
 
 typedef struct {
    const char *   name;
@@ -47,11 +48,13 @@ typedef struct {
 class BleGattNotifyPipe
 {
 public:
-    BleGattNotifyPipe(int notfiyPipeFd, uint16_t mtu, std::string characteristicPath = "");
+    BleGattNotifyPipe(int notfiyPipeFd, uint16_t mtu, BleUuid uuid);
     ~BleGattNotifyPipe();
 
 public:
     bool isValid() const;
+    
+    void shutdown();
 
 // signals:
     inline void addNotificationSlot(const Slot<const std::vector<uint8_t> &> &func)
@@ -77,7 +80,7 @@ public:
 
     size_t m_bufferSize;
     uint8_t *m_buffer;
-    std::string m_characPath;
+    BleUuid m_uuid;
 
 
     // xr_mq_t m_notifyThreadMsgQ;

@@ -142,8 +142,6 @@ void GattServices::init()
     // connect to the state entry and exit signals
     m_stateMachine.addEnteredHandler(std::bind(&GattServices::onEnteredState, this, 
             std::placeholders::_1));
-    m_stateMachine.addTransitionHandler(std::bind(&GattServices::onStateTransition, this, 
-            std::placeholders::_1, std::placeholders::_2));
 
     // start the state machine
     m_stateMachine.start();
@@ -189,8 +187,8 @@ void GattServices::onEnteredState(int state)
 {
     switch (state) {
         case IdleState:
-            onEnteredIdleState();
             break;
+
         case GettingGattServicesState:
             onEnteredGetGattServicesState();
             break;
@@ -227,57 +225,21 @@ void GattServices::onEnteredState(int state)
             m_readySlots.invoke();
             break;
 
+        case StoppingState:
+            m_remoteControlService->stop();
+            m_deviceInfoService->stop();
+            m_batteryService->stop();
+            m_findMeService->stop();
+            m_audioService->stop();
+            m_infraredService->stop();
+            m_upgradeService->stop();
+
+            m_stateMachine.postEvent(ServicesStoppedEvent);
+            break;
+
         default:
             break;
     }
-}
-
-// -----------------------------------------------------------------------------
-/*!
-    \internal
-
-    Private slot called on all statemachine transitions.
- */
-void GattServices::onStateTransition(int fromState, int toState)
-{
-    if (toState == StoppingState) {
-
-        // if we're moving to the stopping state then we stop all the services
-        // that have been started - this code assumes the start-up order of
-        // the services matches the following switch statement
-
-        switch (fromState) {
-            case ReadyState:
-            case StartingUpgradeServiceState:
-                m_upgradeService->stop();
-            case StartingInfraredServiceState:
-                m_infraredService->stop();
-            case StartingAudioServiceState:
-                m_audioService->stop();
-            case StartingFindMeServiceState:
-                m_findMeService->stop();
-            case StartingBatteryServiceState:
-                m_batteryService->stop();
-            case StartingDeviceInfoServiceState:
-                m_deviceInfoService->stop();
-            case StartingRemoteControlServiceState:
-                m_remoteControlService->stop();
-            default:
-                break;
-        }
-
-        m_stateMachine.postEvent(ServicesStoppedEvent);
-    }
-}
-
-// -----------------------------------------------------------------------------
-/*!
-    \internal
-
-    Called upon entry to the idle state ...
- */
-void GattServices::onEnteredIdleState()
-{
 }
 
 // -----------------------------------------------------------------------------

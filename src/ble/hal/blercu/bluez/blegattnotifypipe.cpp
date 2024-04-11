@@ -120,12 +120,12 @@ static void SignalEventFd(int &fd) {
     construction.
 
  */
-BleGattNotifyPipe::BleGattNotifyPipe(int notifyPipeFd, uint16_t mtu, std::string characteristicPath)
+BleGattNotifyPipe::BleGattNotifyPipe(int notifyPipeFd, uint16_t mtu, BleUuid uuid)
     : m_isAlive(make_shared<bool>(true))
     , m_pipeFd(-1)
     , m_bufferSize(23)
     , m_buffer(nullptr)
-    , m_characPath(characteristicPath)
+    , m_uuid(uuid)
 {
     // sanity check the input notify pipe
     if (notifyPipeFd < 0) {
@@ -170,11 +170,11 @@ BleGattNotifyPipe::BleGattNotifyPipe(int notifyPipeFd, uint16_t mtu, std::string
 
     m_notifyThread.name = "ble_notify";
     sem_init(&m_notifyThreadSem, 0, 0);
+    XLOGD_INFO("Launching thread <%s> for %s...", m_notifyThread.name, m_uuid.toString().c_str());
     if (false == ThreadCreate(&m_notifyThread, NotifyThread, this)) {
         sem_destroy(&m_notifyThreadSem);
     } else  {
         // Block until initialization is complete or a timeout occurs
-        XLOGD_INFO("Waiting for %s thread initialization...", m_notifyThread.name);
         sem_wait(&m_notifyThreadSem);
         sem_destroy(&m_notifyThreadSem);
     }
@@ -185,6 +185,21 @@ BleGattNotifyPipe::BleGattNotifyPipe(int notifyPipeFd, uint16_t mtu, std::string
 
  */
 BleGattNotifyPipe::~BleGattNotifyPipe()
+{
+    *m_isAlive = false;
+
+    shutdown();
+
+    if (m_buffer) {
+        delete [] m_buffer;
+    }
+}
+
+// -----------------------------------------------------------------------------
+/*!
+
+ */
+void BleGattNotifyPipe::shutdown()
 {
     if (m_notifyThread.running) {
         if(FD_SIGNAL(m_exitEventFds) > -1) {
@@ -199,17 +214,11 @@ BleGattNotifyPipe::~BleGattNotifyPipe()
         close(FD_RECV(m_exitEventFds));
     }
 
-    *m_isAlive = false;
-
     if ((m_pipeFd >= 0) && (::close(m_pipeFd) != 0)) {
         int errsv = errno;
         XLOGD_ERROR("failed to close notification pipe fd: error = <%d>, <%s>", errsv, strerror(errsv));
     }
     m_pipeFd = -1;
-
-    if (m_buffer) {
-        delete [] m_buffer;
-    }
 }
 
 // -----------------------------------------------------------------------------
@@ -286,8 +295,8 @@ void *NotifyThread(void *data)
     // Unblock the caller that launched this thread
     sem_post(&notifyPipe->m_notifyThreadSem);
 
-    XLOGD_INFO("Enter main loop for bluez notification pipe (%d) at %s", 
-            notifyPipe->m_pipeFd, notifyPipe->m_characPath.c_str());
+    XLOGD_INFO("Enter main loop for bluez notification pipe (%d) for %s", 
+            notifyPipe->m_pipeFd, notifyPipe->m_uuid.toString().c_str());
     do {
         // Needs to be reinitialized before each call to select() because select() will modify these variables
         FD_ZERO(&rfds);

@@ -76,9 +76,9 @@ private:
 private:
     enum State {
         IdleState,
-        StartUnpairNotifyState,
-        StartRebootNotifyState,
         RunningState,
+            RetrieveInitialValuesState,
+            EnableNotificationsState,
     };
 
     void init();
@@ -133,11 +133,10 @@ private:
     static const BleUuid m_advConfigCustomListCharUuid;
 
 private:
-    static const Event::Type StartServiceRequestEvent = Event::Type(Event::User + 1);
-    static const Event::Type StopServiceRequestEvent  = Event::Type(Event::User + 2);
-    static const Event::Type StartedNotifingEvent     = Event::Type(Event::User + 3);
-    static const Event::Type ServiceReadyEvent        = Event::Type(Event::User + 4);
-    static const Event::Type RetryStartNotifyEvent    = Event::Type(Event::User + 5);
+    static const Event::Type StartServiceRequestEvent       = Event::Type(Event::User + 1);
+    static const Event::Type StopServiceRequestEvent        = Event::Type(Event::User + 2);
+    static const Event::Type InitialValuesRetrievedEvent    = Event::Type(Event::User + 3);
+    static const Event::Type RetryStartNotifyEvent          = Event::Type(Event::User + 4);
 };
 
 #endif // !defined(GATT_RemoteControlService_H)
