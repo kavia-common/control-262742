@@ -55,7 +55,7 @@ using namespace std;
 class BleRcuDeviceBluez_userdata {
 public:
     BleRcuDeviceBluez_userdata(shared_ptr<bool> isAlive_, BleRcuDeviceBluez* rcuDevice_)
-        : isAlive(isAlive_)
+        : isAlive(std::move(isAlive_))
         , rcuDevice(rcuDevice_)
     { }
 
@@ -71,6 +71,13 @@ BleRcuDeviceBluez::BleRcuDeviceBluez()
     : m_isAlive(make_shared<bool>(true))
     , m_bluezObjectPath(string())
     , m_address(BleAddress())
+    , m_name("")
+    , m_lastConnectedState(false)
+    , m_lastPairedState(false)
+    , m_lastServicesResolvedState(false)
+    , m_isPairing(false)
+    , m_timeSinceReady(0)
+    , m_recoveryAttempts(0)
     , m_maxRecoveryAttempts(100)
 {
 }

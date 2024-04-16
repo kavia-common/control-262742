@@ -272,7 +272,7 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_ir_codes_by_auto_lookup(void *a
                         tv_man   = json_string(cd_map[CTRLM_IRDB_DEV_TYPE_TV].front().man.c_str());
                         tv_model = json_string(cd_map[CTRLM_IRDB_DEV_TYPE_TV].front().model.c_str());
                         tv_codes = json_array();
-                        for (auto entry : cd_map[CTRLM_IRDB_DEV_TYPE_TV]) {
+                        for (auto const &entry : cd_map[CTRLM_IRDB_DEV_TYPE_TV]) {
                             json_array_append_new(tv_codes, json_string(entry.id.c_str()));
                         }
                         json_object_set_new(ret, "tvManufacturer", tv_man);
@@ -284,7 +284,7 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_ir_codes_by_auto_lookup(void *a
                         avr_man   = json_string(cd_map[CTRLM_IRDB_DEV_TYPE_AVR].front().man.c_str());
                         avr_model = json_string(cd_map[CTRLM_IRDB_DEV_TYPE_AVR].front().model.c_str());
                         avr_codes = json_array();
-                        for (auto &entry : cd_map[CTRLM_IRDB_DEV_TYPE_AVR]) {
+                        for (auto const &entry : cd_map[CTRLM_IRDB_DEV_TYPE_AVR]) {
                             json_array_append_new(avr_codes, json_string(entry.id.c_str()));
                         }
                         json_object_set_new(ret, "avrManufacturer", avr_man);

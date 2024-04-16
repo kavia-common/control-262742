@@ -111,6 +111,7 @@ bool ctrlm_thunder_plugin_display_settings_t::_get_edid() {
                 } else {
                     XLOGD_ERROR("Failed to decode EDID base64!");
                 }
+                g_free(edid_buf);
             } else {
                 XLOGD_ERROR("EDID string is empty!");
             }

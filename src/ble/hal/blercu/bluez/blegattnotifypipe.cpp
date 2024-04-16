@@ -125,8 +125,12 @@ BleGattNotifyPipe::BleGattNotifyPipe(int notifyPipeFd, uint16_t mtu, BleUuid uui
     , m_pipeFd(-1)
     , m_bufferSize(23)
     , m_buffer(nullptr)
-    , m_uuid(uuid)
+    , m_uuid(std::move(uuid))
 {
+    m_notifyThread.name = "";
+    m_notifyThread.id = 0;
+    m_notifyThread.running = false;
+
     // sanity check the input notify pipe
     if (notifyPipeFd < 0) {
         XLOGD_ERROR("invalid notify pipe fd");
@@ -150,8 +154,16 @@ BleGattNotifyPipe::BleGattNotifyPipe(int notifyPipeFd, uint16_t mtu, BleUuid uui
 
     // put in non-blocking mode
     int flags = fcntl(m_pipeFd, F_GETFL);
-    if (!(flags & O_NONBLOCK)) {
-        fcntl(m_pipeFd, F_SETFL, flags | O_NONBLOCK);
+    if (flags < 0) {
+        int errsv = errno;
+        XLOGD_ERROR("failed to F_GETFL: error = <%d>, <%s>", errsv, strerror(errsv));
+        return;
+    } else if (!(flags & O_NONBLOCK)) {
+        int ret = fcntl(m_pipeFd, F_SETFL, flags | O_NONBLOCK);
+        if (ret < 0) {
+            int errsv = errno;
+            XLOGD_ERROR("failed to put in non-blocking mode: error = <%d>, <%s>", errsv, strerror(errsv));
+        }
     }
 
 
@@ -329,14 +341,15 @@ void *NotifyThread(void *data)
 
     if (*isAlive == false) {
         XLOGD_ERROR("BleGattNotifyPipe object has been destroyed before thread exited.  Suspect something went wrong, exiting...");
-    } else if (!running) {
-        XLOGD_INFO("BLE notification pipe thread exited gracefully.");
+    
     } else {
-        XLOGD_ERROR("BLE notification pipe thread exited unexpectedly, suspect an error occurred...");
-    }
-
-    if (notifyPipe) {
         notifyPipe->m_notifyThread.running = false;
+
+        if (!running) {
+            XLOGD_INFO("BLE notification pipe thread exited gracefully.");
+        } else {
+            XLOGD_ERROR("BLE notification pipe thread exited unexpectedly, suspect an error occurred...");
+        }
     }
 
     return NULL;

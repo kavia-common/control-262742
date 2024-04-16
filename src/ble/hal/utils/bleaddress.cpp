@@ -124,6 +124,12 @@ BleAddress & BleAddress::operator=(const BleAddress &rhs)
     return *this;
 }
 
+BleAddress & BleAddress::operator=(BleAddress &&rhs)
+{
+    m_address = std::move(rhs.m_address);
+    return *this;
+}
+
 // BleAddress & BleAddress::operator=(const QLatin1String &rhs)
 // {
 //  m_address = _fromString(rhs.data(), rhs.size());

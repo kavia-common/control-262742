@@ -33,6 +33,7 @@ using namespace std;
 
 BleRcuError::BleRcuError()
     : m_valid(false)
+    , m_code(NoError)
 {
 }
 

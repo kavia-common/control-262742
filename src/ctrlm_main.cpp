@@ -2135,6 +2135,7 @@ ctrlm_network_id_t network_id_get_next(ctrlm_network_type_t network_type) {
          break;
       case CTRLM_NETWORK_TYPE_DSP:
           network_id = CTRLM_MAIN_NETWORK_ID_DSP;
+          break;
       default:
          network_id = network_id_custom++;
          if(CTRLM_MAIN_NETWORK_ID_DSP == network_id_custom)
@@ -2449,7 +2450,11 @@ gpointer ctrlm_main_thread(gpointer param) {
 
          obj_net       = g_ctrlm.networks[hdr->network_id];
 
-         if (!obj_net->is_ready()) {
+         if (obj_net == NULL) {
+            XLOGD_ERROR("Network object is NULL");
+            ctrlm_queue_msg_destroy(msg);
+            continue;
+         } else if (!obj_net->is_ready()) {
             XLOGD_ERROR("Network %s not ready", obj_net->name_get());
             ctrlm_queue_msg_destroy(msg);
             continue;

@@ -279,15 +279,15 @@ void GattFindMeService::setFindMeLevel(uint8_t level, PendingReply<> &&reply)
 
 
     // lambda invoked when the request returns
-    auto replyHandler = [this](PendingReply<> *reply)
+    auto replyHandler = [this](PendingReply<> *reply_)
         {
             // check for errors
-            if (reply->isError()) {
-                XLOGD_ERROR("failed to signal findme due to <%s>", reply->errorMessage().c_str());
+            if (reply_->isError()) {
+                XLOGD_ERROR("failed to signal findme due to <%s>", reply_->errorMessage().c_str());
 
                 // signal the client that we failed
                 if (m_promiseResults) {
-                    m_promiseResults->setError(reply->errorMessage());
+                    m_promiseResults->setError(reply_->errorMessage());
                     m_promiseResults->finish();
                     m_promiseResults.reset();
                 }

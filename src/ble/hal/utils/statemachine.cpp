@@ -53,7 +53,7 @@ StateMachine::~StateMachine()
 
 void StateMachine::setObjectName(std::string name)
 {
-    m_objectName = name;
+    m_objectName = std::move(name);
 }
 std::string StateMachine::getObjectName()
 {
@@ -73,15 +73,19 @@ std::string StateMachine::getObjectName()
  */
 void StateMachine::logTransition(int oldState, int newState) const
 {
+    auto oldStateObj = m_states.find(oldState);
+    auto newStateObj = m_states.find(newState);
+    string oldStateStr = (oldStateObj == m_states.end()) ? "STATE NOT FOUND" : oldStateObj->second.name;
+    string newStateStr = (newStateObj == m_states.end()) ? "STATE NOT FOUND" : newStateObj->second.name;
+
     if (oldState == newState) {
-         XLOGD_DEBUG("[%s] re-entering state %s(%d)", m_objectName.c_str(), m_states.find(newState)->second.name.c_str(), newState);
+         XLOGD_DEBUG("[%s] re-entering state %s(%d)", m_objectName.c_str(), newStateStr.c_str(), newState);
     } else if (oldState == -1) {
-         XLOGD_DEBUG("[%s] moving to state %s(%d)", m_objectName.c_str(), m_states.find(newState)->second.name.c_str(), newState);
+         XLOGD_DEBUG("[%s] moving to state %s(%d)", m_objectName.c_str(), newStateStr.c_str(), newState);
     } else {
-         XLOGD_DEBUG("[%s] moving from state %s(%d) to %s(%d)", 
-                m_objectName.c_str(),
-                m_states.find(oldState)->second.name.c_str(), oldState,
-                m_states.find(newState)->second.name.c_str(), newState);
+         XLOGD_DEBUG("[%s] moving from state %s(%d) to %s(%d)", m_objectName.c_str(), 
+                oldStateStr.c_str(), oldState, 
+                newStateStr.c_str(), newState);
     }
 }
 
@@ -310,30 +314,38 @@ static gboolean timerEvent(gpointer user_data)
     // if a timer then use the id to look-up the actual event the was put in the delayed queue
     map<int64_t, StateMachine::DelayedEvent>::iterator it = sm->m_delayedEvents.begin();
     for (; it != sm->m_delayedEvents.end(); ++it) {
-
         if (it->second.timerId == timerId) {
-
-            // if we have a valid delayed event then swap out the event type
-            // to the one in the delayed list
-            Event::Type delayedEventType = it->second.eventType;
-
-            // XLOGD_DEBUG("[%s] Found delayed event, type = %d", sm->getObjectName().c_str(), delayedEventType);
-
-            // free the delayed entry
-            sm->m_delayedEvents.erase(it);
-
-            // release the lock so clients can add other delayed events in
-            // their state change callbacks
-            sm->m_delayedEventsLock.unlock();
-
-            // check if this event triggers any transactions
-            int newState = sm->shouldMoveState(delayedEventType);
-            if (newState != -1) {
-                sm->triggerStateMove(newState);
-            }
             break;
         }
     }
+
+    if (it != sm->m_delayedEvents.end()) {
+        // we found timerId of this event
+
+        // if we have a valid delayed event then swap out the event type
+        // to the one in the delayed list
+        Event::Type delayedEventType = it->second.eventType;
+
+        // XLOGD_DEBUG("[%s] Found delayed event, type = %d", sm->getObjectName().c_str(), delayedEventType);
+
+        // free the delayed entry
+        sm->m_delayedEvents.erase(it);
+
+        // release the lock so clients can add other delayed events in their state change callbacks
+        sm->m_delayedEventsLock.unlock();
+
+        // check if this event triggers any transactions
+        int newState = sm->shouldMoveState(delayedEventType);
+        if (newState != -1) {
+            sm->triggerStateMove(newState);
+        }
+
+    } else {
+        XLOGD_WARN("[%s] Delayed event triggered (id = %u) but didn't find it in our map, suspect something went wrong....", 
+                sm->getObjectName().c_str(), timerId);
+        sm->m_delayedEventsLock.unlock();
+    }
+    
     return false;
 }
 
@@ -948,13 +960,13 @@ bool StateMachine::inState(const unordered_set<int> &states) const
 std::string StateMachine::stateName(int state) const
 {
     if (state > 0) {
-        if (m_states.find(state) == m_states.end()) {
-            return string();
-        } else {
-            return m_states.find(state)->second.name;
-        }
+        auto stateObj = m_states.find(state);
+        return (stateObj == m_states.end()) ? string() : stateObj->second.name;
+
     } else if (m_running) {
-        return m_states.find(m_currentState)->second.name;
+        auto stateObj = m_states.find(m_currentState);
+        return (stateObj == m_states.end()) ? string() : stateObj->second.name;
+
     } else {
         return string();
     }

@@ -221,7 +221,7 @@ void ctrlm_thunder_plugin_system_audio_player_t::on_sap_events(std::string str_i
        XLOGD_ERROR("invalid event received <%s> id <%s>", str_event.c_str(), str_id.c_str());
        return;
     }
-    for(auto itr : this->event_callbacks) {
+    for(auto &itr : this->event_callbacks) {
         itr.first(event, itr.second);
     }
 }

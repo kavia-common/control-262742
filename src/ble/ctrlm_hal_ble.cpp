@@ -461,7 +461,7 @@ void *ctrlm_hal_ble_main(ctrlm_hal_ble_main_init_t *main_init_)
         params.write_rcu_wakeup_config = ctrlm_hal_ble_req_WriteAdvertisingConfig;
         params.handle_deepsleep = ctrlm_hal_ble_req_HandleDeepsleep;
 
-        g_ctrlm_hal_ble->main_init.cfm_init(g_ctrlm_hal_ble->main_init.network_id, params);
+        g_ctrlm_hal_ble->main_init.cfm_init(g_ctrlm_hal_ble->main_init.network_id, &params);
     }
     return NULL;
 }

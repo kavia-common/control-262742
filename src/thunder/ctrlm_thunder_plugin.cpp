@@ -51,8 +51,8 @@ static void _on_thunder_ready(void *data) {
 
 ctrlm_thunder_plugin_t::ctrlm_thunder_plugin_t(std::string name, std::string callsign, int api_version) {
     XLOGD_INFO("Plugin <%s> Callsign <%s> API Version <%d>", name.c_str(), callsign.c_str(), api_version);
-    this->name     = name;
-    this->callsign = callsign;
+    this->name     = std::move(name);
+    this->callsign = std::move(callsign);
     this->api_version = api_version;
     this->register_events_retry = 0;
     this->controller    = Thunder::Controller::ctrlm_thunder_controller_t::getInstance();
@@ -161,7 +161,7 @@ void ctrlm_thunder_plugin_t::on_activation_change(plugin_state_t state) {
     if(state == PLUGIN_ACTIVATED || state == PLUGIN_BOOT_ACTIVATED) {
         g_timeout_add(100, &ctrlm_thunder_plugin_t::on_plugin_activated, (void *)this);
     }
-    for(auto itr : this->activation_callbacks) {
+    for(auto &itr : this->activation_callbacks) {
         itr.first(state, itr.second);
     }
 }
@@ -213,7 +213,7 @@ bool ctrlm_thunder_plugin_t::call_plugin(std::string method, void *params, void 
 bool ctrlm_thunder_plugin_t::call_controller(std::string method, void *params, void *response) {
     bool ret = false;
     if(this->controller) {
-        ret = this->controller->call(method, params, response);
+        ret = this->controller->call(std::move(method), params, response);
     } else {
         XLOGD_ERROR("Controller is NULL");
     }

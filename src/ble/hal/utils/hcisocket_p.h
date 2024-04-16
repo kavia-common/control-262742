@@ -44,7 +44,7 @@ class HciSocketImpl : public HciSocket
 {
 public:
     HciSocketImpl();
-    HciSocketImpl(int socketFd, uint hciDeviceId);
+    HciSocketImpl(uint hciDeviceId, int netNsFd);
     ~HciSocketImpl();
 
 public:

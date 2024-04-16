@@ -90,7 +90,7 @@ public:
     { }
     PendingReply(const std::shared_ptr<bool> &callbackValid, std::function<void(PendingReply<T> *)> callback)
         : m_callbackValid(callbackValid)
-        , m_callback(callback)
+        , m_callback(std::move(callback))
     { }
     ~PendingReply()
     { }
@@ -116,7 +116,7 @@ public:
 
 
 private:
-    T m_result;
+    T m_result{};
 
     std::shared_ptr<bool> m_callbackValid;
     std::function<void(PendingReply<T> *)> m_callback;
@@ -132,7 +132,7 @@ public:
     { }
     PendingReply(const std::shared_ptr<bool> &callbackValid, std::function<void(PendingReply<void> *)> callback)
         : m_callbackValid(callbackValid)
-        , m_callback(callback)
+        , m_callback(std::move(callback))
     { }
     ~PendingReply()
     { }

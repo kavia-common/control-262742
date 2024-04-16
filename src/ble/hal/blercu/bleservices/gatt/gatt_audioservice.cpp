@@ -355,6 +355,8 @@ void GattAudioService::onExitedState(int state)
     switch (state) {
         case StreamingState:
             onExitedStreamingState();
+            break;
+            
         case StreamingSuperState:
             onExitedStreamingSuperState();
             break;

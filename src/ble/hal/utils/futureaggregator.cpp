@@ -148,7 +148,7 @@ bool FutureAggregator::isError() const
 
 void FutureAggregator::setError(std::string message)
 {
-    m_errorMessage = message;
+    m_errorMessage = std::move(message);
 }
 
 void FutureAggregator::finish()

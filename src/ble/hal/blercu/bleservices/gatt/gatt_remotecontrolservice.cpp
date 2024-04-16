@@ -326,16 +326,16 @@ void GattRemoteControlService::sendRcuAction(uint8_t action, PendingReply<> &&re
 
 
     // lambda invoked when the request returns
-    auto replyHandler = [this](PendingReply<> *reply)
+    auto replyHandler = [this](PendingReply<> *reply_)
         {
             // check for errors
-            if (reply->isError()) {
+            if (reply_->isError()) {
 
-                XLOGD_ERROR("failed to send RCU action due to <%s>", reply->errorMessage().c_str());
+                XLOGD_ERROR("failed to send RCU action due to <%s>", reply_->errorMessage().c_str());
 
                 // signal the client that we failed
                 if (m_promiseResults) {
-                    m_promiseResults->setError(reply->errorMessage());
+                    m_promiseResults->setError(reply_->errorMessage());
                     m_promiseResults->finish();
                     m_promiseResults.reset();
                 }
@@ -536,10 +536,7 @@ void GattRemoteControlService::requestAdvConfigCustomList()
             if (reply->isError()) {
                 XLOGD_ERROR("Failed to read custom advertising config due to <%s>", reply->errorMessage().c_str());
             } else {
-                std::vector<uint8_t> value;
-                value = reply->result();
-
-                m_advConfigCustomList = value;
+                m_advConfigCustomList = reply->result();
                 XLOGD_INFO("Successfully read advertising config custom list characteristic");
                 
                 m_advConfigCustomListChangedSlots.invoke(m_advConfigCustomList);
@@ -585,6 +582,9 @@ void GattRemoteControlService::writeAdvertisingConfig(uint8_t config, const vect
             !m_advConfigCustomListCharacteristic || !m_advConfigCustomListCharacteristic->isValid()) {
         reply.setError("Advertising config characteristic is not valid, check that the remote firmware version supports this feature.");
         reply.finish();
+
+        XLOGD_ERROR("m_advConfigCharacteristic is not valid");
+        return;
     }
 
     m_advConfig_toWrite = config;

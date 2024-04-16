@@ -78,6 +78,7 @@ GattAudioPipe::GattAudioPipe(OutputEncoding encoding, int outputPipeFd)
     , m_recordingTimer(0)
     , m_recordingDuration(0)
     , m_missedSequences(0)
+    , m_lastSequenceNumber(0)
 {
 
     if (outputPipeFd >= 0) {

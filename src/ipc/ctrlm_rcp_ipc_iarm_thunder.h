@@ -90,7 +90,7 @@ protected:
         msg->params    = params;
         msg->semaphore = NULL;
 
-        ctrlm_main_queue_handler_push_new<ctrlm_msg_handler_network_t, T2>(CTRLM_HANDLER_NETWORK, handler, msg, NULL, params->get_net_id(), true);
+        ctrlm_main_queue_handler_push_new<ctrlm_msg_handler_network_t, T2>(CTRLM_HANDLER_NETWORK, handler, std::move(msg), NULL, params->get_net_id(), true);
     }
 };
 

@@ -134,7 +134,7 @@ DBusVariant DBusAbstractInterface::getProperty(std::string name) const
         GVariant  *v = NULL;
         g_variant_get (reply, "(v)", &v);
         g_variant_unref(reply);
-        return DBusVariant(name, v);
+        return DBusVariant(std::move(name), v);
     } else {
         XLOGD_ERROR("Failed to get property (%s) at path <%s>, error = <%s>", name.c_str(), path().c_str(), error.c_str());
     }
@@ -142,6 +142,9 @@ DBusVariant DBusAbstractInterface::getProperty(std::string name) const
     return DBusVariant();
 }
 
+/**
+ * this function will handle freeing GVariant *prop
+*/
 bool DBusAbstractInterface::setProperty(std::string name, GVariant *prop) const
 {
     string error;
@@ -383,14 +386,14 @@ void DBusAbstractInterface::addPropertyChangedSlot(std::string propertyName, con
         {
             bool value;
             if (!variant.toBool(value)) {
-                XLOGD_WARN("property variant <%s> cannot convert to boolean", variant.dumpToString());
+                XLOGD_WARN("property variant <%s> cannot convert to boolean", variant.dumpToString().c_str());
             } else {
                 func.invokeCallback(value);
             }
         };
 
     std::shared_ptr<bool> valid = std::make_shared<bool>(true);
-    addPropertyChangedSlot(propertyName, Slot<const DBusVariant&>(valid, convertVariant));
+    addPropertyChangedSlot(std::move(propertyName), Slot<const DBusVariant&>(valid, convertVariant));
 }
 
 void DBusAbstractInterface::addPropertyChangedSlot(std::string propertyName, const Slot<const std::string&> &func)
@@ -400,14 +403,14 @@ void DBusAbstractInterface::addPropertyChangedSlot(std::string propertyName, con
         {
             string value;
             if (!variant.toString(value)) {
-                XLOGD_WARN("property variant <%s> cannot convert to string", variant.dumpToString());
+                XLOGD_WARN("property variant <%s> cannot convert to string", variant.dumpToString().c_str());
             } else {
                 func.invokeCallback(value);
             }
         };
 
     std::shared_ptr<bool> valid = std::make_shared<bool>(true);
-    addPropertyChangedSlot(propertyName, Slot<const DBusVariant&>(valid, convertVariant));
+    addPropertyChangedSlot(std::move(propertyName), Slot<const DBusVariant&>(valid, convertVariant));
 }
 
 void DBusAbstractInterface::addPropertyChangedSlot(std::string propertyName, const Slot<const std::vector<uint8_t>&> &func)
@@ -417,12 +420,12 @@ void DBusAbstractInterface::addPropertyChangedSlot(std::string propertyName, con
         {
             std::vector<uint8_t> value;
             if (!variant.toByteArray(value)) {
-                XLOGD_WARN("property variant <%s> cannot convert to byte array", variant.dumpToString());
+                XLOGD_WARN("property variant <%s> cannot convert to byte array", variant.dumpToString().c_str());
             } else {
                 func.invokeCallback(value);
             }
         };
 
     std::shared_ptr<bool> valid = std::make_shared<bool>(true);
-    addPropertyChangedSlot(propertyName, Slot<const DBusVariant&>(valid, convertVariant));
+    addPropertyChangedSlot(std::move(propertyName), Slot<const DBusVariant&>(valid, convertVariant));
 }

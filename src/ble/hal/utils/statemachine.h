@@ -128,19 +128,19 @@ public:
 
     void addFinishedHandler(std::function<void()> func)
     {
-        m_finished = func;
+        m_finished = std::move(func);
     }
     void addEnteredHandler(std::function<void(int)> func)
     {
-        m_entered = func;
+        m_entered = std::move(func);
     }
     void addExitedHandler(std::function<void(int)> func)
     {
-        m_exited = func;
+        m_exited = std::move(func);
     }
     void addTransitionHandler(std::function<void(int, int)> func)
     {
-        m_transition = func;
+        m_transition = std::move(func);
     }
 
     int shouldMoveState(Event::Type eventType) const;

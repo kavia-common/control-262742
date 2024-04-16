@@ -119,9 +119,14 @@ GVariant* GDBusAbstractInterface::syncCall(const std::string &method,
 {
     GVariant *reply = NULL;
     if (m_proxy == NULL) {
+
         XLOGD_ERROR("proxy for interface <%s> at path <%s> is NULL", 
                     m_interface.c_str(), m_path.c_str());
         errorMessage = "dbus proxy for interface is NULL";
+        // g_dbus_proxy_call consumes the floating GVariant reference, but if that's not
+        // getting called then we need to manually unref here.
+        g_variant_unref(args);
+
     } else {
         GError *error = NULL;
         reply = g_dbus_proxy_call_with_unix_fd_list_sync (m_proxy, 
@@ -153,9 +158,16 @@ GVariant* GDBusAbstractInterface::syncPropertiesCall(const std::string &method,
                                                     std::string &errorMessage) const
 {
     GVariant *reply = NULL;
+
     if (m_propertiesProxy == NULL) {
+
         XLOGD_ERROR("proxy for interface <%s> at path <%s> is NULL", 
                     m_dbusPropertiesInterface.c_str(), m_path.c_str());
+
+        // g_dbus_proxy_call consumes the floating GVariant reference, but if that's not
+        // getting called then we need to manually unref here.
+        g_variant_unref(args);
+
     } else {
         GError *error = NULL;
 
@@ -187,9 +199,14 @@ bool GDBusAbstractInterface::asyncCall(const std::string &method,
                                        gpointer user_data) const
 {
     if (m_proxy == NULL) {
+        
         XLOGD_ERROR("proxy for interface <%s> at path <%s> is NULL", 
                     m_interface.c_str(), m_path.c_str());
+        // g_dbus_proxy_call consumes the floating GVariant reference, but if that's not
+        // getting called then we need to manually unref here.
+        g_variant_unref(args);
         return false;
+
     } else {
         g_dbus_proxy_call_with_unix_fd_list (m_proxy,
                                              method.c_str(), 
@@ -210,9 +227,16 @@ bool GDBusAbstractInterface::asyncPropertiesCall(const std::string &method,
                                                 gpointer user_data) const
 {
     if (m_propertiesProxy == NULL) {
+
         XLOGD_ERROR("proxy for interface <%s> at path <%s> is NULL", 
                     m_dbusPropertiesInterface.c_str(), m_path.c_str());
+
+        // g_dbus_proxy_call consumes the floating GVariant reference, but if that's not
+        // getting called then we need to manually unref here.
+        g_variant_unref(args);
+
         return false;
+
     } else {
         g_dbus_proxy_call (m_propertiesProxy,
                             method.c_str(),

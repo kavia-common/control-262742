@@ -313,7 +313,7 @@ void GattServices::startService(const shared_ptr<T> &service, Event::Type readyE
     std::function<void()> functor = [this,readyEvent]() {
         m_stateMachine.postEvent(readyEvent);
     };
-    service->addReadySlot(Slot<>(m_isAlive, functor));
+    service->addReadySlot(Slot<>(m_isAlive, std::move(functor)));
 }
 
 // -----------------------------------------------------------------------------

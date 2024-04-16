@@ -244,13 +244,14 @@ ctrlm_hal_result_t ctrlm_obj_network_t::hal_init_request(GThread *ctrlm_main_thr
    // Initialization parameters
    main_init.network_id = id_;
 
-   g_thread_new(name_.c_str(), (void* (*)(void*))hal_api_main_, &main_init);
+   GThread *thread_id = g_thread_new(name_.c_str(), (void* (*)(void*))hal_api_main_, &main_init);
+   g_thread_unref(thread_id);
 
    // Block until initialization is complete or a timeout occurs
    XLOGD_INFO("Waiting for %s initialization...", name_.c_str());
    sem_wait(&semaphore_);
    sem_destroy(&semaphore_);
-   
+
    if(CTRLM_HAL_RESULT_SUCCESS == init_result_) {
       ready_ = true;
    }

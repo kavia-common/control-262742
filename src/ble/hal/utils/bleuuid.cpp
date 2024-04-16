@@ -73,6 +73,7 @@ using namespace std;
 
  */
 BleUuid::BleUuid()
+    : m_l(0)
 {
 }
 
@@ -169,6 +170,9 @@ bool uuid_from_string( const char* str, uint8_t* out )
 BleUuid::BleUuid(const string &uuid)
 {
     uint8_t bytes[16];
+    
+    m_l = 0;
+
     if (uuid_from_string(uuid.c_str(), bytes)) {
         m_l = (bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | (bytes[3]);
         m_w[0] = (bytes[4] << 8) | (bytes[5]);

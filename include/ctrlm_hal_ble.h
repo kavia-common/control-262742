@@ -450,7 +450,7 @@ typedef struct {
 /// @param[in] network_id - Identifier for this HAL network device
 /// @param[in] params     - Initialization confirmation parameters
 /// @return CTRLM_HAL_RESULT_SUCCESS for success.  All other values indicate an error has occurred.
-typedef ctrlm_hal_result_t (*ctrlm_hal_ble_cfm_init_t)(ctrlm_network_id_t network_id, ctrlm_hal_ble_cfm_init_params_t params);
+typedef ctrlm_hal_result_t (*ctrlm_hal_ble_cfm_init_t)(ctrlm_network_id_t network_id, ctrlm_hal_ble_cfm_init_params_t *params);
 /// @brief BLE RCU Status Indication Function
 /// @details This function is called by the HAL network when an RCU property or subsystem state changes
 typedef ctrlm_hal_result_t (*ctrlm_hal_ble_ind_RcuStatus_t)(ctrlm_network_id_t id, ctrlm_hal_ble_RcuStatusData_t *params);
@@ -499,7 +499,7 @@ void *ctrlm_hal_ble_main(ctrlm_hal_ble_main_init_t *main_init);
 
 /// @brief Network Init Confirmation Function
 /// @details This function is called after the HAL network initialization is complete.
-ctrlm_hal_result_t ctrlm_hal_ble_cfm_init(ctrlm_network_id_t network_id, ctrlm_hal_ble_cfm_init_params_t params);
+ctrlm_hal_result_t ctrlm_hal_ble_cfm_init(ctrlm_network_id_t network_id, ctrlm_hal_ble_cfm_init_params_t *params);
 /// @}
 
 /// @}

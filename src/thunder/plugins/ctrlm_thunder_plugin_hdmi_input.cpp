@@ -137,6 +137,7 @@ bool ctrlm_thunder_plugin_hdmi_input_t::_get_infoframe(int port) {
                 } else {
                     XLOGD_ERROR("Failed to decode Infoframe base64!");
                 }
+                g_free(infoframe_buf);
             } else {
                 XLOGD_ERROR("Infoframe string is empty!");
             }

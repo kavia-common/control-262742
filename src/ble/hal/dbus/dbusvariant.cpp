@@ -40,13 +40,13 @@ DBusVariant::DBusVariant()
 {
 }
 DBusVariant::DBusVariant(std::string name, GVariant *variant) 
-    : m_name(name)
+    : m_name(std::move(name))
     , m_gVariant(variant)
     , m_gFdList(NULL)
 {
 }
 DBusVariant::DBusVariant(std::string name, GVariant *variant, GUnixFDList *fdList) 
-    : m_name(name)
+    : m_name(std::move(name))
     , m_gVariant(variant)
     , m_gFdList(fdList)
 {

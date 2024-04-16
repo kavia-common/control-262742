@@ -348,21 +348,7 @@ static void SignalEventFd(int &fd) {
  */
 shared_ptr<HciSocket> HciSocket::create(uint deviceId, int netNsFd)
 {
-    XLOGD_INFO("creating new socket for HciSocket object");
-
-    // create the HCI socket, optionally in the supplied network namespace
-    int sockFd = -1;
-    if (netNsFd < 0) {
-        sockFd = socket(AF_BLUETOOTH, (SOCK_RAW | SOCK_CLOEXEC), BTPROTO_HCI);
-    }
-
-    if (sockFd < 0) {
-        int errsv = errno;
-        XLOGD_WARN("failed to create hci socket %d (%s)", errsv, strerror(errsv));
-        return make_shared<HciSocketImpl>();
-    }
-
-    shared_ptr<HciSocketImpl> hciSocket = make_shared<HciSocketImpl>(sockFd, deviceId);
+    shared_ptr<HciSocketImpl> hciSocket = make_shared<HciSocketImpl>(deviceId, netNsFd);
 
     if (!hciSocket->isValid()) {
         hciSocket.reset();
@@ -408,20 +394,41 @@ HciSocketImpl::HciSocketImpl()
     , m_hciSocket(-1)
     , m_hciDeviceId(0)
 {
-
+    m_socketThread.name = "";
+    m_socketThread.id = 0;
+    m_socketThread.running = false;
 }
 
 void *SocketThread(void *data);
 
-HciSocketImpl::HciSocketImpl(int socketFd, uint hciDeviceId)
+HciSocketImpl::HciSocketImpl(uint hciDeviceId, int netNsFd)
     : m_isAlive(make_shared<bool>(true))
     , m_hciSocket(-1)
     , m_hciDeviceId(hciDeviceId)
 {
+    m_socketThread.name = "";
+    m_socketThread.id = 0;
+    m_socketThread.running = false;
+
+    XLOGD_INFO("creating new socket for HciSocket object");
+
+    // create the HCI socket, optionally in the supplied network namespace
+    int sockFd = -1;
+    if (netNsFd < 0) {
+        sockFd = socket(AF_BLUETOOTH, (SOCK_RAW | SOCK_CLOEXEC), BTPROTO_HCI);
+    }
+
+    if (sockFd < 0) {
+        int errsv = errno;
+        XLOGD_WARN("failed to create hci socket %d (%s)", errsv, strerror(errsv));
+        return;
+    }
+
     // open eventfd to signal to the thread to exit
     if (pipe(m_exitEventFds) == -1) {
         int errsv = errno;
         XLOGD_ERROR("failed to open exit eventfd, error = <%d>, <%s>", errsv, strerror(errsv));
+        close(sockFd);
         return;
     }
 
@@ -430,6 +437,7 @@ HciSocketImpl::HciSocketImpl(int socketFd, uint hciDeviceId)
     if (false == ctrlm_utils_thread_create(&m_socketThread, SocketThread, this)) {
         sem_destroy(&m_socketThreadSem);
         XLOGD_ERROR("failed to start hci socket thread");
+        close(sockFd);
         return;
     } else  {
         // Block until initialization is complete or a timeout occurs
@@ -439,12 +447,12 @@ HciSocketImpl::HciSocketImpl(int socketFd, uint hciDeviceId)
     }
 
     // setup the hci socket
-    if (!setSocketFilter(socketFd) || !bindSocket(socketFd, hciDeviceId)) {
-        close(socketFd);
+    if (!setSocketFilter(sockFd) || !bindSocket(sockFd, hciDeviceId)) {
+        close(sockFd);
         return;
     }
 
-    m_hciSocket = socketFd;
+    m_hciSocket = sockFd;
 }
 
 HciSocketImpl::~HciSocketImpl()
@@ -661,11 +669,7 @@ bool HciSocketImpl::requestConnectionUpdate(uint16_t connHandle,
         return false;
     }
 
-    connUpdate.handle              = connHandle;
-    connUpdate.min_interval        = connUpdate.min_interval;
-    connUpdate.max_interval        = connUpdate.max_interval;
-    connUpdate.latency             = connUpdate.latency;
-    connUpdate.supervision_timeout = connUpdate.supervision_timeout;
+    connUpdate.handle = connHandle;
 
     // send the request to the kernel
     return sendCommand(OGF_LE_CTL, OCF_LE_CONN_UPDATE, &connUpdate,

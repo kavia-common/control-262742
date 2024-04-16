@@ -272,19 +272,16 @@ void BleRcuAdapterBluez::onEnteredServiceUnavailableState()
     }
 
     // check if the service proxy object is valid
-    if (!m_bluezObjectMgr || !m_bluezObjectMgr->isValid()) {
+    if (m_bluezObjectMgr == nullptr || !m_bluezObjectMgr->isValid()) {
 
         m_bluezObjectMgr = std::make_shared<DBusObjectManagerInterface> (m_bluezService, "/", m_bluezDBusConn);
 
-        if (!m_bluezObjectMgr->isValid()) {
+        if (m_bluezObjectMgr == nullptr || !m_bluezObjectMgr->isValid()) {
             XLOGD_ERROR("failed to create adapter object manager proxy");
             m_bluezObjectMgr.reset();
         } else {
             XLOGD_INFO("Successfully created DBusObjectManagerInterface");
-        }
-
-        // install handlers for interfaces added / removed notifications
-        if (m_bluezObjectMgr) {
+            // install handlers for interfaces added / removed notifications
             m_bluezObjectMgr->addInterfacesAddedSlot(Slot<const std::string&, const DBusInterfaceList&>(m_isAlive,
                     std::bind(&BleRcuAdapterBluez::onBluezInterfacesAdded, this, std::placeholders::_1, std::placeholders::_2)));
             m_bluezObjectMgr->addInterfacesRemovedSlot(Slot<const std::string&, const std::vector<std::string>&>(m_isAlive,

@@ -100,9 +100,9 @@ static void nameVanishedCallback (GDBusConnection *connection,
 
 void DBusServiceWatcher::addServiceRegisteredHandler(std::function<void(const std::string&)> func)
 {
-    m_serviceRegisteredCB = func;
+    m_serviceRegisteredCB = std::move(func);
 }
 void DBusServiceWatcher::addServiceUnRegisteredHandler(std::function<void(const std::string&)> func)
 {
-    m_serviceUnRegisteredCB = func;
+    m_serviceUnRegisteredCB = std::move(func);
 }

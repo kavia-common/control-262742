@@ -36,6 +36,7 @@ using namespace std;
 ConfigModelSettingsData::ConfigModelSettingsData()
     : m_valid(false)
     , m_disabled(false)
+    , m_hasConnParams(false)
     , m_servicesType(ConfigModelSettings::GattServiceType)
     , m_servicesSupported(0)
 {
@@ -137,6 +138,7 @@ ConfigModelSettingsData::ConfigModelSettingsData(json_t *json)
     : m_valid(false)
     , m_disabled(false)
     , m_hasConnParams(false)
+    , m_servicesType(ConfigModelSettings::GattServiceType)
     , m_servicesSupported(0)
 {
     // name field

@@ -45,17 +45,26 @@ bool ctrlm_ipc_iarm_t::broadcast_iarm_event(const char *bus_name, int event, jso
     char *payload_str = json_dumps(event_data, JSON_COMPACT);
 
     if(payload_str != NULL) {
-        size_t size = strlen(payload_str) + sizeof(ctrlm_main_iarm_event_json_t) + 1;
+        size_t str_size = strlen(payload_str) + 1;
+        size_t size = sizeof(ctrlm_main_iarm_event_json_t) + str_size;
+
         ctrlm_main_iarm_event_json_t *data = (ctrlm_main_iarm_event_json_t *)calloc(1, size);
-
-        data->api_revision = CTRLM_MAIN_IARM_BUS_API_REVISION;
-        sprintf(data->payload, "%s", payload_str);
-
-        IARM_Result_t res = IARM_Bus_BroadcastEvent(bus_name, event, data, size);
-        if(res != IARM_RESULT_SUCCESS) {
-            XLOGD_ERROR("IARM Bus Error %d", res);
+        if (data == NULL) {
+            XLOGD_ERROR("failed to allocate memory for the IARM event, so cannot broadcast....");
         } else {
-            ret = true;
+
+            data->api_revision = CTRLM_MAIN_IARM_BUS_API_REVISION;
+            //Can't be replaced with safeC version of this, as safeC string functions doesn't allow string size more than 4K
+            snprintf(data->payload, str_size, "%s", payload_str);
+
+            IARM_Result_t res = IARM_Bus_BroadcastEvent(bus_name, event, data, size);
+            if(res != IARM_RESULT_SUCCESS) {
+                XLOGD_ERROR("IARM Bus Error %d", res);
+            } else {
+                ret = true;
+            }
+            
+            free(data);
         }
 
         free(payload_str);

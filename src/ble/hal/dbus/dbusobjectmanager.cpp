@@ -140,9 +140,11 @@ static void asyncMethodCB (GDBusProxy *proxy,
     reply = g_dbus_proxy_call_finish(proxy, res, &error);
     if (NULL == reply) {
         // will return NULL if there's an error reported
-        XLOGD_ERROR("error = <%s>", (error == NULL) ? "" : error->message);
-        callData->setError(error->message);
-        g_clear_error(&error);
+        XLOGD_ERROR("method <%s> failed with error = <%s>", callData->getName().c_str(), (error == NULL) ? "" : error->message);
+        if (error) {
+            callData->setError(error->message);
+            g_clear_error(&error);
+        }
     } else {
         DBusManagedObjectList managedObjects;
         parseManagedObjects(reply, managedObjects);

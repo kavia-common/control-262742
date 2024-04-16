@@ -237,7 +237,7 @@ bool ctrlm_ble_rcu_interface_t::handleAddedDevice(const BleAddress &address)
     shared_ptr<BleRcuDevice> device = m_controller->managedDevice(address);
 
     if (!device || !device->isValid()) {
-        XLOGD_ERROR("BleRcuDevice is invalid", __LINE__);
+        XLOGD_ERROR("BleRcuDevice is invalid");
         return false;
     }
 
@@ -1327,7 +1327,7 @@ static int OpenKeyInputDevice(uint64_t ieee_address)
                     int rc = libevdev_new_from_fd(input_fd, &evdev);
                     if (rc < 0) {
                         XLOGD_ERROR("Failed to init libevdev (%s)", strerror(-rc));   //on failure, rc is negative errno
-                    } else {
+                    } else if (evdev != NULL) {
                         XLOGD_DEBUG("Input device <%s> name: <%s> ID: bus %#x vendor %#x product %#x, phys = <%s>, unique = <%s>",
                                 keyInputFilename.c_str(),
                                 libevdev_get_name(evdev),libevdev_get_id_bustype(evdev),libevdev_get_id_vendor(evdev),
@@ -1338,10 +1338,8 @@ static int OpenKeyInputDevice(uint64_t ieee_address)
                             XLOGD_INFO("Input Dev Node (%s) for device (0x%llX) FOUND, returning file descriptor: <%d>", 
                                     keyInputFilename.c_str(), ieee_address, input_fd);
 
-                            if (NULL != evdev) {
-                                libevdev_free(evdev);
-                                evdev = NULL;
-                            }
+                            libevdev_free(evdev);
+                            evdev = NULL;
                             closedir(dir_p);
                             return input_fd;
                         }

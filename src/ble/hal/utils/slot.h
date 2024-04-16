@@ -78,7 +78,7 @@ public:
     Slot() = default;
     Slot(const std::shared_ptr<bool> &callbackValid, std::function<void(Args...)> callback)
         : SlotBase(callbackValid)
-        , m_callback(callback)
+        , m_callback(std::move(callback))
     { }
     ~Slot() = default;
 
@@ -86,7 +86,7 @@ public:
     inline void invokeCallback(Args... args) const
     {
         if (m_callbackValid && *m_callbackValid) {
-            m_callback(args...);
+            m_callback(std::move(args)...);
         }
     }
 
@@ -116,20 +116,18 @@ public:
     inline void invoke(Args... args)
     {
         //First, delete any invalid callbacks
+        m_lock.lock();
         for (auto it = m_slots.begin(); it != m_slots.end();) {
             if (it->isCallbackValid()) {
                 ++it;
             } else {
-                m_lock.lock();
                 it = m_slots.erase(it);
-                m_lock.unlock();
             }
         }
 
         // make a local copy of slots inside mutex.
         // I'm doing this because a slot callback could invoke other slots or functions
         // that add more slots.  This could be a mutex deadlock risk.
-        m_lock.lock();
         const std::vector<Slot<Args...>> slots = m_slots;
         m_lock.unlock();
 

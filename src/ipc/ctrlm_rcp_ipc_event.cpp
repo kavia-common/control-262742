@@ -103,7 +103,7 @@ json_t *ctrlm_rcp_ipc_net_status_t::to_json() const
         err |= json_array_append_new(net_type_supported, json_integer(it));
     }
 
-    for (auto controller_status : controller_status_list_) {
+    for (auto const &controller_status : controller_status_list_) {
         err |= json_array_append_new(remote_data_array, controller_status.to_json());
     }
 

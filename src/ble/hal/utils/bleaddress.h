@@ -54,6 +54,7 @@ public:
 
 public:
     BleAddress &operator=(const BleAddress &rhs);
+    BleAddress &operator=(BleAddress &&rhs);
     BleAddress &operator=(const std::string &rhs);
 
     uint8_t operator[](int index) const;

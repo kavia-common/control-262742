@@ -273,13 +273,13 @@ ctrlm_hal_result_t ctrlm_obj_network_ble_t::hal_init_request(GThread *ctrlm_main
 }
 
 
-ctrlm_hal_result_t ctrlm_hal_ble_cfm_init(ctrlm_network_id_t network_id, ctrlm_hal_ble_cfm_init_params_t params) {
+ctrlm_hal_result_t ctrlm_hal_ble_cfm_init(ctrlm_network_id_t network_id, ctrlm_hal_ble_cfm_init_params_t *params) {
    if(!ctrlm_network_id_is_valid(network_id)) {
       XLOGD_ERROR("Invalid network id %u", network_id);
       g_assert(0);
       return(CTRLM_HAL_RESULT_ERROR_NETWORK_ID);
    }
-   XLOGD_INFO("result %s", ctrlm_hal_result_str(params.result));
+   XLOGD_INFO("result %s", ctrlm_hal_result_str(params->result));
    // Signal completion of the operation
    sem_t semaphore;
    sem_init(&semaphore, 0, 0);
@@ -288,7 +288,7 @@ ctrlm_hal_result_t ctrlm_hal_ble_cfm_init(ctrlm_network_id_t network_id, ctrlm_h
    errno_t safec_rc = memset_s(&msg, sizeof(msg), 0, sizeof(msg));
    ERR_CHK(safec_rc);
 
-   msg.params.ble   = params;
+   msg.params.ble   = *params;
    msg.semaphore    = &semaphore;
    ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_ble_t::hal_init_cfm, &msg, sizeof(msg), NULL, network_id);
 
@@ -296,7 +296,7 @@ ctrlm_hal_result_t ctrlm_hal_ble_cfm_init(ctrlm_network_id_t network_id, ctrlm_h
    sem_wait(&semaphore);
    sem_destroy(&semaphore);
 
-   return(params.result);
+   return(params->result);
 }
 
 void ctrlm_obj_network_ble_t::hal_init_cfm(void *data, int size) {
@@ -309,7 +309,7 @@ void ctrlm_obj_network_ble_t::hal_init_cfm(void *data, int size) {
       hal_api_set(dqm->params.ble.property_get, dqm->params.ble.property_set, dqm->params.ble.term);
    }
 
-   hal_init_confirm(dqm->params.ble);
+   hal_init_confirm(&dqm->params.ble);
 
    ctrlm_obj_network_t::hal_init_cfm(data, size);
 }
@@ -318,38 +318,38 @@ std::string ctrlm_obj_network_ble_t::db_name_get() const {
    return("ble");
 }
 
-void ctrlm_obj_network_ble_t::hal_init_confirm(ctrlm_hal_ble_cfm_init_params_t params) {
+void ctrlm_obj_network_ble_t::hal_init_confirm(ctrlm_hal_ble_cfm_init_params_t *params) {
    THREAD_ID_VALIDATE();
 
-   init_result_           = params.result;
-   version_               = params.version;
+   init_result_           = params->result;
+   version_               = params->version;
    state_                 = CTRLM_RF_PAIR_STATE_IDLE;
 
-   hal_api_start_threads_              = params.start_threads;
-   hal_api_get_devices_                = params.get_devices;
-   hal_api_get_all_rcu_props_          = params.get_all_rcu_props;
-   hal_api_discovery_start_            = params.start_discovery;
-   hal_api_pair_with_code_             = params.pair_with_code;
-   hal_api_unpair_                     = params.unpair;
-   hal_api_start_audio_stream_         = params.start_audio_stream;
-   hal_api_stop_audio_stream_          = params.stop_audio_stream;
-   hal_api_get_audio_stats_            = params.get_audio_stats;
-   hal_api_set_ir_codes_               = params.set_ir_codes;
-   hal_api_clear_ir_codes_             = params.clear_ir_codes;
-   hal_api_get_ir_protocol_support_    = params.get_ir_support;
-   hal_api_set_ir_protocol_control_    = params.set_ir_control;
-   hal_api_find_me_                    = params.find_me;
-   hal_api_set_ble_conn_params_        = params.set_ble_conn_params;
-   hal_api_get_daemon_log_levels_      = params.get_daemon_log_levels;
-   hal_api_set_daemon_log_levels_      = params.set_daemon_log_levels;
-   hal_api_fw_upgrade_                 = params.fw_upgrade;
-   hal_api_fw_upgrade_cancel_          = params.fw_upgrade_cancel;
-   hal_api_get_rcu_unpair_reason_      = params.get_rcu_unpair_reason;
-   hal_api_get_rcu_reboot_reason_      = params.get_rcu_reboot_reason;
-   hal_api_get_rcu_last_wakeup_key_    = params.get_rcu_last_wakeup_key;
-   hal_api_send_rcu_action_            = params.send_rcu_action;
-   hal_api_handle_deepsleep_           = params.handle_deepsleep;
-   hal_api_write_rcu_wakeup_config_    = params.write_rcu_wakeup_config;
+   hal_api_start_threads_              = params->start_threads;
+   hal_api_get_devices_                = params->get_devices;
+   hal_api_get_all_rcu_props_          = params->get_all_rcu_props;
+   hal_api_discovery_start_            = params->start_discovery;
+   hal_api_pair_with_code_             = params->pair_with_code;
+   hal_api_unpair_                     = params->unpair;
+   hal_api_start_audio_stream_         = params->start_audio_stream;
+   hal_api_stop_audio_stream_          = params->stop_audio_stream;
+   hal_api_get_audio_stats_            = params->get_audio_stats;
+   hal_api_set_ir_codes_               = params->set_ir_codes;
+   hal_api_clear_ir_codes_             = params->clear_ir_codes;
+   hal_api_get_ir_protocol_support_    = params->get_ir_support;
+   hal_api_set_ir_protocol_control_    = params->set_ir_control;
+   hal_api_find_me_                    = params->find_me;
+   hal_api_set_ble_conn_params_        = params->set_ble_conn_params;
+   hal_api_get_daemon_log_levels_      = params->get_daemon_log_levels;
+   hal_api_set_daemon_log_levels_      = params->set_daemon_log_levels;
+   hal_api_fw_upgrade_                 = params->fw_upgrade;
+   hal_api_fw_upgrade_cancel_          = params->fw_upgrade_cancel;
+   hal_api_get_rcu_unpair_reason_      = params->get_rcu_unpair_reason;
+   hal_api_get_rcu_reboot_reason_      = params->get_rcu_reboot_reason;
+   hal_api_get_rcu_last_wakeup_key_    = params->get_rcu_last_wakeup_key;
+   hal_api_send_rcu_action_            = params->send_rcu_action;
+   hal_api_handle_deepsleep_           = params->handle_deepsleep;
+   hal_api_write_rcu_wakeup_config_    = params->write_rcu_wakeup_config;
 
    // Unblock the caller of hal_init
    sem_post(&semaphore_);
@@ -2271,7 +2271,7 @@ ctrlm_hal_result_t ctrlm_ble_IndicateHAL_RcuStatus(ctrlm_network_id_t id, ctrlm_
    std::shared_ptr<ctrlm_hal_ble_RcuStatusData_t> dqm = std::make_shared<ctrlm_hal_ble_RcuStatusData_t>();
    *dqm = *params;
    ctrlm_main_queue_handler_push_new<ctrlm_msg_handler_network_t, ctrlm_hal_ble_RcuStatusData_t>
-       (CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_ble_t::ind_process_rcu_status, dqm, NULL, id);
+       (CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_ble_t::ind_process_rcu_status, std::move(dqm), NULL, id);
    return(CTRLM_HAL_RESULT_SUCCESS);
 }
 
@@ -2285,7 +2285,7 @@ ctrlm_hal_result_t ctrlm_ble_IndicateHAL_Paired(ctrlm_network_id_t id, ctrlm_hal
    std::shared_ptr<ctrlm_hal_ble_IndPaired_params_t> dqm = std::make_shared<ctrlm_hal_ble_IndPaired_params_t>();
    *dqm = *params;
    ctrlm_main_queue_handler_push_new<ctrlm_msg_handler_network_t, ctrlm_hal_ble_IndPaired_params_t>
-       (CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_ble_t::ind_process_paired, dqm, NULL, id);
+       (CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_ble_t::ind_process_paired, std::move(dqm), NULL, id);
    return(CTRLM_HAL_RESULT_SUCCESS);
 }
 ctrlm_hal_result_t ctrlm_ble_IndicateHAL_UnPaired(ctrlm_network_id_t id, ctrlm_hal_ble_IndUnPaired_params_t *params) {
@@ -2298,7 +2298,7 @@ ctrlm_hal_result_t ctrlm_ble_IndicateHAL_UnPaired(ctrlm_network_id_t id, ctrlm_h
    std::shared_ptr<ctrlm_hal_ble_IndUnPaired_params_t> dqm = std::make_shared<ctrlm_hal_ble_IndUnPaired_params_t>();
    *dqm = *params;
    ctrlm_main_queue_handler_push_new<ctrlm_msg_handler_network_t, ctrlm_hal_ble_IndUnPaired_params_t>
-       (CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_ble_t::ind_process_unpaired, dqm, NULL, id);
+       (CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_ble_t::ind_process_unpaired, std::move(dqm), NULL, id);
    return(CTRLM_HAL_RESULT_SUCCESS);
 }
 

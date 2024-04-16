@@ -65,9 +65,12 @@ static gboolean timerEvent(gpointer user_data);
 GattUpgradeService::GattUpgradeService()
     : m_isAlive(make_shared<bool>(true))
     , m_ready(false)
+    , m_setupFlags(0)
     , m_progress(-1)
     , m_windowSize(5)
     , m_timeoutTimer(0)
+    , m_lastAckBlockId(-1)
+    , m_timeoutCounter(0)
 {
     // initialise the state machine for the upgrades
     init();

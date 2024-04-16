@@ -139,9 +139,9 @@ plugin_state_t ctrlm_thunder_controller_t::get_plugin_state(std::string callsign
 }
 
 void ctrlm_thunder_controller_t::on_activation_change(std::string callsign, plugin_state_t state) {
-    for(auto itr : this->activation_callbacks) {
+    for(auto &itr : this->activation_callbacks) {
         if(itr.first.find(callsign) != std::string::npos) {
-            for(auto csitr : itr.second) {
+            for(auto &csitr : itr.second) {
                 csitr.first(state, csitr.second);
             }
         }
@@ -160,7 +160,7 @@ bool ctrlm_thunder_controller_t::add_activation_handler(std::string callsign, pl
 }
 
 void ctrlm_thunder_controller_t::remove_activation_handler(std::string callsign, plugin_activation_handler_t handler) {
-    for(auto itr : this->activation_callbacks) {
+    for(auto &itr : this->activation_callbacks) {
         if(itr.first.find(callsign) != std::string::npos) {
             auto csitr = itr.second.begin();
             while (csitr != itr.second.end()) {
@@ -242,7 +242,7 @@ bool ctrlm_thunder_controller_t::open_controller() {
         }
         if(ret && this->ready == false) {
             this->ready = true;
-            for(auto itr : this->ready_callbacks) {
+            for(auto &itr : this->ready_callbacks) {
                 itr.first(itr.second);
             }
         } else if(ret == false) {

@@ -135,7 +135,7 @@ public:
                                  ctrlm_obj_network_ble_t(ctrlm_network_type_t type, ctrlm_network_id_t id, const char *name, gboolean mask_key_codes, json_t *json_obj_net_ip, GThread *original_thread);
    virtual                      ~ctrlm_obj_network_ble_t();
    virtual ctrlm_hal_result_t    hal_init_request(GThread *ctrlm_main_thread);
-   void                          hal_init_confirm(ctrlm_hal_ble_cfm_init_params_t params);
+   void                          hal_init_confirm(ctrlm_hal_ble_cfm_init_params_t *params);
    virtual void                  hal_init_complete();
    virtual void                  hal_init_cfm(void *data, int size);
    virtual std::string           db_name_get() const;
