@@ -261,7 +261,7 @@ bool BleGattNotifyPipe::onActivated()
             // a read of zero bytes means the remote end of the pipe has been
             // closed, this usually just means that the RCU has disconnected,
             // this will stop the recording,
-            XLOGD_INFO("notification pipe closed, sending closed signal");
+            XLOGD_INFO("remote end of notification pipe closed for %s", m_uuid.toString().c_str());
 
             if (::close(m_pipeFd) != 0) {
                 int errsv = errno;
@@ -333,6 +333,10 @@ void *NotifyThread(void *data)
         XLOGD_INFO("BLE notification pipe thread exited gracefully.");
     } else {
         XLOGD_ERROR("BLE notification pipe thread exited unexpectedly, suspect an error occurred...");
+    }
+
+    if (notifyPipe) {
+        notifyPipe->m_notifyThread.running = false;
     }
 
     return NULL;

@@ -85,7 +85,6 @@ public:
     void startKeyMonitorThread();
 
     bool handleAddedDevice(const BleAddress &address);
-    void handleRemovedDevice(const BleAddress &address);
     
     void handleDeepsleep(bool wakingUp);
 
@@ -152,8 +151,6 @@ private:
 public:
     xr_mq_t m_keyThreadMsgQ;
     sem_t m_keyThreadSem;
-
-    std::map<BleAddress, RcuMetadata> m_rcuMetadata;
 
 private:
 
