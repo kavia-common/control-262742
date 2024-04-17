@@ -86,21 +86,16 @@ void GattRemoteControlService::init()
 
     // add all the states and the super state groupings
     m_stateMachine.addState(IdleState, "Idle");
-    m_stateMachine.addState(StartUnpairNotifyState, "StartUnpairNotify");
-    m_stateMachine.addState(StartRebootNotifyState, "StartRebootNotify");
     m_stateMachine.addState(RunningState, "Running");
+    m_stateMachine.addState(RunningState, RetrieveInitialValuesState, "RetrieveInitialValuesState");
+    m_stateMachine.addState(RunningState, EnableNotificationsState,   "EnableNotificationsState");
 
+    // add the transitions:      From State                  -> Event                     ->  To State
+    m_stateMachine.addTransition(IdleState,                  StartServiceRequestEvent,    RetrieveInitialValuesState);
 
-    // add the transitions:      From State                  -> Event                    ->  To State
-    m_stateMachine.addTransition(IdleState,                  StartServiceRequestEvent,   StartUnpairNotifyState);
+    m_stateMachine.addTransition(RetrieveInitialValuesState, InitialValuesRetrievedEvent, EnableNotificationsState);
+    m_stateMachine.addTransition(EnableNotificationsState,   RetryStartNotifyEvent,       EnableNotificationsState);
 
-    m_stateMachine.addTransition(StartUnpairNotifyState,     RetryStartNotifyEvent,      StartUnpairNotifyState);
-    m_stateMachine.addTransition(StartUnpairNotifyState,     StopServiceRequestEvent,    IdleState);
-    m_stateMachine.addTransition(StartUnpairNotifyState,     StartedNotifingEvent,       StartRebootNotifyState);
-
-    m_stateMachine.addTransition(StartRebootNotifyState,     RetryStartNotifyEvent,      StartRebootNotifyState);
-    m_stateMachine.addTransition(StartRebootNotifyState,     StopServiceRequestEvent,    IdleState);
-    m_stateMachine.addTransition(StartRebootNotifyState,     StartedNotifingEvent,       RunningState);
 
     m_stateMachine.addTransition(RunningState,               StopServiceRequestEvent,    IdleState);
 
@@ -141,10 +136,6 @@ bool GattRemoteControlService::start(const shared_ptr<const BleGattService> &gat
             XLOGD_WARN("Failed to get last keypress characteristic, check that remote firmware supports this feature.  Continuing anyway...");
         }
     }
-
-    // request this value immediately so that this value gets evented up as soon as possible
-    requestLastKeypress();
-
 
     // create the bluez dbus proxy to the characteristic
     if (!m_advConfigCharacteristic || !m_advConfigCharacteristic->isValid()) {
@@ -190,12 +181,6 @@ bool GattRemoteControlService::start(const shared_ptr<const BleGattService> &gat
         }
     }
 
-    requestAdvConfig();
-    requestAdvConfigCustomList();
-
-    requestUnpairReason();
-    requestRebootReason();
-
     // check we're not already started
     if (m_stateMachine.state() != IdleState) {
         XLOGD_WARN("remote control service already started");
@@ -223,6 +208,8 @@ void GattRemoteControlService::stop()
 void GattRemoteControlService::onEnteredState(int state)
 {
     if (state == IdleState) {
+        m_stateMachine.cancelDelayedEvents(RetryStartNotifyEvent);
+
         if (m_unpairReasonCharacteristic) {
             XLOGD_INFO("Disabling notifications for m_unpairReasonCharacteristic");
             m_unpairReasonCharacteristic->disableNotifications();
@@ -239,16 +226,20 @@ void GattRemoteControlService::onEnteredState(int state)
         m_rebootReasonCharacteristic.reset();
         m_rcuActionCharacteristic.reset();
 
-    } else if (state == StartUnpairNotifyState) {
-        requestStartUnpairNotify();
 
-    } else if (state == StartRebootNotifyState) {
-        requestStartRebootNotify();
+    } else if (state == RetrieveInitialValuesState) {
+        
+        requestLastKeypress();  // request this value first so that it gets evented up as soon as possible
+        requestAdvConfig();
+        requestAdvConfigCustomList();
+        requestUnpairReason();
+        requestRebootReason();
 
-    } else if (state == RunningState) {
-
-        // entered running state so emit the ready signal
         m_readySlots.invoke();
+
+    } else if (state == EnableNotificationsState) {
+        requestStartUnpairNotify();
+        requestStartRebootNotify();
     }
 }
 
@@ -272,10 +263,10 @@ void GattRemoteControlService::requestStartUnpairNotify()
                 XLOGD_ERROR("failed to enable unpair reason characteristic notifications due to <%s>", 
                         reply->errorMessage().c_str());
 
+                m_stateMachine.cancelDelayedEvents(RetryStartNotifyEvent);
                 m_stateMachine.postDelayedEvent(RetryStartNotifyEvent, 2000);
             } else {
-                // notifications enabled so post an event to the state machine
-                m_stateMachine.postEvent(StartedNotifingEvent);
+                XLOGD_INFO("request to start notifications on Unpair characteristic succeeded");
             }
         };
 
@@ -296,10 +287,10 @@ void GattRemoteControlService::requestStartRebootNotify()
                 XLOGD_ERROR("failed to enable reboot reason characteristic notifications due to <%s>", 
                         reply->errorMessage().c_str());
 
+                m_stateMachine.cancelDelayedEvents(RetryStartNotifyEvent);
                 m_stateMachine.postDelayedEvent(RetryStartNotifyEvent, 2000);
             } else {
-                // notifications enabled so post an event to the state machine
-                m_stateMachine.postEvent(StartedNotifingEvent);
+                XLOGD_INFO("request to start notifications on Reboot Reason characteristic succeeded");
             }
         };
 
@@ -438,6 +429,7 @@ void GattRemoteControlService::requestRebootReason()
                     XLOGD_ERROR("Reboot reason received has invalid length (%d bytes)", value.size());
                 }
             }
+            m_stateMachine.postEvent(InitialValuesRetrievedEvent);
         };
 
 
@@ -744,7 +736,7 @@ void GattRemoteControlService::onRebootReasonChanged(const vector<uint8_t> &newV
  */
 bool GattRemoteControlService::isReady() const
 {
-    return (m_stateMachine.state() == RunningState);
+    return (m_stateMachine.inState(RunningState));
 }
 
 // -----------------------------------------------------------------------------

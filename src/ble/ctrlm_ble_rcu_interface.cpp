@@ -80,6 +80,8 @@ ctrlm_ble_rcu_interface_t::~ctrlm_ble_rcu_interface_t()
 {
     *m_isAlive = false;
 
+    shutdown();
+
     XLOGD_INFO ("waiting for BLE key monitor thread to exit...");
 
     if (m_keyMonitorThread.running) {
@@ -101,6 +103,35 @@ ctrlm_ble_rcu_interface_t::~ctrlm_ble_rcu_interface_t()
     pthread_mutex_destroy(&rcuMetadataMutex);
 
     if (m_dbusConnection) { g_object_unref(m_dbusConnection); }
+}
+
+void ctrlm_ble_rcu_interface_t::shutdown()
+{
+    if (m_controller && m_adapter) {
+        XLOGD_INFO("Cancelling pairing and scanning state machines...");
+        m_controller->cancelPairing();
+        m_controller->cancelScanning();
+
+        XLOGD_INFO("Checking if bluez adapter is trying to discover...");
+        if (m_adapter->isDiscovering()) {
+            XLOGD_WARN("Stopping discovery session");
+            m_adapter->stopDiscovery();
+        }
+        XLOGD_INFO("Checking if bluez adapter is pairable...");
+        if (m_adapter->isPairable()) {
+            XLOGD_WARN("Disabling bluez adapter pairability");
+            m_adapter->disablePairable();
+        }
+
+        XLOGD_INFO("Shutdown all services to exit gracefully...");
+        m_controller->shutdown();
+    }
+
+    // delete the adapter and controller when going into deepsleep so that we don't
+    // get notified of the remote disconnection that occurs when going to sleep.
+    // Upon waking, these will be re-initialized.
+    m_controller.reset();
+    m_adapter.reset();
 }
 
 void ctrlm_ble_rcu_interface_t::initialize()
@@ -616,31 +647,7 @@ void ctrlm_ble_rcu_interface_t::handleDeepsleep(bool wakingUp)
 
     } else {
         // We are going into deepsleep, clean up
-        if (m_controller && m_adapter) {
-            XLOGD_INFO("Cancelling pairing and scanning state machines...");
-            m_controller->cancelPairing();
-            m_controller->cancelScanning();
-
-            XLOGD_INFO("Checking if bluez adapter is trying to discover...");
-            if (m_adapter->isDiscovering()) {
-                XLOGD_WARN("Stopping discovery session");
-                m_adapter->stopDiscovery();
-            }
-            XLOGD_INFO("Checking if bluez adapter is pairable...");
-            if (m_adapter->isPairable()) {
-                XLOGD_WARN("Disabling bluez adapter pairability");
-                m_adapter->disablePairable();
-            }
-
-            XLOGD_INFO("Shutdown all services to exit gracefully...");
-            m_controller->shutdown();
-        }
-
-        // delete the adapter and controller when going into deepsleep so that we don't
-        // get notified of the remote disconnection that occurs when going to sleep.
-        // Upon waking, these will be re-initialized.
-        m_controller.reset();
-        m_adapter.reset();
+        shutdown();
     }
 }
 

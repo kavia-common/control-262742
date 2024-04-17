@@ -75,7 +75,6 @@ private:
     void startService(const std::shared_ptr<T> &service, Event::Type readyEvent);
 
     void onEnteredState(int state);
-    void onStateTransition(int fromState, int toState);
 
     void onGattProfileUpdated();
 
@@ -98,7 +97,6 @@ private:
 
     void init();
 
-    void onEnteredIdleState();
     void onEnteredResolvingGattServicesState();
     void onEnteredGetGattServicesState();
 

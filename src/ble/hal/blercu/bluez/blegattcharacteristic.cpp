@@ -441,15 +441,15 @@ void BleGattCharacteristicBluez::disableNotifications()
         return;
     }
 
-    // If we used AcquireNotify to get a file descriptor we just need to close pipe.
-    // But since the pipe is a shared pointer its not guaranteed that it will 
-    // actually be closed by reset() if other objects still reference this pointer.  
-    // To ensure that bluez stops notifications need to explicitly
-    // send StopNotify message to bluez
-    m_proxy->StopNotifySync();
     if (m_notifyPipe) {
-        m_notifyPipe.reset();
+        // If we used AcquireNotify to get a pipe we just need to close it.
+        m_notifyPipe->shutdown();
+        XLOGD_INFO("closed notification pipe for %s", m_uuid.toString().c_str());
+    } else {
+        // if using dbus notifications, send StopNotify message to bluez
+        m_proxy->StopNotifySync();
     }
+    
     m_notifyEnabled = false;
 }
 
@@ -574,7 +574,7 @@ void BleGattCharacteristicBluez::enablePipeNotifications(const Slot<const std::v
             }
 
             // wrap the file descriptor in a new GATT notification pipe object
-            m_notifyPipe = make_shared<BleGattNotifyPipe>(pipeFd, mtu, m_path);
+            m_notifyPipe = make_shared<BleGattNotifyPipe>(pipeFd, mtu, m_uuid);
 
             //BleGattNotifyPipe dups the pipe, so close the original here.
             close(pipeFd);
@@ -613,13 +613,7 @@ void BleGattCharacteristicBluez::enablePipeNotifications(const Slot<const std::v
  */
 void BleGattCharacteristicBluez::onNotifyPipeClosed()
 {
-    // EG: Is this safe to do?  Because this slot will be called from within the m_notifyPipe object...
-    // Let's leave it commented for now
-
-    // This comment was from sky, sounds like it was safe with Qt shared pointers because it would delete the 
-    // objects later (next time through event loop)
-        // it is safe to delete the notify pipe here as the shared pointer uses
-        // deleteLater meaning the actual memory will be freed the next time through
-        // the event loop
-    // m_notifyPipe.reset();
+    if (m_notifyPipe) {
+        m_notifyPipe->shutdown();
+    }
 }

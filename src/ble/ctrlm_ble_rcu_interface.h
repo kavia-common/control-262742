@@ -80,6 +80,7 @@ public:
     ctrlm_ble_rcu_interface_t();
     ~ctrlm_ble_rcu_interface_t();
 
+    void shutdown();
     void initialize();
     void startKeyMonitorThread();
 
