@@ -270,6 +270,9 @@ typedef struct {
    gboolean                           local_conf;
    guint                              telemetry_report_interval;
    ctrlm_ir_controller_t             *ir_controller;
+#ifdef ENABLE_DEEP_SLEEP
+   gboolean                           wake_with_voice_allowed;
+#endif
 } ctrlm_global_t;
 
 static ctrlm_global_t g_ctrlm;
@@ -556,7 +559,6 @@ int main(int argc, char *argv[]) {
    g_ctrlm.local_conf                     = false;
    g_ctrlm.telemetry                      = NULL;
    g_ctrlm.telemetry_report_interval      = JSON_INT_VALUE_CTRLM_GLOBAL_TELEMETRY_REPORT_INTERVAL;
-
    g_ctrlm.service_access_token.clear();
    g_ctrlm.has_receiver_id                = false;
    g_ctrlm.has_device_id                  = false;
@@ -569,6 +571,9 @@ int main(int argc, char *argv[]) {
    g_ctrlm.last_key_info.last_ir_remote_type  = CTRLM_IR_REMOTE_TYPE_UNKNOWN;
    g_ctrlm.last_key_info.is_screen_bind_mode  = false;
    g_ctrlm.last_key_info.remote_keypad_config = CTRLM_REMOTE_KEYPAD_CONFIG_INVALID;
+#ifdef ENABLE_DEEP_SLEEP
+   g_ctrlm.wake_with_voice_allowed            = false;
+#endif
    errno_t safec_rc = strcpy_s(g_ctrlm.last_key_info.source_name, sizeof(g_ctrlm.last_key_info.source_name), ctrlm_rcu_ir_remote_types_str(g_ctrlm.last_key_info.last_ir_remote_type));
    ERR_CHK(safec_rc);
 
@@ -1067,12 +1072,7 @@ gboolean ctrlm_thread_monitor(gpointer user_data) {
 
 // Returns true if the CPU was halted based on the current power state
 gboolean ctrlm_was_cpu_halted(void) {
-   #ifdef ENABLE_DEEP_SLEEP
-   if(g_ctrlm.power_state == CTRLM_POWER_STATE_STANDBY) {
-      return(TRUE);
-   }
-   #endif
-   if(g_ctrlm.power_state == CTRLM_POWER_STATE_DEEP_SLEEP || g_ctrlm.power_state == CTRLM_POWER_STATE_STANDBY_VOICE_SESSION) {
+   if(g_ctrlm.power_state == CTRLM_POWER_STATE_DEEP_SLEEP) {
       return(TRUE);
    }
    return(FALSE);
@@ -2684,6 +2684,7 @@ gpointer ctrlm_main_thread(gpointer param) {
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_POWER_STATE_CHANGE: {
+            ctrlm_power_state_t old_state = g_ctrlm.power_state;
             XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_POWER_STATE_CHANGE");
             ctrlm_main_queue_power_state_change_t *dqm = (ctrlm_main_queue_power_state_change_t *)msg;
             if(NULL == dqm) {
@@ -2691,63 +2692,60 @@ gpointer ctrlm_main_thread(gpointer param) {
                break;
             }
             
-            dqm->old_state = g_ctrlm.power_state;
-            
-            // Set Power change in Networks
-            for(auto const &itr : g_ctrlm.networks) {
-               itr.second->power_state_change(dqm);
-            }
+            XLOGD_DEBUG("Old power state <%s>, new power state <%s>", ctrlm_power_state_str(old_state), ctrlm_power_state_str(dqm->new_state));
 
-            #ifdef ENABLE_DEEP_SLEEP
-            //Deep Sleep may set Networked Standby, may need other power state modifications later
-            if(dqm->system) {
-                //If Power Manager has sent STANDBY, then ctrlm is either in ON or STANDBY and should remain so until next Power Manager message
-               if(dqm->new_state == CTRLM_POWER_STATE_STANDBY) {
-                    XLOGD_INFO("system STANDBY, skip");
-                    dqm->new_state = g_ctrlm.power_state;
-                }
-
-                if(dqm->new_state == CTRLM_POWER_STATE_DEEP_SLEEP && ctrlm_main_iarm_networked_standby())  {
-                    XLOGD_INFO("deep sleep message set Network Standby flag");
-                    dqm->new_state = CTRLM_POWER_STATE_STANDBY;
-                }
- 
-                //Sky EPG sends excess ON messages, filter them. Will not adversely affect other EPGs
-                if(dqm->new_state == CTRLM_POWER_STATE_ON && g_ctrlm.power_state == CTRLM_POWER_STATE_STANDBY_VOICE_SESSION) {
-                    XLOGD_INFO("handling standby voice, ignore ON");
-                    dqm->new_state = g_ctrlm.power_state;
-                }
-            }
-            #endif
-
-            if(g_ctrlm.power_state == dqm->new_state) {
-               XLOGD_INFO("already in power state %s", ctrlm_power_state_str(g_ctrlm.power_state));
+            if(old_state == dqm->new_state) {
+               XLOGD_INFO("Already in power state <%s>", ctrlm_power_state_str(old_state));
                break;
             }
 
+            if( (old_state == CTRLM_POWER_STATE_DEEP_SLEEP) && (dqm->new_state != CTRLM_POWER_STATE_DEEP_SLEEP) ) {
+               XLOGD_INFO("power_state_change: wake DB and networks");
+               #ifdef ENABLE_DEEP_SLEEP
+               g_ctrlm.wake_with_voice_allowed = true;
+               #endif
+               ctrlm_db_power_state_change(true);
+               for(auto const &itr : g_ctrlm.networks) {
+                  itr.second->power_state_change(true);
+               }
+            }else if( (old_state != CTRLM_POWER_STATE_DEEP_SLEEP) && (dqm->new_state == CTRLM_POWER_STATE_DEEP_SLEEP) ) {
+               XLOGD_INFO("power_state_change: halt DB and networks");
+               ctrlm_db_power_state_change(false);
+               for(auto const &itr : g_ctrlm.networks) {
+                  itr.second->power_state_change(false);
+               }
+            }
+
+            #ifdef ENABLE_DEEP_SLEEP
+            //Wake with voice? Handle NSM voice, do not change power state
+            if(dqm->new_state == CTRLM_POWER_STATE_ON) {
+               bool wake_with_voice_allowed = g_ctrlm.wake_with_voice_allowed;
+               g_ctrlm.wake_with_voice_allowed = false;
+               if( (wake_with_voice_allowed == true) && (ctrlm_main_iarm_wakeup_reason_voice() == true) ) {
+                  if( g_ctrlm.voice_session->nsm_voice_session == true ) {
+                     XLOGD_INFO("Handling NSM voice session, ignore ON");
+                  } else {
+                     g_ctrlm.voice_session->voice_nsm_session_request();
+                  }
+                  break;
+               }
+            }
+            #endif
+
+            //If execution reaches here, then change power state and inform VSDK of on or deep sleep states
             g_ctrlm.power_state = dqm->new_state;
 
-            XLOGD_INFO("enter power state %s", ctrlm_power_state_str(g_ctrlm.power_state));
-
+            XLOGD_INFO("Enter power state <%s>", ctrlm_power_state_str(g_ctrlm.power_state));
             #ifdef ENABLE_DEEP_SLEEP
-            /* We have a problem in that if a voice command fails and the EPG does not come up, then
-             * the user will use the remote to bring up the EPG in which case we get a wake up message
-             * again saying the wakeup reason was voice, because that was actually the last wake
-             * from deep sleep reason. Using a unique power state to allow for correct transitions
-             */
-            if((dqm->old_state == CTRLM_POWER_STATE_STANDBY && dqm->new_state == CTRLM_POWER_STATE_ON && ctrlm_main_iarm_wakeup_reason_voice())) {
-               g_ctrlm.power_state = CTRLM_POWER_STATE_STANDBY_VOICE_SESSION;
-               g_ctrlm.voice_session->voice_standby_session_request();
-               //voice will transition power state to ON after voice transaction
-               break;
+            if(g_ctrlm.power_state == CTRLM_POWER_STATE_DEEP_SLEEP) {
+               XLOGD_INFO("NSM is <%s>",  ctrlm_main_iarm_networked_standby()?"ENABLED":"DISABLED");
             }
             #endif
 
-            // Set Power change in DB
-            ctrlm_db_power_state_change(dqm);
-
-            g_ctrlm.voice_session->voice_power_state_change(g_ctrlm.power_state);
-
+            if(dqm->new_state != CTRLM_POWER_STATE_STANDBY) {
+               // Set VSDK power state
+               g_ctrlm.voice_session->voice_power_state_change(g_ctrlm.power_state);
+            }
             break;
          }
          case CTRLM_MAIN_QUEUE_MSG_TYPE_AUTHSERVICE_POLL: {
@@ -5876,7 +5874,7 @@ gboolean ctrlm_ntp_check(gpointer user_data) {
    return(false);
 }
 
-gboolean ctrlm_power_state_change(ctrlm_power_state_t power_state, gboolean system) {
+gboolean ctrlm_power_state_change(ctrlm_power_state_t power_state) {
    //Allocate a message and send it to Control Manager's queue
    ctrlm_main_queue_power_state_change_t *msg = (ctrlm_main_queue_power_state_change_t *)g_malloc(sizeof(ctrlm_main_queue_power_state_change_t));
    if(NULL == msg) {
@@ -5887,7 +5885,6 @@ gboolean ctrlm_power_state_change(ctrlm_power_state_t power_state, gboolean syst
 
    msg->header.type = CTRLM_MAIN_QUEUE_MSG_TYPE_POWER_STATE_CHANGE;
    msg->header.network_id = CTRLM_MAIN_NETWORK_ID_ALL;
-   msg->system = system;
    msg->new_state = power_state;
    ctrlm_main_queue_msg_push(msg);
    return(true);

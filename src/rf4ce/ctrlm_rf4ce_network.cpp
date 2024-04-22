@@ -4570,32 +4570,28 @@ ctrlm_hal_result_t ctrlm_obj_network_rf4ce_t::hal_rf4ce_decrypt(ctrlm_hal_rf4ce_
 }
 #endif
 
-void ctrlm_obj_network_rf4ce_t::power_state_change(ctrlm_main_queue_power_state_change_t *dqm) {
-   g_assert(dqm);
-#if (CTRLM_HAL_RF4CE_API_VERSION >= 11)
-   if((dqm->old_state != CTRLM_POWER_STATE_DEEP_SLEEP && dqm->new_state == CTRLM_POWER_STATE_DEEP_SLEEP) ||
-      (dqm->old_state == CTRLM_POWER_STATE_DEEP_SLEEP && dqm->new_state != CTRLM_POWER_STATE_DEEP_SLEEP)) {
-      ctrlm_main_queue_msg_network_property_set_t msg;
-      ctrlm_hal_network_property_dpi_control_t dpi = {0};
-      errno_t safec_rc = memset_s(&msg, sizeof(msg), 0, sizeof(msg));
-      ERR_CHK(safec_rc);
+void ctrlm_obj_network_rf4ce_t::power_state_change(gboolean waking_up) {
+   #if (CTRLM_HAL_RF4CE_API_VERSION >= 11)
+   ctrlm_main_queue_msg_network_property_set_t msg;
+   ctrlm_hal_network_property_dpi_control_t dpi = {0};
+   errno_t safec_rc = memset_s(&msg, sizeof(msg), 0, sizeof(msg));
+   ERR_CHK(safec_rc);
 
-      dpi.dpi_enable = (dqm->new_state == CTRLM_POWER_STATE_DEEP_SLEEP ? 1 : 0);
-#ifndef CTRLM_HAL_DPI_DEFAULT
-      // Use custom list
-      dpi.defaults = 0;
-      dpi.params   = dpi_args_;
-#else
-      dpi.defaults = 1;
-      dpi.params   = NULL;
-#endif
+   dpi.dpi_enable = (waking_up ? 0 : 1);
+   #ifndef CTRLM_HAL_DPI_DEFAULT
+   // Use custom list
+   dpi.defaults = 0;
+   dpi.params   = dpi_args_;
+   #else
+   dpi.defaults = 1;
+   dpi.params   = NULL;
+   #endif
 
-      msg.property = CTRLM_HAL_NETWORK_PROPERTY_DPI_CONTROL;
-      msg.value = &dpi;
+   msg.property = CTRLM_HAL_NETWORK_PROPERTY_DPI_CONTROL;
+   msg.value = &dpi;
 
-      property_set(msg.property, msg.value);
-   }
-#endif
+   property_set(msg.property, msg.value);
+   #endif
 }
 
 gboolean ctrlm_obj_network_rf4ce_t::is_voice_session_in_progress() {

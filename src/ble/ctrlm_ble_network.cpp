@@ -152,7 +152,6 @@ ctrlm_obj_network_ble_t::ctrlm_obj_network_ble_t(ctrlm_network_type_t type, ctrl
    ctrlm_obj_network_t(type, id, name, mask_key_codes, original_thread),
    last_rcu_unpair_metrics_(*this),
    ir_rf_database_(true), // remotes with both TV & AVR codes, TV code is favored in the power toggle spot
-   power_state_(CTRLM_POWER_STATE_INVALID),
    is_alive_(make_shared<bool>(true))
 {
    XLOGD_INFO("constructor - Type (%u) Id (%u) Name (%s)", type_, id_, name_.c_str());
@@ -202,7 +201,6 @@ ctrlm_obj_network_ble_t::ctrlm_obj_network_ble_t(ctrlm_network_type_t type, ctrl
 ctrlm_obj_network_ble_t::ctrlm_obj_network_ble_t() {
    XLOGD_INFO("constructor - default");
    is_alive_ = make_shared<bool>(true);
-   power_state_ = CTRLM_POWER_STATE_INVALID;
 }
 
 ctrlm_obj_network_ble_t::~ctrlm_obj_network_ble_t() {
@@ -2576,39 +2574,27 @@ json_t *ctrlm_obj_network_ble_t::xconf_export_controllers() {
    return ret;
 }
 
-void ctrlm_obj_network_ble_t::power_state_change(ctrlm_main_queue_power_state_change_t *dqm) {
-   g_assert(dqm);
+void ctrlm_obj_network_ble_t::power_state_change(gboolean waking_up) {
 
-   XLOGD_DEBUG("power_state_ = %s, dqm->old_state = %s, dqm->new_state = %s", 
-         ctrlm_power_state_str(power_state_), ctrlm_power_state_str(dqm->old_state), ctrlm_power_state_str(dqm->new_state));
-
-   if ((power_state_ != CTRLM_POWER_STATE_DEEP_SLEEP && dqm->new_state == CTRLM_POWER_STATE_DEEP_SLEEP) ||
-       (power_state_ == CTRLM_POWER_STATE_DEEP_SLEEP && dqm->new_state != CTRLM_POWER_STATE_DEEP_SLEEP))
-   {
+   if (!waking_up) {
       // When going into deep sleep, need to reset wakeup key to invalid
-      if (dqm->new_state == CTRLM_POWER_STATE_DEEP_SLEEP) {
-         for(auto &controller : controllers_) {
-            controller.second->setLastWakeupKey(CTRLM_KEY_CODE_INVALID);
-         }
-      }
-
-      bool waking_up = power_state_ == CTRLM_POWER_STATE_DEEP_SLEEP && 
-                       dqm->new_state != CTRLM_POWER_STATE_DEEP_SLEEP;
-
-      if (ble_rcu_interface_) {
-         ble_rcu_interface_->handleDeepsleep(waking_up);
-
-      } else {
-
-         ctrlm_hal_ble_HandleDeepsleep_params_t params;
-         params.waking_up = waking_up;
-         
-         if (hal_api_handle_deepsleep_) {
-            hal_api_handle_deepsleep_(params);
-         }
+      for(auto &controller : controllers_) {
+         controller.second->setLastWakeupKey(CTRLM_KEY_CODE_INVALID);
       }
    }
-   power_state_ = dqm->new_state;
+
+   if (ble_rcu_interface_) {
+
+      ble_rcu_interface_->handleDeepsleep(waking_up);
+   } else {
+
+      ctrlm_hal_ble_HandleDeepsleep_params_t params;
+      params.waking_up = waking_up;
+
+      if (hal_api_handle_deepsleep_) {
+         hal_api_handle_deepsleep_(params);
+      }
+   }
 }
 
 void ctrlm_obj_network_ble_t::rfc_retrieved_handler(const ctrlm_rfc_attr_t &attr) {

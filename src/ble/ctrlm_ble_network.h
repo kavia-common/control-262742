@@ -195,7 +195,7 @@ public:
    void                          printStatus();
    virtual void                  factory_reset();
 
-   void                          power_state_change(ctrlm_main_queue_power_state_change_t *dqm);
+   void                          power_state_change(gboolean waking_up);
    void                          thread_monitor_poll(ctrlm_thread_monitor_response_t *response) override;
 
 private:
@@ -243,8 +243,6 @@ private:
    std::map <ctrlm_controller_id_t, ctrlm_obj_controller_ble_t *> controllers_;
    std::map <std::string, ctrlm_ble_upgrade_image_info_t>         upgrade_images_;
    ctrlm_ir_rf_db_t                                               ir_rf_database_;
-
-   ctrlm_power_state_t power_state_;
 
    std::shared_ptr<bool> is_alive_;
    std::shared_ptr<ctrlm_ble_rcu_interface_t> ble_rcu_interface_;

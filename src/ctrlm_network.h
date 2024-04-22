@@ -219,7 +219,7 @@ public:
    virtual bool         analyze_assert_reason(const char *assert_info );
    bool                 is_failed_state() const;
 
-   virtual void         power_state_change(ctrlm_main_queue_power_state_change_t *dqm);
+   virtual void         power_state_change(gboolean waking_up);
    time_t               stale_remote_time_threshold_get();
 
    virtual void         iarm_event_rcu_status(void);

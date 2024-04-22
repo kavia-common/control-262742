@@ -152,7 +152,7 @@ typedef struct {
 #ifdef DEEPSLEEP_CLOSE_DB
 typedef struct {
    ctrlm_db_queue_msg_header_t header;
-   ctrlm_power_state_t         new_state;
+   gboolean                    waking_up;
 } ctrlm_db_queue_msg_power_state_change_t;
 #endif
 
@@ -166,7 +166,6 @@ typedef struct {
 
 #ifdef DEEPSLEEP_CLOSE_DB
    char                       path[PATH_MAX];
-   bool                       ds_mode;
    sem_t                      ds_signal;
 #endif
 
@@ -220,7 +219,7 @@ static void ctrlm_db_write_blob_(const char *table, const char *key, const gucha
 static void ctrlm_db_write_file_(const char *path, const guchar *data, guint32 length);
 
 #ifdef DEEPSLEEP_CLOSE_DB
-static void ctrlm_db_power_state_change_(ctrlm_db_queue_msg_power_state_change_t *dqm);
+static void ctrlm_db_power_state_change_(gboolean waking_up);
 #endif
 static int  ctrlm_db_insert_or_update(const char *table, const char *key, const int *value_int, const sqlite3_int64 *value_int64, const guchar *value_str, guint32 blob_length);
 #if 0
@@ -288,7 +287,6 @@ void ctrlm_db_close() {
 gboolean ctrlm_db_init(const char *db_path) {
    g_ctrlm_db.created_default_db = false;
 #ifdef DEEPSLEEP_CLOSE_DB
-   g_ctrlm_db.ds_mode = false;
    errno_t safec_rc = strcpy_s(g_ctrlm_db.path, sizeof(g_ctrlm_db.path), db_path);
    ERR_CHK(safec_rc);
    sem_init(&g_ctrlm_db.ds_signal, 0, 0);
@@ -402,9 +400,7 @@ bool ctrlm_db_backup() {
    return ret;
 } 
 
-void ctrlm_db_power_state_change(ctrlm_main_queue_power_state_change_t *dqm) {
-   g_assert(dqm);
-
+void ctrlm_db_power_state_change(gboolean waking_up) {
 #ifdef DEEPSLEEP_CLOSE_DB
    ctrlm_db_queue_msg_power_state_change_t *msg = (ctrlm_db_queue_msg_power_state_change_t *)g_malloc(sizeof(ctrlm_db_queue_msg_power_state_change_t));
    if(NULL == msg) {
@@ -414,8 +410,9 @@ void ctrlm_db_power_state_change(ctrlm_main_queue_power_state_change_t *dqm) {
    }
 
    msg->header.type = CTRLM_DB_QUEUE_MSG_TYPE_POWER_STATE_CHANGE;
-   msg->new_state = dqm->new_state;
-   if(g_ctrlm_db.ds_mode) {
+   msg->waking_up   = waking_up;
+
+   if(waking_up) {
       ctrlm_db_queue_msg_push_front(msg);
       sem_post(&g_ctrlm_db.ds_signal);
    } else {
@@ -427,22 +424,23 @@ void ctrlm_db_power_state_change(ctrlm_main_queue_power_state_change_t *dqm) {
 }
 
 #ifdef DEEPSLEEP_CLOSE_DB
-void ctrlm_db_power_state_change_(ctrlm_db_queue_msg_power_state_change_t *dqm) {
-   g_assert(dqm);
-   if(dqm->new_state == CTRLM_POWER_STATE_DEEP_SLEEP && g_ctrlm_db.ds_mode == false) {
-      XLOGD_INFO("Closing DB due to DEEP_SLEEP");
-      ctrlm_db_close();
-      g_ctrlm_db.ds_mode = true;
-   } else if(dqm->new_state != CTRLM_POWER_STATE_DEEP_SLEEP && g_ctrlm_db.ds_mode == true) {
+void ctrlm_db_power_state_change_(gboolean waking_up) {
+
+   if(waking_up == true ) {
       XLOGD_INFO("Opening DB due to coming out of DEEP_SLEEP");
       ctrlm_db_open(g_ctrlm_db.path);
-      g_ctrlm_db.ds_mode = false;
+   } else {
+      XLOGD_INFO("Closing DB due to DEEP_SLEEP");
+      ctrlm_db_close();
    }
 }
 #endif
 
 gpointer ctrlm_db_thread(gpointer param) {
    bool running = true;
+#ifdef DEEPSLEEP_CLOSE_DB
+   bool ds_sem_wait = false;
+#endif
    XLOGD_INFO("Started");
 
    // Unblock the caller that launched this thread
@@ -538,8 +536,9 @@ gpointer ctrlm_db_thread(gpointer param) {
 #ifdef DEEPSLEEP_CLOSE_DB
          case CTRLM_DB_QUEUE_MSG_TYPE_POWER_STATE_CHANGE: {
             XLOGD_DEBUG("POWER STATE CHANGE");
-            ctrlm_db_queue_msg_power_state_change_t *power = (ctrlm_db_queue_msg_power_state_change_t *)msg;
-            ctrlm_db_power_state_change_(power);
+            ctrlm_db_queue_msg_power_state_change_t *power_state_change = (ctrlm_db_queue_msg_power_state_change_t *)msg;
+            ds_sem_wait = power_state_change->waking_up ? false : true;
+            ctrlm_db_power_state_change_(power_state_change->waking_up);
             break;
          }
 #endif
@@ -550,7 +549,7 @@ gpointer ctrlm_db_thread(gpointer param) {
       ctrlm_db_queue_msg_destroy(msg);
 
 #ifdef DEEPSLEEP_CLOSE_DB
-      if(g_ctrlm_db.ds_mode == true) {
+      if(ds_sem_wait == true) {
          sem_wait(&g_ctrlm_db.ds_signal);
       }
 #endif

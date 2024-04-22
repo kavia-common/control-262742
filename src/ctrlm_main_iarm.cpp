@@ -496,7 +496,7 @@ IARM_Result_t ctrlm_main_iarm_call_power_state_change(void *arg) {
    }
 
    XLOGD_INFO("new state %s", ctrlm_power_state_str(power_state->new_state));
-   if(!ctrlm_power_state_change(power_state->new_state, true)) {
+   if(!ctrlm_power_state_change(power_state->new_state)) {
       return(IARM_RESULT_OOM);
    }
 
@@ -701,9 +701,8 @@ IARM_Result_t ctrlm_event_handler_power_pre_change(void* pArgs)
     }
 
     msg->header.type = CTRLM_MAIN_QUEUE_MSG_TYPE_POWER_STATE_CHANGE;
-    msg->system = true;
     msg->new_state = ctrlm_iarm_power_state_map(pParams->newState);
-    XLOGD_INFO("Power State set to %s >", ctrlm_power_state_str(msg->new_state));
+    XLOGD_DEBUG("Power State mapped to <%s>", ctrlm_power_state_str(msg->new_state));
     ctrlm_main_queue_msg_push(msg);
 
     return IARM_RESULT_SUCCESS;
@@ -846,10 +845,6 @@ ctrlm_power_state_t ctrlm_main_iarm_call_get_power_state(void) {
         if(power_state == CTRLM_POWER_STATE_STANDBY) {
             power_state = CTRLM_POWER_STATE_ON;
         }
-        //If ctrlm restarts with system in DEEP_SLEEP state, check for NSM
-        if(power_state == CTRLM_POWER_STATE_DEEP_SLEEP) {
-            power_state = ctrlm_main_iarm_networked_standby() ? CTRLM_POWER_STATE_STANDBY : power_state; 
-        }
         #endif
         XLOGD_INFO("power state is : <%s>", ctrlm_power_state_str(power_state));
     } else {
@@ -878,7 +873,7 @@ gboolean ctrlm_main_iarm_wakeup_reason_voice(void) {
    bool pwrmgr2 = false; 
 
    if(CTRLM_TR181_RESULT_SUCCESS != ctrlm_tr181_bool_get(CTRLM_RT181_POWER_RFC_PWRMGR2, &pwrmgr2)) {
-      XLOGD_WARN("failed to determine Power Manager revision, defaulting to 1");
+      XLOGD_INFO("failed to determine Power Manager revision, defaulting to 1");
    }
 
    res = IARM_Bus_Call(pwrmgr2 ? IARM_BUS_PWRMGR_NAME : IARM_BUS_DEEPSLEEPMGR_NAME, IARM_BUS_DEEPSLEEPMGR_API_GetLastWakeupReason, (void*)&wakeup_reason, sizeof(wakeup_reason));
@@ -887,7 +882,7 @@ gboolean ctrlm_main_iarm_wakeup_reason_voice(void) {
       return false;
    }
 
-   XLOGD_INFO("wakeup_reason %s", ctrlm_wakeup_reason_str(wakeup_reason));
+   XLOGD_INFO("wakeup_reason <%s>", ctrlm_wakeup_reason_str(wakeup_reason));
    
    if(wakeup_reason != DEEPSLEEP_WAKEUPREASON_VOICE) {
       return false;

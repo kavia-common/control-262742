@@ -318,7 +318,7 @@ public:
    bool                                 remove_validation_failed_controller(ctrlm_controller_id_t controller_id);
    bool                                 analyze_assert_reason(const char *assert_info);
 
-   void                                 power_state_change(ctrlm_main_queue_power_state_change_t *dqm);
+   void                                 power_state_change(gboolean waking_up);
 
    void                                 rfc_fetch_completed_handler(void);
    void                                 rfc_retrieved_handler(const ctrlm_rfc_attr_t& attr);

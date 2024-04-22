@@ -547,6 +547,7 @@ class ctrlm_voice_t {
     void                                  url_hostname_pattern_add(const char *pattern);
     void                                  ctrlm_voice_xrsr_session_capture_start(ctrlm_main_queue_msg_audio_capture_start_t *capture_start);
     void                                  ctrlm_voice_xrsr_session_capture_stop(void);
+    bool                                  nsm_voice_session;
 
     // Helper semaphores for synchronization
     sem_t                    vsr_semaphore;
@@ -594,7 +595,7 @@ public:
     virtual void                  voice_session_transcription_callback(const uuid_t uuid, const char *transcription);
     virtual void                  voice_power_state_change(ctrlm_power_state_t power_state);
     #ifdef ENABLE_DEEP_SLEEP
-    virtual void                  voice_standby_session_request(void);
+    virtual void                  voice_nsm_session_request(void);
     #endif
     virtual void                  voice_keyword_verified_action(void);
     #ifdef BEEP_ON_KWD_ENABLED
@@ -693,8 +694,6 @@ public:
     #endif
     #endif
 
-    ctrlm_power_state_t      power_state;
-
     json_t                   *vsdk_config;
 
     ctrlm_voice_audio_mode_t                 audio_mode;
@@ -720,7 +719,6 @@ public:
     void                 set_audio_mode(ctrlm_voice_audio_settings_t *settings);
     void                 audio_state_set(bool session);
     bool                 vsdk_is_privacy_enabled(void);
-    bool                 is_standby_microphone(ctrlm_voice_device_t device);
     double               vsdk_keyword_sensitivity_limit_check(double sensitivity);
 };
 

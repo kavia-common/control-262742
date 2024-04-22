@@ -907,7 +907,7 @@ bool ctrlm_obj_network_t::analyze_assert_reason(const char *assert_info ) {
    return (false);
 }
 
-void ctrlm_obj_network_t::power_state_change(ctrlm_main_queue_power_state_change_t *dqm) {
+void ctrlm_obj_network_t::power_state_change(gboolean waking_up) {
    XLOGD_WARN("not implemented for %s network", name_get());
 }
 

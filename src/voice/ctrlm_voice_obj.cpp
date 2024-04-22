@@ -192,6 +192,7 @@ ctrlm_voice_t::ctrlm_voice_t() {
     this->voice_ipc                          = NULL;
     this->packet_loss_threshold              = JSON_INT_VALUE_VOICE_PACKET_LOSS_THRESHOLD;
     this->vsdk_config                        = NULL;
+    this->nsm_voice_session                  = false;
 
     ctrlm_telemetry_t *telemetry = ctrlm_get_telemetry_obj();
     if(telemetry) {
@@ -1332,7 +1333,6 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
                                                                        ctrlm_timestamp_t *timestamp, ctrlm_voice_session_rsp_confirm_t *cb_confirm, void **cb_confirm_param, bool use_external_data_pipe, const char *l_transcription_in, const char *audio_file_in, const uuid_t *uuid, bool low_latency, bool low_cpu_util, bool audio_fifo_in) {
 
     ctrlm_voice_session_t *session = &this->voice_session[voice_device_to_session_group(device_type)];
-    ctrlm_power_state_t    power_state = ctrlm_main_get_power_state();
 
     if(CTRLM_VOICE_STATE_SRC_INVALID == session->state_src) {
         XLOGD_ERROR("Voice is not ready");
@@ -1346,10 +1346,7 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
         return(VOICE_SESSION_RESPONSE_SERVER_NOT_READY);
     }
 #endif
-    else if(power_state != CTRLM_POWER_STATE_ON && !(power_state == CTRLM_POWER_STATE_STANDBY_VOICE_SESSION && network_id == CTRLM_MAIN_NETWORK_ID_DSP)) {
-        XLOGD_ERROR("Session denied due to power state <%s>", ctrlm_power_state_str(power_state));
-        return(VOICE_SESSION_RESPONSE_SERVER_NOT_READY);
-    } else if(!this->voice_session_can_request(device_type)) { // This is an unsafe check but we don't want to block on a semaphore here
+    else if(!this->voice_session_can_request(device_type)) { // This is an unsafe check but we don't want to block on a semaphore here
         XLOGD_ERROR("Voice Device <%s> is <%s>", ctrlm_voice_device_str(device_type), ctrlm_voice_device_status_str(this->device_status[device_type]).c_str());
         this->voice_session_notify_abort(network_id, controller_id, 0, CTRLM_VOICE_SESSION_ABORT_REASON_VOICE_DISABLED);  // TODO Add other abort reasons
         return(VOICE_SESSION_RESPONSE_FAILURE);
@@ -1615,8 +1612,8 @@ bool ctrlm_voice_t::voice_session_audio_stream_start(std::string &session_id) {
 void ctrlm_voice_t::voice_session_rsp_confirm(bool result, signed long long rsp_time, unsigned int rsp_window, const std::string &err_str, ctrlm_timestamp_t *timestamp) {
    ctrlm_voice_session_t *session = &this->voice_session[VOICE_SESSION_GROUP_DEFAULT]; // this is for PTT only
    if(session->state_src != CTRLM_VOICE_STATE_SRC_STREAMING) {
-       if(this->power_state == CTRLM_POWER_STATE_DEEP_SLEEP || this->power_state == CTRLM_POWER_STATE_STANDBY) {
-           XLOGD_WARN("missed voice session response window after waking from <%s>", ctrlm_power_state_str(this->power_state));
+       if(ctrlm_main_get_power_state() == CTRLM_POWER_STATE_DEEP_SLEEP) {
+           XLOGD_WARN("missed voice session response window after waking from <%s>", ctrlm_power_state_str(ctrlm_main_get_power_state()));
        } else {
            XLOGD_ERROR("No voice session in progress");
        }
@@ -1961,8 +1958,9 @@ void ctrlm_voice_t::voice_session_end(ctrlm_voice_session_t *session, ctrlm_voic
        }
     }
 
-    if(is_standby_microphone(session->voice_device)) {
-        if(!ctrlm_power_state_change(CTRLM_POWER_STATE_ON, false)) {
+    if(this->nsm_voice_session) {
+        this->nsm_voice_session = false;
+        if(!ctrlm_power_state_change(CTRLM_POWER_STATE_ON)) {
             XLOGD_ERROR("failed to set power state!");
         }
     }
@@ -2468,9 +2466,9 @@ void ctrlm_voice_t::voice_session_notify_abort(ctrlm_network_id_t network_id, ct
         this->voice_ipc->session_end(end);
     }
 
-    //device is INVALID here so cannot use is_standby_microphone
-    if(ctrlm_main_get_power_state() == CTRLM_POWER_STATE_STANDBY_VOICE_SESSION) {
-        if(!ctrlm_power_state_change(CTRLM_POWER_STATE_ON, false)) {
+    if(this->nsm_voice_session) {
+        this->nsm_voice_session = false;
+        if(!ctrlm_power_state_change(CTRLM_POWER_STATE_ON)) {
             XLOGD_ERROR("failed to set power state!");
         }
     }
@@ -3112,7 +3110,7 @@ void ctrlm_voice_t::voice_server_return_code_callback(const uuid_t uuid, const c
         (ret_code == 0) ? "success" : "error", \
         ret_code, \
         ((reason == NULL) ? "NULL" : reason), \
-        ((ctrlm_main_get_power_state() == CTRLM_POWER_STATE_STANDBY_VOICE_SESSION) ? "NSM" : "FPM"));
+        ((ctrlm_main_get_power_state() == CTRLM_POWER_STATE_ON) ? "FPM" : "NSM"));
 
 }
 // Callback Interface Implementation End
@@ -3899,7 +3897,7 @@ void ctrlm_voice_system_audio_player_event_handler(system_audio_player_event_t e
 #endif
 
 #ifdef ENABLE_DEEP_SLEEP
-void ctrlm_voice_t::voice_standby_session_request(void) {
+void ctrlm_voice_t::voice_nsm_session_request(void) {
     ctrlm_network_id_t network_id = CTRLM_MAIN_NETWORK_ID_DSP;
     ctrlm_controller_id_t controller_id = CTRLM_MAIN_CONTROLLER_ID_DSP;
     ctrlm_voice_device_t device = CTRLM_VOICE_DEVICE_MICROPHONE;
@@ -3912,18 +3910,11 @@ void ctrlm_voice_t::voice_standby_session_request(void) {
     }
     #endif
 
+    this->nsm_voice_session = true;
     voice_session_req(network_id, controller_id, device, format, NULL, "DSP", "1",  "1",  0.0,  false,  NULL,  NULL,  NULL,  false, NULL);
 
 }
 #endif
-
-bool ctrlm_voice_t::is_standby_microphone(ctrlm_voice_device_t device) {
-   #ifdef CTRLM_LOCAL_MIC
-   return ((device == CTRLM_VOICE_DEVICE_MICROPHONE) && (ctrlm_main_get_power_state() == CTRLM_POWER_STATE_STANDBY_VOICE_SESSION));
-   #else
-   return(false);
-   #endif
-}
 
 int ctrlm_voice_t::packet_loss_threshold_get() const {
     return(this->packet_loss_threshold);
@@ -3949,11 +3940,12 @@ xrsr_power_mode_t voice_xrsr_power_map(ctrlm_power_state_t ctrlm_power_state) {
    xrsr_power_mode_t xrsr_power_mode;
 
    switch(ctrlm_power_state) {
-      case CTRLM_POWER_STATE_STANDBY:
-         xrsr_power_mode = XRSR_POWER_MODE_LOW;
-        break;
       case CTRLM_POWER_STATE_DEEP_SLEEP:
+         #ifdef ENABLE_DEEP_SLEEP
+         xrsr_power_mode = ctrlm_main_iarm_networked_standby() ? XRSR_POWER_MODE_LOW : XRSR_POWER_MODE_SLEEP;
+         #else
          xrsr_power_mode = XRSR_POWER_MODE_SLEEP;
+         #endif
          break;
       case CTRLM_POWER_STATE_ON:
          xrsr_power_mode = XRSR_POWER_MODE_FULL;

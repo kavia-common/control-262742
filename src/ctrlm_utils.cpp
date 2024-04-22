@@ -975,9 +975,7 @@ const char *ctrlm_power_state_str(ctrlm_power_state_t state)
    switch(state) {
    case CTRLM_POWER_STATE_STANDBY:                return("STANDBY");
    case CTRLM_POWER_STATE_ON:                     return("ON");
-   case CTRLM_POWER_STATE_LIGHT_SLEEP:            return("LIGHT_SLEEP");
    case CTRLM_POWER_STATE_DEEP_SLEEP:             return("DEEP_SLEEP");
-   case CTRLM_POWER_STATE_STANDBY_VOICE_SESSION:  return("STANDBY_VOICE_SESSION");
    default:                                       break;
    }
    return(ctrlm_invalid_return(state));
@@ -1958,8 +1956,7 @@ ctrlm_power_state_t ctrlm_iarm_power_state_map(IARM_Bus_PowerState_t iarm_power_
     switch(iarm_power_state) {
        case IARM_BUS_PWRMGR_POWERSTATE_ON:                  ctrlm_power_state = CTRLM_POWER_STATE_ON;          break;
        case IARM_BUS_PWRMGR_POWERSTATE_STANDBY:
-       //IARM standby means not to change state while CTRLM standby means to handle NSM
-       case IARM_BUS_PWRMGR_POWERSTATE_STANDBY_LIGHT_SLEEP: ctrlm_power_state = CTRLM_POWER_STATE_STANDBY; break;
+       case IARM_BUS_PWRMGR_POWERSTATE_STANDBY_LIGHT_SLEEP: ctrlm_power_state = CTRLM_POWER_STATE_STANDBY;     break;
        case IARM_BUS_PWRMGR_POWERSTATE_STANDBY_DEEP_SLEEP:
        case IARM_BUS_PWRMGR_POWERSTATE_OFF:                 ctrlm_power_state = CTRLM_POWER_STATE_DEEP_SLEEP;  break;
     }

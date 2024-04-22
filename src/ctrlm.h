@@ -411,9 +411,7 @@ typedef struct {
 
 typedef struct {
    ctrlm_main_queue_msg_header_t header;
-   ctrlm_power_state_t           old_state;
    ctrlm_power_state_t           new_state;
-   gboolean                      system;
 } ctrlm_main_queue_power_state_change_t;
 
 typedef struct {
@@ -463,7 +461,7 @@ ctrlm_pairing_restrict_by_remote_t restrict_pairing_by_remote_get();
 void                               ctrlm_event_handler_ir(const char *owner, IARM_EventId_t event_id, void *data, size_t len);
 void                               ctrlm_event_handler_system(const char *owner, IARM_EventId_t event_id, void *data, size_t len);
 void                               ctrlm_quit_main_loop();
-gboolean                           ctrlm_power_state_change(ctrlm_power_state_t power_state, gboolean system);
+gboolean                           ctrlm_power_state_change(ctrlm_power_state_t power_state);
 
 gboolean ctrlm_main_iarm_call_status_get(ctrlm_main_iarm_call_status_t *status);
 gboolean ctrlm_main_iarm_call_network_status_get(ctrlm_main_iarm_call_network_status_t *status);

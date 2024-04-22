@@ -39,7 +39,7 @@ void     ctrlm_db_terminate(void);
 void     ctrlm_db_queue_msg_push(gpointer msg);
 void     ctrlm_db_queue_msg_push_front(gpointer msg);
 bool     ctrlm_db_backup();
-void     ctrlm_db_power_state_change(ctrlm_main_queue_power_state_change_t *dqm);
+void     ctrlm_db_power_state_change(gboolean waking_up);
 
 void ctrlm_db_ir_controller_create(std::string &table);
 void ctrlm_db_version_write(int version);

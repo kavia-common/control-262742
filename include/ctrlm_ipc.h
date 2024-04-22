@@ -432,12 +432,10 @@ typedef enum {
 /// @brief Power State Type
 /// @details Power Manager sends the current power state and the new power state. This type is used to track the state information.
 typedef enum {
-   CTRLM_POWER_STATE_STANDBY                = 0,
+   CTRLM_POWER_STATE_STANDBY                = 0,  //Indicates power state transition
    CTRLM_POWER_STATE_ON                     = 1,
-   CTRLM_POWER_STATE_LIGHT_SLEEP            = 2,
-   CTRLM_POWER_STATE_DEEP_SLEEP             = 3,
-   CTRLM_POWER_STATE_STANDBY_VOICE_SESSION  = 4,
-   CTRLM_POWER_STATE_INVALID                = 5 
+   CTRLM_POWER_STATE_DEEP_SLEEP             = 2,
+   CTRLM_POWER_STATE_INVALID                = 3
 }ctrlm_power_state_t;
 
 typedef enum {
