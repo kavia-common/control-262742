@@ -81,6 +81,7 @@ public:
     virtual void readValue(PendingReply<std::vector<uint8_t>> &&reply) = 0;
     virtual void writeValue(const std::vector<uint8_t> &value, PendingReply<> &&reply) = 0;
     virtual void writeValueWithoutResponse(const std::vector<uint8_t> &value, PendingReply<> &&reply) = 0;
+    virtual bool notificationsEnabled() = 0;
     virtual void enableNotifications(const Slot<const std::vector<uint8_t> &> &notifyCB, PendingReply<> &&reply) = 0;
     virtual void enableDbusNotifications(const Slot<const std::vector<uint8_t> &> &notifyCB, PendingReply<> &&reply) = 0;
     virtual void enablePipeNotifications(const Slot<const std::vector<uint8_t> &> &notifyCB, PendingReply<> &&reply) = 0;

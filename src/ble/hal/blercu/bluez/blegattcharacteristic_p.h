@@ -63,6 +63,7 @@ public:
     void writeValue(const std::vector<uint8_t> &value, PendingReply<> &&reply) override;
     void writeValueWithoutResponse(const std::vector<uint8_t> &value, PendingReply<> &&reply) override;
 
+    bool notificationsEnabled() override;
     void enableNotifications(const Slot<const std::vector<uint8_t> &> &notifyCB, PendingReply<> &&reply) override;
     void enableDbusNotifications(const Slot<const std::vector<uint8_t> &> &notifyCB, PendingReply<> &&reply) override;
     void enablePipeNotifications(const Slot<const std::vector<uint8_t> &> &notifyCB, PendingReply<> &&reply) override;

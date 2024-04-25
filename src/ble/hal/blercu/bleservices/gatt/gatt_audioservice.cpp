@@ -395,10 +395,17 @@ void GattAudioService::onEnteredEnableNotificationsState()
             }
         };
 
-    m_audioDataCharacteristic->enableNotifications(
-            Slot<const std::vector<uint8_t> &>(m_isAlive,
-                std::bind(&GattAudioService::onAudioDataNotification, this, std::placeholders::_1)), 
-            PendingReply<>(m_isAlive, replyHandler));
+    if (m_audioDataCharacteristic->notificationsEnabled()) {
+        
+        // notifications already enabled so post an event to the state machine
+        m_stateMachine.postEvent(NotificationsEnabledEvent);
+
+    } else {
+        m_audioDataCharacteristic->enableNotifications(
+                Slot<const std::vector<uint8_t> &>(m_isAlive,
+                    std::bind(&GattAudioService::onAudioDataNotification, this, std::placeholders::_1)), 
+                PendingReply<>(m_isAlive, replyHandler));
+    }
 }
 
 // -----------------------------------------------------------------------------

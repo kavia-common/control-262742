@@ -92,7 +92,7 @@ BleGattCharacteristicBluez::BleGattCharacteristicBluez(const GDBusConnection *co
     string uuid_str;
     DBusPropertiesMap::const_iterator property = properties.find("UUID");
     if ((property == properties.end()) || !property->second.toString(uuid_str)) {
-        XLOGD_WARN("invalid uuid property of gatt characteristic <%s>", m_path);
+        XLOGD_WARN("invalid uuid property of gatt characteristic <%s>", m_path.c_str());
         return;
     }
     m_uuid = BleUuid(uuid_str);
@@ -132,7 +132,7 @@ BleGattCharacteristicBluez::BleGattCharacteristicBluez(const GDBusConnection *co
               std::transform(flag.begin(), flag.end(), flag.begin(), ::tolower);
             map<string, uint16_t>::const_iterator it = flagsMap.find(flag);
             if (it == flagsMap.end()) {
-                XLOGD_WARN("unknown flag for gatt characteristic 0x%X", flag);
+                XLOGD_WARN("unknown flag (%s) for gatt characteristic %s", flag.c_str(), m_uuid.toString().c_str());
             } else {
                 m_flags |= it->second;
             }
@@ -420,6 +420,11 @@ void BleGattCharacteristicBluez::writeValueWithoutResponse(const std::vector<uin
     m_proxy->WriteValueWithouResponse(value, std::move(reply));
 }
 
+
+bool BleGattCharacteristicBluez::notificationsEnabled()
+{
+    return m_notifyEnabled;
+}
 
 
 void BleGattCharacteristicBluez::disableNotifications()

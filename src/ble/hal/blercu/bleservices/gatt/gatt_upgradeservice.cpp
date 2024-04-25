@@ -784,6 +784,9 @@ void GattUpgradeService::sendWRQ()
     writePacket.version = fwVersion;
     writePacket.crc32 = m_fwFile->crc32();
 
+	XLOGD_DEBUG("sending WRQ packet (length:0x%08x version:0x%08x crc32:0x%08x)",
+	       writePacket.length, writePacket.version, writePacket.crc32);
+
     const char* buffer = reinterpret_cast<const char*>(&writePacket);
     vector<uint8_t> value(buffer, buffer + sizeof(writePacket));
 
@@ -927,7 +930,7 @@ void GattUpgradeService::onPacketNotification(const vector<uint8_t> &value)
         return;
     }
 
-    // XLOGD_DEBUG("received packet notification 0x %02X %02X", value[0], value[1]);
+    XLOGD_DEBUG("received packet notification 0x %02X %02X", value[0], value[1]);
 
     // got a two byte packet, check the opcode (warning the following code
     // can trigger a state machine transition)
@@ -959,7 +962,7 @@ void GattUpgradeService::onACKPacket(const vector<uint8_t> &data)
     int blockId = (int16_t(data[0] & 0x3f) << 8)
                 | (int16_t(data[1] & 0xff) << 0);
 
-    // XLOGD_DEBUG("received ACK %u", blockId);
+    XLOGD_DEBUG("received ACK %u", blockId);
 
     // if not in the sending super state ignore the ACK
     if (!m_stateMachine.isRunning() ||

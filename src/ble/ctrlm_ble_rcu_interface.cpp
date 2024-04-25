@@ -50,8 +50,10 @@ ctrlm_ble_rcu_interface_t::ctrlm_ble_rcu_interface_t()
     : m_isAlive(make_shared<bool>(true))
     , m_dbusConnection(NULL)
 {
-
+    m_keyMonitorThread.name = "";
+    m_keyMonitorThread.id = 0;
     m_keyMonitorThread.running = false;
+    
     m_keyThreadMsgQ = XR_MQ_INVALID;
 
 
@@ -357,7 +359,7 @@ bool ctrlm_ble_rcu_interface_t::handleAddedDevice(const BleAddress &address)
 
     auto softwareChangedSlot = [this, address](const string &name)
         {
-            XLOGD_DEBUG("BLE RCU software version changed to <%s>", name.c_str());
+            XLOGD_INFO("BLE RCU %s software version changed to <%s>", address.toString().c_str(), name.c_str());
 
             ctrlm_hal_ble_RcuStatusData_t params;
             params.property_updated = CTRLM_HAL_BLE_PROPERTY_SW_REVISION;
@@ -515,7 +517,7 @@ bool ctrlm_ble_rcu_interface_t::handleAddedDevice(const BleAddress &address)
 
     auto irSupportChangedSlot = [this, address](uint8_t irSupport)
         {
-            XLOGD_DEBUG("BLE RCU IR Support bitmap changed to 0x%X", irSupport);
+            XLOGD_INFO("BLE RCU IR Support bitmap changed to 0x%X", irSupport);
 
             ctrlm_hal_ble_RcuStatusData_t params;
 
@@ -779,24 +781,26 @@ bool ctrlm_ble_rcu_interface_t::sendRcuAction(uint64_t ieee_address, ctrlm_ble_R
     
     bool success = false;
 
+    BleAddress address(ieee_address);
+
     // lambda invoked when the request returns
-    auto replyHandler = [this, &semaphore, &success, waitForReply](PendingReply<> *reply) mutable
+    auto replyHandler = [this, &semaphore, &success, waitForReply, action, address](PendingReply<> *reply) mutable
         {
             // check for errors (only for logging)
             if (reply->isError()) {
                 XLOGD_ERROR("sendRcuAction failed due to <%s>", reply->errorMessage().c_str());
                 success = false;
             } else {
-                XLOGD_DEBUG("sendRcuAction succeeded");
+                XLOGD_INFO("RCU action %s successfully sent to remote %s", 
+                        ctrlm_ble_rcu_action_str(action), address.toString().c_str());
                 success = true;
             }
             if (waitForReply) { sem_post(&semaphore); }
         };
 
 
-    BleAddress address(ieee_address);
 
-    XLOGD_INFO("triggering RCU Action %s on remote %s", 
+    XLOGD_INFO("triggering RCU action %s on remote %s", 
             ctrlm_ble_rcu_action_str(action), address.toString().c_str());
 
     if (m_controller) {
@@ -836,7 +840,7 @@ bool ctrlm_ble_rcu_interface_t::writeAdvertisingConfig(uint64_t ieee_address,
                 XLOGD_ERROR("%s: writeAdvertisingConfig failed due to <%s>", 
                         address.toString().c_str(), reply->errorMessage().c_str());
             } else {
-                XLOGD_INFO("%s: writeAdvertisingConfig succeeded", address.toString().c_str());
+                XLOGD_INFO("successfully wrote RCU advertising config on remote %s", address.toString().c_str());
             }
         };
 
@@ -1217,22 +1221,24 @@ bool ctrlm_ble_rcu_interface_t::cancelUpgrade(uint64_t ieee_address)
     sem_t semaphore;
     
     bool success = false;
+    
+    BleAddress address(ieee_address);
+
 
     // lambda invoked when the request returns
-    auto replyHandler = [this, &semaphore, &success](PendingReply<> *reply)
+    auto replyHandler = [this, &semaphore, &success, address](PendingReply<> *reply)
         {
             if (reply->isError()) {
                 XLOGD_ERROR("cancelUpgrade failed due to <%s>", reply->errorMessage().c_str());
                 success = false;
             } else {
-                XLOGD_DEBUG("cancelUpgrade request succeeded");
+                XLOGD_INFO("successfully canceled firmware upgrade on remote %s", address.toString().c_str());
                 success = true;
             }
             sem_post(&semaphore);
         };
 
 
-    BleAddress address(ieee_address);
     XLOGD_INFO("cancelling firmware upgrade on remote %s", address.toString().c_str());
 
     if (m_controller) {
