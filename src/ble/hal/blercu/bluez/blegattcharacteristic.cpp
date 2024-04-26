@@ -444,6 +444,7 @@ void BleGattCharacteristicBluez::disableNotifications()
     if (m_notifyPipe) {
         // If we used AcquireNotify to get a pipe we just need to close it.
         m_notifyPipe->shutdown();
+        m_notifyPipe.reset();
         XLOGD_INFO("closed notification pipe for %s", m_uuid.toString().c_str());
     } else {
         // if using dbus notifications, send StopNotify message to bluez
@@ -573,6 +574,10 @@ void BleGattCharacteristicBluez::enablePipeNotifications(const Slot<const std::v
                 return;
             }
 
+            if (m_notifyPipe) {
+                m_notifyPipe.reset();
+            }
+
             // wrap the file descriptor in a new GATT notification pipe object
             m_notifyPipe = make_shared<BleGattNotifyPipe>(pipeFd, mtu, m_uuid);
 
@@ -613,7 +618,6 @@ void BleGattCharacteristicBluez::enablePipeNotifications(const Slot<const std::v
  */
 void BleGattCharacteristicBluez::onNotifyPipeClosed()
 {
-    if (m_notifyPipe) {
-        m_notifyPipe->shutdown();
-    }
+    // Nothing to be done here.  This callback is invoked from inside the 
+    // m_notifyPipe object itself, which will get cleaned up later
 }

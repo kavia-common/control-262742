@@ -24,7 +24,7 @@
 
 
 #define CTRLM_BLE_KEY_MSG_QUEUE_MSG_MAX         (10)
-#define CTRLM_BLE_KEY_MSG_QUEUE_MSG_SIZE_MAX    (sizeof(ctrlm_ble_key_thread_monitor_msg_t))
+#define CTRLM_BLE_KEY_MSG_QUEUE_MSG_SIZE_MAX    (sizeof(ctrlm_ble_key_queue_device_changed_msg_t))
 
 #define CODE_VOICE_KEY      66
 #define KEY_INPUT_DEVICE_BASE_DIR    "/dev/input/"
@@ -34,13 +34,11 @@
 using namespace std;
 
 
-static pthread_mutex_t rcuMetadataMutex = PTHREAD_MUTEX_INITIALIZER;
-
 void *KeyMonitorThread(void *data);
 static int HandleKeypress(ctrlm_ble_rcu_interface_t *metadata, struct input_event *event, const BleAddress &address);
 static int OpenKeyInputDevice(uint64_t ieee_address);
 static void FindRcuInputDevices(ctrlm_ble_rcu_interface_t *metadata, 
-                                std::map <BleAddress, RcuMetadata> &rcu_metadata, 
+                                std::map <BleAddress, int> &rcuKeypressFds, 
                                 fd_set &rfds, 
                                 int &nfds);
 
@@ -91,16 +89,6 @@ ctrlm_ble_rcu_interface_t::~ctrlm_ble_rcu_interface_t()
         ctrlm_utils_thread_join(&m_keyMonitorThread, 2);
     }
     ctrlm_utils_message_queue_close(&m_keyThreadMsgQ);
-
-    for (auto &rcu : m_rcuMetadata) {
-        if (rcu.second.m_inputDeviceFd >= 0) {
-            close(rcu.second.m_inputDeviceFd);
-            rcu.second.m_inputDeviceFd = -1;
-        }
-    }
-
-    pthread_mutex_unlock(&rcuMetadataMutex);
-    pthread_mutex_destroy(&rcuMetadataMutex);
 
     if (m_dbusConnection) { g_object_unref(m_dbusConnection); }
 }
@@ -171,12 +159,6 @@ void ctrlm_ble_rcu_interface_t::initialize()
 
                     // Indicate up to the ControlMgr BLE network
                     m_rcuPairedSlots.invoke(&params);
-
-                    if (m_keyMonitorThread.running) {
-                        ctrlm_ble_key_queue_msg_header_t msg;
-                        msg.type = CTRLM_BLE_KEY_QUEUE_MSG_TYPE_DEVICE_ADDED;
-                        ctrlm_utils_queue_msg_push(m_keyThreadMsgQ, (const char *)&msg, sizeof(msg));
-                    }
                 }
             };
         m_controller->addManagedDeviceAddedSlot(Slot<const BleAddress &>(m_isAlive, deviceAddedSlot));
@@ -184,7 +166,11 @@ void ctrlm_ble_rcu_interface_t::initialize()
         auto deviceRemovedSlot = [this](const BleAddress &address)
             {
                 XLOGD_DEBUG("deviceRemovedSlot %s", address.toString().c_str());
-                handleRemovedDevice(address);
+
+                ctrlm_ble_key_queue_device_changed_msg_t msg;
+                msg.header.type = CTRLM_BLE_KEY_QUEUE_MSG_TYPE_DEVICE_REMOVED;
+                msg.address = address;
+                ctrlm_utils_queue_msg_push(m_keyThreadMsgQ, (const char *)&msg, sizeof(msg));
 
                 ctrlm_hal_ble_IndUnPaired_params_t params;
                 params.ieee_address = address.toUInt64();
@@ -198,15 +184,6 @@ void ctrlm_ble_rcu_interface_t::initialize()
 
 void ctrlm_ble_rcu_interface_t::startKeyMonitorThread()
 {
-    XLOGD_INFO("Get list of currently connected devices, and register RCU Device interface DBus signal handlers...");
-    auto devices = m_controller->managedDevices();
-
-    for (auto const &device : devices) {
-        XLOGD_INFO("Setting up HAL device metadata for %s", device.toString().c_str());
-        handleAddedDevice(device);
-    }
-
-
     // Create an asynchronous queue to receive incoming messages
     if (false == ctrlm_utils_message_queue_open(&m_keyThreadMsgQ, CTRLM_BLE_KEY_MSG_QUEUE_MSG_MAX, CTRLM_BLE_KEY_MSG_QUEUE_MSG_SIZE_MAX)) {
         XLOGD_ERROR("failed to create message queue to key monitor thread");
@@ -224,6 +201,14 @@ void ctrlm_ble_rcu_interface_t::startKeyMonitorThread()
         XLOGD_INFO("Waiting for %s thread initialization...", m_keyMonitorThread.name);
         sem_wait(&m_keyThreadSem);
         sem_destroy(&m_keyThreadSem);
+    }
+
+    XLOGD_INFO("Get list of currently connected devices, and register RCU Device interface DBus signal handlers...");
+    auto devices = m_controller->managedDevices();
+
+    for (auto const &device : devices) {
+        XLOGD_INFO("Setting up BLE interface for %s", device.toString().c_str());
+        handleAddedDevice(device);
     }
 }
 
@@ -256,16 +241,10 @@ bool ctrlm_ble_rcu_interface_t::handleAddedDevice(const BleAddress &address)
         return false;
     }
 
-    if (m_rcuMetadata.end() != m_rcuMetadata.find(address)) {
-        XLOGD_WARN("already have metadata for device %s, delete it and re-initialize.", address.toString().c_str());
-        handleRemovedDevice(address);
-    }
-
-
-    pthread_mutex_lock(&rcuMetadataMutex);
-    m_rcuMetadata[address].m_rcuDevice = device;
-    pthread_mutex_unlock(&rcuMetadataMutex);
-    
+    ctrlm_ble_key_queue_device_changed_msg_t msg;
+    msg.header.type = CTRLM_BLE_KEY_QUEUE_MSG_TYPE_DEVICE_ADDED;
+    msg.address = address;
+    ctrlm_utils_queue_msg_push(m_keyThreadMsgQ, (const char *)&msg, sizeof(msg));
 
     //add slots to BleRcuDevice
     auto connectedChangedSlot = [this, address](bool connected)
@@ -273,20 +252,10 @@ bool ctrlm_ble_rcu_interface_t::handleAddedDevice(const BleAddress &address)
             XLOGD_INFO("BLE RCU %s connected changed to <%s>", address.toString().c_str(), connected ? "TRUE" : "FALSE");
 
             if (connected) {
-                pthread_mutex_lock(&rcuMetadataMutex);
-                if (m_rcuMetadata.end() != m_rcuMetadata.find(address)) {
-                    if (m_rcuMetadata[address].m_inputDeviceFd >= 0) {
-                        XLOGD_TELEMETRY("RCU <%s> RE-CONNECTED, closing key input device so key monitor thread can reopen...", 
-                                address.toString().c_str());
-                        close(m_rcuMetadata[address].m_inputDeviceFd);
-                        m_rcuMetadata[address].m_inputDeviceFd = -1;
-                    }
-                }
-                pthread_mutex_unlock(&rcuMetadataMutex);
-
                 if (m_keyMonitorThread.running) {
-                    ctrlm_ble_key_queue_msg_header_t msg;
-                    msg.type = CTRLM_BLE_KEY_QUEUE_MSG_TYPE_DEVICE_ADDED;
+                    ctrlm_ble_key_queue_device_changed_msg_t msg;
+                    msg.header.type = CTRLM_BLE_KEY_QUEUE_MSG_TYPE_DEVICE_ADDED;
+                    msg.address = address;
                     ctrlm_utils_queue_msg_push(m_keyThreadMsgQ, (const char *)&msg, sizeof(msg));
                 }
             }
@@ -608,44 +577,26 @@ bool ctrlm_ble_rcu_interface_t::handleAddedDevice(const BleAddress &address)
     return true;   
 }
 
-void ctrlm_ble_rcu_interface_t::handleRemovedDevice(const BleAddress &address) {
-
-    if (m_rcuMetadata.end() != m_rcuMetadata.find(address)) {
-        pthread_mutex_lock(&rcuMetadataMutex);
-        XLOGD_DEBUG("erasing metadata for RCU %s", address.toString().c_str());
-
-        if (m_rcuMetadata[address].m_inputDeviceFd >= 0) {
-            close(m_rcuMetadata[address].m_inputDeviceFd);
-        }
-        m_rcuMetadata.erase(address);
-        pthread_mutex_unlock(&rcuMetadataMutex);
-    }
-}
 
 void ctrlm_ble_rcu_interface_t::handleDeepsleep(bool wakingUp)
 {
     XLOGD_WARN("Deepsleep transitioning, waking up = %s", wakingUp ? "TRUE" : "FALSE");
-
+    
     if (wakingUp) {
+
         initialize();
 
         if (m_adapter) {
             m_adapter->reconnectAllDevices();
         }
 
-        pthread_mutex_lock(&rcuMetadataMutex);
 
-        for (auto &rcu : m_rcuMetadata) {
-            if (rcu.second.m_inputDeviceFd >= 0) {
-                XLOGD_INFO("Closing key input device for RCU <%s> so key monitor thread can reopen...", 
-                        rcu.first.toString().c_str());
-                close(rcu.second.m_inputDeviceFd);
-                rcu.second.m_inputDeviceFd = -1;
-            }
-        }
-        pthread_mutex_unlock(&rcuMetadataMutex);
+        ctrlm_ble_key_queue_msg_header_t msg;
+        msg.type = CTRLM_BLE_KEY_QUEUE_MSG_TYPE_DEEPSLEEP_WAKEUP;
+        ctrlm_utils_queue_msg_push(m_keyThreadMsgQ, (const char *)&msg, sizeof(msg));
 
     } else {
+
         // We are going into deepsleep, clean up
         shutdown();
     }
@@ -1411,16 +1362,15 @@ static int OpenKeyInputDevice(uint64_t ieee_address)
 }
 
 static void FindRcuInputDevices(ctrlm_ble_rcu_interface_t *metadata, 
-                                std::map <BleAddress, RcuMetadata> &rcu_metadata, 
+                                std::map <BleAddress, int> &rcuKeypressFds, 
                                 fd_set &rfds, 
                                 int &nfds)
 {   
     // Since the metadata map can be updated outside this thread, we need to lock with a mutex and then make a copy.
     // But only after getting the fd and device minor ID which need to be written to the metadata.
     // Otherwise, removing/adding an entry to the map while iterating will invalidate the iterator
-    pthread_mutex_lock(&rcuMetadataMutex);
-    for (auto &rcu : metadata->m_rcuMetadata) {
-        if (rcu.second.m_inputDeviceFd < 0) {
+    for (auto &rcu : rcuKeypressFds) {
+        if (rcu.second < 0) {
             // We have an rcu in the metadata without an input device opened.
             int input_device_fd = -1;
             // Loop through the linux input device nodes to find the one corresponding to this ieee_address
@@ -1432,42 +1382,41 @@ static void FindRcuInputDevices(ctrlm_ble_rcu_interface_t *metadata,
                 // add this fd to select
                 FD_SET(input_device_fd,  &rfds);
                 nfds = MAX(nfds, input_device_fd);
-                rcu.second.m_inputDeviceFd = input_device_fd;
+                rcu.second = input_device_fd;
 
                 // Get the device minor ID, which gets reported up to the app as deviceid
                 struct stat sb;
-                if (-1 == fstat(rcu.second.m_inputDeviceFd, &sb)) {
+                if (-1 == fstat(rcu.second, &sb)) {
                     int errsv = errno;
                     XLOGD_ERROR("fstat() failed: error = <%d>, <%s>", errsv, strerror(errsv));
                 } else {
-                    rcu.second.m_deviceMinorId = minor(sb.st_rdev);
+                    int deviceMinorId = minor(sb.st_rdev);
 
                     XLOGD_DEBUG("%s device minor ID = <%d>, reporting status change up to the network", 
-                            rcu.first.toString().c_str(), rcu.second.m_deviceMinorId);
+                            rcu.first.toString().c_str(), deviceMinorId);
 
                     // send deviceid up to the network
                     ctrlm_hal_ble_RcuStatusData_t params;
                     params.property_updated = CTRLM_HAL_BLE_PROPERTY_DEVICE_ID;
                     params.rcu_data.ieee_address = rcu.first.toUInt64();
-                    params.rcu_data.device_minor_id = rcu.second.m_deviceMinorId;
+                    params.rcu_data.device_minor_id = deviceMinorId;
                     metadata->m_rcuStatusChangedSlots.invoke(&params);
                 }
             }
         } else {
-            FD_SET(rcu.second.m_inputDeviceFd,  &rfds);
-            nfds = MAX(nfds, rcu.second.m_inputDeviceFd);
+            FD_SET(rcu.second,  &rfds);
+            nfds = MAX(nfds, rcu.second);
         }
     }
-    // now make the copy of the metadata
-    rcu_metadata = metadata->m_rcuMetadata;
-    pthread_mutex_unlock(&rcuMetadataMutex);
 }
 
 
 void *KeyMonitorThread(void *data)
 {
     ctrlm_ble_rcu_interface_t *metadata = (ctrlm_ble_rcu_interface_t *)data;
-    std::map<BleAddress, RcuMetadata> rcu_metadata;
+    // std::map<BleAddress, RcuMetadata> rcu_metadata;
+
+    std::map <BleAddress, int> rcuKeypressFds;
 
     struct input_event event;
     fd_set rfds;
@@ -1485,7 +1434,7 @@ void *KeyMonitorThread(void *data)
         FD_ZERO(&rfds);
         FD_SET(metadata->m_keyThreadMsgQ, &rfds);
         nfds = metadata->m_keyThreadMsgQ;
-        FindRcuInputDevices(metadata, rcu_metadata, rfds, nfds);
+        FindRcuInputDevices(metadata, rcuKeypressFds, rfds, nfds);
         nfds++;
 
         int ret = select(nfds, &rfds, NULL, NULL, NULL);
@@ -1503,7 +1452,45 @@ void *KeyMonitorThread(void *data)
                 ctrlm_ble_key_queue_msg_header_t *hdr = (ctrlm_ble_key_queue_msg_header_t *) msg;
                 switch(hdr->type) {
                     case CTRLM_BLE_KEY_QUEUE_MSG_TYPE_DEVICE_ADDED: {
-                        XLOGD_DEBUG("message type CTRLM_BLE_KEY_QUEUE_MSG_TYPE_DEVICE_ADDED, looping to find the input device.");
+                        ctrlm_ble_key_queue_device_changed_msg_t *device_changed_msg = (ctrlm_ble_key_queue_device_changed_msg_t *) msg;
+                        XLOGD_INFO("message type CTRLM_BLE_KEY_QUEUE_MSG_TYPE_DEVICE_ADDED");
+
+                        if (rcuKeypressFds.end() == rcuKeypressFds.find(device_changed_msg->address)) {
+                            // device not found in our map, create an entry and init the fd to -1
+                            rcuKeypressFds[device_changed_msg->address] = -1;
+                        } else {
+                            if (rcuKeypressFds[device_changed_msg->address] >= 0) {
+                                XLOGD_TELEMETRY("RCU <%s> RE-CONNECTED, closing key input device so key monitor thread can reopen...", 
+                                        device_changed_msg->address.toString().c_str());
+                                close(rcuKeypressFds[device_changed_msg->address]);
+                                rcuKeypressFds[device_changed_msg->address] = -1;
+                            }
+                        }
+                        break;
+                    }
+                    case CTRLM_BLE_KEY_QUEUE_MSG_TYPE_DEVICE_REMOVED: {
+                        ctrlm_ble_key_queue_device_changed_msg_t *device_changed_msg = (ctrlm_ble_key_queue_device_changed_msg_t *) msg;
+                        XLOGD_INFO("message type CTRLM_BLE_KEY_QUEUE_MSG_TYPE_DEVICE_REMOVED");
+
+                        if (rcuKeypressFds.end() != rcuKeypressFds.find(device_changed_msg->address)) {
+                            if (rcuKeypressFds[device_changed_msg->address] >= 0) {
+                                close(rcuKeypressFds[device_changed_msg->address]);
+                            }
+                            rcuKeypressFds.erase(device_changed_msg->address);
+                        }
+                        break;
+                    }
+                    case CTRLM_BLE_KEY_QUEUE_MSG_TYPE_DEEPSLEEP_WAKEUP: {
+                        XLOGD_INFO("message type CTRLM_BLE_KEY_QUEUE_MSG_TYPE_DEEPSLEEP_WAKEUP");
+
+                        for (auto &rcu : rcuKeypressFds) {
+                            if (rcu.second >= 0) {
+                                XLOGD_INFO("Closing key input device for RCU <%s> so key monitor thread can reopen...", 
+                                        rcu.first.toString().c_str());
+                                close(rcu.second);
+                                rcu.second = -1;
+                            }
+                        }
                         break;
                     }
                     case CTRLM_BLE_KEY_QUEUE_MSG_TYPE_TICKLE: {
@@ -1513,8 +1500,15 @@ void *KeyMonitorThread(void *data)
                         break;
                     }
                     case CTRLM_BLE_KEY_QUEUE_MSG_TYPE_TERMINATE: {
-                        XLOGD_DEBUG("message type CTRLM_BLE_KEY_QUEUE_MSG_TYPE_TERMINATE");
+                        XLOGD_INFO("message type CTRLM_BLE_KEY_QUEUE_MSG_TYPE_TERMINATE");
                         running = false;
+
+                        for (auto &rcu : rcuKeypressFds) {
+                            if (rcu.second >= 0) {
+                                close(rcu.second);
+                                rcu.second = -1;
+                            }
+                        }
                         break;
                     }
                     default: {
@@ -1526,12 +1520,12 @@ void *KeyMonitorThread(void *data)
         }
 
         // loop the rcu fds to see if any has data to read
-        for (auto const &rcu : rcu_metadata) {
-            if (rcu.second.m_inputDeviceFd >= 0) {
-                if (FD_ISSET(rcu.second.m_inputDeviceFd, &rfds)) {
+        for (auto const &rcu : rcuKeypressFds) {
+            if (rcu.second >= 0) {
+                if (FD_ISSET(rcu.second, &rfds)) {
                     safec_rc = memset_s ((void*) &event, sizeof(event), 0, sizeof(event));
                     ERR_CHK(safec_rc);
-                    ret = read(rcu.second.m_inputDeviceFd, (void*)&event, sizeof(event));
+                    ret = read(rcu.second, (void*)&event, sizeof(event));
                     if (ret < 0) {
                         // int errsv = errno;
                         // XLOGD_ERROR("Error reading event: error = <%d>, <%s>", errsv, strerror(errsv));

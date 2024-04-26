@@ -23,10 +23,13 @@
 #include <jansson.h>
 #include "ctrlm_hal_ble.h"
 #include "ctrlm_ble_controller.h"
+#include "bleaddress.h"
 
 
 typedef enum {
     CTRLM_BLE_KEY_QUEUE_MSG_TYPE_DEVICE_ADDED,
+    CTRLM_BLE_KEY_QUEUE_MSG_TYPE_DEVICE_REMOVED,
+    CTRLM_BLE_KEY_QUEUE_MSG_TYPE_DEEPSLEEP_WAKEUP,
     CTRLM_BLE_KEY_QUEUE_MSG_TYPE_TICKLE,
     CTRLM_BLE_KEY_QUEUE_MSG_TYPE_TERMINATE
 } ctrlm_ble_key_queue_msg_type_t;
@@ -34,6 +37,11 @@ typedef enum {
 typedef struct {
     ctrlm_ble_key_queue_msg_type_t type;
 } ctrlm_ble_key_queue_msg_header_t;
+
+typedef struct {
+    ctrlm_ble_key_queue_msg_header_t    header;
+    BleAddress                          address;
+} ctrlm_ble_key_queue_device_changed_msg_t;
 
 typedef struct {
     ctrlm_ble_key_queue_msg_header_t    header;
