@@ -365,6 +365,7 @@ typedef struct {
    uint32_t                        ffv_leading_samples; //This was a long. We can't have that many samples and "if(stream_params->keyword_sample_begin > info.ffv_leading_samples)" evaluates to true if keyword_sample_begin is < 0 and ffv_leading_samples is long
    bool                            has_stream_params;
    voice_session_req_stream_params stream_params;
+   std::string                     rf_protocol;
 } ctrlm_voice_session_info_t;
 
 typedef struct {

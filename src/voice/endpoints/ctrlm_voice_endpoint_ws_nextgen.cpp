@@ -94,6 +94,7 @@ bool ctrlm_voice_endpoint_ws_nextgen_t::open() {
 #else
     std::string device_mac     = "";
 #endif
+    std::string rf_protocol    = "";
 
     xrsv_ws_nextgen_params_t      params_ws = {
        .device_id                 = (device_id.empty() == false ? device_id.c_str() : NULL),
@@ -104,6 +105,7 @@ bool ctrlm_voice_endpoint_ws_nextgen_t::open() {
        .audio_model               = controller_name_to_audio_model(""),
        .language                  = language.c_str(),
        .device_mac                = (device_mac.empty() == false ? device_mac.c_str() : NULL),
+       .rf_protocol               = (rf_protocol.empty() == false ? rf_protocol.c_str() : NULL),
        .test_flag                 = this->voice_obj->voice_stb_data_test_get(),
        .bypass_wuw_verify_success = this->voice_obj->voice_stb_data_bypass_wuw_verify_success_get(),
        .bypass_wuw_verify_failure = this->voice_obj->voice_stb_data_bypass_wuw_verify_failure_get(),
@@ -308,6 +310,7 @@ void ctrlm_voice_endpoint_ws_nextgen_t::voice_session_begin_callback_ws_nextgen(
         xrsv_ws_nextgen_update_audio_profile(this->xrsv_obj_ws_nextgen, audio_profile != NULL ? audio_profile : info.controller_name.c_str());
         xrsv_ws_nextgen_update_audio_model(this->xrsv_obj_ws_nextgen, controller_name_to_audio_model(info.controller_name.c_str()));
     }
+    xrsv_ws_nextgen_update_audio_rf_protocol(this->xrsv_obj_ws_nextgen, info.rf_protocol.c_str());
 
     // Handle stream parameters
     if(dqm->has_stream_params) {

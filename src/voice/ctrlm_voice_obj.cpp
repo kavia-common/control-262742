@@ -888,9 +888,9 @@ bool ctrlm_voice_t::voice_message(std::string &uuid, const char *message) {
 
 bool ctrlm_voice_t::voice_status(ctrlm_voice_status_t *status) {
     bool ret = false;
-    /* TODO 
+    /* TODO
      * Defaulted Press and Release voice to true/supported
-     * Will make this dynamic once PAR EoS is implemented and 
+     * Will make this dynamic once PAR EoS is implemented and
      * by some criteria timeout is not adequate
      */
     ctrlm_voice_status_capabilities_t capabilities = {
@@ -2149,6 +2149,7 @@ void ctrlm_voice_t::voice_session_info(ctrlm_voice_session_t *session, ctrlm_voi
         if(data->has_stream_params) {
             data->stream_params = session->stream_params;
         }
+        data->rf_protocol           = ctrlm_network_type_str(session->network_type);
     }
 }
 
