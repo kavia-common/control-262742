@@ -30,14 +30,15 @@
 #include "statemachine.h"
 #include "ctrlm_log_ble.h"
 
-#include <glib.h>
 #include <algorithm>
 
 using namespace std;
 
 
 StateMachine::StateMachine()
-    : m_currentState(-1)
+    : m_isAlive(make_shared<bool>(true))
+    , m_GMainLoop(NULL)
+    , m_currentState(-1)
     , m_initialState(-1)
     , m_finalState(-1)
     , m_running(false)
@@ -49,6 +50,7 @@ StateMachine::StateMachine()
 
 StateMachine::~StateMachine()
 {
+    *m_isAlive = false;
     cleanUpEvents();
 }
 
@@ -59,6 +61,11 @@ void StateMachine::setObjectName(std::string name)
 std::string StateMachine::getObjectName()
 {
     return m_objectName;
+}
+
+void StateMachine::setGMainLoop(GMainLoop* main_loop)
+{
+    m_GMainLoop = main_loop;
 }
 
 // -----------------------------------------------------------------------------
@@ -138,11 +145,9 @@ void StateMachine::moveToState(int newState)
 
         logTransition(m_currentState, newState);
 
-        if (m_exited) { m_exited(m_currentState); }
-        if (m_transition) { m_transition(m_currentState, m_currentState); }
-        if (m_entered) { m_entered(m_currentState); }
-
-        // the rest of the processing we can skip
+        m_exited.invoke(m_currentState);
+        m_transition.invoke(m_currentState, m_currentState);
+        m_entered.invoke(m_currentState);
 
     } else {
 
@@ -179,17 +184,17 @@ void StateMachine::moveToState(int newState)
         // emit the exit signal for any states we left
         for (const int &_oldState : oldStates) {
             if (std::find(newStates.begin(), newStates.end(), _oldState) == newStates.end()) {
-                if (m_exited) { m_exited(_oldState); }
+                m_exited.invoke(_oldState);
             }
         }
 
         // emit a transition signal
-        if (m_transition) { m_transition(oldState, m_currentState); }
+        m_transition.invoke(oldState, m_currentState);
 
         // emit the entry signal for any states we've now entered
         for (const int &_newState : newStates) {
             if (std::find(oldStates.begin(), oldStates.end(), _newState) == oldStates.end()) {
-                if (m_entered) { m_entered(_newState); }
+                m_entered.invoke(_newState);
             }
         }
     }
@@ -210,7 +215,7 @@ void StateMachine::moveToState(int newState)
         cleanUpEvents();
 
         if (m_currentState == m_finalState) {
-            if (m_finished) { m_finished(); }
+            m_finished.invoke();
         }
         m_currentState = -1;
     }
@@ -218,8 +223,10 @@ void StateMachine::moveToState(int newState)
 
 void StateMachine::triggerStateMove(int newState)
 {
-    //EGTODO: how to check this??
-    // Q_ASSERT(QObject::thread() == QThread::currentThread());
+    if (g_main_loop_is_running(m_GMainLoop) && !g_main_context_is_owner(g_main_loop_get_context(m_GMainLoop))) {
+        XLOGD_ERROR("[%s] state transition triggered from wrong thread, asserting...", m_objectName.c_str());
+        g_assert(g_main_context_is_owner(g_main_loop_get_context(m_GMainLoop)));
+    }
 
     m_withinStateMover = true;
 
@@ -283,23 +290,6 @@ int StateMachine::shouldMoveState(Event::Type eventType) const
     return -1;
 }
 
-// void StateMachine::customEvent(QEvent *event)
-// {
-//     if (event == nullptr)
-//         return;
-
-//     if (!m_running)
-//         return;
-
-//     // get the event type, that's the only bit we check for the transitions
-//     Event::Type eventType = event->type();
-
-//     // check if this event triggers any transactions
-//     int newState = shouldMoveState(eventType);
-//     if (newState != -1)
-//         triggerStateMove(newState);
-// }
-
 static gboolean timerEvent(gpointer user_data)
 {
     StateMachine *sm = (StateMachine*)user_data;
@@ -349,42 +339,6 @@ static gboolean timerEvent(gpointer user_data)
     
     return false;
 }
-
-// void StateMachine::onSignalTransition(qint64 signalId)
-// {
-//     if (!m_running)
-//         return;
-
-//     int state = m_currentState;
-//     do {
-
-//         // find the current state and sanity check it is in the map
-//         map<int, State>::const_iterator it = m_states.find(m_currentState);
-//         if (it == m_states.end()) {
-//             XLOGD_ERROR("invalid state %d (this shouldn't happen)", state);
-//             return;
-//         }
-
-//         // iterate through the transitions of this state and see if any trigger
-//         // on this event
-//         const State &stateStruct = it.value();
-//         for (const Transition &transition : stateStruct.transitions) {
-//             if ((transition.type == Transition::SignalTransition) &&
-//                 (transition.signalId == signalId)) {
-
-//                 // move to the new state
-//                 triggerStateMove(transition.targetState);
-//                 return;
-//             }
-//         }
-
-//         // if this state had a parent state, then see if that matches the
-//         // event and therefore should transition
-//         state = stateStruct.parentState;
-
-//     } while (state != -1);
-
-// }
 
 bool StateMachine::addState(int state, const string &name)
 {
@@ -488,55 +442,6 @@ bool StateMachine::addTransition(int fromState, Event::Type eventType, int toSta
     return true;
 }
 
-// -----------------------------------------------------------------------------
-/*!
-    \internal
-
-    Internal method called from \a addTransition, it adds a \c Transition
-    structure with the given \a signalId to the given \a fromState.
-
- */
-// bool StateMachine::setSignalTransition(int fromState, int toState, qint64 signalId)
-// {
-//     // TODO: this needs to be made thread safe
-
-//     // can't add transitions while running (really - we're single threaded, why not?)
-//     if (m_running) {
-//         XLOGD_WARN("can't add transitions while running");
-//         return false;
-//     }
-
-//     // sanity check we have a 'from' state
-//     map<int, State>::iterator from = m_states.find(fromState);
-//     if (from == m_states.end()) {
-//         XLOGD_WARN("missing 'fromState' %d", fromState);
-//         return false;
-//     }
-
-//     // and we have a 'to' state
-//     map<int, State>::const_iterator to = m_states.find(toState);
-//     if (to == m_states.end()) {
-//         XLOGD_WARN("missing 'toState' %d", toState);
-//         return false;
-//     }
-
-//     // also check if the to state is a super state that it has in initial
-//     // state set
-//     if (to->hasChildren && (to->initialState == -1)) {
-//         XLOGD_WARN("'toState' %s(%d) is a super state with no initial state set",
-//                  qPrintable(to->name), toState);
-//         return false;
-//     }
-
-//     // add the transition
-//     Transition transition;
-//     transition.type = Transition::SignalTransition;
-//     transition.signalId = signalId;
-
-//     from->transitions.append(std::move(transition));
-
-//     return true;
-// }
 
 // -----------------------------------------------------------------------------
 /*!
@@ -691,6 +596,27 @@ bool StateMachine::setFinalState(int parentState, int finalState)
 
 
  */
+
+static gboolean postEventInMainThread(gpointer user_data)
+{
+    StateMachine::PostEventData *event = (StateMachine::PostEventData*)user_data;
+    if (event == nullptr) {
+        XLOGD_WARN("state machine event data is null, ignoring event...");
+        return false;
+    }
+    if (!event->m_isAlive || *(event->m_isAlive) == false) {
+        XLOGD_WARN("state machine is not alive, ignoring event...");
+        sem_post(&event->m_semaphore);
+        return false;
+    }
+    if (event->m_sm) {
+        event->m_sm->postEvent(event->m_eventType);
+    }
+
+    sem_post(&event->m_semaphore);
+    return false;
+}
+
 void StateMachine::postEvent(Event::Type eventType)
 {
     if (!m_running) {
@@ -703,8 +629,7 @@ void StateMachine::postEvent(Event::Type eventType)
         return;
     }
 
-    // EGTODO:  make this threadsafe
-    // if (QThread::currentThread() == QObject::thread()) {
+    if (!g_main_loop_is_running(m_GMainLoop) || g_main_context_is_owner(g_main_loop_get_context(m_GMainLoop))) {
 
         // the calling thread is the same as ours so post the event to our
         // local queue if inside a handler, otherwise just process the event
@@ -727,16 +652,21 @@ void StateMachine::postEvent(Event::Type eventType)
             int newState = shouldMoveState(eventType);
 
             // check if we should be moving to a new state
-            if (newState != -1)
+            if (newState != -1) {
                 triggerStateMove(newState);
+            }
         }
 
-    // } else {
+    } else {
 
-    //  // being called from a different thread so post the message back to
-    //  // us through the main application event loop
-    //  QCoreApplication::postEvent(this, new QEvent(eventType));
-    // }
+        XLOGD_DEBUG("[%s] state machine event triggered outside main context, sending now to the main context thread...", m_objectName.c_str());
+        PostEventData *event = new PostEventData(m_isAlive, this, eventType);
+        g_timeout_add(0, postEventInMainThread, (gpointer)event);
+        // Need to wait for the state transitions to complete because these state machines
+        // were written under the assumption that transitions would block the caller.
+        sem_wait(&event->m_semaphore);
+        delete event;
+    }
 }
 
 // -----------------------------------------------------------------------------
@@ -996,7 +926,10 @@ bool StateMachine::start()
 
     logTransition(-1, m_currentState);
 
-    if (m_entered) { m_entered(m_currentState); }
+    // Start the state machine in the current thread, no need to send to main loop context.
+    // Its only after the state machine has started do we need to synchronize state transitions
+    // with the main event loop since those will be triggered by async replies from other processes.
+    m_entered.invoke(m_currentState);
 
     return true;
 }

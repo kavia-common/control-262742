@@ -121,7 +121,7 @@ public:
     virtual void sendRcuAction(uint8_t action, PendingReply<> &&reply) = 0;
     virtual void writeAdvertisingConfig(uint8_t config, const std::vector<uint8_t> &customList, PendingReply<> &&reply) = 0;
     virtual void addUnpairReasonChangedSlot(const Slot<uint8_t> &func) = 0;
-    virtual void addRebootReasonChangedSlot(const Slot<uint8_t> &func) = 0;
+    virtual void addRebootReasonChangedSlot(const Slot<uint8_t, std::string> &func) = 0;
     virtual void addLastKeypressChangedSlot(const Slot<uint8_t> &func) = 0;
     virtual void addAdvConfigChangedSlot(const Slot<uint8_t> &func) = 0;
     virtual void addAdvConfigCustomListChangedSlot(const Slot<const std::vector<uint8_t> &> &func) = 0;

@@ -41,11 +41,12 @@ const BleUuid GattBatteryService::m_serviceUuid(BleUuid::BatteryService);
 const BleUuid GattBatteryService::m_batteryLevelCharUuid(BleUuid::BatteryLevel);
 
 
-GattBatteryService::GattBatteryService()
+GattBatteryService::GattBatteryService(GMainLoop* mainLoop)
     : m_isAlive(make_shared<bool>(true))
     , m_batteryLevel(-1)
 {
     // create the basic statemachine
+    m_stateMachine.setGMainLoop(mainLoop);
     init();
 }
 
@@ -108,7 +109,7 @@ void GattBatteryService::init()
 
 
     // connect to the state entry signal
-    m_stateMachine.addEnteredHandler(std::bind(&GattBatteryService::onEnteredState, this, std::placeholders::_1));
+    m_stateMachine.addEnteredHandler(Slot<int>(m_isAlive, std::bind(&GattBatteryService::onEnteredState, this, std::placeholders::_1)));
             
 
     // set the initial state of the state machine and start it

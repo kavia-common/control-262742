@@ -75,15 +75,6 @@ AC_ARG_ENABLE([ble],
 esac],[ble=false])
 AM_CONDITIONAL([BLE_ENABLED], [test x$ble = xtrue])
 
-AC_ARG_ENABLE([blercudaemon],
-[  --enable-blercudaemon    use BleRcuDaemon component for BLE HAL],
-[case "${enableval}" in
-  yes) ble=true ;;
-  no)  ble=false ;;
-  *) AC_MSG_ERROR([bad value ${enableval} for --enable-blercudaemon]) ;;
-esac],[ble=false])
-AM_CONDITIONAL([BLERCUDAEMON_ENABLED], [test x$ble = xtrue])
-
 AC_ARG_ENABLE([ip],
 [  --enable-ip    Turn on RDKX logger support],
 [case "${enableval}" in

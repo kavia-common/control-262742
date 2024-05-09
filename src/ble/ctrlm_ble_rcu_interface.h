@@ -82,6 +82,9 @@ public:
 
     void shutdown();
     void initialize();
+    void setGMainLoop(GMainLoop* main_loop);
+
+    std::vector<uint64_t> registerDevices();
     void startKeyMonitorThread();
 
     bool handleAddedDevice(const BleAddress &address);
@@ -147,6 +150,7 @@ public:
 
 private:
     std::shared_ptr<bool> m_isAlive;
+    GMainLoop* m_GMainLoop;
 
 public:
     xr_mq_t m_keyThreadMsgQ;

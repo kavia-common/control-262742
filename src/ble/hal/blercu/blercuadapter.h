@@ -36,6 +36,7 @@
 #include <set>
 #include <memory>
 #include <map>
+#include <glib.h>
 
 class BleRcuDevice;
 
@@ -115,7 +116,14 @@ public:
         m_deviceReadyChangedSlots.addSlot(func);
     }
 
+    inline GMainLoop* getGMainLoop()
+    {
+        return m_GMainLoop;
+    }
+
 protected:
+    GMainLoop *m_GMainLoop;
+
     Slots<bool>                                     m_poweredChangedSlots;
     Slots<>                                         m_poweredInitializedSlots;
     Slots<bool>                                     m_discoveryChangedSlots;

@@ -55,7 +55,8 @@ class GattInfraredService : public BleRcuInfraredService
 
 public:
     explicit GattInfraredService(const ConfigModelSettings &settings,
-                                 const std::shared_ptr<const GattDeviceInfoService> &deviceInfo);
+                                 const std::shared_ptr<const GattDeviceInfoService> &deviceInfo,
+                                 GMainLoop* mainLoop = NULL);
     ~GattInfraredService() final;
 
 public:
@@ -123,7 +124,8 @@ private:
 
 private:
     std::shared_ptr<bool> m_isAlive;
-
+    GMainLoop *m_GMainLoop;
+    
     const std::shared_ptr<const GattDeviceInfoService> m_deviceInfo;
 
     enum StandbyMode {

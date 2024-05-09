@@ -45,7 +45,7 @@ class BleGattDescriptor;
 class GattUpgradeService : public BleRcuUpgradeService
 {
 public:
-    GattUpgradeService();
+    GattUpgradeService(GMainLoop *mainLoop = NULL);
     ~GattUpgradeService() final;
 
 public:

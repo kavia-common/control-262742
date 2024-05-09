@@ -34,6 +34,7 @@
 
 #include <string>
 #include <memory>
+#include <glib.h>
 
 
 class ConfigSettings;
@@ -53,7 +54,8 @@ public:
     std::shared_ptr<BleRcuServices>
         createServices(const BleAddress &address,
                        const std::shared_ptr<BleGattProfile> &gattProfile,
-                       const std::string &name="");
+                       const std::string &name="",
+                       GMainLoop* mainLoop = NULL);
 
 private:
     const std::shared_ptr<const ConfigSettings> m_config;

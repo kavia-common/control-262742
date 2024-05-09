@@ -97,7 +97,8 @@ void BleRcuPairingStateMachine::setupStateMachine()
 {
     // set the name of the statemachine for logging
     m_stateMachine.setObjectName("PairingStateMachine");
-
+    m_stateMachine.setGMainLoop(m_adapter->getGMainLoop());
+    
     // add all the states
     m_stateMachine.addState(RunningSuperState, "RunningSuperState");
 
@@ -145,10 +146,10 @@ void BleRcuPairingStateMachine::setupStateMachine()
     m_stateMachine.addTransition(StoppingDiscoveryStartedExternally,    DiscoveryStoppedEvent,      StartingDiscoveryState);
 
     // connect to the state entry and exit signals
-    m_stateMachine.addEnteredHandler(std::bind(&BleRcuPairingStateMachine::onStateEntry, this, std::placeholders::_1));
-    m_stateMachine.addExitedHandler(std::bind(&BleRcuPairingStateMachine::onStateExit, this, std::placeholders::_1));
-    m_stateMachine.addTransitionHandler(std::bind(&BleRcuPairingStateMachine::onStateTransition, this, 
-            std::placeholders::_1, std::placeholders::_2));
+    m_stateMachine.addEnteredHandler(Slot<int>(m_isAlive, std::bind(&BleRcuPairingStateMachine::onStateEntry, this, std::placeholders::_1)));
+    m_stateMachine.addExitedHandler(Slot<int>(m_isAlive, std::bind(&BleRcuPairingStateMachine::onStateExit, this, std::placeholders::_1)));
+    m_stateMachine.addTransitionHandler(Slot<int, int>(m_isAlive, (std::bind(&BleRcuPairingStateMachine::onStateTransition, this, 
+            std::placeholders::_1, std::placeholders::_2))));
 
 
     // set the initial state

@@ -61,7 +61,8 @@ BleRcuServicesFactory::BleRcuServicesFactory(const std::shared_ptr<const ConfigS
  */
 std::shared_ptr<BleRcuServices> BleRcuServicesFactory::createServices(const BleAddress &address,
                                                                       const std::shared_ptr<BleGattProfile> &gattProfile,
-                                                                      const std::string &name)
+                                                                      const std::string &name,
+                                                                      GMainLoop* mainLoop)
 {
     ConfigModelSettings settings = m_config->modelSettings(name);
     if (!settings.isValid()) {
@@ -72,7 +73,7 @@ std::shared_ptr<BleRcuServices> BleRcuServicesFactory::createServices(const BleA
     // create the service type based on the communication method
     switch (settings.servicesType()) {
         case ConfigModelSettings::GattServiceType:
-            return std::make_shared<GattServices>(address, gattProfile, settings);
+            return std::make_shared<GattServices>(address, gattProfile, settings, mainLoop);
         default:
             XLOGD_ERROR("service interface not supported");
             return std::shared_ptr<BleRcuServices>(nullptr);

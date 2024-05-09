@@ -53,7 +53,8 @@ class GattServices : public BleRcuServices
 public:
     GattServices(const BleAddress &address,
                  const std::shared_ptr<BleGattProfile> &gattProfile,
-                 const ConfigModelSettings &settings);
+                 const ConfigModelSettings &settings,
+                 GMainLoop *mainLoop = NULL);
     ~GattServices();
 
 public:

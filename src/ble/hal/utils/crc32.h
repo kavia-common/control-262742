@@ -31,11 +31,12 @@
 #define CRC32_H
 
 #include <stdint.h>
+#include <zlib.h>
 
 class Crc32
 {
 public:
-    Crc32(uint32_t initialValue = 0x00000000);
+    Crc32();
     ~Crc32();
 
 public:
@@ -47,7 +48,7 @@ public:
     uint32_t result() const;
 
 private:
-    uint32_t m_crc;
+    uLong m_crc;
 };
 
 

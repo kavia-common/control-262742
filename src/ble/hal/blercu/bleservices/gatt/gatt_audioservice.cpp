@@ -44,7 +44,7 @@ using namespace std;
 const BleUuid GattAudioService::m_serviceUuid(BleUuid::Voice);
 
 
-GattAudioService::GattAudioService()
+GattAudioService::GattAudioService(GMainLoop* mainLoop)
     : m_isAlive(make_shared<bool>(true))
     , m_packetsPerFrame(5)
     , m_timeoutEventId(-1)
@@ -58,6 +58,7 @@ GattAudioService::GattAudioService()
     m_lastStats.expectedPackets = 0;
 
     // setup the state machine
+    m_stateMachine.setGMainLoop(mainLoop);
     init();
 }
 
@@ -119,8 +120,8 @@ void GattAudioService::init()
 
 
     // connect to the state entry / exit signals
-    m_stateMachine.addEnteredHandler(std::bind(&GattAudioService::onEnteredState, this, std::placeholders::_1));
-    m_stateMachine.addExitedHandler(std::bind(&GattAudioService::onExitedState, this, std::placeholders::_1));
+    m_stateMachine.addEnteredHandler(Slot<int>(m_isAlive, std::bind(&GattAudioService::onEnteredState, this, std::placeholders::_1)));
+    m_stateMachine.addExitedHandler(Slot<int>(m_isAlive, std::bind(&GattAudioService::onExitedState, this, std::placeholders::_1)));
 
 
     // set the initial state of the state machine and start it
@@ -811,22 +812,8 @@ void GattAudioService::startStreaming(Encoding encoding, PendingReply<int> &&rep
     m_lastStats.expectedPackets = 0;
 
 
-    // check the encoding
-    GattAudioPipe::OutputEncoding outputEncoding = GattAudioPipe::ADPCM;
-    switch (encoding) {
-        case BleRcuAudioService::ADPCM:
-            outputEncoding = GattAudioPipe::ADPCM;
-            break;
-        default:
-            m_lastStats.lastError = StreamingError::InternalError;
-            reply.setError("Unsupported audio encoding");
-            reply.finish();
-            return;
-    }
-
-
     // create a new audio pipe for the client
-    m_audioPipe = make_shared<GattAudioPipe>(outputEncoding);
+    m_audioPipe = make_shared<GattAudioPipe>();
     if (!m_audioPipe || !m_audioPipe->isValid()) {
         m_audioPipe.reset();
         m_lastStats.lastError = StreamingError::InternalError;

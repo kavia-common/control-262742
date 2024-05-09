@@ -48,6 +48,7 @@ static void FindRcuInputDevices(ctrlm_ble_rcu_interface_t *metadata,
 
 ctrlm_ble_rcu_interface_t::ctrlm_ble_rcu_interface_t()
     : m_isAlive(make_shared<bool>(true))
+    , m_GMainLoop(NULL)
     , m_dbusConnection(NULL)
 {
     m_keyMonitorThread.name = "";
@@ -72,8 +73,6 @@ ctrlm_ble_rcu_interface_t::ctrlm_ble_rcu_interface_t()
     if (!m_servicesFactory) {
         XLOGD_ERROR("failed to setup the BLE services factory");
     }
-
-    initialize();
 }
 
 ctrlm_ble_rcu_interface_t::~ctrlm_ble_rcu_interface_t()
@@ -127,7 +126,7 @@ void ctrlm_ble_rcu_interface_t::shutdown()
 void ctrlm_ble_rcu_interface_t::initialize()
 {
     if (m_adapter == nullptr) {
-        m_adapter = std::make_shared<BleRcuAdapterBluez> (m_config, m_servicesFactory, m_dbusConnection);
+        m_adapter = std::make_shared<BleRcuAdapterBluez> (m_config, m_servicesFactory, m_dbusConnection, m_GMainLoop);
     }
 
     if (m_controller == nullptr) {
@@ -184,6 +183,26 @@ void ctrlm_ble_rcu_interface_t::initialize()
     }
 }
 
+void ctrlm_ble_rcu_interface_t::setGMainLoop(GMainLoop* main_loop)
+{
+    m_GMainLoop = main_loop;
+}
+
+
+std::vector<uint64_t> ctrlm_ble_rcu_interface_t::registerDevices()
+{
+    XLOGD_INFO("Get list of currently connected devices, and register RCU Device interface DBus signal handlers...");
+    auto devices = m_controller->managedDevices();
+    vector<uint64_t> ret;
+
+    for (auto const &device : devices) {
+        XLOGD_INFO("Setting up BLE interface for %s", device.toString().c_str());
+        handleAddedDevice(device);
+        ret.push_back(device.toUInt64());
+    }
+    return ret;
+}
+
 void ctrlm_ble_rcu_interface_t::startKeyMonitorThread()
 {
     // Create an asynchronous queue to receive incoming messages
@@ -203,14 +222,6 @@ void ctrlm_ble_rcu_interface_t::startKeyMonitorThread()
         XLOGD_INFO("Waiting for %s thread initialization...", m_keyMonitorThread.name);
         sem_wait(&m_keyThreadSem);
         sem_destroy(&m_keyThreadSem);
-    }
-
-    XLOGD_INFO("Get list of currently connected devices, and register RCU Device interface DBus signal handlers...");
-    auto devices = m_controller->managedDevices();
-
-    for (auto const &device : devices) {
-        XLOGD_INFO("Setting up BLE interface for %s", device.toString().c_str());
-        handleAddedDevice(device);
     }
 }
 
@@ -398,7 +409,7 @@ bool ctrlm_ble_rcu_interface_t::handleAddedDevice(const BleAddress &address)
         };
     device->addUnpairReasonChangedSlot(Slot<uint8_t>(m_isAlive, unpairReasonChangedSlot));
 
-    auto rebootReasonChangedSlot = [this, address](uint8_t reason)
+    auto rebootReasonChangedSlot = [this, address](uint8_t reason, std::string assertReport)
         {
             XLOGD_DEBUG("BLE RCU reboot reason changed to <%u>", reason);
 
@@ -406,10 +417,12 @@ bool ctrlm_ble_rcu_interface_t::handleAddedDevice(const BleAddress &address)
             params.property_updated = CTRLM_HAL_BLE_PROPERTY_REBOOT_REASON;
             params.rcu_data.ieee_address = address.toUInt64();
             params.rcu_data.reboot_reason = (ctrlm_ble_RcuRebootReason_t)reason;
+            errno_t safec_rc = strcpy_s(params.rcu_data.assert_report, sizeof(params.rcu_data.assert_report), assertReport.c_str());
+            ERR_CHK(safec_rc);
             m_rcuStatusChangedSlots.invoke(&params);
 
         };
-    device->addRebootReasonChangedSlot(Slot<uint8_t>(m_isAlive, rebootReasonChangedSlot));
+    device->addRebootReasonChangedSlot(Slot<uint8_t, std::string>(m_isAlive, rebootReasonChangedSlot));
 
     auto lastKeypressChangedSlot = [this, address](uint8_t key)
         {

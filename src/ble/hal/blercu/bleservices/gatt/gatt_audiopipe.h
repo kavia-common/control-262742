@@ -48,13 +48,8 @@ public:
         G726Codec
     };
 
-    enum OutputEncoding {
-        PCM16,
-        ADPCM
-    };
-
 public:
-    explicit GattAudioPipe(OutputEncoding encoding, int outputPipeFd = -1);
+    explicit GattAudioPipe(int outputPipeFd = -1);
     ~GattAudioPipe();
 
 public:
@@ -88,19 +83,11 @@ private:
 private:
     std::shared_ptr<bool> m_isAlive;
     
-    const OutputEncoding m_encoding;
-
-    // VoiceCodec *m_codec;
-
     int m_outputPipeRdFd;
     int m_outputPipeWrFd;
 
-    // std::shared_ptr<UnixPipeNotifier> m_outputPipeNotifier;
-
     uint8_t m_frameBuffer[100];
     size_t m_frameBufferOffset;
-
-    int16_t m_decodeBuffer[(96 * 2)];
 
     bool m_running;
 

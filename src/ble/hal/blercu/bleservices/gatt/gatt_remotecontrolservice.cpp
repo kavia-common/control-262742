@@ -33,6 +33,10 @@
 #include "blercu/blercuerror.h"
 
 #include "ctrlm_log_ble.h"
+#include "ctrlm_ipc.h"
+#include "ctrlm_ipc_ble.h"
+#include "ctrlm_utils.h"
+#include "ble/ctrlm_ble_utils.h"
 
 
 const BleUuid GattRemoteControlService::m_serviceUuid(BleUuid::ComcastRemoteControl);
@@ -42,11 +46,12 @@ const BleUuid GattRemoteControlService::m_rcuActionCharUuid(BleUuid::RcuAction);
 const BleUuid GattRemoteControlService::m_lastKeypressCharUuid(BleUuid::LastKeypress);
 const BleUuid GattRemoteControlService::m_advConfigCharUuid(BleUuid::AdvertisingConfig);
 const BleUuid GattRemoteControlService::m_advConfigCustomListCharUuid(BleUuid::AdvertisingConfigCustomList);
+const BleUuid GattRemoteControlService::m_assertReportCharUuid(BleUuid::AssertReport);
 
 using namespace std;
 
 
-GattRemoteControlService::GattRemoteControlService()
+GattRemoteControlService::GattRemoteControlService(GMainLoop* mainLoop)
     : m_isAlive(make_shared<bool>(true))
     , m_unpairReason(0xFF)
     , m_rebootReason(0xFF)
@@ -56,6 +61,7 @@ GattRemoteControlService::GattRemoteControlService()
     , m_advConfig_toWrite(0xFF)
 {
     // create the basic statemachine
+    m_stateMachine.setGMainLoop(mainLoop);
     init();
 }
 
@@ -102,7 +108,7 @@ void GattRemoteControlService::init()
 
 
     // connect to the state entry signal
-    m_stateMachine.addEnteredHandler(std::bind(&GattRemoteControlService::onEnteredState, this, std::placeholders::_1));
+    m_stateMachine.addEnteredHandler(Slot<int>(m_isAlive, std::bind(&GattRemoteControlService::onEnteredState, this, std::placeholders::_1)));
 
 
     // set the initial state of the state machine and start it
@@ -129,56 +135,51 @@ bool GattRemoteControlService::start(const shared_ptr<const BleGattService> &gat
         XLOGD_WARN("invalid remote control gatt service info");
         return false;
     }
-    // create the bluez dbus proxy to the characteristic
+    // create the bluez dbus proxy to the characteristics
     if (!m_lastKeypressCharacteristic || !m_lastKeypressCharacteristic->isValid()) {
-        // get the chararacteristic
         m_lastKeypressCharacteristic = gattService->characteristic(m_lastKeypressCharUuid);
         if (!m_lastKeypressCharacteristic || !m_lastKeypressCharacteristic->isValid()) {
             XLOGD_WARN("Failed to get last keypress characteristic, check that remote firmware supports this feature.  Continuing anyway...");
         }
     }
 
-    // create the bluez dbus proxy to the characteristic
     if (!m_advConfigCharacteristic || !m_advConfigCharacteristic->isValid()) {
-        // get the chararacteristic
         m_advConfigCharacteristic = gattService->characteristic(m_advConfigCharUuid);
         if (!m_advConfigCharacteristic || !m_advConfigCharacteristic->isValid()) {
             XLOGD_WARN("Failed to get advertising config characteristic, check that remote firmware supports this feature.  Continuing anyway...");
         }
     }
-    // create the bluez dbus proxy to the characteristic
     if (!m_advConfigCustomListCharacteristic || !m_advConfigCustomListCharacteristic->isValid()) {
-        // get the chararacteristic
         m_advConfigCustomListCharacteristic = gattService->characteristic(m_advConfigCustomListCharUuid);
         if (!m_advConfigCustomListCharacteristic || !m_advConfigCustomListCharacteristic->isValid()) {
             XLOGD_WARN("Failed to get advertising config custom list characteristic, check that remote firmware supports this feature.  Continuing anyway...");
         }
     }
-    // create the bluez dbus proxy to the characteristic
     if (!m_unpairReasonCharacteristic || !m_unpairReasonCharacteristic->isValid()) {
-        // get the chararacteristic
         m_unpairReasonCharacteristic = gattService->characteristic(m_unpairReasonCharUuid);
         if (!m_unpairReasonCharacteristic || !m_unpairReasonCharacteristic->isValid()) {
             XLOGD_WARN("failed to get unpair reason characteristic");
             return false;
         }
     }
-    // create the bluez dbus proxy to the characteristic
     if (!m_rebootReasonCharacteristic || !m_rebootReasonCharacteristic->isValid()) {
-        // get the chararacteristic
         m_rebootReasonCharacteristic = gattService->characteristic(m_rebootReasonCharUuid);
         if (!m_rebootReasonCharacteristic || !m_rebootReasonCharacteristic->isValid()) {
             XLOGD_WARN("failed to get reboot reason characteristic");
             return false;
         }
     }
-    // create the bluez dbus proxy to the characteristic
     if (!m_rcuActionCharacteristic || !m_rcuActionCharacteristic->isValid()) {
-        // get the chararacteristic
         m_rcuActionCharacteristic = gattService->characteristic(m_rcuActionCharUuid);
         if (!m_rcuActionCharacteristic || !m_rcuActionCharacteristic->isValid()) {
             XLOGD_WARN("failed to get RCU action characteristic");
             return false;
+        }
+    }
+    if (!m_assertReportCharacteristic || !m_assertReportCharacteristic->isValid()) {
+        m_assertReportCharacteristic = gattService->characteristic(m_assertReportCharUuid);
+        if (!m_assertReportCharacteristic || !m_assertReportCharacteristic->isValid()) {
+            XLOGD_WARN("failed to get optional Assert Reporting characteristic, continuing anyway...");
         }
     }
 
@@ -226,6 +227,7 @@ void GattRemoteControlService::onEnteredState(int state)
         m_unpairReasonCharacteristic.reset();
         m_rebootReasonCharacteristic.reset();
         m_rcuActionCharacteristic.reset();
+        m_assertReportCharacteristic.reset();
 
 
     } else if (state == RetrieveInitialValuesState) {
@@ -360,7 +362,8 @@ void GattRemoteControlService::sendRcuAction(uint8_t action, PendingReply<> &&re
     // set the new level
     m_rcuAction = action;
     const vector<uint8_t> value(1, m_rcuAction);
-    XLOGD_WARN("sending RCU Action = %d", m_rcuAction);
+    XLOGD_WARN("sending RCU Action = %d (%s)", m_rcuAction, 
+            ctrlm_ble_rcu_action_str((ctrlm_ble_RcuAction_t)m_rcuAction));
 
     m_promiseResults = make_shared<PendingReply<>>(std::move(reply));
 
@@ -391,7 +394,8 @@ void GattRemoteControlService::requestUnpairReason()
                 
                 if (value.size() == 1) {
                     m_unpairReason = value[0];
-                    XLOGD_INFO("Initial unpair reason is %u", m_unpairReason);
+                    XLOGD_INFO("Initial unpair reason is %u (%s)", m_unpairReason, 
+                            ctrlm_ble_unpair_reason_str((ctrlm_ble_RcuUnpairReason_t)m_unpairReason));
                 } else {
                     XLOGD_ERROR("Unpair reason received has invalid length (%d bytes)", value.size());
                 }
@@ -425,7 +429,13 @@ void GattRemoteControlService::requestRebootReason()
                 
                 if (value.size() == 1) {
                     m_rebootReason = value[0];
-                    XLOGD_INFO("Initial reboot reason is %u", m_rebootReason);
+                    XLOGD_INFO("Initial reboot reason is %u (%s)", m_rebootReason, 
+                            ctrlm_ble_reboot_reason_str((ctrlm_ble_RcuRebootReason_t)m_rebootReason));
+
+                    if (m_rebootReason == CTRLM_BLE_RCU_REBOOT_REASON_ASSERT) {
+                        // Reboot reason is "assert", so read the assert report characteristic
+                        requestAssertReport();
+                    }
                 } else {
                     XLOGD_ERROR("Reboot reason received has invalid length (%d bytes)", value.size());
                 }
@@ -436,6 +446,42 @@ void GattRemoteControlService::requestRebootReason()
 
     // send a request to the bluez daemon to read the characteristic
     m_rebootReasonCharacteristic->readValue(PendingReply<std::vector<uint8_t>>(m_isAlive, replyHandler));
+}
+
+// -----------------------------------------------------------------------------
+/*!
+    \internal
+
+    Sends a request to org.bluez.GattCharacteristic1.Value() to get the value
+    propery of the characteristic which contains the assert data.
+
+ */
+void GattRemoteControlService::requestAssertReport()
+{
+    // lambda invoked when the request returns
+    auto replyHandler = [this](PendingReply<std::vector<uint8_t>> *reply)
+        {
+            // check for errors
+            if (reply->isError()) {
+                XLOGD_ERROR("failed to get RCU assert report due to <%s>", reply->errorMessage().c_str());
+            } else {
+                std::vector<uint8_t> value;
+                value = reply->result();
+                
+                if (value.size() == CTRLM_RCU_ASSERT_REPORT_MAX_SIZE) {
+                    string assertStr(value.begin(), value.end()); 
+                    XLOGD_INFO("Initial RCU assert report is <%s>", assertStr.c_str());
+                } else {
+                    XLOGD_ERROR("RCU assert report has invalid length (%d bytes)", value.size());
+                }
+            }
+        };
+
+
+    if (m_assertReportCharacteristic) {
+        // send a request to the bluez daemon to read the characteristic
+        m_assertReportCharacteristic->readValue(PendingReply<std::vector<uint8_t>>(m_isAlive, replyHandler));
+    }
 }
 
 // -----------------------------------------------------------------------------
@@ -606,7 +652,8 @@ void GattRemoteControlService::writeAdvertisingConfig(uint8_t config, const vect
     } else {
         // custom list is empty, so just write the advertising config value
         const vector<uint8_t> value(1, m_advConfig_toWrite);
-        XLOGD_INFO("Writing advertising config = %u", m_advConfig_toWrite);
+        XLOGD_INFO("Writing advertising config = %u (%s)", m_advConfig_toWrite, 
+                ctrlm_rcu_wakeup_config_str((ctrlm_rcu_wakeup_config_t)m_advConfig_toWrite));
 
         m_advConfigCharacteristic->writeValue(value, PendingReply<>(m_isAlive, 
                 std::bind(&GattRemoteControlService::onWriteAdvConfigReply, this, std::placeholders::_1)));
@@ -651,7 +698,8 @@ void GattRemoteControlService::onWriteAdvConfigCustomListReply(PendingReply<> *r
             
         // now write the advertising config value
         const vector<uint8_t> value(1, m_advConfig_toWrite);
-        XLOGD_WARN("sending advertising config = %u", m_advConfig_toWrite);
+        XLOGD_INFO("sending advertising config = %u (%s)", m_advConfig_toWrite, 
+                ctrlm_rcu_wakeup_config_str((ctrlm_rcu_wakeup_config_t)m_advConfig_toWrite));
     
         m_advConfigCharacteristic->writeValue(value, PendingReply<>(m_isAlive, 
                 std::bind(&GattRemoteControlService::onWriteAdvConfigReply, this, std::placeholders::_1)));
@@ -705,7 +753,8 @@ void GattRemoteControlService::onUnpairReasonChanged(const vector<uint8_t> &newV
         XLOGD_ERROR("Unpair reason received has invalid length (%d bytes)", newValue.size());
     } else {
         m_unpairReason = newValue[0];
-        XLOGD_INFO("unpair reason changed to %u", m_unpairReason);
+        XLOGD_INFO("unpair reason changed to %u (%s)", m_unpairReason, 
+                ctrlm_ble_unpair_reason_str((ctrlm_ble_RcuUnpairReason_t)m_unpairReason));
         m_unpairReasonChangedSlots.invoke(m_unpairReason);
     }
 }
@@ -724,8 +773,39 @@ void GattRemoteControlService::onRebootReasonChanged(const vector<uint8_t> &newV
         XLOGD_ERROR("Reboot reason received has invalid length (%d bytes)", newValue.size());
     } else {
         m_rebootReason = newValue[0];
-        XLOGD_INFO("reboot reason changed to %u", m_rebootReason);
-        m_rebootReasonChangedSlots.invoke(m_rebootReason);
+        XLOGD_INFO("reboot reason changed to %u (%s)", m_rebootReason, 
+                ctrlm_ble_reboot_reason_str((ctrlm_ble_RcuRebootReason_t)m_rebootReason));
+
+        if (m_rebootReason == CTRLM_BLE_RCU_REBOOT_REASON_ASSERT && m_assertReportCharacteristic) {
+
+            // lambda invoked when the request returns
+            auto replyHandler = [this](PendingReply<std::vector<uint8_t>> *reply)
+                {
+                    string assertStr = "";
+                    // check for errors
+                    if (reply->isError()) {
+                        XLOGD_ERROR("failed to get RCU assert report due to <%s>", reply->errorMessage().c_str());
+                    } else {
+                        std::vector<uint8_t> value;
+                        value = reply->result();
+                        
+                        if (value.size() == CTRLM_RCU_ASSERT_REPORT_MAX_SIZE) {
+                            string _assertStr(value.begin(), value.end());
+                            assertStr = std::move(_assertStr);
+                        } else {
+                            XLOGD_ERROR("RCU assert report has invalid length (%d bytes)", value.size());
+                        }
+                    }
+                    m_rebootReasonChangedSlots.invoke(m_rebootReason, std::move(assertStr));
+                };
+
+            // Reboot reason is "assert", so read the assert report characteristic
+            m_assertReportCharacteristic->readValue(PendingReply<std::vector<uint8_t>>(m_isAlive, replyHandler));
+
+        } else {
+
+            m_rebootReasonChangedSlots.invoke(m_rebootReason, string());
+        }
     }
 }
 

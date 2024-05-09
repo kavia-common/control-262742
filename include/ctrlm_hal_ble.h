@@ -129,6 +129,7 @@ typedef struct {
    char                          upgrade_error[CTRLM_MAX_PARAM_STR_LEN];
    ctrlm_ble_RcuUnpairReason_t   unpair_reason;
    ctrlm_ble_RcuRebootReason_t   reboot_reason;
+   char                          assert_report[CTRLM_RCU_ASSERT_REPORT_MAX_SIZE+1];
    uint16_t                      last_wakeup_key;
    uint8_t                       wakeup_config;
    int                           wakeup_custom_list[CTRLM_WAKEUP_CONFIG_LIST_MAX_SIZE];

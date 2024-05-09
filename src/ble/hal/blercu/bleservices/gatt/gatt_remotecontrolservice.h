@@ -44,7 +44,7 @@ class BleGattCharacteristic;
 class GattRemoteControlService : public BleRcuRemoteControlService
 {
 public:
-    GattRemoteControlService();
+    GattRemoteControlService(GMainLoop *mainLoop = NULL);
     ~GattRemoteControlService() final;
 
 public:
@@ -94,6 +94,7 @@ private:
     void requestStartRebootNotify();
     void requestUnpairReason();
     void requestRebootReason();
+    void requestAssertReport();
     void requestLastKeypress();
     void requestAdvConfig();
     void requestAdvConfigCustomList();
@@ -110,6 +111,7 @@ private:
     std::shared_ptr<BleGattCharacteristic> m_lastKeypressCharacteristic;
     std::shared_ptr<BleGattCharacteristic> m_advConfigCharacteristic;
     std::shared_ptr<BleGattCharacteristic> m_advConfigCustomListCharacteristic;
+    std::shared_ptr<BleGattCharacteristic> m_assertReportCharacteristic;
 
     StateMachine m_stateMachine;
 
@@ -132,6 +134,7 @@ private:
     static const BleUuid m_lastKeypressCharUuid;
     static const BleUuid m_advConfigCharUuid;
     static const BleUuid m_advConfigCustomListCharUuid;
+    static const BleUuid m_assertReportCharUuid;
 
 private:
     static const Event::Type StartServiceRequestEvent       = Event::Type(Event::User + 1);

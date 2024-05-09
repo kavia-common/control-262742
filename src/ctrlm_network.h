@@ -157,6 +157,7 @@ public:
    virtual void         disable_hal_calls();
    virtual bool         message_dispatch(gpointer msg);
    virtual void         hal_init_complete();
+   virtual void         start(GMainLoop* main_loop);
    virtual void         controller_list_get(std::vector<ctrlm_controller_id_t>& list) const;
    virtual ctrlm_rcu_controller_type_t ctrlm_controller_type_get(ctrlm_controller_id_t controller_id);
    virtual ctrlm_rcu_binding_type_t    ctrlm_binding_type_get(ctrlm_controller_id_t controller_id);

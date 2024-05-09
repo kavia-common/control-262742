@@ -87,7 +87,8 @@ BleRcuDeviceBluez::BleRcuDeviceBluez(const BleAddress &bdaddr,
                                      const std::string &name,
                                      const GDBusConnection *bluezDBusConn,
                                      const std::string &bluezDBusPath,
-                                     const std::shared_ptr<BleRcuServicesFactory> &servicesFactory)
+                                     const std::shared_ptr<BleRcuServicesFactory> &servicesFactory,
+                                     GMainLoop* mainLoop)
     : m_isAlive(make_shared<bool>(true))
     , m_bluezObjectPath(bluezDBusPath)
     , m_address(bdaddr)
@@ -102,6 +103,7 @@ BleRcuDeviceBluez::BleRcuDeviceBluez(const BleAddress &bdaddr,
 {
 
     // initialise and start the state machine
+    m_stateMachine.setGMainLoop(mainLoop);
     setupStateMachine();
 
     // initialise the dbus interface to bluez
@@ -115,7 +117,7 @@ BleRcuDeviceBluez::BleRcuDeviceBluez(const BleAddress &bdaddr,
 
     // create the services object for the device (this may fail if there is
     // no daemon on the box to support the given device)
-    m_services = servicesFactory->createServices(m_address, m_gattProfile, m_name);
+    m_services = servicesFactory->createServices(m_address, m_gattProfile, m_name, mainLoop);
     if (!m_services) {
         XLOG_WARN("failed to create services for %s, name %s", bdaddr.toString().c_str(), m_name.c_str());
         return;
@@ -391,8 +393,8 @@ void BleRcuDeviceBluez::setupStateMachine()
 
 
     // connect to the state entry and exit signals
-    m_stateMachine.addEnteredHandler(std::bind(&BleRcuDeviceBluez::onEnteredState, this, std::placeholders::_1));
-    m_stateMachine.addExitedHandler(std::bind(&BleRcuDeviceBluez::onExitedState, this, std::placeholders::_1));
+    m_stateMachine.addEnteredHandler(Slot<int>(m_isAlive, std::bind(&BleRcuDeviceBluez::onEnteredState, this, std::placeholders::_1)));
+    m_stateMachine.addExitedHandler(Slot<int>(m_isAlive, std::bind(&BleRcuDeviceBluez::onExitedState, this, std::placeholders::_1)));
 
 
     // start the state machine
@@ -1073,7 +1075,7 @@ void BleRcuDeviceBluez::addUnpairReasonChangedSlot(const Slot<uint8_t> &func)
 {
     remoteControlService()->addUnpairReasonChangedSlot(func);
 }
-void BleRcuDeviceBluez::addRebootReasonChangedSlot(const Slot<uint8_t> &func)
+void BleRcuDeviceBluez::addRebootReasonChangedSlot(const Slot<uint8_t, std::string> &func)
 {
     remoteControlService()->addRebootReasonChangedSlot(func);
 }

@@ -87,6 +87,7 @@ void BleRcuScannerStateMachine::setupStateMachine()
 {
     // set the name of the state machine for logging
     m_stateMachine.setObjectName("ScannerStateMachine");
+    m_stateMachine.setGMainLoop(m_adapter->getGMainLoop());
 
     // add all the states
     m_stateMachine.addState(RunningSuperState, "RunningSuperState");
@@ -113,7 +114,7 @@ void BleRcuScannerStateMachine::setupStateMachine()
 
 
     // connect to the state entry and exit signals
-    m_stateMachine.addEnteredHandler(std::bind(&BleRcuScannerStateMachine::onStateEntry, this, std::placeholders::_1));
+    m_stateMachine.addEnteredHandler(Slot<int>(m_isAlive, std::bind(&BleRcuScannerStateMachine::onStateEntry, this, std::placeholders::_1)));
 
     // set the initial state
     m_stateMachine.setInitialState(StartingDiscoveryState);

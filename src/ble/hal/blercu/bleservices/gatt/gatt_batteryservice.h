@@ -42,7 +42,7 @@ class BleGattCharacteristic;
 class GattBatteryService : public BleRcuBatteryService
 {
 public:
-    GattBatteryService();
+    GattBatteryService(GMainLoop* mainLoop = NULL);
     ~GattBatteryService() final;
 
 public:

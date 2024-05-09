@@ -56,7 +56,7 @@ public:
     {
         m_unpairReasonChangedSlots.addSlot(func);
     }
-    inline void addRebootReasonChangedSlot(const Slot<uint8_t> &func)
+    inline void addRebootReasonChangedSlot(const Slot<uint8_t, std::string> &func)
     {
         m_rebootReasonChangedSlots.addSlot(func);
     }
@@ -75,7 +75,7 @@ public:
 
 protected:
     Slots<uint8_t> m_unpairReasonChangedSlots;
-    Slots<uint8_t> m_rebootReasonChangedSlots;
+    Slots<uint8_t, std::string> m_rebootReasonChangedSlots;
     Slots<uint8_t> m_lastKeypressChangedSlots;
     Slots<uint8_t> m_advConfigChangedSlots;
     Slots<const std::vector<uint8_t> &> m_advConfigCustomListChangedSlots;

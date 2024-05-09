@@ -375,6 +375,11 @@ bool ctrlm_obj_network_t::message_dispatch(gpointer msg){
 }
 
 void ctrlm_obj_network_t::hal_init_complete(){
+   XLOGD_DEBUG("not implemented for %s network", name_get());
+}
+
+void ctrlm_obj_network_t::start(GMainLoop* main_loop){
+   XLOGD_DEBUG("not implemented for %s network", name_get());
 }
 
 void ctrlm_obj_network_t::controller_list_get(std::vector<ctrlm_controller_id_t>& list) const {

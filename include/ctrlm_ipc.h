@@ -218,6 +218,7 @@
 #define CTRLM_MAX_TIME_STR_LEN              (20)
 
 #define CTRLM_WAKEUP_CONFIG_LIST_MAX_SIZE (256)
+#define CTRLM_RCU_ASSERT_REPORT_MAX_SIZE  (128)
 
 /// @}
 

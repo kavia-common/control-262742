@@ -45,7 +45,7 @@ class BleGattCharacteristic;
 class GattFindMeService : public BleRcuFindMeService
 {
 public:
-    GattFindMeService();
+    GattFindMeService(GMainLoop* mainLoop = NULL);
     ~GattFindMeService() final;
 
 public:

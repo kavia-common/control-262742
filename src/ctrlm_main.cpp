@@ -3066,6 +3066,12 @@ gpointer ctrlm_main_thread(gpointer param) {
             if(rfc) {
                rfc->fetch_attributes();
             }
+
+            // Perform any post initialization network startup actions
+            for(auto const &itr : g_ctrlm.networks) {
+               itr.second->start(g_ctrlm.main_loop);
+            }
+
             ctrlm_timeout_create(1000, ctrlm_ntp_check, NULL);
             break;
          }

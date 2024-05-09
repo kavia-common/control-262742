@@ -45,7 +45,7 @@ class BleGattService;
 class GattDeviceInfoService : public BleRcuDeviceInfoService
 {
 public:
-    GattDeviceInfoService();
+    GattDeviceInfoService(GMainLoop *mainLoop = NULL);
     ~GattDeviceInfoService();
 
 public:

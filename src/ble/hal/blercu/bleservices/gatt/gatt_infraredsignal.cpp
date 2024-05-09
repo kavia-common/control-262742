@@ -52,7 +52,8 @@ using namespace std;
 
 
 
-GattInfraredSignal::GattInfraredSignal(const shared_ptr<BleGattCharacteristic> &gattCharacteristic)
+GattInfraredSignal::GattInfraredSignal(const shared_ptr<BleGattCharacteristic> &gattCharacteristic,
+                                       GMainLoop* mainLoop)
     : m_isAlive(make_shared<bool>(true))
     , m_signalCharacteristic(gattCharacteristic)
     , m_keyCode(Key_INVALID)
@@ -83,6 +84,7 @@ GattInfraredSignal::GattInfraredSignal(const shared_ptr<BleGattCharacteristic> &
 
 
     // finally initialise the state machine
+    m_stateMachine.setGMainLoop(mainLoop);
     initStateMachine();
 }
 
@@ -135,8 +137,8 @@ void GattInfraredSignal::initStateMachine()
 
 
     // add a slot for state machine notifications
-    m_stateMachine.addEnteredHandler(std::bind(&GattInfraredSignal::onEnteredState, this, std::placeholders::_1));
-    m_stateMachine.addExitedHandler(std::bind(&GattInfraredSignal::onExitedState, this, std::placeholders::_1));
+    m_stateMachine.addEnteredHandler(Slot<int>(m_isAlive, std::bind(&GattInfraredSignal::onEnteredState, this, std::placeholders::_1)));
+    m_stateMachine.addExitedHandler(Slot<int>(m_isAlive, std::bind(&GattInfraredSignal::onExitedState, this, std::placeholders::_1)));
 
 
     // set the initial state of the state machine and start it

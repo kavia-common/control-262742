@@ -54,17 +54,18 @@ using namespace std;
  */
 GattServices::GattServices(const BleAddress &address,
                            const shared_ptr<BleGattProfile> &gattProfile,
-                           const ConfigModelSettings &settings)
+                           const ConfigModelSettings &settings,
+                           GMainLoop *mainLoop)
     : m_isAlive(make_shared<bool>(true))
     , m_address(address)
     , m_gattProfile(gattProfile)
-    , m_audioService(make_shared<GattAudioService>())
-    , m_deviceInfoService(make_shared<GattDeviceInfoService>())
-    , m_batteryService(make_shared<GattBatteryService>())
-    , m_findMeService(make_shared<GattFindMeService>())
-    , m_infraredService(make_shared<GattInfraredService>(settings, m_deviceInfoService))
-    , m_upgradeService(make_shared<GattUpgradeService>())
-    , m_remoteControlService(make_shared<GattRemoteControlService>())
+    , m_audioService(make_shared<GattAudioService>(mainLoop))
+    , m_deviceInfoService(make_shared<GattDeviceInfoService>(mainLoop))
+    , m_batteryService(make_shared<GattBatteryService>(mainLoop))
+    , m_findMeService(make_shared<GattFindMeService>(mainLoop))
+    , m_infraredService(make_shared<GattInfraredService>(settings, m_deviceInfoService, mainLoop))
+    , m_upgradeService(make_shared<GattUpgradeService>(mainLoop))
+    , m_remoteControlService(make_shared<GattRemoteControlService>(mainLoop))
 {
     // connect to the gatt profile update completed event
     gattProfile->addUpdateCompletedHandler(Slot<>(m_isAlive, std::bind(&GattServices::onGattProfileUpdated, this)));
@@ -74,6 +75,7 @@ GattServices::GattServices(const BleAddress &address,
     m_upgradeService->addUpgradeCompleteSlot(m_deviceInfoService->getForceRefreshSlot());
 
     // setup and start the state machine
+    m_stateMachine.setGMainLoop(mainLoop);
     init();
 }
 
@@ -141,8 +143,7 @@ void GattServices::init()
 
 
     // connect to the state entry and exit signals
-    m_stateMachine.addEnteredHandler(std::bind(&GattServices::onEnteredState, this, 
-            std::placeholders::_1));
+    m_stateMachine.addEnteredHandler(Slot<int>(m_isAlive, std::bind(&GattServices::onEnteredState, this, std::placeholders::_1)));
 
     // start the state machine
     m_stateMachine.start();

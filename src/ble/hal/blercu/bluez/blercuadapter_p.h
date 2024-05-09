@@ -56,10 +56,12 @@ class BleRcuAdapterBluez : public BleRcuAdapter
 public:
     BleRcuAdapterBluez(const std::shared_ptr<const ConfigSettings> &config,
                        const std::shared_ptr<BleRcuServicesFactory> &servicesFactory,
-                       const GDBusConnection *bluezBusConn);
+                       const GDBusConnection *bluezBusConn,
+                       GMainLoop *mainLoop = NULL);
     ~BleRcuAdapterBluez() final;
 
     std::string findAdapter(int timeout = 2000);
+    
 private:
     void initStateMachine();
 

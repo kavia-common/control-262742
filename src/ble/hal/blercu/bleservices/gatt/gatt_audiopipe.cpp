@@ -67,10 +67,8 @@ using namespace std;
     into the pipe.
 
  */
-GattAudioPipe::GattAudioPipe(OutputEncoding encoding, int outputPipeFd)
+GattAudioPipe::GattAudioPipe(int outputPipeFd)
     : m_isAlive(make_shared<bool>(true))
-    , m_encoding(encoding)
-    // , m_codec(new ADPCMCodec)
     , m_outputPipeRdFd(-1)
     , m_outputPipeWrFd(-1)
     , m_frameBufferOffset(0)
@@ -99,10 +97,7 @@ GattAudioPipe::GattAudioPipe(OutputEncoding encoding, int outputPipeFd)
 
 
     } else {
-        // use O_DIRECT for 'packet' pipes if ADCPM encoding is used
-        int flags = O_CLOEXEC | O_NONBLOCK;
-        if (m_encoding == OutputEncoding::ADPCM)
-            flags |= O_DIRECT;
+        int flags = O_CLOEXEC | O_NONBLOCK | O_DIRECT;
 
         // create the new pipe for output
         int fds[2];
@@ -366,25 +361,12 @@ void GattAudioPipe::processAudioFrame(const uint8_t frame[100])
     // increment the count of audio frames received
     m_frameCount++;
 
-
-    size_t bufferSize;
-    if (m_encoding == OutputEncoding::ADPCM) {
-        static_assert(sizeof(m_decodeBuffer) >= 100, "to small decode buffer size");
-
-        // just copy the raw data in ADCPM mode
-        memcpy(m_decodeBuffer, frame, 100);
-        bufferSize = 100;
-
-    } else {
-        XLOGD_ERROR("invalid output audio encoding format");
-        return;
-    }
-
+    const size_t bufferSize = 100;
 
     // write the pcm data into the output pipe
     if (m_outputPipeWrFd >= 0) {
 
-        ssize_t wr = TEMP_FAILURE_RETRY(::write(m_outputPipeWrFd, m_decodeBuffer, bufferSize));
+        ssize_t wr = TEMP_FAILURE_RETRY(::write(m_outputPipeWrFd, frame, bufferSize));
         if (wr < 0) {
 
             // check if the pipe is full

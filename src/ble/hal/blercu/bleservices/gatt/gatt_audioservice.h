@@ -46,7 +46,7 @@ class GattAudioPipe;
 class GattAudioService : public BleRcuAudioService
 {
 public:
-    GattAudioService();
+    GattAudioService(GMainLoop* mainLoop = NULL);
     ~GattAudioService() final;
 
 public:

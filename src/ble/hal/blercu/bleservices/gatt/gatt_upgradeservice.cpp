@@ -63,7 +63,7 @@ struct ControlPoint {
 
 static gboolean timerEvent(gpointer user_data);
 
-GattUpgradeService::GattUpgradeService()
+GattUpgradeService::GattUpgradeService(GMainLoop* mainLoop)
     : m_isAlive(make_shared<bool>(true))
     , m_ready(false)
     , m_setupFlags(0)
@@ -74,6 +74,7 @@ GattUpgradeService::GattUpgradeService()
     , m_timeoutCounter(0)
 {
     // initialise the state machine for the upgrades
+    m_stateMachine.setGMainLoop(mainLoop);
     init();
 }
 
@@ -127,7 +128,7 @@ void GattUpgradeService::init()
 
 
     // connect to the state entry and exit signals
-    m_stateMachine.addEnteredHandler(std::bind(&GattUpgradeService::onStateEntry, this, std::placeholders::_1));
+    m_stateMachine.addEnteredHandler(Slot<int>(m_isAlive, std::bind(&GattUpgradeService::onStateEntry, this, std::placeholders::_1)));
 
 
     // set the initial state

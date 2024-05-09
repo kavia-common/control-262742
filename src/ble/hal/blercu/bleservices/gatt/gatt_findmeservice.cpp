@@ -40,11 +40,12 @@ using namespace std;
 const BleUuid GattFindMeService::m_serviceUuid(BleUuid::ImmediateAlert);
 
 
-GattFindMeService::GattFindMeService()
+GattFindMeService::GattFindMeService(GMainLoop* mainLoop)
     : m_isAlive(make_shared<bool>(true))
     , m_level(0)
 {
     // initialise the state machine
+    m_stateMachine.setGMainLoop(mainLoop);
     init();
 }
 
@@ -90,8 +91,8 @@ void GattFindMeService::init()
 
 
     // connect to the state entry signal
-    m_stateMachine.addEnteredHandler(std::bind(&GattFindMeService::onEnteredState, this, std::placeholders::_1));
-    m_stateMachine.addExitedHandler(std::bind(&GattFindMeService::onExitedState, this, std::placeholders::_1));
+    m_stateMachine.addEnteredHandler(Slot<int>(m_isAlive, std::bind(&GattFindMeService::onEnteredState, this, std::placeholders::_1)));
+    m_stateMachine.addExitedHandler(Slot<int>(m_isAlive, std::bind(&GattFindMeService::onExitedState, this, std::placeholders::_1)));
 
 
     // set the initial state of the state machine and start it

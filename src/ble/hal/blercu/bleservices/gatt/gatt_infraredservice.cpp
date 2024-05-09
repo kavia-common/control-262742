@@ -47,8 +47,10 @@ const BleUuid GattInfraredService::m_serviceUuid(BleUuid::SkyQInfrared);
 
  */
 GattInfraredService::GattInfraredService(const ConfigModelSettings &settings,
-                                         const shared_ptr<const GattDeviceInfoService> &deviceInfo)
+                                         const shared_ptr<const GattDeviceInfoService> &deviceInfo,
+                                         GMainLoop* mainLoop)
     : m_isAlive(make_shared<bool>(true))
+    , m_GMainLoop(mainLoop)
     , m_deviceInfo(deviceInfo)
     , m_irStandbyMode(StandbyModeB)
     , m_codeId(-1)
@@ -65,6 +67,7 @@ GattInfraredService::GattInfraredService(const ConfigModelSettings &settings,
 
 
     // setup the state machine
+    m_stateMachine.setGMainLoop(mainLoop);
     init();
 }
 
@@ -120,7 +123,7 @@ void GattInfraredService::init()
 
 
     // add a slot for state machine notifications
-    m_stateMachine.addEnteredHandler(std::bind(&GattInfraredService::onEnteredState, this, std::placeholders::_1));
+    m_stateMachine.addEnteredHandler(Slot<int>(m_isAlive, std::bind(&GattInfraredService::onEnteredState, this, std::placeholders::_1)));
 
 
     // set the initial state of the state machine and start it
@@ -163,7 +166,7 @@ void GattInfraredService::getSignalCharacteristics(const shared_ptr<BleGattServi
         }
 
         // create a wrapper around the char
-        shared_ptr<GattInfraredSignal> irSignal = make_shared<GattInfraredSignal>(characteristic);
+        shared_ptr<GattInfraredSignal> irSignal = make_shared<GattInfraredSignal>(characteristic, m_GMainLoop);
         if (irSignal && irSignal->isValid()) {
             m_irSignals.push_back(irSignal);
         }

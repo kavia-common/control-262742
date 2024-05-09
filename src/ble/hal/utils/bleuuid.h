@@ -31,6 +31,7 @@
 #define BLEUUID_H
 
 #include <string>
+#include <uuid/uuid.h>
 
 class BleUuid
 {
@@ -101,6 +102,7 @@ public:
         LastKeypress = 0xed04,
         AdvertisingConfig = 0xed05,
         AdvertisingConfigCustomList = 0xed06,
+        AssertReport = 0xed07,
     };
 
     enum DescriptorType {
@@ -115,10 +117,7 @@ public:
     };
 
 private:
-
-    uint32_t m_l;
-    uint16_t m_w[2];
-    uint8_t m_b[8];
+    uuid_t m_uuid;
 
 public:
     BleUuid();
@@ -135,13 +134,9 @@ public:
     ~BleUuid();
 
     std::string name() const;
-    std::string longName() const;
 
     enum UuidFormat { WithCurlyBraces, WithoutCurlyBraces };
     std::string toString(UuidFormat format = WithCurlyBraces) const;
-
-    bool isStandard() const;
-    bool isCustomDefined() const;
 
     friend bool operator<(const BleUuid &lhs, const BleUuid &rhs);
     friend bool operator==(const BleUuid &lhs, const BleUuid &rhs);
@@ -150,43 +145,11 @@ public:
 
 inline bool operator<(const BleUuid &lhs, const BleUuid &rhs)
 {
-    if (lhs.m_l != rhs.m_l) {
-        return lhs.m_l < rhs.m_l;
-    } else {
-        int i = sizeof(lhs.m_w) / sizeof(lhs.m_w[0]);
-        while (i--) {
-            if (lhs.m_w[i] != rhs.m_w[i]) {
-                return lhs.m_w[i] < rhs.m_w[i];
-            }
-        }
-        i = sizeof(lhs.m_b) / sizeof(lhs.m_b[0]);
-        while (i--) {
-            if (lhs.m_b[i] != rhs.m_b[i]) {
-                return lhs.m_b[i] < rhs.m_b[i];
-            }
-        }
-    }
-    return false;
+    return (uuid_compare(lhs.m_uuid, rhs.m_uuid) < 0);
 }
 inline bool operator==(const BleUuid &lhs, const BleUuid &rhs)
 {
-    if (lhs.m_l != rhs.m_l) {
-        return false;
-    } else {
-        int i = sizeof(lhs.m_w) / sizeof(lhs.m_w[0]);
-        while (i--) {
-            if (lhs.m_w[i] != rhs.m_w[i]) {
-                return false;
-            }
-        }
-        i = sizeof(lhs.m_b) / sizeof(lhs.m_b[0]);
-        while (i--) {
-            if (lhs.m_b[i] != rhs.m_b[i]) {
-                return false;
-            }
-        }
-    }
-    return true;
+    return (uuid_compare(lhs.m_uuid, rhs.m_uuid) == 0);
 }
 inline bool operator!=(const BleUuid &lhs, const BleUuid &rhs)
 {

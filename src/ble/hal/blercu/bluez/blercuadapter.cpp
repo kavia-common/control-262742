@@ -102,7 +102,8 @@ std::vector<std::regex> BleRcuAdapterBluez::getSupportedPairingNames(const std::
 
 BleRcuAdapterBluez::BleRcuAdapterBluez(const std::shared_ptr<const ConfigSettings> &config,
                                        const std::shared_ptr<BleRcuServicesFactory> &servicesFactory,
-                                       const GDBusConnection *bluezBusConn)
+                                       const GDBusConnection *bluezBusConn,
+                                       GMainLoop *mainLoop)
     : m_isAlive(make_shared<bool>(true))
     , m_servicesFactory(servicesFactory)
     , m_bluezDBusConn(bluezBusConn)
@@ -116,6 +117,8 @@ BleRcuAdapterBluez::BleRcuAdapterBluez(const std::shared_ptr<const ConfigSetting
     , m_supportedPairingNames(getSupportedPairingNames(config->modelSettings()))
     , m_retryEventId(-1)
 {
+    m_GMainLoop = mainLoop;
+
     XLOGD_INFO("Create HciSocket");
     m_hciSocket = HciSocket::create(0, -1);
     if (!m_hciSocket || !m_hciSocket->isValid()) {
@@ -158,6 +161,8 @@ BleRcuAdapterBluez::~BleRcuAdapterBluez()
 
     XLOGD_INFO("BleRcuAdapterBluez shut down");
 }
+
+
 // -----------------------------------------------------------------------------
 /*!
     \internal
@@ -170,6 +175,7 @@ void BleRcuAdapterBluez::initStateMachine()
 {
     // set the name of the statemachine for logging
     m_stateMachine.setObjectName("BleRcuAdapterBluez");
+    m_stateMachine.setGMainLoop(m_GMainLoop);
 
     // add all the states
     m_stateMachine.addState(ServiceUnavailableState, "ServiceUnavailableState");
@@ -200,8 +206,8 @@ void BleRcuAdapterBluez::initStateMachine()
 
 
     // connect to the state entry and exit signals
-    m_stateMachine.addEnteredHandler(std::bind(&BleRcuAdapterBluez::onStateEntry, this, std::placeholders::_1));
-    m_stateMachine.addExitedHandler(std::bind(&BleRcuAdapterBluez::onStateExit, this, std::placeholders::_1));
+    m_stateMachine.addEnteredHandler(Slot<int>(m_isAlive, std::bind(&BleRcuAdapterBluez::onStateEntry, this, std::placeholders::_1)));
+    m_stateMachine.addExitedHandler(Slot<int>(m_isAlive, std::bind(&BleRcuAdapterBluez::onStateExit, this, std::placeholders::_1)));
 
 
     // set the initial state
@@ -1429,7 +1435,8 @@ void BleRcuAdapterBluez::onDeviceAdded(const std::string &path,
     std::shared_ptr<BleRcuDeviceBluez> device =
             std::make_shared<BleRcuDeviceBluez> (bdaddr, name,
                                                  m_bluezDBusConn, path,
-                                                 m_servicesFactory);
+                                                 m_servicesFactory,
+                                                 m_GMainLoop);
     if (!device || !device->isValid()) {
         XLOGD_WARN("failed to create device with bdaddr %s", bdaddr.toString().c_str());
         return;

@@ -84,7 +84,7 @@ FwImageFile::FwImageFile(const string &filePath)
     int fd = open(filePath.c_str(), O_CLOEXEC|O_RDONLY);
     if (fd < 0) {
         int errsv = errno;
-        XLOGD_ERROR("failed to open fw file @ '%s', error <%d>", 
+        XLOGD_ERROR("failed to open fw file @ '%s', error <%s>", 
                 filePath.c_str(), strerror(errsv));
         m_error = strerror(errsv);
         return;
@@ -179,7 +179,7 @@ bool FwImageFile::checkFile()
     if (m_firmwareCrc != fileCrc.result()) {
 
         m_error = "Firmware file header crc error";
-        XLOGD_ERROR("%s, m_firmwareCrc = 0x%X, fileCrc = 0x%X", m_error.c_str(), m_firmwareCrc, fileCrc);
+        XLOGD_ERROR("%s, m_firmwareCrc = 0x%X, fileCrc = 0x%X", m_error.c_str(), m_firmwareCrc, fileCrc.result());
         return false;
     }
 
@@ -187,7 +187,7 @@ bool FwImageFile::checkFile()
     // now need to rewind the file to the point right after the header
     if (lseek(m_fd, sizeof(FwFileHeader), SEEK_SET) < 0) {
         int errsv = errno;
-        XLOGD_ERROR("failed to rewind the file to the point right after the header, error <%d>", strerror(errsv));
+        XLOGD_ERROR("failed to rewind the file to the point right after the header, error <%s>", strerror(errsv));
         m_error = strerror(errsv);
         return false;
     }
@@ -326,7 +326,7 @@ bool FwImageFile::seek(int64_t pos)
 
     if (lseek(m_fd, sizeof(FwFileHeader) + pos, SEEK_SET) < 0) {
         int errsv = errno;
-        XLOGD_ERROR("failed to seek the file to offset %d, error <%d>", 
+        XLOGD_ERROR("failed to seek the file to offset %llu, error <%s>", 
                 sizeof(FwFileHeader) + pos, strerror(errsv));
         m_error = strerror(errsv);
         return false;

@@ -73,7 +73,7 @@ const map<GattDeviceInfoService::InfoField, GattDeviceInfoService::StateHandler>
     GATT interface.
 
  */
-GattDeviceInfoService::GattDeviceInfoService()
+GattDeviceInfoService::GattDeviceInfoService(GMainLoop* mainLoop)
     : m_isAlive(make_shared<bool>(true))
     , m_forceRefresh(false)
     , m_infoFlags(0)
@@ -84,6 +84,7 @@ GattDeviceInfoService::GattDeviceInfoService()
     , m_productVersion(0)
 {
     // setup the basic statemachine
+    m_stateMachine.setGMainLoop(mainLoop);
     init();
 }
 
@@ -134,8 +135,8 @@ void GattDeviceInfoService::init()
 
 
     // connect to the state entry signal
-    m_stateMachine.addEnteredHandler(std::bind(&GattDeviceInfoService::onEnteredState, this, std::placeholders::_1));
-    m_stateMachine.addExitedHandler(std::bind(&GattDeviceInfoService::onExitedState, this, std::placeholders::_1));
+    m_stateMachine.addEnteredHandler(Slot<int>(m_isAlive, std::bind(&GattDeviceInfoService::onEnteredState, this, std::placeholders::_1)));
+    m_stateMachine.addExitedHandler(Slot<int>(m_isAlive, std::bind(&GattDeviceInfoService::onExitedState, this, std::placeholders::_1)));
 
 
     // set the initial state of the state machine and start it

@@ -69,7 +69,8 @@ public:
                       const std::string &name,
                       const GDBusConnection *bluezDBusConn,
                       const std::string &bluezDBusPath,
-                      const std::shared_ptr<BleRcuServicesFactory> &servicesFactory);
+                      const std::shared_ptr<BleRcuServicesFactory> &servicesFactory,
+                      GMainLoop* mainLoop = NULL);
     BleRcuDeviceBluez();
     ~BleRcuDeviceBluez() final;
 
@@ -146,7 +147,7 @@ public:
     void sendRcuAction(uint8_t action, PendingReply<> &&reply) override;
     void writeAdvertisingConfig(uint8_t config, const std::vector<uint8_t> &customList, PendingReply<> &&reply) override;
     void addUnpairReasonChangedSlot(const Slot<uint8_t> &func) override;
-    void addRebootReasonChangedSlot(const Slot<uint8_t> &func) override;
+    void addRebootReasonChangedSlot(const Slot<uint8_t, std::string> &func) override;
     void addLastKeypressChangedSlot(const Slot<uint8_t> &func) override;
     void addAdvConfigChangedSlot(const Slot<uint8_t> &func) override;
     void addAdvConfigCustomListChangedSlot(const Slot<const std::vector<uint8_t> &> &func) override;

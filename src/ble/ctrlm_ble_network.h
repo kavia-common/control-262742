@@ -89,18 +89,6 @@ typedef struct {
    bool                          force_update;
 } ctrlm_ble_upgrade_image_info_t;
 
-typedef void *(*ctrlm_hal_ble_network_main_t)(ctrlm_hal_ble_main_init_t *main_init);
-
-// Function Declarations
-ctrlm_hal_result_t ctrlm_ble_IndicateHAL_RcuStatus(ctrlm_network_id_t id, ctrlm_hal_ble_RcuStatusData_t *params);
-ctrlm_hal_result_t ctrlm_ble_IndicateHAL_Paired(ctrlm_network_id_t id, ctrlm_hal_ble_IndPaired_params_t *params);
-ctrlm_hal_result_t ctrlm_ble_IndicateHAL_UnPaired(ctrlm_network_id_t id, ctrlm_hal_ble_IndUnPaired_params_t *params);
-ctrlm_hal_result_t ctrlm_ble_IndicateHAL_VoiceData(ctrlm_network_id_t id, ctrlm_hal_ble_VoiceData_t *params);
-ctrlm_hal_result_t ctrlm_ble_IndicateHAL_Keypress(ctrlm_network_id_t id, ctrlm_hal_ble_IndKeypress_params_t *params);
-ctrlm_hal_result_t ctrlm_ble_Request_VoiceSessionBegin(ctrlm_network_id_t id, ctrlm_hal_ble_ReqVoiceSession_params_t *params);
-ctrlm_hal_result_t ctrlm_ble_Request_VoiceSessionEnd(ctrlm_network_id_t id, ctrlm_hal_ble_ReqVoiceSession_params_t *params);
-
-// End Function Declarations
 
 ///////////////////////////////////////////////////////////////////////////////////////////
 
@@ -135,9 +123,7 @@ public:
                                  ctrlm_obj_network_ble_t(ctrlm_network_type_t type, ctrlm_network_id_t id, const char *name, gboolean mask_key_codes, json_t *json_obj_net_ip, GThread *original_thread);
    virtual                      ~ctrlm_obj_network_ble_t();
    virtual ctrlm_hal_result_t    hal_init_request(GThread *ctrlm_main_thread);
-   void                          hal_init_confirm(ctrlm_hal_ble_cfm_init_params_t *params);
-   virtual void                  hal_init_complete();
-   virtual void                  hal_init_cfm(void *data, int size);
+   virtual void                  start(GMainLoop* main_loop);
    virtual std::string           db_name_get() const;
    void                          rfc_retrieved_handler(const ctrlm_rfc_attr_t &attr);
 
@@ -200,33 +186,6 @@ public:
 
 private:
    ctrlm_obj_network_ble_t();
-   ctrlm_hal_ble_network_main_t              hal_api_main_                    = NULL;
-   ctrlm_hal_req_term_t                      hal_api_term_                    = NULL;
-   ctrlm_hal_ble_req_StartThreads_t          hal_api_start_threads_           = NULL;
-   ctrlm_hal_ble_req_GetDevices_t            hal_api_get_devices_             = NULL;
-   ctrlm_hal_ble_req_GetAllRcuProps_t        hal_api_get_all_rcu_props_       = NULL;
-   ctrlm_hal_ble_req_StartDiscovery_t        hal_api_discovery_start_         = NULL;
-   ctrlm_hal_ble_req_PairWithCode_t          hal_api_pair_with_code_          = NULL;
-   ctrlm_hal_ble_req_Unpair_t                hal_api_unpair_                  = NULL;
-   ctrlm_hal_ble_req_StartAudioStream_t      hal_api_start_audio_stream_      = NULL;
-   ctrlm_hal_ble_req_StopAudioStream_t       hal_api_stop_audio_stream_       = NULL;
-   ctrlm_hal_ble_req_GetAudioStats_t         hal_api_get_audio_stats_         = NULL;
-   ctrlm_hal_ble_req_IRSetCode_t             hal_api_set_ir_codes_            = NULL;
-   ctrlm_hal_ble_req_IRClear_t               hal_api_clear_ir_codes_          = NULL;
-   ctrlm_hal_ble_req_GetIrProtocolSupport_t  hal_api_get_ir_protocol_support_ = NULL;
-   ctrlm_hal_ble_req_SetIrProtocolControl_t  hal_api_set_ir_protocol_control_ = NULL;
-   ctrlm_hal_ble_req_FindMe_t                hal_api_find_me_                 = NULL;
-   ctrlm_hal_ble_req_SetBLEConnParams_t      hal_api_set_ble_conn_params_     = NULL;
-   ctrlm_hal_ble_req_GetDaemonLogLevels_t    hal_api_get_daemon_log_levels_   = NULL;
-   ctrlm_hal_ble_req_SetDaemonLogLevels_t    hal_api_set_daemon_log_levels_   = NULL;
-   ctrlm_hal_ble_req_FwUpgrade_t             hal_api_fw_upgrade_              = NULL;
-   ctrlm_hal_ble_req_FwUpgradeCancel_t       hal_api_fw_upgrade_cancel_       = NULL;
-   ctrlm_hal_ble_req_GetRcuUnpairReason_t    hal_api_get_rcu_unpair_reason_   = NULL;
-   ctrlm_hal_ble_req_GetRcuRebootReason_t    hal_api_get_rcu_reboot_reason_   = NULL;
-   ctrlm_hal_ble_req_GetRcuLastWakeupKey_t   hal_api_get_rcu_last_wakeup_key_ = NULL;
-   ctrlm_hal_ble_req_SendRcuAction_t         hal_api_send_rcu_action_         = NULL;
-   ctrlm_hal_ble_req_WriteRcuWakeupConfig_t  hal_api_write_rcu_wakeup_config_ = NULL;
-   ctrlm_hal_ble_req_HandleDeepsleep_t       hal_api_handle_deepsleep_        = NULL;
 
    bool                                      controller_is_bound(ctrlm_controller_id_t controller_id) const;
    void                                      controller_remove(ctrlm_controller_id_t controller_id);

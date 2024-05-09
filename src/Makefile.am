@@ -168,7 +168,6 @@ controlMgr_SOURCES  += ble/ctrlm_ble_controller.cpp \
                        ble/ctrlm_ble_network.cpp \
                        ble/ctrlm_ble_utils.cpp \
                        ble/ctrlm_ble_controller_attr_version.cpp \
-                       ble/ctrlm_hal_ble.cpp \
                        ble/ctrlm_ble_rcu_interface.cpp \
                        ble/hal/blercu/blercucontroller.cpp \
                        ble/hal/blercu/blercuerror.cpp \

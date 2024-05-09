@@ -43,7 +43,8 @@ class BleGattDescriptor;
 class GattInfraredSignal
 {
 public:
-    GattInfraredSignal(const std::shared_ptr<BleGattCharacteristic> &gattCharacteristic);
+    GattInfraredSignal(const std::shared_ptr<BleGattCharacteristic> &gattCharacteristic,
+                       GMainLoop* mainLoop = NULL);
     ~GattInfraredSignal();
 
 public:

@@ -30,13 +30,16 @@
 #ifndef STATEMACHINE_H
 #define STATEMACHINE_H
 
-#include <functional>
 #include <queue>
 #include <map>
 #include <string>
 #include <unordered_set>
 #include <vector>
 #include <mutex>
+#include <semaphore.h>
+#include <glib.h>
+
+#include "utils/slot.h"
 
 namespace Event {
     typedef enum {
@@ -53,41 +56,11 @@ public:
     StateMachine();
     virtual ~StateMachine();
 
-protected:
-    // void customEvent(QEvent *event) override;
-    // gboolean timerEvent(gpointer user_data);
-
 public:
     bool addState(int state, const std::string &name = std::string());
     bool addState(int parentState, int state, const std::string &name = std::string());
 
     bool addTransition(int fromState, Event::Type eventType, int toState);
-//     bool addTransition(int fromState, const QObject *sender, const char *signal,
-//                        int toState);
-// #ifdef Q_QDOC
-//     bool addTransition(int fromState, const QObject *sender,
-//                        PointerToMemberFunction signal, int toState);
-// #else
-//     template <typename Func>
-//     inline bool addTransition(int fromState,
-//                               const typename QtPrivate::FunctionPointer<Func>::Object *obj, Func signal,
-//                               int toState)
-//     {
-//         int64_t id = m_signalIdCounter++;
-
-//         std::function<void()> functor =
-//             std::bind(&StateMachine::onSignalTransition, this, id);
-
-//         QMetaObject::Connection c =
-//             QObject::connect(obj, signal, this, functor, Qt::AutoConnection);
-//         if (c && !setSignalTransition(fromState, toState, id)) {
-//             QObject::disconnect(c);
-//             return false;
-//         }
-
-//         return c;
-//     }
-// #endif // Q_QDOC
 
     bool setInitialState(int state);
     bool setInitialState(int parentState, int state);
@@ -110,10 +83,8 @@ public:
     void setObjectName(std::string name);
     std::string getObjectName();
 
-    // QtMsgType transistionLogLevel() const;
-    // const QLoggingCategory* transistionLogCategory() const;
-    // void setTransistionLogLevel(QtMsgType type, const QLoggingCategory *category = nullptr);
     
+    void setGMainLoop(GMainLoop* main_loop);
     bool start();
     void stop();
 
@@ -122,56 +93,71 @@ public:
 
 
 public:
-    std::function<void()> m_finished;
-    std::function<void(int)> m_entered;
-    std::function<void(int)> m_exited;
-    std::function<void(int, int)> m_transition;
+    Slots<> m_finished;
+    Slots<int> m_entered;
+    Slots<int> m_exited;
+    Slots<int, int> m_transition;
 
-    void addFinishedHandler(std::function<void()> func)
+    void addFinishedHandler(const Slot<> &func)
     {
-        m_finished = std::move(func);
+        m_finished.addSlot(func);
     }
-    void addEnteredHandler(std::function<void(int)> func)
+    void addEnteredHandler(const Slot<int> &func)
     {
-        m_entered = std::move(func);
+        m_entered.addSlot(func);
     }
-    void addExitedHandler(std::function<void(int)> func)
+    void addExitedHandler(const Slot<int> &func)
     {
-        m_exited = std::move(func);
+        m_exited.addSlot(func);
     }
-    void addTransitionHandler(std::function<void(int, int)> func)
+    void addTransitionHandler(const Slot<int, int> &func)
     {
-        m_transition = std::move(func);
+        m_transition.addSlot(func);
     }
 
     int shouldMoveState(Event::Type eventType) const;
     void triggerStateMove(int newState);
     
-private:
-    // bool setSignalTransition(int fromState, int toState, int64_t signalId);
-    // void onSignalTransition(int64_t signalId);
+    void logTransition(int oldState, int newState) const;
 
+private:
     void moveToState(int newState);
 
     std::vector<int> stateTreeFor(int state, bool bottomUp) const;
 
     void cleanUpEvents();
 
-    void logTransition(int oldState, int newState) const;
+public:
+    class PostEventData {
+    public:
+        PostEventData(std::shared_ptr<bool> isAlive, StateMachine *sm, Event::Type eventType)
+            : m_isAlive(std::move(isAlive))
+            , m_sm(sm)
+            , m_eventType(eventType)
+        {
+            sem_init(&m_semaphore, 0, 0);
+        }
+
+        ~PostEventData()
+        {
+            sem_destroy(&m_semaphore);
+        }
+
+        std::shared_ptr<bool> m_isAlive;
+        StateMachine *m_sm;
+        Event::Type m_eventType;
+        sem_t m_semaphore;
+    };
+
 
 private:
-    // QtMsgType m_transitionLogLevel;
-    // QLoggingCategory const *m_transitionLogCategory;
+    std::shared_ptr<bool> m_isAlive;
+    GMainLoop* m_GMainLoop;
 
-private:
     struct Transition {
         int targetState;
         enum { EventTransition, SignalTransition } type;
         Event::Type eventType;
-        // union {
-        //  Event::Type eventType;
-        //  int64_t signalId;
-        // };
     };
 
     struct State {
@@ -192,10 +178,6 @@ private:
     bool m_running;
     std::string m_objectName;
 
-    // QAtomicInteger<int64_t> m_signalIdCounter;
-    // static bool is_running(std::atomic_bool &abool) { return (abool.load() == true) ? true : false; }
-    // static void turn_on(std::atomic_bool &abool) { abool.store(true); }
-    // static void turn_off(std::atomic_bool &abool) { abool.store(false); }
 
     bool m_stopPending;
     bool m_withinStateMover;
@@ -204,6 +186,7 @@ private:
     uint64_t m_delayedEventIdCounter;
 
 public:
+
     struct DelayedEvent {
         unsigned int timerId;
         Event::Type eventType;
