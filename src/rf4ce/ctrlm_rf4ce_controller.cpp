@@ -26,6 +26,7 @@
 #include <algorithm>
 #include <functional>
 #include <uuid/uuid.h>
+#include <sys/sysmacros.h>
 #include "ctrlm.h"
 #include "ctrlm_log.h"
 #include "ctrlm_utils.h"
@@ -3307,11 +3308,28 @@ uint16_t ctrlm_obj_controller_rf4ce_t::get_last_wakeup_key() const {
 }
 
 bool ctrlm_obj_controller_rf4ce_t::init_uinput_writer() {
+    bool ret = false;
+
     if (!uinput_writer_) {
-        return false;
+        return ret;
     }
+
     std::string uinput_name = product_name_get() + " " + std::to_string(controller_id_get());
-    return uinput_writer_->init(uinput_name, version_hardware_->get_manufacturer(), version_hardware_->get_model());
+    ret = uinput_writer_->init(uinput_name, version_hardware_->get_manufacturer(), version_hardware_->get_model());
+    if (!ret) {
+        XLOGD_ERROR("Controller <%s><%d> failed to initialize a uinput device", ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get());
+        return ret;
+    }
+
+    struct stat meta_data = {};
+    ret = uinput_writer_->get_meta_data(meta_data);
+    if (!ret) {
+        XLOGD_ERROR("Controller <%s><%d> could not read input device meta data", ctrlm_rf4ce_controller_type_str(controller_type_), controller_id_get());
+        return ret;
+    }
+    set_device_minor_id(minor(meta_data.st_rdev));
+
+    return ret;
 }
 
 void ctrlm_obj_controller_rf4ce_t::process_event_key(ctrlm_key_status_t key_status, uint16_t key_code, bool mask) {
@@ -3327,4 +3345,16 @@ void ctrlm_obj_controller_rf4ce_t::process_event_key(ctrlm_key_status_t key_stat
 
 std::string ctrlm_obj_controller_rf4ce_t::controller_type_str_get(void) {
     return std::string("RF4CE_CONTROLLER_") + std::string(ctrlm_rf4ce_controller_type_str(controller_type_));
+}
+
+std::string ctrlm_obj_controller_rf4ce_t::get_model() const {
+    return product_name_get();
+}
+
+ctrlm_rcu_wakeup_config_t ctrlm_obj_controller_rf4ce_t::get_wakeup_config() const {
+    return CTRLM_RCU_WAKEUP_CONFIG_NONE;
+}
+
+std::vector<uint16_t> ctrlm_obj_controller_rf4ce_t::get_wakeup_custom_list() const {
+    return std::vector<uint16_t>();
 }

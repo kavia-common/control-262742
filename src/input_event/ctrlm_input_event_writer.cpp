@@ -145,3 +145,13 @@ uint16_t ctrlm_input_event_writer::write_event(ctrlm_key_code_t code, ctrlm_key_
 
     return param.key_code;
 }
+
+bool ctrlm_input_event_writer::get_meta_data(struct stat &file_meta_data) {
+    int ret = fstat(fd_, &file_meta_data);
+    if (ret == -1) {
+        int errsv = errno;
+        XLOGD_ERROR("fstat() failed: error = <%d>, <%s>", errsv, std::strerror(errsv));
+        return false;
+    }
+    return true;
+}

@@ -628,14 +628,18 @@ public:
    virtual void           controller_irdb_status_updated(const ctrlm_rf4ce_controller_irdb_status_t& status);
    guint8                 polling_methods_get() const;
 
-   virtual bool               get_connected() const;
-   virtual std::string        get_name() const;
-   virtual std::string        get_manufacturer() const;
-   virtual ctrlm_sw_version_t get_sw_revision() const;
-   virtual ctrlm_hw_version_t get_hw_revision() const;
-   virtual std::string        get_fw_revision() const;
-   virtual uint8_t            get_battery_percent() const;
-   virtual uint16_t           get_last_wakeup_key() const;
+   virtual bool                      get_connected() const;
+   virtual std::string               get_name() const;
+   virtual std::string               get_manufacturer() const;
+   virtual std::string               get_model() const;
+   virtual ctrlm_sw_version_t        get_sw_revision() const;
+   virtual ctrlm_hw_version_t        get_hw_revision() const;
+   virtual std::string               get_fw_revision() const;
+   virtual uint8_t                   get_battery_percent() const;
+   virtual uint16_t                  get_last_wakeup_key() const;
+   virtual ctrlm_rcu_wakeup_config_t get_wakeup_config() const;
+   virtual std::vector<uint16_t>     get_wakeup_custom_list() const;
+
    virtual void               process_event_key(ctrlm_key_status_t key_status, uint16_t key_code, bool mask);
    virtual std::string        controller_type_str_get(void);
 

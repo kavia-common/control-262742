@@ -1669,7 +1669,7 @@ void ctrlm_obj_network_ble_t::ind_process_rcu_status(void *data, int size) {
 
             switch (dqm->property_updated) {
                case CTRLM_HAL_BLE_PROPERTY_DEVICE_ID:
-                  controller->setDeviceMinorID(dqm->rcu_data.device_minor_id);
+                  controller->set_device_minor_id(dqm->rcu_data.device_minor_id);
                   break;
                case CTRLM_HAL_BLE_PROPERTY_NAME:
                   controller->setName(string(dqm->rcu_data.name), true);

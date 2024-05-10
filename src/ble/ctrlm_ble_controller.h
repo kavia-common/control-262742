@@ -93,8 +93,6 @@ public:
    virtual uint8_t                  get_battery_percent() const;
    void                             setConnected(bool connected);
    virtual bool                     get_connected() const;
-   void                             setDeviceMinorID(int device_minor_id);
-   virtual int                      get_device_minor_id() const;
    void                             setSerialNumber(const std::string &sn, bool write_to_db = false);
    virtual std::string              get_serial_number() const;
    void                             setManufacturer(const std::string &controller_manufacturer, bool write_to_db = false);
@@ -168,7 +166,6 @@ private:
    std::shared_ptr<ctrlm_ble_sw_version_t> sw_revision_;
    std::shared_ptr<ctrlm_ble_hw_version_t> hw_revision_;
    std::shared_ptr<ctrlm_uint64_db_attr_t> battery_percent_;
-   int                                     device_minor_id_      = 0;
 
    bool                                    upgrade_in_progress_  = false;
    bool                                    upgrade_attempted_    = false;

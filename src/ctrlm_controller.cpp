@@ -264,9 +264,13 @@ void ctrlm_obj_controller_t::update_voice_metrics(bool is_short_utterance, uint3
    voice_metrics_->print(__FUNCTION__, true);
 }
 
+void ctrlm_obj_controller_t::set_device_minor_id(int device_minor_id) {
+    XLOGD_DEBUG("Controller %u set device ID to %d", controller_id_get(), device_minor_id);
+    device_minor_id_ = device_minor_id;
+}
+
 int ctrlm_obj_controller_t::get_device_minor_id() const {
-    XLOGD_WARN("not implemented.");
-    return 0;
+    return device_minor_id_;
 }
 
 bool ctrlm_obj_controller_t::get_connected() const {

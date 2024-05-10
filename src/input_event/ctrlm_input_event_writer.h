@@ -24,6 +24,7 @@
 #include <string>
 #include <map>
 #include <linux/input.h>
+#include <sys/stat.h>
 #include "ctrlm_ipc_key_codes.h"
 #include "ctrlm_ipc.h"
 
@@ -116,6 +117,7 @@ public:
     bool     init(std::string uinput_name, uint32_t vendor, uint32_t product);
     void     shutdown(void);
     uint16_t write_event(ctrlm_key_code_t code, ctrlm_key_status_t status);
+    bool     get_meta_data(struct stat &file_meta_data);
 };
 
 #endif

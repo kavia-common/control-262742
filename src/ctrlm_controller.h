@@ -66,6 +66,8 @@ public:
    std::string             partner_id_get() const;
    std::string             experience_get() const;
    std::string             stb_name_get() const;
+   void                    set_device_minor_id(int device_minor_id);
+   int                     get_device_minor_id() const;
 
    virtual ctrlm_controller_capabilities_t get_capabilities() const;
 
@@ -80,7 +82,6 @@ public:
 
    virtual bool            is_stale(time_t stale_time_threshold) const;
 
-   virtual int                       get_device_minor_id() const;
    virtual bool                      get_connected() const;
    virtual std::string               get_name() const;
    virtual std::string               get_manufacturer() const;
@@ -119,6 +120,8 @@ protected:
    uint8_t                                 ota_failure_type_z_cnt_  = 0;
    uint8_t                                 ota_failure_cnt_session_ = 0;
    std::shared_ptr<ctrlm_uint64_db_attr_t> ota_failure_cnt_from_last_success_;
+
+   int                                     device_minor_id_      = 0;
 };
 
 #endif

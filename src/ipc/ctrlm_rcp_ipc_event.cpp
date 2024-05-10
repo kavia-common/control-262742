@@ -126,7 +126,7 @@ json_t *ctrlm_rcp_ipc_net_status_t::to_json() const
 
 void ctrlm_rcp_ipc_net_status_t::populate_status(const ctrlm_obj_network_t &network)
 {
-    api_revision_ = CTRLM_BLE_IARM_BUS_API_REVISION;
+    api_revision_ = CTRLM_MAIN_IARM_BUS_API_REVISION;
     net_type_     = network.type_get();
     net_id_       = network.network_id_get();
     result_       = CTRLM_IARM_CALL_RESULT_INVALID;

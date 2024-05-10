@@ -82,8 +82,8 @@ bool ctrlm_rcp_ipc_iarm_thunder_t::on_status(const ctrlm_rcp_ipc_net_status_t &n
         return(false);
     }
 
-    if (net_status.get_api_revision() != CTRLM_BLE_IARM_BUS_API_REVISION) {
-        XLOGD_ERROR("Wrong ctrlm BLE API revision - should be %d, event is %d", CTRLM_BLE_IARM_BUS_API_REVISION, net_status.get_api_revision());
+    if (net_status.get_api_revision() != CTRLM_MAIN_IARM_BUS_API_REVISION) {
+        XLOGD_ERROR("Wrong ctrlm API revision - should be %d, event is %d", CTRLM_MAIN_IARM_BUS_API_REVISION, net_status.get_api_revision());
         return(false);
     }
 

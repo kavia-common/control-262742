@@ -214,15 +214,6 @@ bool ctrlm_obj_controller_ble_t::getOTAProductName(string &name) {
    return true;
 }
 
-void ctrlm_obj_controller_ble_t::setDeviceMinorID(int device_minor_id) {
-   XLOGD_DEBUG("Controller %u set device ID to %d", controller_id_get(), device_minor_id);
-   device_minor_id_ = device_minor_id;
-}
-
-int ctrlm_obj_controller_ble_t::get_device_minor_id() const {
-   return device_minor_id_;
-}
-
 void ctrlm_obj_controller_ble_t::setConnected(bool connected) {
    XLOGD_DEBUG("Controller %u set connected to <%d>", controller_id_get(), connected);
    connected_ = connected;

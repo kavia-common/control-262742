@@ -38,7 +38,7 @@ bool ctrlm_ipc_iarm_t::register_iarm_call(const char *call, IARM_BusCall_t handl
 bool ctrlm_ipc_iarm_t::broadcast_iarm_event(const char *bus_name, int event, json_t* event_data) const
 {
     bool ret = false;
-    if(strcmp(bus_name, CTRLM_MAIN_IARM_BUS_NAME) || !event_data) {
+    if(!event_data) {
         return(ret);
     }
 
