@@ -226,6 +226,15 @@ AC_ARG_ENABLE([breakpad],
 esac],[breakpad=false])
 AM_CONDITIONAL([BREAKPAD_ENABLED], [test x$breakpad = xtrue])
 
+AC_ARG_ENABLE([fdc],
+[  --enable-fdc    Turn on file descriptor check support],
+[case "${enableval}" in
+  yes) fdc=true ;;
+  no)  fdc=false ;;
+  *) AC_MSG_ERROR([bad value ${enableval} for --enable-fdc]) ;;
+esac],[fdc=false])
+AM_CONDITIONAL([FDC_ENABLED], [test x$fdc = xtrue])
+
 AC_ARG_ENABLE([dunfell-build],
 [  --enable-dunfell-build    Turn on dunfell build support],
 [case "${enableval}" in
