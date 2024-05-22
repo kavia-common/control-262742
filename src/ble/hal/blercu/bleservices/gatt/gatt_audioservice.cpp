@@ -115,6 +115,8 @@ void GattAudioService::init()
 
     m_stateMachine.addTransition(StreamingSuperState,       GattErrorEvent,             ReadyState);
 
+    m_stateMachine.addTransition(StreamingSuperState,       StopServiceRequestEvent,    IdleState);
+
 
     // connect to the state entry / exit signals
     m_stateMachine.addEnteredHandler(std::bind(&GattAudioService::onEnteredState, this, std::placeholders::_1));
