@@ -56,8 +56,6 @@ using namespace std;
 #define CTRLM_BLE_UPGRADE_CONTINUE_TIMEOUT    (MINUTE_IN_MILLISECONDS * 5)    // 5 minutes
 #define CTRLM_BLE_UPGRADE_PAUSE_TIMEOUT       (MINUTE_IN_MILLISECONDS * 2)    // 2 minutes
 
-#define CODE_VOICE_KEY      66
-
 typedef struct {
    guint upgrade_controllers_timer_tag;
    guint upgrade_pause_timer_tag;
@@ -1744,7 +1742,7 @@ void ctrlm_obj_network_ble_t::ind_process_keypress(void *data, int size) {
 
       if (key_status == CTRLM_KEY_STATUS_DOWN) {
 
-         if (dqm->event.code == CODE_VOICE_KEY) {
+         if (controller->isVoiceKey(dqm->event.code)) {
 
             XLOGD_INFO("------------------------------------------------------------------------");
             XLOGD_INFO("CODE_VOICE_KEY button PRESSED event for device: %s", controller->ieee_address_get().to_string().c_str());
@@ -1794,7 +1792,7 @@ void ctrlm_obj_network_ble_t::ind_process_keypress(void *data, int size) {
 
       } else if (key_status == CTRLM_KEY_STATUS_UP) {
 
-         if (dqm->event.code == CODE_VOICE_KEY) {
+         if (controller->isVoiceKey(dqm->event.code)) {
 
             XLOGD_INFO("------------------------------------------------------------------------");
             XLOGD_INFO("CODE_VOICE_KEY button RELEASED event for device: %s", controller->ieee_address_get().to_string().c_str());

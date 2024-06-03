@@ -530,6 +530,13 @@ bool ctrlm_obj_controller_ble_t::is_stale(time_t stale_time_threshold) const {
    return false;
 }
 
+bool ctrlm_obj_controller_ble_t::isVoiceKey(uint16_t key_code) const {
+   if(key_code == voice_key_code_) {
+      return true;
+   }
+   return false;
+}
+
 void ctrlm_obj_controller_ble_t::setSupportedIrdbs(ctrlm_irdb_vendor_t* vendors, int num_supported) {
    if (vendors == NULL) {
       XLOGD_ERROR("vendors is NULL");
