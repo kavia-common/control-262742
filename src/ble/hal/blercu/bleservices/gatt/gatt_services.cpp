@@ -29,7 +29,7 @@
 
 #include "gatt_services.h"
 
-#include "gatt_audioservice.h"
+#include "gatt_audioservice_rdk.h"
 #include "gatt_batteryservice.h"
 #include "gatt_deviceinfoservice.h"
 #include "gatt_findmeservice.h"
@@ -59,7 +59,7 @@ GattServices::GattServices(const BleAddress &address,
     : m_isAlive(make_shared<bool>(true))
     , m_address(address)
     , m_gattProfile(gattProfile)
-    , m_audioService(make_shared<GattAudioService>(mainLoop))
+    , m_audioServiceRdk(make_shared<GattAudioServiceRdk>(mainLoop))
     , m_deviceInfoService(make_shared<GattDeviceInfoService>(mainLoop))
     , m_batteryService(make_shared<GattBatteryService>(mainLoop))
     , m_findMeService(make_shared<GattFindMeService>(mainLoop))
@@ -208,7 +208,7 @@ void GattServices::onEnteredState(int state)
             break;
 
         case StartingAudioServiceState:
-            startService(m_audioService, AudioServiceReadyEvent);
+            startService(m_audioServiceRdk, AudioServiceReadyEvent);
             break;
 
         case StartingInfraredServiceState:
@@ -232,7 +232,7 @@ void GattServices::onEnteredState(int state)
             m_deviceInfoService->stop();
             m_batteryService->stop();
             m_findMeService->stop();
-            m_audioService->stop();
+            m_audioServiceRdk->stop();
             m_infraredService->stop();
             m_upgradeService->stop();
 
@@ -345,7 +345,7 @@ bool GattServices::isReady() const
  */
 shared_ptr<BleRcuAudioService> GattServices::audioService() const
 {
-    return m_audioService;
+    return m_audioServiceRdk;
 }
 
 // -----------------------------------------------------------------------------

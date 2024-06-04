@@ -45,9 +45,9 @@ using namespace std;
 //   {00000000-0000-1000-8000-00805F9B34FB}
 #define STANDARD_BASE_UUID   "0000-1000-8000-00805f9b34fb"
 
-// The following is the base UUID for custom defined bluetooth APIs
+// The following is the base UUID for custom defined RDK bluetooth APIs
 //   {00000000-bdf0-407c-aaff-d09967f31acd}
-#define CUSTOM_BASE_UUID    "bdf0-407c-aaff-d09967f31acd"
+#define CUSTOM_RDK_BASE_UUID    "bdf0-407c-aaff-d09967f31acd"
 
 
 static bool ConstructUuid(const uint32_t head, const char *base, uuid_t uuid)
@@ -95,23 +95,23 @@ BleUuid::BleUuid(DescriptorType uuid)
     }
 }
 
-BleUuid::BleUuid(CustomServiceType uuid)
+BleUuid::BleUuid(CustomRdkServiceType uuid)
 {
-    if (!ConstructUuid(uuid, CUSTOM_BASE_UUID, m_uuid)) {
+    if (!ConstructUuid(uuid, CUSTOM_RDK_BASE_UUID, m_uuid)) {
         uuid_clear(m_uuid);
     }
 }
 
-BleUuid::BleUuid(CustomCharacteristicType uuid)
+BleUuid::BleUuid(CustomRdkCharacteristicType uuid)
 {
-    if (!ConstructUuid(uuid, CUSTOM_BASE_UUID, m_uuid)) {
+    if (!ConstructUuid(uuid, CUSTOM_RDK_BASE_UUID, m_uuid)) {
         uuid_clear(m_uuid);
     }
 }
 
-BleUuid::BleUuid(CustomDescriptorType uuid)
+BleUuid::BleUuid(CustomRdkDescriptorType uuid)
 {
-    if (!ConstructUuid(uuid, CUSTOM_BASE_UUID, m_uuid)) {
+    if (!ConstructUuid(uuid, CUSTOM_RDK_BASE_UUID, m_uuid)) {
         uuid_clear(m_uuid);
     }
 }
@@ -162,7 +162,7 @@ BleUuid::~BleUuid()
  */
 string BleUuid::name() const
 {
-    if      (*this == BleUuid(Voice))                                     {return string("Voice");}
+    if      (*this == BleUuid(RdkVoice))                                  {return string("RdkVoice");}
     else if (*this == BleUuid(SkyQInfrared))                              {return string("Infrared");}
     else if (*this == BleUuid(SkyQFirmwareUpgrade))                       {return string("Firmware Upgrade");}
     else if (*this == BleUuid(ComcastRemoteControl))                      {return string("Comcast Remote Control");}

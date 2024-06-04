@@ -51,7 +51,7 @@ public:
                 "services": {
                     "type": "gatt",
                     "supported": [
-                        "audio",
+                        "audioRdk",
                         "battery",
                         "deviceInfo",
                         "findMe",
@@ -71,7 +71,7 @@ public:
                 "services": {
                     "type": "gatt",
                     "supported": [
-                        "audio",
+                        "audioRdk",
                         "battery",
                         "deviceInfo",
                         "findMe",
@@ -92,7 +92,7 @@ public:
                 "services": {
                     "type": "gatt",
                     "supported": [
-                        "audio",
+                        "audioRdk",
                         "battery",
                         "deviceInfo",
                         "findMe",
@@ -112,7 +112,7 @@ public:
                 "services": {
                         "type": "gatt",
                         "supported": [
-                                "audio",
+                                "audioRdk",
                                 "battery",
                                 "deviceInfo",
                                 "findMe",
@@ -132,7 +132,7 @@ public:
                 "services": {
                     "type": "gatt",
                     "supported": [
-                        "audio",
+                        "audioRdk",
                         "battery",
                         "deviceInfo",
                         "findMe",
@@ -152,7 +152,7 @@ public:
                 "services": {
                     "type": "gatt",
                     "supported": [
-                        "audio",
+                        "audioRdk",
                         "battery",
                         "deviceInfo",
                         "findMe",
@@ -173,7 +173,7 @@ public:
                 "services": {
                     "type": "gatt",
                     "supported": [
-                        "audio",
+                        "audioRdk",
                         "battery",
                         "deviceInfo",
                         "findMe",
@@ -194,7 +194,7 @@ public:
                 "services": {
                     "type": "gatt",
                     "supported": [
-                        "audio",
+                        "audioRdk",
                         "battery",
                         "deviceInfo",
                         "findMe",

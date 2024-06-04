@@ -38,7 +38,7 @@
 
 class BleGattProfile;
 
-class GattAudioService;
+class GattAudioServiceRdk;
 class GattDeviceInfoService;
 class GattBatteryService;
 class GattFindMeService;
@@ -109,7 +109,7 @@ private:
 
     StateMachine m_stateMachine;
 
-    std::shared_ptr<GattAudioService> m_audioService;
+    std::shared_ptr<GattAudioServiceRdk> m_audioServiceRdk;
     std::shared_ptr<GattDeviceInfoService> m_deviceInfoService;
     std::shared_ptr<GattBatteryService> m_batteryService;
     std::shared_ptr<GattFindMeService> m_findMeService;

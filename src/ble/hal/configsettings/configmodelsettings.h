@@ -79,7 +79,7 @@ public:
 public:
     enum Service {
         NoServices = 0x00,
-        AudioService = 0x01,
+        AudioServiceRdk = 0x01,
         BatteryService = 0x02,
         DeviceInfoService = 0x04,
         FindMeService = 0x08,

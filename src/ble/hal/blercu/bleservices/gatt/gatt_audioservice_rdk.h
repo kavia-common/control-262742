@@ -27,8 +27,8 @@
 //  gatt_audioservice.h
 //
 
-#ifndef GATT_AUDIOSERVICE_H
-#define GATT_AUDIOSERVICE_H
+#ifndef GATT_AUDIOSERVICE_RDK_H
+#define GATT_AUDIOSERVICE_RDK_H
 
 #include "blercu/bleservices/blercuaudioservice.h"
 #include "blercu/blercuerror.h"
@@ -43,11 +43,11 @@ class BleGattCharacteristic;
 class GattAudioPipe;
 
 
-class GattAudioService : public BleRcuAudioService
+class GattAudioServiceRdk : public BleRcuAudioService
 {
 public:
-    GattAudioService(GMainLoop* mainLoop = NULL);
-    ~GattAudioService() final;
+    GattAudioServiceRdk(GMainLoop* mainLoop = NULL);
+    ~GattAudioServiceRdk() final;
 
 public:
     static BleUuid uuid();
@@ -168,4 +168,4 @@ private:
     static const Event::Type OutputPipeCloseEvent       = Event::Type(Event::User + 9);
 };
 
-#endif // !defined(GATT_AUDIOSERVICE_H)
+#endif // !defined(GATT_AUDIOSERVICE_RDK_H)

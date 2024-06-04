@@ -48,8 +48,8 @@ public:
         ScanParameters = 0x1813,
     };
 
-    enum CustomServiceType {
-        Voice = 0xf800,
+    enum CustomRdkServiceType {
+        RdkVoice = 0xf800,
         SkyQInfrared = 0xf801,
         SkyQFirmwareUpgrade = 0xf802,
         ComcastRemoteControl = 0xf803,
@@ -83,7 +83,7 @@ public:
         PnPID = 0x2a50,
     };
 
-    enum CustomCharacteristicType {
+    enum CustomRdkCharacteristicType {
         AudioCodecs = 0xea00,
         AudioGain = 0xea01,
         AudioControl = 0xea02,
@@ -110,7 +110,7 @@ public:
         ReportReference = 0x2908,
     };
 
-    enum CustomDescriptorType {
+    enum CustomRdkDescriptorType {
         InfraredSignalReference = 0xeb04,
         InfraredSignalConfiguration = 0xeb05,
         FirmwarePacketWindowSize = 0xec03,
@@ -124,9 +124,9 @@ public:
     BleUuid(ServiceType uuid);
     BleUuid(CharacteristicType uuid);
     BleUuid(DescriptorType uuid);
-    BleUuid(CustomServiceType uuid);
-    BleUuid(CustomCharacteristicType uuid);
-    BleUuid(CustomDescriptorType uuid);
+    BleUuid(CustomRdkServiceType uuid);
+    BleUuid(CustomRdkCharacteristicType uuid);
+    BleUuid(CustomRdkDescriptorType uuid);
     explicit BleUuid(uint16_t uuid);
     explicit BleUuid(uint32_t uuid);
     explicit BleUuid(const std::string &uuid);

@@ -27,7 +27,7 @@
 //  gatt_audioservice.cpp
 //
 
-#include "gatt_audioservice.h"
+#include "gatt_audioservice_rdk.h"
 #include "gatt_audiopipe.h"
 
 #include "blercu/blegattservice.h"
@@ -41,10 +41,10 @@
 
 using namespace std;
 
-const BleUuid GattAudioService::m_serviceUuid(BleUuid::Voice);
+const BleUuid GattAudioServiceRdk::m_serviceUuid(BleUuid::RdkVoice);
 
 
-GattAudioService::GattAudioService(GMainLoop* mainLoop)
+GattAudioServiceRdk::GattAudioServiceRdk(GMainLoop* mainLoop)
     : m_isAlive(make_shared<bool>(true))
     , m_packetsPerFrame(5)
     , m_timeoutEventId(-1)
@@ -62,7 +62,7 @@ GattAudioService::GattAudioService(GMainLoop* mainLoop)
     init();
 }
 
-GattAudioService::~GattAudioService()
+GattAudioServiceRdk::~GattAudioServiceRdk()
 {
     *m_isAlive = false;
     // ensure the service is stopped
@@ -74,7 +74,7 @@ GattAudioService::~GattAudioService()
     Returns the constant gatt service uuid.
 
  */
-BleUuid GattAudioService::uuid()
+BleUuid GattAudioServiceRdk::uuid()
 {
     return m_serviceUuid;
 }
@@ -85,9 +85,9 @@ BleUuid GattAudioService::uuid()
 
     Configures and starts the state machine
  */
-void GattAudioService::init()
+void GattAudioServiceRdk::init()
 {
-    m_stateMachine.setObjectName("GattAudioService");
+    m_stateMachine.setObjectName("GattAudioServiceRdk");
 
     // add all the states and the super state groupings
     m_stateMachine.addState(IdleState, "Idle");
@@ -120,8 +120,8 @@ void GattAudioService::init()
 
 
     // connect to the state entry / exit signals
-    m_stateMachine.addEnteredHandler(Slot<int>(m_isAlive, std::bind(&GattAudioService::onEnteredState, this, std::placeholders::_1)));
-    m_stateMachine.addExitedHandler(Slot<int>(m_isAlive, std::bind(&GattAudioService::onExitedState, this, std::placeholders::_1)));
+    m_stateMachine.addEnteredHandler(Slot<int>(m_isAlive, std::bind(&GattAudioServiceRdk::onEnteredState, this, std::placeholders::_1)));
+    m_stateMachine.addExitedHandler(Slot<int>(m_isAlive, std::bind(&GattAudioServiceRdk::onExitedState, this, std::placeholders::_1)));
 
 
     // set the initial state of the state machine and start it
@@ -137,7 +137,7 @@ void GattAudioService::init()
     characteristic, returns \c true on success and \c false on failure.
 
  */
-bool GattAudioService::getAudioCodecsCharacteristic(const shared_ptr<const BleGattService> &gattService)
+bool GattAudioServiceRdk::getAudioCodecsCharacteristic(const shared_ptr<const BleGattService> &gattService)
 {
     // don't re-create if we already have valid proxies
     if (m_audioCodecsCharacteristic && m_audioCodecsCharacteristic->isValid()) {
@@ -165,7 +165,7 @@ bool GattAudioService::getAudioCodecsCharacteristic(const shared_ptr<const BleGa
     characteristic, returns \c true on success and \c false on failure.
 
  */
-bool GattAudioService::getAudioGainCharacteristic(const shared_ptr<const BleGattService> &gattService)
+bool GattAudioServiceRdk::getAudioGainCharacteristic(const shared_ptr<const BleGattService> &gattService)
 {
     // don't re-create if we already have valid proxies
     if (m_audioGainCharacteristic && m_audioGainCharacteristic->isValid()) {
@@ -193,7 +193,7 @@ bool GattAudioService::getAudioGainCharacteristic(const shared_ptr<const BleGatt
     characteristic, returns \c true on success and \c false on failure.
 
  */
-bool GattAudioService::getAudioControlCharacteristic(const shared_ptr<const BleGattService> &gattService)
+bool GattAudioServiceRdk::getAudioControlCharacteristic(const shared_ptr<const BleGattService> &gattService)
 {
     // don't re-create if we already have valid proxies
     if (m_audioCtrlCharacteristic && m_audioCtrlCharacteristic->isValid()){
@@ -218,7 +218,7 @@ bool GattAudioService::getAudioControlCharacteristic(const shared_ptr<const BleG
     characteristic, returns \c true on success and \c false on failure.
 
  */
-bool GattAudioService::getAudioDataCharacteristic(const shared_ptr<const BleGattService> &gattService)
+bool GattAudioServiceRdk::getAudioDataCharacteristic(const shared_ptr<const BleGattService> &gattService)
 {
     // don't re-create if we already have valid proxies
     if (m_audioDataCharacteristic && m_audioDataCharacteristic->isValid()){
@@ -241,7 +241,7 @@ bool GattAudioService::getAudioDataCharacteristic(const shared_ptr<const BleGatt
     streaming.  When a reply is received we signal that this service is now
     ready.
  */
-bool GattAudioService::start(const shared_ptr<const BleGattService> &gattService)
+bool GattAudioServiceRdk::start(const shared_ptr<const BleGattService> &gattService)
 {
     // sanity check the supplied info is valid
     if (!gattService->isValid() || (gattService->uuid() != m_serviceUuid)) {
@@ -276,7 +276,7 @@ bool GattAudioService::start(const shared_ptr<const BleGattService> &gattService
     Stops the service
 
  */
-void GattAudioService::stop()
+void GattAudioServiceRdk::stop()
 {
     // if currently streaming then set the last error as 'disconnected'
     if (m_stateMachine.inState(StreamingSuperState)) {
@@ -292,7 +292,7 @@ void GattAudioService::stop()
     \reimp
 
  */
-bool GattAudioService::isReady() const
+bool GattAudioServiceRdk::isReady() const
 {
     return m_stateMachine.inState( { ReadyState, StreamingSuperState } );
 }
@@ -302,7 +302,7 @@ bool GattAudioService::isReady() const
     \reimp
 
  */
-bool GattAudioService::isStreaming() const
+bool GattAudioServiceRdk::isStreaming() const
 {
     return m_stateMachine.inState(StreamingState);
 }
@@ -312,7 +312,7 @@ bool GattAudioService::isStreaming() const
     \internal
 
  */
-void GattAudioService::onEnteredState(int state)
+void GattAudioServiceRdk::onEnteredState(int state)
 {
     switch (state) {
         case IdleState:
@@ -354,7 +354,7 @@ void GattAudioService::onEnteredState(int state)
     \internal
 
  */
-void GattAudioService::onExitedState(int state)
+void GattAudioServiceRdk::onExitedState(int state)
 {
     switch (state) {
         case StreamingState:
@@ -380,7 +380,7 @@ void GattAudioService::onExitedState(int state)
     the app.
 
  */
-void GattAudioService::onEnteredEnableNotificationsState()
+void GattAudioServiceRdk::onEnteredEnableNotificationsState()
 {
     auto replyHandler = [this](PendingReply<> *reply)
         {
@@ -407,7 +407,7 @@ void GattAudioService::onEnteredEnableNotificationsState()
     } else {
         m_audioDataCharacteristic->enableNotifications(
                 Slot<const std::vector<uint8_t> &>(m_isAlive,
-                    std::bind(&GattAudioService::onAudioDataNotification, this, std::placeholders::_1)), 
+                    std::bind(&GattAudioServiceRdk::onAudioDataNotification, this, std::placeholders::_1)), 
                 PendingReply<>(m_isAlive, replyHandler));
     }
 }
@@ -420,7 +420,7 @@ void GattAudioService::onEnteredEnableNotificationsState()
     GATT write to enable the audio streaming on the RCU.
 
  */
-void GattAudioService::onEnteredStartStreamingState()
+void GattAudioServiceRdk::onEnteredStartStreamingState()
 {
     // lambda invoked when the request returns
     auto replyHandler = [this](PendingReply<> *reply)
@@ -453,7 +453,7 @@ void GattAudioService::onEnteredStartStreamingState()
     start streaming and complete the promise.
 
  */
-void GattAudioService::onEnteredStreamingState()
+void GattAudioServiceRdk::onEnteredStreamingState()
 {
     // sanity check we have an audio output pipe
     if (!m_audioPipe) {
@@ -470,7 +470,7 @@ void GattAudioService::onEnteredStreamingState()
 
     // connect to the closed signal from the client audio pipe
     m_audioPipe->addOutputPipeClosedSlot(Slot<>(m_isAlive, 
-            std::bind(&GattAudioService::onOutputPipeClosed, this)));
+            std::bind(&GattAudioServiceRdk::onOutputPipeClosed, this)));
 
 
     // and finally start the audio pipe
@@ -507,7 +507,7 @@ void GattAudioService::onEnteredStreamingState()
     stop streaming.
 
  */
-void GattAudioService::onExitedStreamingState()
+void GattAudioServiceRdk::onExitedStreamingState()
 {
     // destroy the audio pipe
     if (!m_audioPipe) {
@@ -549,7 +549,7 @@ void GattAudioService::onExitedStreamingState()
     In this state we just send a request to the RCU to stop streaming.
 
  */
-void GattAudioService::onEnteredStopStreamingState()
+void GattAudioServiceRdk::onEnteredStopStreamingState()
 {
 
     // lambda invoked when the request returns
@@ -583,7 +583,7 @@ void GattAudioService::onEnteredStopStreamingState()
     Private slot called when the state machine leaves the 'streaming super'
     state. In this state we destroy the output fifo as the streaming has stopped.
  */
-void GattAudioService::onExitedStreamingSuperState()
+void GattAudioServiceRdk::onExitedStreamingSuperState()
 {
     // close the streaming pipe (if we haven't already)
     if (m_audioPipe) {
@@ -617,7 +617,7 @@ void GattAudioService::onExitedStreamingSuperState()
     Called when a notification is received from the Audio Data characteristic.
 
  */
-void GattAudioService::onAudioDataNotification(const vector<uint8_t> &value)
+void GattAudioServiceRdk::onAudioDataNotification(const vector<uint8_t> &value)
 {
     // This way the streamingChanged signal is emitted only when we actually receive
     // audio data.  But this should only be emitted for the first notification.
@@ -647,7 +647,7 @@ void GattAudioService::onAudioDataNotification(const vector<uint8_t> &value)
     to stop the audio streaming.
 
  */
-void GattAudioService::onOutputPipeClosed()
+void GattAudioServiceRdk::onOutputPipeClosed()
 {
     XLOGD_INFO("audio output pipe closed");
 
@@ -664,7 +664,7 @@ void GattAudioService::onOutputPipeClosed()
     \note This may block for the slave latency period, which is 5 seconds.
 
  */
-uint8_t GattAudioService::gainLevel() const
+uint8_t GattAudioServiceRdk::gainLevel() const
 {
     return m_gainLevel;
 }
@@ -674,7 +674,7 @@ uint8_t GattAudioService::gainLevel() const
     \overload
     Audio Codecs bit mask listing the codecs supported by the remote
  */
-uint32_t GattAudioService::audioCodecs() const
+uint32_t GattAudioServiceRdk::audioCodecs() const
 {
     return m_audioCodecs;
 }
@@ -687,7 +687,7 @@ uint32_t GattAudioService::audioCodecs() const
     propery of the characteristic which contains the current gain level.
 
  */
-void GattAudioService::requestGainLevel()
+void GattAudioServiceRdk::requestGainLevel()
 {
     // lambda invoked when the request returns
     auto replyHandler = [this](PendingReply<std::vector<uint8_t>> *reply)
@@ -721,7 +721,7 @@ void GattAudioService::requestGainLevel()
     propery of the characteristic which contains the current audio codec.
 
  */
-void GattAudioService::requestAudioCodecs()
+void GattAudioServiceRdk::requestAudioCodecs()
 {
     // lambda invoked when the request returns
     auto replyHandler = [this](PendingReply<std::vector<uint8_t>> *reply)
@@ -757,7 +757,7 @@ void GattAudioService::requestAudioCodecs()
     \note This may block for the slave latency period, which is 5 seconds.
 
  */
-void GattAudioService::setGainLevel(uint8_t level)
+void GattAudioServiceRdk::setGainLevel(uint8_t level)
 {
     // check if the service is running, if not give up
     if (!m_audioGainCharacteristic || m_stateMachine.inState(IdleState)) {
@@ -790,7 +790,7 @@ void GattAudioService::setGainLevel(uint8_t level)
     \overload
 
  */
-void GattAudioService::startStreaming(Encoding encoding, PendingReply<int> &&reply)
+void GattAudioServiceRdk::startStreaming(Encoding encoding, PendingReply<int> &&reply)
 {
     // check the current state
     if (m_stateMachine.state() != ReadyState) {
@@ -836,7 +836,7 @@ void GattAudioService::startStreaming(Encoding encoding, PendingReply<int> &&rep
     \overload
 
  */
-void GattAudioService::stopStreaming(PendingReply<> &&reply)
+void GattAudioServiceRdk::stopStreaming(PendingReply<> &&reply)
 {
     // check the service is ready
     if (m_stateMachine.state() != StreamingState) {
@@ -869,7 +869,7 @@ void GattAudioService::stopStreaming(PendingReply<> &&reply)
     state even across the service starting / stopping.
 
  */
-void GattAudioService::status(uint32_t &lastError, uint32_t &expectedPackets, uint32_t &actualPackets)
+void GattAudioServiceRdk::status(uint32_t &lastError, uint32_t &expectedPackets, uint32_t &actualPackets)
 {
     // if the audio pipe is still alive then use the latest stats from that
     if (m_audioPipe) {

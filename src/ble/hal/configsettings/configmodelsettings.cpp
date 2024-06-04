@@ -71,8 +71,8 @@ ConfigModelSettingsData::ConfigModelSettingsData(const ConfigModelSettingsData &
 bool ConfigModelSettingsData::stringToServiceFlag(const std::string &name,
                                                   ConfigModelSettings::Service *service) const
 {
-    if (name.compare("audio") == 0) {
-        *service = ConfigModelSettings::AudioService;
+    if (name.compare("audioRdk") == 0) {
+        *service = ConfigModelSettings::AudioServiceRdk;
     } else if (name.compare("battery") == 0) {
         *service = ConfigModelSettings::BatteryService;
     } else if (name.compare("deviceInfo") == 0) {
