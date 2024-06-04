@@ -39,17 +39,12 @@
 // class VoiceCodec;
 // class UnixPipeNotifier;
 
-
 class GattAudioPipe
 {
 public:
-    enum InputCodec {
-        IMADVICodec,
-        G726Codec
-    };
+    using cbFrameValidator = std::function<void(const uint8_t *frame, uint32_t frameCount)>;
 
-public:
-    explicit GattAudioPipe(int outputPipeFd = -1);
+    explicit GattAudioPipe(uint8_t frameSize, cbFrameValidator frameValidator = NULL, int outputPipeFd = -1);
     ~GattAudioPipe();
 
 public:
@@ -60,12 +55,12 @@ public:
     bool start();
     void stop();
 
-    int framesReceived() const;
-    int framesExpected() const;
+    uint32_t framesReceived() const;
+    uint32_t framesExpected(uint32_t lostFrameCount, uint32_t usecPerFrame) const;
 
     int takeOutputReadFd();
 
-    void addNotification(const uint8_t value[20]);
+    void addNotification(const uint8_t value[20], const uint8_t length);
 
 // signals:
     inline void addOutputPipeClosedSlot(const Slot<> &func)
@@ -78,7 +73,7 @@ private:
 private:
     void onOutputPipeException(int pipeFd);
 
-    void processAudioFrame(const uint8_t frame[100]);
+    void processAudioFrame();
 
 private:
     std::shared_ptr<bool> m_isAlive;
@@ -86,17 +81,16 @@ private:
     int m_outputPipeRdFd;
     int m_outputPipeWrFd;
 
-    uint8_t m_frameBuffer[100];
+    uint8_t m_frameSize;
+    uint8_t m_frameBuffer[140];
     size_t m_frameBufferOffset;
+    cbFrameValidator m_frameValidator;
 
     bool m_running;
 
-    int m_frameCount;
+    uint32_t m_frameCount;
     GTimer* m_recordingTimer;
     double m_recordingDuration;
-
-    int m_missedSequences;
-    uint8_t m_lastSequenceNumber;
 };
 
 

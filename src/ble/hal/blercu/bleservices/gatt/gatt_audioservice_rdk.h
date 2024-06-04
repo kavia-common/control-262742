@@ -79,6 +79,8 @@ public:
     void startStreaming(Encoding encoding, PendingReply<int> &&reply) override;
     void stopStreaming(PendingReply<> &&reply) override;
 
+    void validateFrame(const uint8_t *frame, uint32_t frameCount);
+
     void status(uint32_t &lastError, uint32_t &expectedPackets, uint32_t &actualPackets) override;
 
 
@@ -148,6 +150,9 @@ private:
 
     std::shared_ptr<GattAudioPipe> m_audioPipe;
     bool m_emitOneTimeStreamingSignal;
+
+    uint32_t m_missedSequences;
+    uint8_t m_lastSequenceNumber;
 
 private:
     static const BleUuid m_serviceUuid;

@@ -38,6 +38,8 @@
 #include <unistd.h>
 #include <errno.h>
 
+// The duration of audio in a single packet is 96 bytes * 2 samples/byte / 16 samples/msec * 1000 usec/msec = 12000 usec
+#define AUDIO_PACKET_DURATION_USEC (12000)
 
 using namespace std;
 
@@ -517,7 +519,7 @@ void GattAudioServiceRdk::onExitedStreamingState()
         // before destruction get the frame stats
         m_audioPipe->stop();
         m_lastStats.actualPackets = m_audioPipe->framesReceived() * m_packetsPerFrame;
-        m_lastStats.expectedPackets = m_audioPipe->framesExpected() * m_packetsPerFrame;
+        m_lastStats.expectedPackets = m_audioPipe->framesExpected(m_missedSequences, AUDIO_PACKET_DURATION_USEC) * m_packetsPerFrame;
         m_lastStats.expectedPackets = std::max(m_lastStats.expectedPackets, m_lastStats.actualPackets);
 
         XLOGD_INFO("audio frame stats: actual=%u, expected=%u",
@@ -588,7 +590,7 @@ void GattAudioServiceRdk::onExitedStreamingSuperState()
     // close the streaming pipe (if we haven't already)
     if (m_audioPipe) {
         m_lastStats.actualPackets = m_audioPipe->framesReceived() * m_packetsPerFrame;
-        m_lastStats.expectedPackets = m_audioPipe->framesExpected() * m_packetsPerFrame;
+        m_lastStats.expectedPackets = m_audioPipe->framesExpected(m_missedSequences, AUDIO_PACKET_DURATION_USEC) * m_packetsPerFrame;
         m_lastStats.expectedPackets = std::max(m_lastStats.expectedPackets, m_lastStats.actualPackets);
 
         m_audioPipe.reset();
@@ -635,7 +637,7 @@ void GattAudioServiceRdk::onAudioDataNotification(const vector<uint8_t> &value)
 
     // add the notification to the audio pipe
     if (m_audioPipe) {
-        m_audioPipe->addNotification(reinterpret_cast<const uint8_t*>(value.data()));
+        m_audioPipe->addNotification(reinterpret_cast<const uint8_t*>(value.data()), value.size());
     }
 }
 
@@ -810,10 +812,13 @@ void GattAudioServiceRdk::startStreaming(Encoding encoding, PendingReply<int> &&
     m_lastStats.lastError = NoError;
     m_lastStats.actualPackets = 0;
     m_lastStats.expectedPackets = 0;
+    m_missedSequences = 0;
+    m_lastSequenceNumber = 0;
 
+    GattAudioPipe::cbFrameValidator frameValidator = std::bind(&GattAudioServiceRdk::validateFrame, this, std::placeholders::_1, std::placeholders::_2);
 
     // create a new audio pipe for the client
-    m_audioPipe = make_shared<GattAudioPipe>();
+    m_audioPipe = make_shared<GattAudioPipe>(100, frameValidator);
     if (!m_audioPipe || !m_audioPipe->isValid()) {
         m_audioPipe.reset();
         m_lastStats.lastError = StreamingError::InternalError;
@@ -864,6 +869,36 @@ void GattAudioServiceRdk::stopStreaming(PendingReply<> &&reply)
 /*!
     \overload
  
+    Examines the header of each frame to check for errors.
+
+ */
+void GattAudioServiceRdk::validateFrame(const uint8_t *frame, uint32_t frameCount) {
+    const uint8_t sequenceNumber = frame[0];
+    const uint8_t stepIndex = frame[1];
+    const int16_t prevValue = (int16_t(frame[2]) << 0) | (int16_t(frame[3]) << 8);
+
+    XLOGD_DEBUG("frame: [%3hhu] <%3hhu,0x%04x> %02x %02x %02x ...", sequenceNumber, stepIndex, uint16_t(prevValue), frame[4], frame[5], frame[6]);
+
+    if (frameCount != 0) {
+        // not the first frame so check the sequence number, this gives us how
+        // many frames where lost, however the catch is the sequence number is
+        // only 8-bits so it could wrap all the way around if we dropped 255
+        // frames (~ 3 seconds of data)
+        const uint8_t expectedSeqNumber = m_lastSequenceNumber + 1;
+        if (expectedSeqNumber != sequenceNumber) {
+            uint8_t missed = sequenceNumber - expectedSeqNumber;
+            m_missedSequences += missed;
+        }
+    }
+
+    // store the last sequence number
+    m_lastSequenceNumber = sequenceNumber;
+}
+
+// -----------------------------------------------------------------------------
+/*!
+    \overload
+ 
     Returns the status of the current or previous audio recording.  Because this
     API can return to previous state, this object must store the last error
     state even across the service starting / stopping.
@@ -875,7 +910,7 @@ void GattAudioServiceRdk::status(uint32_t &lastError, uint32_t &expectedPackets,
     if (m_audioPipe) {
         lastError = NoError;
         actualPackets = m_audioPipe->framesReceived() * m_packetsPerFrame;
-        expectedPackets = m_audioPipe->framesExpected() * m_packetsPerFrame;
+        expectedPackets = m_audioPipe->framesExpected(m_missedSequences, AUDIO_PACKET_DURATION_USEC) * m_packetsPerFrame;
         expectedPackets = std::max(expectedPackets, actualPackets);
 
     } else {

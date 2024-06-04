@@ -37,7 +37,7 @@
 #include <stdio.h>
 #include <sys/types.h>
 #include <sys/stat.h>
-
+#include "safec_lib.h"
 
 using namespace std;
 
@@ -67,18 +67,23 @@ using namespace std;
     into the pipe.
 
  */
-GattAudioPipe::GattAudioPipe(int outputPipeFd)
+GattAudioPipe::GattAudioPipe(uint8_t frameSize, cbFrameValidator frameValidator, int outputPipeFd)
     : m_isAlive(make_shared<bool>(true))
     , m_outputPipeRdFd(-1)
     , m_outputPipeWrFd(-1)
+    , m_frameSize(frameSize)
     , m_frameBufferOffset(0)
+    , m_frameValidator(frameValidator)
     , m_running(false)
     , m_frameCount(0)
     , m_recordingTimer(0)
     , m_recordingDuration(0)
-    , m_missedSequences(0)
-    , m_lastSequenceNumber(0)
 {
+
+    if(frameSize > sizeof(m_frameBuffer)) {
+        XLOGD_ERROR("frame size is too large <%u>", frameSize);
+        frameSize = sizeof(m_frameBuffer);
+    }
 
     if (outputPipeFd >= 0) {
         // dup the output file descriptor and use that as write end
@@ -123,7 +128,6 @@ GattAudioPipe::~GattAudioPipe()
 {
     *m_isAlive = false;
 
-
     // close any fds that we may still have open
     if ((m_outputPipeRdFd >= 0) && (::close(m_outputPipeRdFd) != 0)) {
         int errsv = errno;
@@ -134,7 +138,6 @@ GattAudioPipe::~GattAudioPipe()
         int errsv = errno;
         XLOGD_ERROR("failed to close output write pipe fd: error = <%d>, <%s>", errsv, strerror(errsv));
     }
-
 
     if (m_recordingTimer) {
         g_timer_destroy(m_recordingTimer);
@@ -188,7 +191,6 @@ bool GattAudioPipe::start()
     m_recordingTimer = g_timer_new();
     m_frameCount = 0;
     m_recordingDuration = 0;
-    m_missedSequences = 0;
 
     m_running = true;
 
@@ -218,7 +220,7 @@ void GattAudioPipe::stop()
     Simply returns the number of frames received.
 
  */
-int GattAudioPipe::framesReceived() const
+uint32_t GattAudioPipe::framesReceived() const
 {
     return m_frameCount;
 }
@@ -240,7 +242,7 @@ int GattAudioPipe::framesReceived() const
     a 16 frame difference, which corresponds to 192ms (16 * 12ms per frame).
 
  */
-int GattAudioPipe::framesExpected() const
+uint32_t GattAudioPipe::framesExpected(uint32_t lostFrameCount, uint32_t usecPerFrame) const
 {
     // calculate the time estimate
     gulong microseconds;
@@ -248,16 +250,16 @@ int GattAudioPipe::framesExpected() const
     const double msecsElapsed = m_recordingTimer ?
         g_timer_elapsed(m_recordingTimer, &microseconds) : m_recordingDuration;
 
-    int timeEstimate = static_cast<int>( ((int64_t)msecsElapsed) / 12);
+    int timeEstimate = static_cast<int>( ((int64_t)msecsElapsed) * 1000 / usecPerFrame);
 
     XLOGD_DEBUG("audio frames expected: timeBased=%d, seqNumberBased=%d",
-           timeEstimate, (m_frameCount + m_missedSequences));
+           timeEstimate, (m_frameCount + lostFrameCount));
 
     // if the missed sequence count is within 16 frames of the time estimate
     // then use that, otherwise use the time
-    int diff = timeEstimate - (m_frameCount + m_missedSequences);
+    int diff = timeEstimate - (m_frameCount + lostFrameCount);
     if (abs(diff) <= 16) {
-        return (m_frameCount + m_missedSequences);
+        return (m_frameCount + lostFrameCount);
     } else {
         return timeEstimate;
     }
@@ -299,21 +301,29 @@ int GattAudioPipe::takeOutputReadFd()
      if the object wasn't created with a notification pipe.
 
  */
-void GattAudioPipe::addNotification(const uint8_t value[20])
+void GattAudioPipe::addNotification(const uint8_t value[20], const uint8_t length)
 {
+    if(m_frameBufferOffset + length > m_frameSize) {
+        XLOGD_ERROR("received invalid frame size <%zu>", m_frameBufferOffset + length);
+        m_frameBufferOffset = 0;
+        return;
+    }
+
     // add the notification to the buffer, if we have a complete frame
     // then pass on to the decoder
-    memcpy(m_frameBuffer + m_frameBufferOffset, value, 20);
-    m_frameBufferOffset += 20;
+    errno_t safec_rc = memcpy_s(m_frameBuffer + m_frameBufferOffset, m_frameSize - m_frameBufferOffset, value, length);
+    ERR_CHK(safec_rc);
 
-    if (m_frameBufferOffset == 100) {
-        m_frameBufferOffset = 0;
+    m_frameBufferOffset += length;
 
+
+    if (m_frameBufferOffset == m_frameSize) {
         if (!m_running) {
             XLOGD_WARN("received GATT notification before pipe was running");
         } else {
-            processAudioFrame(m_frameBuffer);
+            processAudioFrame();
         }
+        m_frameBufferOffset = 0;
     }
 }
 
@@ -325,54 +335,30 @@ void GattAudioPipe::addNotification(const uint8_t value[20])
     output pipe.
 
  */
-void GattAudioPipe::processAudioFrame(const uint8_t frame[100])
+void GattAudioPipe::processAudioFrame()
 {
-    const uint8_t sequenceNumber = frame[0];
-    const uint8_t stepIndex = frame[1];
-    const int16_t prevValue = (int16_t(frame[2]) << 0) | (int16_t(frame[3]) << 8);
-
-    XLOGD_DEBUG("frame: [%3hhu] <%3hhu,0x%04x> %02x %02x %02x ...",
-            sequenceNumber, stepIndex, uint16_t(prevValue), frame[4], frame[5], frame[6]);
-
-
     // if not running then just discard the frame
     if (!m_running) {
         return;
     }
+    const uint8_t *frame = m_frameBuffer;
 
-
-    if (m_frameCount != 0) {
-
-        // not the first frame so check the sequence number, this gives us how
-        // many frames where lost, however the catch is the sequence number is
-        // only 8-bits so it could wrap all the way around if we dropped 255
-        // frames (~ 3 seconds of data)
-        const uint8_t expectedSeqNumber = m_lastSequenceNumber + 1;
-        if (expectedSeqNumber != sequenceNumber) {
-            uint8_t missed = sequenceNumber - expectedSeqNumber;
-            m_missedSequences += missed;
-        }
-
+    if(m_frameValidator != NULL) {
+        m_frameValidator(frame, m_frameCount);
     }
-
-    // store the last sequence number
-    m_lastSequenceNumber = sequenceNumber;
 
     // increment the count of audio frames received
     m_frameCount++;
 
-    const size_t bufferSize = 100;
+    const size_t bufferSize = m_frameSize;
 
     // write the pcm data into the output pipe
     if (m_outputPipeWrFd >= 0) {
-
         ssize_t wr = TEMP_FAILURE_RETRY(::write(m_outputPipeWrFd, frame, bufferSize));
         if (wr < 0) {
-
             // check if the pipe is full
             if ((errno == EWOULDBLOCK) || (errno == EAGAIN)) {
                 XLOGD_WARN("voice audio pipe is full, frame discarded");
-
             } else {
                 // check if VSDK closed the pipe, this is not an error so don't log it as such
                 if (errno == EPIPE) {
@@ -385,7 +371,6 @@ void GattAudioPipe::processAudioFrame(const uint8_t frame[100])
                 // close down the pipe
                 onOutputPipeException(m_outputPipeWrFd);
             }
-
         } else if (static_cast<size_t>(wr) != bufferSize) {
             XLOGD_WARN("only %zd of the possible %zu bytes of audio data could be sent", wr, bufferSize);
         }
