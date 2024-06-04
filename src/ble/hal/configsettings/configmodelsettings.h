@@ -89,7 +89,8 @@ public:
         RemoteControlService = 0x80,
     };
 
-    uint32_t servicesSupported() const;
+    uint32_t servicesRequired() const;
+    uint32_t servicesOptional() const;
 
 public:
     bool hasBleConnParams() const;

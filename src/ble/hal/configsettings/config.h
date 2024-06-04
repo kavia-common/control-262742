@@ -50,13 +50,16 @@ public:
                 "filterBytes": [ 19, 21 ],
                 "services": {
                     "type": "gatt",
-                    "supported": [
+                    "required": [
                         "audioRdk",
                         "battery",
                         "deviceInfo",
                         "findMe",
                         "infrared",
                         "upgrade"
+                    ],
+                    "optional": [
+                        "remoteControl"
                     ]
                 }
             },
@@ -70,13 +73,15 @@ public:
                 "standbyMode": "C",
                 "services": {
                     "type": "gatt",
-                    "supported": [
+                    "required": [
                         "audioRdk",
                         "battery",
                         "deviceInfo",
                         "findMe",
                         "infrared",
-                        "upgrade",
+                        "upgrade"
+                    ],
+                    "optional": [
                         "remoteControl"
                     ]
                 }
@@ -91,13 +96,15 @@ public:
                 "standbyMode": "C",
                 "services": {
                     "type": "gatt",
-                    "supported": [
+                    "required": [
                         "audioRdk",
                         "battery",
                         "deviceInfo",
                         "findMe",
                         "infrared",
                         "upgrade"
+                    ],
+                    "optional": [
                     ]
                 }
             },
@@ -110,15 +117,17 @@ public:
                 "filterBytes": [ 19, 21 ],
                 "standbyMode": "C",
                 "services": {
-                        "type": "gatt",
-                        "supported": [
-                                "audioRdk",
-                                "battery",
-                                "deviceInfo",
-                                "findMe",
-                                "infrared",
-                                "upgrade"
-                        ]
+                    "type": "gatt",
+                    "required": [
+                            "audioRdk",
+                            "battery",
+                            "deviceInfo",
+                            "findMe",
+                            "infrared",
+                            "upgrade"
+                        ],
+                    "optional": [
+                    ]
                 }
             },
             {
@@ -131,13 +140,15 @@ public:
                 "standbyMode": "C",
                 "services": {
                     "type": "gatt",
-                    "supported": [
+                    "required": [
                         "audioRdk",
                         "battery",
                         "deviceInfo",
                         "findMe",
                         "infrared",
-                        "upgrade",
+                        "upgrade"
+                    ],
+                    "optional": [
                         "remoteControl"
                     ]
                 }
@@ -151,13 +162,15 @@ public:
                 "standbyMode": "C",
                 "services": {
                     "type": "gatt",
-                    "supported": [
+                    "required": [
                         "audioRdk",
                         "battery",
                         "deviceInfo",
                         "findMe",
                         "infrared",
-                        "upgrade",
+                        "upgrade"
+                    ],
+                    "optional": [
                         "remoteControl"
                     ]
                 }
@@ -172,13 +185,15 @@ public:
                 "standbyMode": "C",
                 "services": {
                     "type": "gatt",
-                    "supported": [
+                    "required": [
                         "audioRdk",
                         "battery",
                         "deviceInfo",
                         "findMe",
                         "infrared",
-                        "upgrade",
+                        "upgrade"
+                    ],
+                    "optional": [
                         "remoteControl"
                     ]
                 }
@@ -193,13 +208,15 @@ public:
                 "standbyMode": "C",
                 "services": {
                     "type": "gatt",
-                    "supported": [
+                    "required": [
                         "audioRdk",
                         "battery",
                         "deviceInfo",
                         "findMe",
                         "infrared",
-                        "upgrade",
+                        "upgrade"
+                    ],
+                    "optional": [
                         "remoteControl"
                     ]
                 }

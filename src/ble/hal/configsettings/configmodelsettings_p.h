@@ -63,7 +63,8 @@ public:
     // BleConnectionParameters m_connParams;
 
     ConfigModelSettings::ServicesType m_servicesType;
-    uint32_t m_servicesSupported;
+    uint32_t m_servicesRequired;
+    uint32_t m_servicesOptional;
 };
 
 

@@ -39,7 +39,8 @@ ConfigModelSettingsData::ConfigModelSettingsData()
     , m_disabled(false)
     , m_hasConnParams(false)
     , m_servicesType(ConfigModelSettings::GattServiceType)
-    , m_servicesSupported(0)
+    , m_servicesRequired(0)
+    , m_servicesOptional(0)
 {
 }
 
@@ -54,7 +55,8 @@ ConfigModelSettingsData::ConfigModelSettingsData(const ConfigModelSettingsData &
     , m_hasConnParams(other.m_hasConnParams)
     // , m_connParams(other.m_connParams)
     , m_servicesType(other.m_servicesType)
-    , m_servicesSupported(other.m_servicesSupported)
+    , m_servicesRequired(other.m_servicesRequired)
+    , m_servicesOptional(other.m_servicesOptional)
 {
 }
 
@@ -140,7 +142,8 @@ ConfigModelSettingsData::ConfigModelSettingsData(json_t *json)
     , m_disabled(false)
     , m_hasConnParams(false)
     , m_servicesType(ConfigModelSettings::GattServiceType)
-    , m_servicesSupported(0)
+    , m_servicesRequired(0)
+    , m_servicesOptional(0)
 {
     // name field
     json_t *obj = json_object_get(json, "name");
@@ -236,18 +239,18 @@ ConfigModelSettingsData::ConfigModelSettingsData(json_t *json)
         return;
     }
 
-    // services.supported array
-    json_t *supportedArray = json_object_get(servicesObj, "supported");
-    if (!supportedArray || !json_is_array(supportedArray)) {
-        XLOGD_ERROR( "missing or invalid 'services.supported' field");
+    // services.required array
+    json_t *requiredArray = json_object_get(servicesObj, "required");
+    if (!requiredArray || !json_is_array(requiredArray)) {
+        XLOGD_ERROR( "missing or invalid 'services.required' field");
         return;
     }
-    size_t array_size = json_array_size(supportedArray);
+    size_t array_size = json_array_size(requiredArray);
 
     for (unsigned int i = 0; i < array_size; i++) {
-        obj = json_array_get(supportedArray, i);
+        obj = json_array_get(requiredArray, i);
         if (!obj || !json_is_string(obj)) {
-            XLOGD_ERROR("invalid 'services.supported' array entry");
+            XLOGD_ERROR("invalid 'services.required' array entry");
             return;
         }
         string serviceStr = json_string_value(obj);
@@ -257,9 +260,34 @@ ConfigModelSettingsData::ConfigModelSettingsData(json_t *json)
             XLOGD_ERROR("invalid service name <%s>", serviceStr.c_str());
             return;
         }
-        m_servicesSupported |= serviceFlag;
+        m_servicesRequired |= serviceFlag;
     }
-    XLOGD_INFO("m_servicesSupported = 0x%X", m_servicesSupported);
+    XLOGD_INFO("m_servicesRequired = 0x%X", m_servicesRequired);
+
+    // services.optional array
+    json_t *optionalArray = json_object_get(servicesObj, "optional");
+    if (!optionalArray || !json_is_array(optionalArray)) {
+        XLOGD_ERROR( "missing or invalid 'services.optional' field");
+        return;
+    }
+    array_size = json_array_size(optionalArray);
+
+    for (unsigned int i = 0; i < array_size; i++) {
+        obj = json_array_get(optionalArray, i);
+        if (!obj || !json_is_string(obj)) {
+            XLOGD_ERROR("invalid 'services.optional' array entry");
+            return;
+        }
+        string serviceStr = json_string_value(obj);
+
+        ConfigModelSettings::Service serviceFlag;
+        if (!stringToServiceFlag(serviceStr, &serviceFlag)) {
+            XLOGD_ERROR("invalid service name <%s>", serviceStr.c_str());
+            return;
+        }
+        m_servicesOptional |= serviceFlag;
+    }
+    XLOGD_INFO("m_servicesOptional = 0x%X", m_servicesOptional);
 
     // (optional) connectionParams
     // if (json.contains("connectionParams")) {
@@ -466,10 +494,20 @@ ConfigModelSettings::ServicesType ConfigModelSettings::servicesType() const
 
 // -----------------------------------------------------------------------------
 /*!
-    Returns a mask of the services supported by the vendor daemon.
+    Returns a mask of the required services supported by the vendor daemon.
 
  */
-uint32_t ConfigModelSettings::servicesSupported() const
+uint32_t ConfigModelSettings::servicesRequired() const
 {
-    return d->m_servicesSupported;
+    return d->m_servicesRequired;
+}
+
+// -----------------------------------------------------------------------------
+/*!
+    Returns a mask of the optional services supported by the vendor daemon.
+
+ */
+uint32_t ConfigModelSettings::servicesOptional() const
+{
+    return d->m_servicesOptional;
 }

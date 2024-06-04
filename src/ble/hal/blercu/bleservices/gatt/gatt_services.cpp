@@ -59,6 +59,8 @@ GattServices::GattServices(const BleAddress &address,
     : m_isAlive(make_shared<bool>(true))
     , m_address(address)
     , m_gattProfile(gattProfile)
+    , m_servicesRequired(settings.servicesRequired())
+    , m_servicesOptional(settings.servicesOptional())
     , m_audioServiceRdk(make_shared<GattAudioServiceRdk>(mainLoop))
     , m_deviceInfoService(make_shared<GattDeviceInfoService>(mainLoop))
     , m_batteryService(make_shared<GattBatteryService>(mainLoop))
@@ -187,6 +189,7 @@ void GattServices::stop()
  */
 void GattServices::onEnteredState(int state)
 {
+    bool serviceOk = true;
     switch (state) {
         case IdleState:
             break;
@@ -196,31 +199,31 @@ void GattServices::onEnteredState(int state)
             break;
 
         case StartingDeviceInfoServiceState:
-            startService(m_deviceInfoService, DeviceInfoServiceReadyEvent);
+            serviceOk = startService(m_deviceInfoService, DeviceInfoServiceReadyEvent);
             break;
 
         case StartingBatteryServiceState:
-            startService(m_batteryService, BatteryServiceReadyEvent);
+            serviceOk = startService(m_batteryService, BatteryServiceReadyEvent);
             break;
 
         case StartingFindMeServiceState:
-            startService(m_findMeService, FindMeServiceReadyEvent);
+            serviceOk = startService(m_findMeService, FindMeServiceReadyEvent);
             break;
 
         case StartingAudioServiceState:
-            startService(m_audioServiceRdk, AudioServiceReadyEvent);
+            serviceOk = startService(m_audioServiceRdk, AudioServiceReadyEvent);
             break;
 
         case StartingInfraredServiceState:
-            startService(m_infraredService, InfraredServiceReadyEvent);
+            serviceOk = startService(m_infraredService, InfraredServiceReadyEvent);
             break;
 
         case StartingUpgradeServiceState:
-            startService(m_upgradeService, UpgradeServiceReadyEvent);
+            serviceOk = startService(m_upgradeService, UpgradeServiceReadyEvent);
             break;
 
         case StartingRemoteControlServiceState:
-            startService(m_remoteControlService, RemoteControlServiceReadyEvent);
+            serviceOk = startService(m_remoteControlService, RemoteControlServiceReadyEvent);
             break;
 
         case ReadyState:
@@ -241,6 +244,9 @@ void GattServices::onEnteredState(int state)
 
         default:
             break;
+    }
+    if(!serviceOk) { // TODO take some action based on the service that failed
+       XLOGD_ERROR("failed to start gatt service");
     }
 }
 
@@ -278,36 +284,82 @@ void GattServices::onGattProfileUpdated()
 /*!
     \internal
 
+    Determines if a service is supported by the remote control model as a required
+    service, optional service or not supported at all.
+
+ */
+void GattServices::isServiceSupported(const BleUuid &uuid, bool &required, bool &optional) {
+    // Look up the list of supported services by remote control model
+    if (uuid == BleUuid(BleUuid::ComcastRemoteControl)) {
+        required = (m_servicesRequired & ConfigModelSettings::Service::RemoteControlService);
+        optional = (m_servicesOptional & ConfigModelSettings::Service::RemoteControlService);
+    } else if(uuid == BleUuid(BleUuid::ImmediateAlert)) {
+        required = (m_servicesRequired & ConfigModelSettings::Service::FindMeService);
+        optional = (m_servicesOptional & ConfigModelSettings::Service::FindMeService);
+    } else if(uuid == BleUuid(BleUuid::SkyQInfrared)) {
+        required = (m_servicesRequired & ConfigModelSettings::Service::InfraredService);
+        optional = (m_servicesOptional & ConfigModelSettings::Service::InfraredService);
+    } else if(uuid == BleUuid(BleUuid::SkyQFirmwareUpgrade)) {
+        required = (m_servicesRequired & ConfigModelSettings::Service::UpgradeService);
+        optional = (m_servicesOptional & ConfigModelSettings::Service::UpgradeService);
+    } else if(uuid == BleUuid(BleUuid::RdkVoice))  {
+        required = (m_servicesRequired & ConfigModelSettings::Service::AudioServiceRdk);
+        optional = (m_servicesOptional & ConfigModelSettings::Service::AudioServiceRdk);
+    } else if(uuid == BleUuid(BleUuid::BatteryService))  {
+        required = (m_servicesRequired & ConfigModelSettings::Service::BatteryService);
+        optional = (m_servicesOptional & ConfigModelSettings::Service::BatteryService);
+    } else if(uuid == BleUuid(BleUuid::DeviceInformation))  {
+        required = (m_servicesRequired & ConfigModelSettings::Service::DeviceInfoService);
+        optional = (m_servicesOptional & ConfigModelSettings::Service::DeviceInfoService);
+    } else {
+        required = false;
+        optional = false;
+    }
+}
+
+// -----------------------------------------------------------------------------
+/*!
+    \internal
+
  */
 template <typename T>
-void GattServices::startService(const shared_ptr<T> &service, Event::Type readyEvent)
+bool GattServices::startService(const shared_ptr<T> &service, Event::Type readyEvent)
 {
     // get the service uuid and use it to try and find a matching bluez service
     // in the profile
     if (!service->isReady()) {
+        bool required = false;
+        bool optional = false;
+        isServiceSupported(T::uuid(), required, optional);
+
+        if(!required && !optional) {
+            XLOGD_INFO("unused gatt service <%s>", T::uuid().toString().c_str());
+            m_stateMachine.postEvent(readyEvent);
+            return(true);
+        }
 
         shared_ptr<BleGattService> gattService = m_gattProfile->service(T::uuid());
         if (!gattService || !gattService->isValid()) {
-            if (T::uuid() == BleUuid(BleUuid::ComcastRemoteControl)) {
-                XLOGD_WARN("failed to find optional gatt service %s, ignoring...", T::uuid().toString().c_str());
+            if (optional) {
+                XLOGD_WARN("failed to find optional gatt service <%s>", T::uuid().toString().c_str());
                 m_stateMachine.postEvent(readyEvent);
-            } else {
-                XLOGD_ERROR("failed to find gatt service with uuid %s", T::uuid().toString().c_str());
+                return(true);
             }
-            return;
+            XLOGD_ERROR("failed to find required gatt service <%s>", T::uuid().toString().c_str());
+            return(false);
         }
 
         // try and start the service
         if (!service->start(gattService)) {
-            XLOGD_ERROR("failed to start service");
-            return;
+            XLOGD_ERROR("failed to start gatt service <%s>", T::uuid().toString().c_str());
+            return(false);
         }
     }
 
     // check if it's ready now
     if (service->isReady()) {
         m_stateMachine.postEvent(readyEvent);
-        return;
+        return(true);
     }
 
     // otherwise install a functor to deliver the 'ready' event to the
@@ -316,6 +368,7 @@ void GattServices::startService(const shared_ptr<T> &service, Event::Type readyE
         m_stateMachine.postEvent(readyEvent);
     };
     service->addReadySlot(Slot<>(m_isAlive, std::move(functor)));
+    return(true);
 }
 
 // -----------------------------------------------------------------------------

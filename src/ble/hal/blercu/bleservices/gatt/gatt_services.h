@@ -33,6 +33,7 @@
 #include "blercu/bleservices/blercuservices.h"
 #include "utils/bleaddress.h"
 #include "utils/statemachine.h"
+#include "utils/bleuuid.h"
 #include "configsettings/configsettings.h"
 
 
@@ -74,7 +75,7 @@ public:
 
 private:
     template <typename T>
-    void startService(const std::shared_ptr<T> &service, Event::Type readyEvent);
+    bool startService(const std::shared_ptr<T> &service, Event::Type readyEvent);
 
     void onEnteredState(int state);
 
@@ -102,11 +103,16 @@ private:
     void onEnteredResolvingGattServicesState();
     void onEnteredGetGattServicesState();
 
+    void isServiceSupported(const BleUuid &uuid, bool &required, bool &optional);
+
 private:
     std::shared_ptr<bool> m_isAlive;
     const BleAddress m_address;
     const std::shared_ptr<BleGattProfile> m_gattProfile;
-
+    
+    uint32_t m_servicesRequired;
+    uint32_t m_servicesOptional;
+    
     StateMachine m_stateMachine;
 
     std::shared_ptr<GattAudioServiceRdk> m_audioServiceRdk;
