@@ -472,11 +472,21 @@ ctrlm_hal_result_t ctrlm_voice_ind_data_rf4ce(ctrlm_network_id_t network_id, ctr
 }
 
 ctrlm_voice_format_t ctrlm_rf4ce_audio_fmt_to_voice_fmt(ctrlm_rf4ce_audio_format_t format) {
-   ctrlm_voice_format_t ret = CTRLM_VOICE_FORMAT_INVALID;
+   ctrlm_voice_format_t ret = { .type = CTRLM_VOICE_FORMAT_INVALID };
    switch(format) {
-      case RF4CE_AUDIO_FORMAT_ADPCM_16K: {ret = CTRLM_VOICE_FORMAT_ADPCM;    break;}
-      case RF4CE_AUDIO_FORMAT_PCM_16K:   {ret = CTRLM_VOICE_FORMAT_PCM;      break;}
-      case RF4CE_AUDIO_FORMAT_OPUS_16K:  {ret = CTRLM_VOICE_FORMAT_OPUS_XVP; break;}
+      case RF4CE_AUDIO_FORMAT_ADPCM_16K: {   ret.type                                    = CTRLM_VOICE_FORMAT_ADPCM_FRAME;
+                                             ret.value.adpcm_frame.size_packet                 = 95;
+                                             ret.value.adpcm_frame.size_header                 = 4;
+                                             ret.value.adpcm_frame.offset_step_size_index      = 1;
+                                             ret.value.adpcm_frame.offset_predicted_sample_lsb = 2;
+                                             ret.value.adpcm_frame.offset_predicted_sample_msb = 3;
+                                             ret.value.adpcm_frame.offset_sequence_value       = 0;
+                                             ret.value.adpcm_frame.sequence_value_min          = 0x20;
+                                             ret.value.adpcm_frame.sequence_value_max          = 0x3F;
+                                             break;
+                                         }
+      case RF4CE_AUDIO_FORMAT_PCM_16K:   {ret.type = CTRLM_VOICE_FORMAT_PCM;      break;}
+      case RF4CE_AUDIO_FORMAT_OPUS_16K:  {ret.type = CTRLM_VOICE_FORMAT_OPUS_XVP; break;}
       default: {break;}
    }
    return(ret);

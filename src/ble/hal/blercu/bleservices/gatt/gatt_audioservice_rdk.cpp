@@ -692,6 +692,25 @@ uint32_t GattAudioServiceRdk::audioCodecs() const
 
 // -----------------------------------------------------------------------------
 /*!
+    \overload
+    Audio format used by the remote for the specified encoding
+ */
+bool GattAudioServiceRdk::audioFormat(Encoding encoding, AudioFormat &format) const
+{
+    if(encoding == Encoding::ADPCM_FRAME) {
+        format.setFrameInfo(100, 4);
+        format.setHeaderInfoAdpcm(1, 2, 3, 0, 0, 0xFF);
+        return(true);
+    } else if(encoding == Encoding::PCM16) {
+        format.setFrameInfo(100, 0);
+        return(true);
+    }
+    XLOGD_ERROR("Invalid encoding type");
+    return(false);
+}
+
+// -----------------------------------------------------------------------------
+/*!
     \internal
 
     Sends a request to org.bluez.GattCharacteristic1.Value() to get the value

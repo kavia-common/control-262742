@@ -205,6 +205,7 @@ controlMgr_SOURCES  += ble/ctrlm_ble_controller.cpp \
                        ble/hal/utils/bleuuid.cpp \
                        ble/hal/utils/crc32.cpp \
                        ble/hal/utils/filedescriptor.cpp \
+                       ble/hal/utils/audioformat.cpp \
                        ble/hal/utils/futureaggregator.cpp \
                        ble/hal/utils/fwimagefile.cpp \
                        ble/hal/utils/hcisocket.cpp \

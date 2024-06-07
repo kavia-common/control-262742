@@ -158,6 +158,7 @@ public:
     uint32_t audioCodecs() const override;
     bool audioStreaming() const override;
 
+    bool getAudioFormat(Encoding encoding, AudioFormat &format) const override;
     void startAudioStreaming(uint32_t encoding, PendingReply<int> &&reply) override;
     void stopAudioStreaming(PendingReply<> &&reply) override;
     void getAudioStatus(uint32_t &lastError, uint32_t &expectedPackets, uint32_t &actualPackets) override;

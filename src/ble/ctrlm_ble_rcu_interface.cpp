@@ -916,6 +916,32 @@ bool ctrlm_ble_rcu_interface_t::getRebootReason(uint64_t ieee_address, ctrlm_ble
     return true;
 }
 
+
+bool ctrlm_ble_rcu_interface_t::getAudioFormat(uint64_t ieee_address, ctrlm_hal_ble_VoiceEncoding_t encoding, AudioFormat &format) {
+    BleAddress address(ieee_address);
+    XLOGD_INFO("getting RCU audio format on remote %s", address.toString().c_str());
+
+    BleRcuDevice::Encoding device_encoding = BleRcuDevice::Encoding::InvalidEncoding;
+
+    if(encoding == CTRLM_HAL_BLE_ENCODING_ADPCM) {
+        device_encoding = BleRcuDevice::Encoding::ADPCM_FRAME;
+    } else if(encoding == CTRLM_HAL_BLE_ENCODING_PCM) {
+        device_encoding = BleRcuDevice::Encoding::PCM16;
+    } else {
+        XLOGD_ERROR("getAudioFormat failed due to invalid encoding");
+        return(false);
+    }
+
+    if(m_controller) {
+        const auto device = m_controller->managedDevice(address);
+        if(device) {
+            return(device->getAudioFormat(device_encoding, format));
+        }
+    }
+
+    return(false);
+}
+
 bool ctrlm_ble_rcu_interface_t::startAudioStreaming(uint64_t ieee_address, ctrlm_hal_ble_VoiceEncoding_t encoding, int &fd)
 {
     // This method will wait for the operation to complete, so init a semaphore

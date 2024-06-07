@@ -75,7 +75,8 @@ public:
     void setGainLevel(uint8_t level) override;
 
     uint32_t audioCodecs() const override;
-
+    
+    bool audioFormat(Encoding encoding, AudioFormat &format) const override;
 
     void startStreaming(Encoding encoding, PendingReply<int> &&reply) override;
     void stopStreaming(PendingReply<> &&reply) override;

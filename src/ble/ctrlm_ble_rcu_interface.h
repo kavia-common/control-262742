@@ -107,6 +107,7 @@ public:
                                 int customListSize);
                                                        
     
+    bool getAudioFormat(uint64_t ieee_address, ctrlm_hal_ble_VoiceEncoding_t encoding, AudioFormat &format);
     bool startAudioStreaming(uint64_t ieee_address, ctrlm_hal_ble_VoiceEncoding_t encoding, int &fd);
     bool stopAudioStreaming(uint64_t ieee_address);
     bool getAudioStatus(uint64_t ieee_address, uint32_t &lastError, uint32_t &expectedPackets, uint32_t &actualPackets);

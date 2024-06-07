@@ -1113,6 +1113,15 @@ bool BleRcuDeviceBluez::audioStreaming() const
 {
     return audioService()->isStreaming();
 }
+bool BleRcuDeviceBluez::getAudioFormat(Encoding encoding, AudioFormat &format) const
+{
+    if(encoding == BleRcuDevice::Encoding::ADPCM_FRAME) {
+        return(audioService()->audioFormat(BleRcuAudioService::Encoding::ADPCM_FRAME, format));
+    } else if(encoding == BleRcuDevice::Encoding::PCM16) {
+        return(audioService()->audioFormat(BleRcuAudioService::Encoding::PCM16, format));
+    }
+    return(false);
+}
 void BleRcuDeviceBluez::startAudioStreaming(uint32_t encoding, PendingReply<int> &&reply)
 {
     audioService()->startStreaming(BleRcuAudioService::Encoding(encoding), std::move(reply));

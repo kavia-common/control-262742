@@ -81,7 +81,7 @@ ctrlm_voice_t::ctrlm_voice_t() {
         session->network_type       = CTRLM_NETWORK_TYPE_INVALID;
         session->controller_id      = CTRLM_MAIN_CONTROLLER_ID_INVALID;
         session->voice_device       = CTRLM_VOICE_DEVICE_INVALID;
-        session->format             = CTRLM_VOICE_FORMAT_INVALID;
+        session->format.type        = CTRLM_VOICE_FORMAT_INVALID;
         session->server_ret_code    = 0;
 
         errno_t safec_rc = memset_s(&session->stream_params, sizeof(session->stream_params), 0, sizeof(session->stream_params));
@@ -1397,7 +1397,8 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
         request_params.type = XRSR_SESSION_REQUEST_TYPE_TEXT;
         request_params.value.text.text = l_transcription_in;
 
-        if (false == xrsr_session_request(voice_device_to_xrsr(device_type), XRSR_AUDIO_FORMAT_NONE, request_params, uuid, false, false)) {
+        xrsr_audio_format_t xrsr_format = { .type = XRSR_AUDIO_FORMAT_NONE};
+        if (false == xrsr_session_request(voice_device_to_xrsr(device_type), xrsr_format, request_params, uuid, false, false)) {
             XLOGD_ERROR("Failed to acquire the text-only session from the speech router.");
             return VOICE_SESSION_RESPONSE_BUSY;
         }
@@ -1410,19 +1411,26 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
         request_params.type = XRSR_SESSION_REQUEST_TYPE_AUDIO_FILE;
         request_params.value.audio_file.path = audio_file_in;
 
-        if (false == xrsr_session_request(voice_device_to_xrsr(device_type), (format == CTRLM_VOICE_FORMAT_OPUS) ? XRSR_AUDIO_FORMAT_OPUS : XRSR_AUDIO_FORMAT_PCM, request_params, uuid, false, false)) {
+        xrsr_audio_format_t xrsr_format;
+        if(format.type == CTRLM_VOICE_FORMAT_OPUS) {
+            xrsr_format.type = XRSR_AUDIO_FORMAT_OPUS;
+        } else {
+            xrsr_format.type = XRSR_AUDIO_FORMAT_PCM;
+        }
+
+        if (false == xrsr_session_request(voice_device_to_xrsr(device_type), xrsr_format, request_params, uuid, false, false)) {
             XLOGD_ERROR("Failed to acquire the audio file session from the speech router.");
             return VOICE_SESSION_RESPONSE_BUSY;
         }
     } else if(is_mic) {
        XLOGD_INFO("Requesting the speech router start a session with device <%s> format <%s> low latency <%s> low cpu <%s>", ctrlm_voice_device_str(device_type), ctrlm_voice_format_str(format), low_latency ? "YES" : "NO", low_cpu_util ? "YES" : "NO");
-       xrsr_audio_format_t xrsr_format = XRSR_AUDIO_FORMAT_PCM;
-       if(format == CTRLM_VOICE_FORMAT_PCM_RAW) {
-          xrsr_format = XRSR_AUDIO_FORMAT_PCM_RAW;
-       } else if(format == CTRLM_VOICE_FORMAT_PCM_32_BIT) {
-          xrsr_format = XRSR_AUDIO_FORMAT_PCM_32_BIT;
-       } else if(format == CTRLM_VOICE_FORMAT_PCM_32_BIT_MULTI) {
-          xrsr_format = XRSR_AUDIO_FORMAT_PCM_32_BIT_MULTI;
+       xrsr_audio_format_t xrsr_format = { .type = XRSR_AUDIO_FORMAT_PCM };
+       if(format.type == CTRLM_VOICE_FORMAT_PCM_RAW) {
+          xrsr_format.type = XRSR_AUDIO_FORMAT_PCM_RAW;
+       } else if(format.type == CTRLM_VOICE_FORMAT_PCM_32_BIT) {
+          xrsr_format.type = XRSR_AUDIO_FORMAT_PCM_32_BIT;
+       } else if(format.type == CTRLM_VOICE_FORMAT_PCM_32_BIT_MULTI) {
+          xrsr_format.type = XRSR_AUDIO_FORMAT_PCM_32_BIT_MULTI;
        }
        request_params.type = XRSR_SESSION_REQUEST_TYPE_AUDIO_MIC;
 
@@ -1710,10 +1718,10 @@ void ctrlm_voice_t::voice_session_data_post_processing(int bytes_sent, const cha
     session->audio_sent_bytes += bytes_sent;
 
     // Handle input format
-    if(session->format == CTRLM_VOICE_FORMAT_OPUS_XVP) {
+    if(session->format.type == CTRLM_VOICE_FORMAT_OPUS_XVP) {
        session->audio_sent_samples += this->opus_samples_per_packet; // From opus encoding parameters
-    } else if(session->format == CTRLM_VOICE_FORMAT_ADPCM || session->format == CTRLM_VOICE_FORMAT_ADPCM_SKY) {
-       session->audio_sent_samples += (bytes_sent - 4) * 2; // 4 byte header, one nibble per sample
+    } else if(session->format.type == CTRLM_VOICE_FORMAT_ADPCM_FRAME) {
+       session->audio_sent_samples += (bytes_sent - session->format.value.adpcm_frame.size_header) * 2; // N byte header, one nibble per sample
     } else { // PCM
        session->audio_sent_samples += bytes_sent >> 1; // 16 bit samples
     }
@@ -1831,7 +1839,7 @@ bool ctrlm_voice_t::voice_session_data(ctrlm_network_id_t network_id, ctrlm_cont
     const char *action = "dumped";
     if(session->state_dst != CTRLM_VOICE_STATE_DST_READY) { // destination is accepting more data
        action = "sent";
-       if(session->format == CTRLM_VOICE_FORMAT_OPUS || session->format == CTRLM_VOICE_FORMAT_OPUS_XVP) {
+       if(session->format.type == CTRLM_VOICE_FORMAT_OPUS || session->format.type == CTRLM_VOICE_FORMAT_OPUS_XVP) {
            // Copy to local buffer to perform a single write to the pipe.  TODO: have the caller reserve 1 bytes at the beginning
            // of the buffer to eliminate this copy
            local_buf[0] = length;
@@ -3109,9 +3117,8 @@ void ctrlm_voice_t::voice_server_return_code_callback(const uuid_t uuid, const c
 
 // Helper Functions
 const char *ctrlm_voice_format_str(ctrlm_voice_format_t format) {
-    switch(format) {
-        case CTRLM_VOICE_FORMAT_ADPCM:            return("ADPCM");
-        case CTRLM_VOICE_FORMAT_ADPCM_SKY:        return("ADPCM_SKY");
+    switch(format.type) {
+        case CTRLM_VOICE_FORMAT_ADPCM_FRAME:      return("ADPCM_FRAME");
         case CTRLM_VOICE_FORMAT_PCM:              return("PCM");
         case CTRLM_VOICE_FORMAT_PCM_32_BIT:       return("PCM_32_BIT");
         case CTRLM_VOICE_FORMAT_PCM_32_BIT_MULTI: return("PCM_32_BIT_MULTI");
@@ -3275,39 +3282,44 @@ ctrlm_voice_session_group_t voice_device_to_session_group(ctrlm_voice_device_t d
 }
 
 xrsr_audio_format_t voice_format_to_xrsr(ctrlm_voice_format_t format) {
-    xrsr_audio_format_t ret = XRSR_AUDIO_FORMAT_NONE;
+    xrsr_audio_format_t ret = { .type = XRSR_AUDIO_FORMAT_NONE };
 
-    switch(format) {
-        case CTRLM_VOICE_FORMAT_ADPCM: {
-            ret = XRSR_AUDIO_FORMAT_ADPCM_95;
-            break;
-        }
-        case CTRLM_VOICE_FORMAT_ADPCM_SKY: {
-            ret = XRSR_AUDIO_FORMAT_ADPCM_100;
+    switch(format.type) {
+        case CTRLM_VOICE_FORMAT_ADPCM_FRAME: {
+            
+            ret.type = XRSR_AUDIO_FORMAT_ADPCM_FRAME;
+            ret.value.adpcm_frame.size_packet                 = format.value.adpcm_frame.size_packet;
+            ret.value.adpcm_frame.size_header                 = format.value.adpcm_frame.size_header;
+            ret.value.adpcm_frame.offset_step_size_index      = format.value.adpcm_frame.offset_step_size_index;
+            ret.value.adpcm_frame.offset_predicted_sample_lsb = format.value.adpcm_frame.offset_predicted_sample_lsb;
+            ret.value.adpcm_frame.offset_predicted_sample_msb = format.value.adpcm_frame.offset_predicted_sample_msb;
+            ret.value.adpcm_frame.offset_sequence_value       = format.value.adpcm_frame.offset_sequence_value;
+            ret.value.adpcm_frame.sequence_value_min          = format.value.adpcm_frame.sequence_value_min;
+            ret.value.adpcm_frame.sequence_value_max          = format.value.adpcm_frame.sequence_value_max;
             break;
         }
         case CTRLM_VOICE_FORMAT_OPUS_XVP: {
-            ret = XRSR_AUDIO_FORMAT_OPUS; // TODO
+            ret.type = XRSR_AUDIO_FORMAT_OPUS; // TODO
             break;
         }
         case CTRLM_VOICE_FORMAT_OPUS: {
-            ret = XRSR_AUDIO_FORMAT_OPUS;
+            ret.type = XRSR_AUDIO_FORMAT_OPUS;
             break;
         }
         case CTRLM_VOICE_FORMAT_PCM: {
-            ret = XRSR_AUDIO_FORMAT_PCM;
+            ret.type = XRSR_AUDIO_FORMAT_PCM;
             break;
         }
         case CTRLM_VOICE_FORMAT_PCM_32_BIT: {
-            ret = XRSR_AUDIO_FORMAT_PCM_32_BIT;
+            ret.type = XRSR_AUDIO_FORMAT_PCM_32_BIT;
             break;
         }
         case CTRLM_VOICE_FORMAT_PCM_32_BIT_MULTI: {
-            ret = XRSR_AUDIO_FORMAT_PCM_32_BIT_MULTI;
+            ret.type = XRSR_AUDIO_FORMAT_PCM_32_BIT_MULTI;
             break;
         }
         case CTRLM_VOICE_FORMAT_PCM_RAW: {
-            ret = XRSR_AUDIO_FORMAT_PCM_RAW;
+            ret.type = XRSR_AUDIO_FORMAT_PCM_RAW;
             break;
         }
         default: {
@@ -3844,7 +3856,7 @@ void ctrlm_voice_t::voice_nsm_session_request(void) {
     ctrlm_network_id_t network_id = CTRLM_MAIN_NETWORK_ID_DSP;
     ctrlm_controller_id_t controller_id = CTRLM_MAIN_CONTROLLER_ID_DSP;
     ctrlm_voice_device_t device = CTRLM_VOICE_DEVICE_MICROPHONE;
-    ctrlm_voice_format_t format = CTRLM_VOICE_FORMAT_PCM_32_BIT;
+    ctrlm_voice_format_t format = { .type = CTRLM_VOICE_FORMAT_PCM_32_BIT };
 
     #ifdef CTRLM_LOCAL_MIC_DISABLE_VIA_PRIVACY
     //If the user un-muted the microphones in standby, we must un-mute our components
@@ -3865,13 +3877,11 @@ int ctrlm_voice_t::packet_loss_threshold_get() const {
 
 #ifdef VOICE_BUFFER_STATS
 unsigned long voice_packet_interval_get(ctrlm_voice_format_t format, uint32_t opus_samples_per_packet) {
-   if(format == CTRLM_VOICE_FORMAT_ADPCM) {
-      return(11375); // amount of time between voice packets in microseconds (91*2/16000)*1000000
-   } else if (format == CTRLM_VOICE_FORMAT_ADPCM_SKY) {
-      return(12000); // amount of time between voice packets in microseconds (96*2/16000)*1000000
-   } else if (format == CTRLM_VOICE_FORMAT_PCM) {
+   if(format.type == CTRLM_VOICE_FORMAT_ADPCM_FRAME) {
+      return((format.value.adpcm_frame.size_packet - format.value.adpcm_frame.size_header) * 2000 / 16); // amount of time between voice packets in microseconds (payloade size * 2/16000)*1000000
+   } else if (format.type == CTRLM_VOICE_FORMAT_PCM) {
       return(20000);
-   } else if (format == CTRLM_VOICE_FORMAT_OPUS_XVP || format == CTRLM_VOICE_FORMAT_OPUS) {
+   } else if (format.type == CTRLM_VOICE_FORMAT_OPUS_XVP || format.type == CTRLM_VOICE_FORMAT_OPUS) {
       return(opus_samples_per_packet * 1000 / 16); // amount of time between voice packets in microseconds (samples per packet/16000)*1000000
    }
    return(0);

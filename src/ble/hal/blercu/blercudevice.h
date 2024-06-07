@@ -34,6 +34,7 @@
 #include "utils/bleaddress.h"
 #include "utils/slot.h"
 #include "utils/pendingreply.h"
+#include "utils/audioformat.h"
 
 #include <string>
 #include <memory>
@@ -61,7 +62,13 @@ public:
     virtual ~BleRcuDevice() = default;
 
 public:
+    enum Encoding {
+        PCM16,
+        ADPCM_FRAME,
+        InvalidEncoding
+    };
 
+public:
     virtual bool isValid() const = 0;
     virtual bool isConnected() const = 0;
     virtual bool isPairing() const = 0;
@@ -132,6 +139,7 @@ public:
     virtual uint32_t audioCodecs() const = 0;
     virtual bool audioStreaming() const = 0;
 
+    virtual bool getAudioFormat(Encoding encoding, AudioFormat &format) const = 0;
     virtual void startAudioStreaming(uint32_t encoding, PendingReply<int> &&reply) = 0;
     virtual void stopAudioStreaming(PendingReply<> &&reply) = 0;
     virtual void getAudioStatus(uint32_t &lastError, uint32_t &expectedPackets, uint32_t &actualPackets) = 0;

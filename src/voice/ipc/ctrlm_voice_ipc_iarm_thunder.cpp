@@ -645,7 +645,7 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_request(void *data) 
                 request_config.requires_transcription = false;
                 request_config.requires_audio_file    = false;
                 request_config.supports_named_pipe    = false;
-                request_config.format                 = CTRLM_VOICE_FORMAT_ADPCM;
+                request_config.format                 = { .type = CTRLM_VOICE_FORMAT_PCM };
                 request_config.device                 = CTRLM_VOICE_DEVICE_PTT;
                 
                 uuid_generate(request_uuid);
@@ -687,7 +687,7 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_request(void *data) 
                                 }
                             }
                             if(request_config.requires_audio_file) {
-                                request_config.format = CTRLM_VOICE_FORMAT_PCM;
+                                request_config.format.type = CTRLM_VOICE_FORMAT_PCM;
 
                                 // Optional audio format
                                 json_t *obj_audio_format = json_object_get(obj, "audio_format");
@@ -696,9 +696,9 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_request(void *data) 
                                     transform(str_audio_format.begin(), str_audio_format.end(), str_audio_format.begin(), ::tolower);
 
                                     if(0 == str_audio_format.compare("opus")) {
-                                        request_config.format = CTRLM_VOICE_FORMAT_OPUS;
+                                        request_config.format.type = CTRLM_VOICE_FORMAT_OPUS;
                                     } else if(0 == str_audio_format.compare("pcm")) {
-                                        request_config.format = CTRLM_VOICE_FORMAT_PCM;
+                                        request_config.format.type = CTRLM_VOICE_FORMAT_PCM;
                                     } else {
                                         XLOGD_ERROR("Invalid audio format <%s>.", str_audio_format.c_str());
                                         result = false;
@@ -752,7 +752,7 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_request(void *data) 
                                                         int errsv = errno;
                                                         XLOGD_ERROR("Unable to open file <%s> <%s>", str_audio_file.c_str(), strerror(errsv));
                                                         result = false;
-                                                    } else if(request_config.format == CTRLM_VOICE_FORMAT_PCM) {
+                                                    } else if(request_config.format.type == CTRLM_VOICE_FORMAT_PCM) {
                                                        // verify the audio format
                                                        uint32_t data_length = 0;
                                                        xraudio_output_format_t format;
@@ -760,8 +760,8 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_request(void *data) 
                                                        if(offset < 0) {
                                                            XLOGD_ERROR("failed to parse wave header <%s>", str_audio_file.c_str());
                                                            result = false;
-                                                       } else if(format.channel_qty != 1 || format.sample_rate != 16000 || format.sample_size != 2 || format.encoding != XRAUDIO_ENCODING_PCM) {
-                                                           XLOGD_ERROR("unsupported wave file format - channel qty <%u> sample rate <%d> sample size <%u> encoding <%d>", format.channel_qty, format.sample_rate, format.sample_size, format.encoding);
+                                                       } else if(format.channel_qty != 1 || format.sample_rate != 16000 || format.sample_size != 2 || format.encoding.type != XRAUDIO_ENCODING_PCM) {
+                                                           XLOGD_ERROR("unsupported wave file format - channel qty <%u> sample rate <%d> sample size <%u> encoding <%d>", format.channel_qty, format.sample_rate, format.sample_size, format.encoding.type);
                                                            result = false;
                                                        } else if(data_length == 0) {
                                                            XLOGD_ERROR("zero length audio data <%s>", str_audio_file.c_str());
@@ -997,7 +997,7 @@ bool ctrlm_voice_ipc_request_supported_ptt_transcription(ctrlm_voice_ipc_request
    config->requires_audio_file    = false;
    config->supports_named_pipe    = false;
    config->device                 = CTRLM_VOICE_DEVICE_PTT;
-   config->format                 = CTRLM_VOICE_FORMAT_INVALID;
+   config->format                 = { .type = CTRLM_VOICE_FORMAT_INVALID };
    config->low_latency            = false;
    config->low_cpu_util           = false;
    return(true);
@@ -1008,7 +1008,7 @@ bool ctrlm_voice_ipc_request_supported_ptt_audio_file(ctrlm_voice_ipc_request_co
    config->requires_audio_file    = true;
    config->supports_named_pipe    = true;
    config->device                 = CTRLM_VOICE_DEVICE_PTT;
-   config->format                 = CTRLM_VOICE_FORMAT_PCM;
+   config->format                 = { .type = CTRLM_VOICE_FORMAT_PCM };
    config->low_latency            = false;
    config->low_cpu_util           = false;
    return(true);
@@ -1022,7 +1022,7 @@ bool ctrlm_voice_ipc_request_supported_mic_transcription(ctrlm_voice_ipc_request
    config->requires_audio_file    = false;
    config->supports_named_pipe    = false;
    config->device                 = CTRLM_VOICE_DEVICE_MICROPHONE;
-   config->format                 = CTRLM_VOICE_FORMAT_INVALID;
+   config->format                 = { .type = CTRLM_VOICE_FORMAT_INVALID };
    config->low_latency            = false;
    config->low_cpu_util           = false;
    return(true);
@@ -1037,7 +1037,7 @@ bool ctrlm_voice_ipc_request_supported_mic_audio_file(ctrlm_voice_ipc_request_co
    config->requires_audio_file    = true;
    config->supports_named_pipe    = false;
    config->device                 = CTRLM_VOICE_DEVICE_MICROPHONE;
-   config->format                 = CTRLM_VOICE_FORMAT_PCM;
+   config->format                 = { .type = CTRLM_VOICE_FORMAT_PCM };
    config->low_latency            = false;
    config->low_cpu_util           = false;
    return(true);
@@ -1052,7 +1052,7 @@ bool ctrlm_voice_ipc_request_supported_mic_stream_default(ctrlm_voice_ipc_reques
    config->requires_audio_file    = false;
    config->supports_named_pipe    = false;
    config->device                 = CTRLM_VOICE_DEVICE_MICROPHONE;
-   config->format                 = CTRLM_VOICE_FORMAT_PCM;
+   config->format                 = { .type = CTRLM_VOICE_FORMAT_PCM };
    config->low_latency            = false;
    config->low_cpu_util           = false;
    return(true);
@@ -1067,7 +1067,7 @@ bool ctrlm_voice_ipc_request_supported_mic_stream_single(ctrlm_voice_ipc_request
    config->requires_audio_file    = false;
    config->supports_named_pipe    = false;
    config->device                 = CTRLM_VOICE_DEVICE_MICROPHONE;
-   config->format                 = CTRLM_VOICE_FORMAT_PCM_32_BIT;
+   config->format                 = { .type = CTRLM_VOICE_FORMAT_PCM_32_BIT };
    config->low_latency            = true;
    config->low_cpu_util           = false;
    return(true);
@@ -1082,7 +1082,7 @@ bool ctrlm_voice_ipc_request_supported_mic_stream_multi(ctrlm_voice_ipc_request_
    config->requires_audio_file    = false;
    config->supports_named_pipe    = false;
    config->device                 = CTRLM_VOICE_DEVICE_MICROPHONE;
-   config->format                 = CTRLM_VOICE_FORMAT_PCM_32_BIT_MULTI;
+   config->format                 = { .type = CTRLM_VOICE_FORMAT_PCM_32_BIT_MULTI };
    config->low_latency            = true;
    config->low_cpu_util           = false;
    return(true);
@@ -1097,7 +1097,7 @@ bool ctrlm_voice_ipc_request_supported_mic_tap_stream_single(ctrlm_voice_ipc_req
    config->requires_audio_file    = false;
    config->supports_named_pipe    = false;
    config->device                 = CTRLM_VOICE_DEVICE_MICROPHONE_TAP;
-   config->format                 = CTRLM_VOICE_FORMAT_PCM_32_BIT;
+   config->format                 = { .type = CTRLM_VOICE_FORMAT_PCM_32_BIT };
    config->low_latency            = true;
    config->low_cpu_util           = true;
    return(true);
@@ -1112,7 +1112,7 @@ bool ctrlm_voice_ipc_request_supported_mic_tap_stream_multi(ctrlm_voice_ipc_requ
    config->requires_audio_file    = false;
    config->supports_named_pipe    = false;
    config->device                 = CTRLM_VOICE_DEVICE_MICROPHONE_TAP;
-   config->format                 = CTRLM_VOICE_FORMAT_PCM_32_BIT_MULTI;
+   config->format                 = { .type = CTRLM_VOICE_FORMAT_PCM_32_BIT_MULTI };
    config->low_latency            = true;
    config->low_cpu_util           = true;
    return(true);
@@ -1125,7 +1125,7 @@ bool ctrlm_voice_ipc_request_supported_mic_factory_test(ctrlm_voice_ipc_request_
    config->requires_audio_file    = false;
    config->supports_named_pipe    = false;
    config->device                 = CTRLM_VOICE_DEVICE_MICROPHONE_TAP;
-   config->format                 = CTRLM_VOICE_FORMAT_PCM_RAW;
+   config->format                 = { .type = CTRLM_VOICE_FORMAT_PCM_RAW };
    config->low_latency            = true;
    config->low_cpu_util           = true;
    return(true);
@@ -1134,7 +1134,7 @@ bool ctrlm_voice_ipc_request_supported_mic_factory_test(ctrlm_voice_ipc_request_
    config->requires_audio_file    = false;
    config->supports_named_pipe    = false;
    config->device                 = CTRLM_VOICE_DEVICE_MICROPHONE;
-   config->format                 = CTRLM_VOICE_FORMAT_PCM_RAW;
+   config->format                 = { .type = CTRLM_VOICE_FORMAT_PCM_RAW };
    config->low_latency            = true;
    config->low_cpu_util           = false;
    return(true);

@@ -33,7 +33,7 @@
 #include "utils/pendingreply.h"
 #include "utils/slot.h"
 #include "utils/filedescriptor.h"
-
+#include "utils/audioformat.h"
 
 class BleRcuAudioService
 {
@@ -45,8 +45,8 @@ public:
 
 public:
     enum Encoding {
-        ADPCM,
         PCM16,
+        ADPCM_FRAME,
         InvalidEncoding
     };
 
@@ -58,6 +58,7 @@ public:
 
     virtual uint32_t audioCodecs() const = 0;
 
+    virtual bool audioFormat(Encoding encoding, AudioFormat &format) const = 0;
     virtual void startStreaming(Encoding encoding, PendingReply<int> &&reply) = 0;
     virtual void stopStreaming(PendingReply<> &&reply) = 0;
 

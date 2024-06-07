@@ -384,9 +384,27 @@ void ctrlm_obj_network_ble_t::req_process_voice_session_begin(void *data, int si
          // Currently BLE RCUs only support push-to-talk, so hardcoding here for now
          ctrlm_voice_device_t device = CTRLM_VOICE_DEVICE_PTT;
          ctrlm_voice_session_response_status_t voice_status;
-         ctrlm_voice_format_t format = CTRLM_VOICE_FORMAT_ADPCM_SKY;
 
-         voice_status = ctrlm_get_voice_obj()->voice_session_req(network_id_get(), controller_id, device, format, NULL,
+         // only support ADPCM from ble-rcu component
+         ctrlm_hal_ble_VoiceEncoding_t encoding = CTRLM_HAL_BLE_ENCODING_ADPCM;
+
+         ctrlm_voice_format_t voice_format = { .type = CTRLM_VOICE_FORMAT_INVALID };
+
+         if (ble_rcu_interface_) {
+            AudioFormat audio_format;
+            // Query the ble_rcu_interface to get the voice format for this controller based on the selected codec
+            if(!ble_rcu_interface_->getAudioFormat(ieee_address, encoding, audio_format)) {
+               XLOGD_ERROR("failed to get audio format from remote");
+            } else {
+               ctrlm_adpcm_frame_t *adpcm_frame = &voice_format.value.adpcm_frame;
+               voice_format.type = CTRLM_VOICE_FORMAT_ADPCM_FRAME;
+
+               audio_format.getFrameInfo(adpcm_frame->size_packet, adpcm_frame->size_header);
+               audio_format.getHeaderInfoAdpcm(adpcm_frame->offset_step_size_index, adpcm_frame->offset_predicted_sample_lsb, adpcm_frame->offset_predicted_sample_msb, adpcm_frame->offset_sequence_value, adpcm_frame->sequence_value_min, adpcm_frame->sequence_value_max);
+            }
+         }
+
+         voice_status = ctrlm_get_voice_obj()->voice_session_req(network_id_get(), controller_id, device, voice_format, NULL,
                                                                 controllers_[controller_id]->get_model().c_str(),
                                                                 controllers_[controller_id]->get_sw_revision().to_string().c_str(),
                                                                 controllers_[controller_id]->get_hw_revision().to_string().c_str(), 0.0,
@@ -401,8 +419,6 @@ void ctrlm_obj_network_ble_t::req_process_voice_session_begin(void *data, int si
             bool success = false;
 
             if (ble_rcu_interface_) {
-               // only support ADPCM from ble-rcu component
-               ctrlm_hal_ble_VoiceEncoding_t encoding = CTRLM_HAL_BLE_ENCODING_ADPCM;
                int fd = -1;
 
                if (!ble_rcu_interface_->startAudioStreaming(ieee_address, encoding, fd)) {
@@ -458,12 +474,9 @@ void ctrlm_obj_network_ble_t::req_process_voice_session_end(void *data, int size
       unsigned long long ieee_address = dqm->params->ieee_address;
 
       if (!getControllerId(ieee_address, &controller_id)) {
-
          XLOGD_ERROR("Controller doesn't exist!");
          dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
-
       } else {
-
          ctrlm_get_voice_obj()->voice_session_end(network_id_get(), controller_id, CTRLM_VOICE_SESSION_END_REASON_DONE);
 
          if (ble_rcu_interface_) {
@@ -480,7 +493,6 @@ void ctrlm_obj_network_ble_t::req_process_voice_session_end(void *data, int size
       sem_post(dqm->semaphore);
    }
 }
-
 
 void ctrlm_obj_network_ble_t::req_process_start_pairing(void *data, int size) {
    XLOGD_DEBUG("Enter...");
@@ -1747,7 +1759,6 @@ void ctrlm_obj_network_ble_t::ind_process_keypress(void *data, int size) {
             XLOGD_INFO("------------------------------------------------------------------------");
             XLOGD_INFO("CODE_VOICE_KEY button PRESSED event for device: %s", controller->ieee_address_get().to_string().c_str());
             XLOGD_INFO("------------------------------------------------------------------------");
-
 
             ctrlm_voice_iarm_call_voice_session_t v_params;
             v_params.ieee_address = dqm->ieee_address;
