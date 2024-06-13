@@ -1426,6 +1426,8 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
        }
        request_params.type = XRSR_SESSION_REQUEST_TYPE_AUDIO_MIC;
 
+       request_params.value.audio_mic.stream_params_required = this->nsm_voice_session;
+
        if(false == xrsr_session_request(voice_device_to_xrsr(device_type), xrsr_format, request_params, uuid, low_latency, low_cpu_util)) {
            XLOGD_ERROR("Failed to acquire the microphone session from the speech router.");
            return VOICE_SESSION_RESPONSE_BUSY;
