@@ -183,6 +183,33 @@ void ctrlm_thunder_plugin_t::on_thunder_ready(bool boot) {
     }
 }
 
+bool ctrlm_thunder_plugin_t::property_get(std::string property, void *response, unsigned int retries) {
+    bool ret = false;
+    unsigned int attempts = 0;
+    auto clientObject = (JSONRPC::LinkType<Core::JSON::IElement>*)this->plugin_client;
+    JsonObject *jsonResponse = (JsonObject *)response;
+    if(clientObject) {
+        if(!property.empty() && jsonResponse) {
+            uint32_t thunderRet = Core::ERROR_TIMEDOUT;
+            const char *method = property.c_str(); 
+            while(thunderRet == Core::ERROR_TIMEDOUT && attempts <= retries) { // We only want to retry if return code is for TIMEDOUT
+                thunderRet = clientObject->GetProperty(method, *jsonResponse, CALL_TIMEOUT);
+                if(thunderRet == Core::ERROR_NONE) {
+                    ret = true;
+                } else {
+                    attempts += 1;
+                    XLOGD_ERROR("Thunder property get failed <%s> <%u>, attempt %u of %u", method, thunderRet, attempts, (thunderRet == Core::ERROR_TIMEDOUT ? retries : 0) + 1); // retries + initial attempt
+                }
+            }
+        } else {
+            XLOGD_ERROR("Invalid parameters");
+        }
+    } else {
+        XLOGD_ERROR("Client is NULL");
+    }
+    return(ret);
+}
+
 bool ctrlm_thunder_plugin_t::call_plugin(std::string method, void *params, void *response, unsigned int retries) {
     bool ret = false;
     unsigned int attempts = 0;

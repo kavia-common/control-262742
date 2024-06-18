@@ -185,6 +185,8 @@ const char *ctrlm_rf4ce_reboot_reason_str(controller_reboot_reason_t reboot_reas
 const char *ctrlm_ir_state_str(ctrlm_ir_state_t state);
 
 const char *ctrlm_power_state_str(ctrlm_power_state_t state);
+const char *ctrlm_device_type_str(ctrlm_device_type_t device_type);
+
 #ifdef ENABLE_DEEP_SLEEP
 const char *ctrlm_wakeup_reason_str(DeepSleep_WakeupReason_t wakeup_reason);
 #endif

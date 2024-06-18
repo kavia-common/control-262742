@@ -497,6 +497,8 @@ class ctrlm_voice_t {
     std::string                           voice_stb_data_receiver_id_get() const;
     virtual void                          voice_stb_data_device_id_set(std::string &device_id);
     std::string                           voice_stb_data_device_id_get() const;
+    virtual void                          voice_stb_data_device_type_set(ctrlm_device_type_t device_type);
+    ctrlm_device_type_t                   voice_stb_data_device_type_get() const;
     virtual void                          voice_stb_data_partner_id_set(std::string &partner_id);
     std::string                           voice_stb_data_partner_id_get() const;
     virtual void                          voice_stb_data_experience_set(std::string &experience);
@@ -638,6 +640,7 @@ public:
     std::string              stb_name;
     std::string              account_number;
     std::string              device_id;
+    ctrlm_device_type_t      device_type;
     std::string              receiver_id;
     std::string              partner_id;
     std::string              experience;

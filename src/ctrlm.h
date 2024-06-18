@@ -140,6 +140,13 @@ typedef enum
    CTRLM_CLOSE_PAIRING_WINDOW_REASON_TIMEOUT,
 } ctrlm_close_pairing_window_reason;
 
+typedef enum {
+   CTRLM_DEVICE_TYPE_STB_IP  = 0,
+   CTRLM_DEVICE_TYPE_STB_QAM = 1,
+   CTRLM_DEVICE_TYPE_TV      = 2,
+   CTRLM_DEVICE_TYPE_INVALID = 3
+} ctrlm_device_type_t;
+
 typedef struct {
    ctrlm_main_queue_msg_type_t type;
    ctrlm_network_id_t          network_id;
@@ -446,6 +453,7 @@ gboolean                           ctrlm_is_key_code_mask_enabled(void);
 bool                               ctrlm_is_pii_mask_enabled(void);
 gboolean                           ctrlm_main_has_receiver_id_get(void);
 gboolean                           ctrlm_main_has_device_id_get(void);
+gboolean                           ctrlm_main_has_device_type_get(void);
 gboolean                           ctrlm_main_has_service_account_id_get(void);
 gboolean                           ctrlm_main_has_partner_id_get(void);
 gboolean                           ctrlm_main_has_experience_get(void);

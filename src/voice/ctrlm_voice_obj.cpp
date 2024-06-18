@@ -2228,6 +2228,18 @@ std::string ctrlm_voice_t::voice_stb_data_device_id_get() const {
     return(this->device_id);
 }
 
+void ctrlm_voice_t::voice_stb_data_device_type_set(ctrlm_device_type_t device_type) {
+    XLOGD_DEBUG("Device Type set to %s", ctrlm_device_type_str(device_type));
+    this->device_type = device_type;
+    for(const auto &itr : this->endpoints) {
+        itr->voice_stb_data_device_type_set(device_type);
+    }
+}
+
+ctrlm_device_type_t ctrlm_voice_t::voice_stb_data_device_type_get() const {
+    return(this->device_type);
+}
+
 void ctrlm_voice_t::voice_stb_data_partner_id_set(std::string &partner_id) {
     XLOGD_DEBUG("Partner ID set to %s", partner_id.c_str());
     this->partner_id = partner_id;

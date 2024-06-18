@@ -51,6 +51,9 @@
 #include "ctrlm_validation.h"
 #include "ctrlm_recovery.h"
 #include "ctrlm_ir_controller.h"
+#ifdef CTRLM_THUNDER
+#include "ctrlm_thunder_plugin_device_info.h"
+#endif
 #ifdef AUTH_ENABLED
 #include "ctrlm_auth.h"
 #endif
@@ -181,6 +184,7 @@ typedef struct {
    string                             stb_name;
    string                             receiver_id;
    string                             device_id;
+   ctrlm_device_type_t                device_type;
    string                             service_account_id;
    string                             partner_id;
    string                             device_mac;
@@ -197,6 +201,7 @@ typedef struct {
    string                             minidump_path;
    gboolean                           has_receiver_id;
    gboolean                           has_device_id;
+   gboolean                           has_device_type;
    gboolean                           has_service_account_id;
    gboolean                           has_partner_id;
    gboolean                           has_experience;
@@ -265,6 +270,9 @@ typedef struct {
 #ifdef AUTH_ENABLED
    ctrlm_auth_t                      *authservice;
 #endif
+#ifdef CTRLM_THUNDER
+   Thunder::DeviceInfo::ctrlm_thunder_plugin_device_info_t *thunder_device_info;
+#endif
    ctrlm_power_state_t                power_state;
    gboolean                           auto_ack;
    gboolean                           local_conf;
@@ -308,6 +316,13 @@ static void     ctrlm_main_has_service_access_token_set(gboolean has_token);
 #endif
 static gboolean ctrlm_load_version(void);
 static gboolean ctrlm_load_device_mac(void);
+static gboolean ctrlm_load_device_type(void);
+static void     ctrlm_device_type_loaded(ctrlm_device_type_t device_type);
+static void     ctrlm_main_has_device_type_set(gboolean has_type);
+#ifdef CTRLM_THUNDER
+static void ctrlm_device_info_activated(void *user_data);
+#endif
+
 static gboolean ctrlm_load_config(json_t **json_obj_root, json_t **json_obj_net_rf4ce, json_t **json_obj_voice, json_t **json_obj_device_update, json_t **json_obj_validation, json_t **json_obj_vsdk);
 static gboolean ctrlm_iarm_init(void);
 static void     ctrlm_iarm_terminate(void);
@@ -562,6 +577,7 @@ int main(int argc, char *argv[]) {
    g_ctrlm.service_access_token.clear();
    g_ctrlm.has_receiver_id                = false;
    g_ctrlm.has_device_id                  = false;
+   g_ctrlm.has_device_type                = false;
    g_ctrlm.has_service_account_id         = false;
    g_ctrlm.has_partner_id                 = false;
    g_ctrlm.has_experience                 = false;
@@ -650,6 +666,11 @@ int main(int argc, char *argv[]) {
    if(!ctrlm_load_device_mac()) {
       XLOGD_ERROR("failed to load device mac");
       // Do not crash the program here
+   }
+
+   XLOGD_INFO("load device type");
+   if(!ctrlm_load_device_type()) {
+      XLOGD_ERROR("failed to load device type");
    }
 
    #ifdef IRDB_ENABLED
@@ -1353,6 +1374,51 @@ gboolean ctrlm_load_device_mac(void) {
    }
 
    return(ret);
+}
+
+#ifdef CTRLM_THUNDER
+void ctrlm_device_info_activated(void *user_data) {
+   ctrlm_device_type_t device_type = CTRLM_DEVICE_TYPE_INVALID;
+   
+   g_ctrlm.thunder_device_info->get_device_type(device_type);
+
+   ctrlm_device_type_loaded(device_type);
+}
+#endif
+
+void ctrlm_device_type_loaded(ctrlm_device_type_t device_type) {
+   if(device_type >= CTRLM_DEVICE_TYPE_INVALID) {
+      XLOGD_ERROR("invalid device type <%s>", ctrlm_device_type_str(device_type));
+      ctrlm_main_has_device_type_set(false);
+   } else {
+      g_ctrlm.device_type = device_type;
+      XLOGD_INFO("device type <%s>", ctrlm_device_type_str(g_ctrlm.device_type));
+
+      g_ctrlm.voice_session->voice_stb_data_device_type_set(g_ctrlm.device_type);
+
+      ctrlm_main_has_device_type_set(true);
+   }
+}
+
+gboolean ctrlm_load_device_type(void) {
+   gboolean ret = true;
+
+   #ifdef CTRLM_THUNDER
+   g_ctrlm.thunder_device_info = Thunder::DeviceInfo::ctrlm_thunder_plugin_device_info_t::getInstance();
+   g_ctrlm.thunder_device_info->add_on_activation_handler((Thunder::DeviceInfo::on_activation_handler_t)ctrlm_device_info_activated);
+   #else
+   ctrlm_device_type_loaded(CTRLM_DEVICE_TYPE_STB_IP);
+   #endif
+
+   return(ret);
+}
+
+void ctrlm_main_has_device_type_set(gboolean has_type) {
+   g_ctrlm.has_device_type = has_type;
+}
+
+gboolean ctrlm_main_has_device_type_get(void) {
+   return(g_ctrlm.has_device_type);
 }
 
 #ifdef AUTH_ENABLED
@@ -4858,6 +4924,10 @@ string ctrlm_receiver_id_get(){
 
 string ctrlm_device_id_get(){
    return g_ctrlm.device_id;
+}
+
+ctrlm_device_type_t ctrlm_device_type_get(){
+   return g_ctrlm.device_type;
 }
 
 string ctrlm_stb_name_get(){

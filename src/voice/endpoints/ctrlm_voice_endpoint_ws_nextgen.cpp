@@ -221,6 +221,16 @@ void ctrlm_voice_endpoint_ws_nextgen_t::voice_stb_data_device_id_set(std::string
     }
 }
 
+void ctrlm_voice_endpoint_ws_nextgen_t::voice_stb_data_device_type_set(ctrlm_device_type_t device_type) {
+    if(this->xrsv_obj_ws_nextgen) {
+        if(device_type == CTRLM_DEVICE_TYPE_TV) {
+            xrsv_ws_nextgen_update_device_type(this->xrsv_obj_ws_nextgen, XRSV_WS_NEXTGEN_DEVICE_TYPE_TV);
+        } else {
+            xrsv_ws_nextgen_update_device_type(this->xrsv_obj_ws_nextgen, XRSV_WS_NEXTGEN_DEVICE_TYPE_STB);
+        }
+    }
+}
+
 void ctrlm_voice_endpoint_ws_nextgen_t::voice_stb_data_partner_id_set(std::string &partner_id) {
     if(this->xrsv_obj_ws_nextgen) {
         xrsv_ws_nextgen_update_partner_id(this->xrsv_obj_ws_nextgen, partner_id.c_str());

@@ -981,6 +981,17 @@ const char *ctrlm_power_state_str(ctrlm_power_state_t state)
    return(ctrlm_invalid_return(state));
 }
 
+const char *ctrlm_device_type_str(ctrlm_device_type_t device_type) {
+   switch(device_type) {
+   case CTRLM_DEVICE_TYPE_STB_IP:  return("STB_IP");
+   case CTRLM_DEVICE_TYPE_STB_QAM: return("STB_QAM");
+   case CTRLM_DEVICE_TYPE_TV:      return("TV");
+   case CTRLM_DEVICE_TYPE_INVALID: return("INVALID");
+   default:                        break;
+   }
+   return(ctrlm_invalid_return(device_type));
+}
+
 static const char *ctrlm_key_code_to_string[256] = {
       "OK",               // 0x00
       "UP_ARROW",         // 0x01
