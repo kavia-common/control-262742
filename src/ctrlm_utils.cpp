@@ -1310,7 +1310,22 @@ static const map<uint16_t, tuple<const char*, const char*>> ctrlm_linux_key_name
    {KEY_KPLEFTPAREN,   {"App 2",                "App 2"}}, // APP key for LLAMA
    {KEY_KPCOMMA,       {"App 3",                "App 3"}}, // APP key for LLAMA
    {KEY_CONNECT,       {"Comcast BLE Pairing",  "Comcast BLE Pairing"}},
-   {KEY_BLUETOOTH,     {"Sky BLE Pairing",      "Sky BLE Pairing"}}
+   {KEY_BLUETOOTH,     {"Sky BLE Pairing",      "Sky BLE Pairing"}},
+   {KEY_VOLUMEDOWN,    {"Vol Down",             "Vol Down"}},
+   {KEY_VOLUMEUP,      {"Vol Up",               "Vol Up"}},
+   {KEY_RECORD,        {"Record",               "Record"}},
+   {KEY_INFO,          {"Info",                 "Info"}},
+   {KEY_CHANNELUP,     {"Chan Up",              "Chan Up"}},
+   {KEY_CHANNELDOWN,   {"Chan Down",            "Chan Down"}},
+   {KEY_SEARCH,        {"Voice",                "Voice"}},
+   {KEY_SELECT,        {"Select",               "Select"}},
+   {KEY_BACK,          {"Back",                 "Back"}},
+   {KEY_PROGRAM,       {"EPG",                  "EPG"}},
+   {KEY_HOMEPAGE,      {"Home",                 "Home"}},
+   {KEY_PLAYPAUSE,     {"Play/Pause",           "Play/Pause"}},
+   {KEY_CONFIG,        {"Config",               "Config"}},
+   {KEY_POWER,         {"Power",                "Power"}},
+   {KEY_MUTE,          {"Mute",                 "Mute"}}
 };
 
 
