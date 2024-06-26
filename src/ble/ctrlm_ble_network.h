@@ -184,6 +184,8 @@ public:
    void                          power_state_change(gboolean waking_up);
    void                          thread_monitor_poll(ctrlm_thread_monitor_response_t *response) override;
 
+   std::shared_ptr<ConfigSettings> getConfigSettings();
+
 private:
    ctrlm_obj_network_ble_t();
 
@@ -205,6 +207,7 @@ private:
 
    std::shared_ptr<bool> is_alive_;
    std::shared_ptr<ctrlm_ble_rcu_interface_t> ble_rcu_interface_;
+   std::shared_ptr<ConfigSettings> m_config;
 };
 
 // End Class ctrlm_obj_network_ble_t

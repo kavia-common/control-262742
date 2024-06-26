@@ -120,6 +120,7 @@ public:
     
     bool setBleConnectionParams(unsigned long long ieee_address, ctrlm_hal_ble_connection_params_t &connParams);
 
+    std::shared_ptr<ConfigSettings> getConfigSettings();
 
     void tickleKeyMonitorThread(ctrlm_hal_network_property_thread_monitor_t *value);
     std::vector<uint64_t> getManagedDevices();

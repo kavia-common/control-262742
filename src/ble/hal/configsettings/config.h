@@ -46,6 +46,7 @@ public:
                 "pairingNameFormat": "U%03hhu SkyQ EC302",
                 "scanNameFormat": "[U][0-9][0-9][0-9] SkyQ EC302",
                 "connectNameFormat": "[UP][0-9][0-9][0-9] SkyQ EC302",
+                "otaProductName": "EC302-10",
                 "filterBytes": [ 19, 21 ],
                 "standbyMode": "B",
                 "services": {
@@ -68,6 +69,7 @@ public:
                 "pairingNameFormat": "%03hhu Platco PR1",
                 "scanNameFormat": "Platco PR1",
                 "connectNameFormat": "Platco PR1",
+                "otaProductName": "PR1-10",
                 "filterBytes": [ 19, 21 ],
                 "standbyMode": "C",
                 "services": {
@@ -90,6 +92,7 @@ public:
                 "pairingNameFormat": "%03hhu Tatlow RDK",
                 "scanNameFormat": "Tatlow RDK",
                 "connectNameFormat": "Tatlow RDK",
+                "otaProductName": "",
                 "filterBytes": [ 19, 21 ],
                 "standbyMode": "C",
                 "services": {
@@ -111,6 +114,7 @@ public:
                 "pairingNameFormat": "%03hhu Lima M1 RDK",
                 "scanNameFormat": "Lima M1 RDK",
                 "connectNameFormat": "Lima M1 RDK",
+                "otaProductName": "",
                 "filterBytes": [ 19, 21 ],
                 "standbyMode": "C",
                 "services": {
@@ -132,6 +136,11 @@ public:
                 "pairingNameFormat": "U%03hhu SkyQ LC103",
                 "scanNameFormat": "[U][0-9][0-9][0-9] SkyQ LC103",
                 "connectNameFormat": "[UP][0-9][0-9][0-9] SkyQ LC[12]0[23](?:-0P)?",
+                "otaProductName": "LC103-10",
+                "typeZ": true,
+                "connParamUpdateBeforeOtaVersion": "5103.3.2",
+                "upgradePauseVersion": "5103.2.4",
+                "upgradeStuckVersion": "5103.2.4",
                 "filterBytes": [ 22 ],
                 "standbyMode": "C",
                 "services": {
@@ -154,6 +163,7 @@ public:
                 "pairingNameFormat": "U%03hhu-Xumo XR100",
                 "scanNameFormat": "U-Xumo XR100",
                 "connectNameFormat": "[UP]-Xumo XR100",
+                "otaProductName": "XR100-10",
                 "filterBytes": [ 22 ],
                 "standbyMode": "C",
                 "services": {
@@ -177,6 +187,7 @@ public:
                 "pairingNameFormat": "U%03hhu-PR3 EntOS RCU",
                 "scanNameFormat": "U-PR3 EntOS RCU",
                 "connectNameFormat": "[UP]-PR3 EntOS RCU",
+                "otaProductName": "PR3-10",
                 "filterBytes": [ 22 ],
                 "standbyMode": "C",
                 "services": {
@@ -200,6 +211,7 @@ public:
                 "pairingNameFormat": "U%03hhu-PR4 EntOS RCU",
                 "scanNameFormat": "U-PR4 EntOS RCU",
                 "connectNameFormat": "[UP]-PR4 EntOS RCU",
+                "otaProductName": "PR3-10",
                 "filterBytes": [ 22 ],
                 "standbyMode": "C",
                 "services": {

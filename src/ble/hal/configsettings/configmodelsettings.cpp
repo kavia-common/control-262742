@@ -37,6 +37,7 @@ using namespace std;
 ConfigModelSettingsData::ConfigModelSettingsData()
     : m_valid(false)
     , m_disabled(false)
+    , m_typeZ(false)
     , m_hasConnParams(false)
     , m_servicesType(ConfigModelSettings::GattServiceType)
     , m_servicesRequired(0)
@@ -49,8 +50,13 @@ ConfigModelSettingsData::ConfigModelSettingsData(const ConfigModelSettingsData &
     , m_name(other.m_name)
     , m_disabled(other.m_disabled)
     , m_pairingNameFormat(other.m_pairingNameFormat)
+    , m_otaProductName(other.m_otaProductName)
     // , m_filterBytes(other.m_filterBytes)
     , m_standbyMode(other.m_standbyMode)
+    , m_typeZ(other.m_typeZ)
+    , m_connParamUpdateBeforeOtaVersion(other.m_connParamUpdateBeforeOtaVersion)
+    , m_upgradePauseVersion(other.m_upgradePauseVersion)
+    , m_upgradeStuckVersion(other.m_upgradeStuckVersion)
     , m_hasConnParams(other.m_hasConnParams)
     // , m_connParams(other.m_connParams)
     , m_servicesType(other.m_servicesType)
@@ -139,6 +145,7 @@ bool ConfigModelSettingsData::stringToServiceFlag(const std::string &name,
 ConfigModelSettingsData::ConfigModelSettingsData(json_t *json)
     : m_valid(false)
     , m_disabled(false)
+    , m_typeZ(false)
     , m_hasConnParams(false)
     , m_servicesType(ConfigModelSettings::GattServiceType)
     , m_servicesRequired(0)
@@ -154,13 +161,13 @@ ConfigModelSettingsData::ConfigModelSettingsData(json_t *json)
 
     // (optional) disabled field
     obj = json_object_get(json, "disabled");
-    if (!obj || !json_is_boolean(obj)) {
-        if(obj) {
+    if (obj) {
+        if (!json_is_boolean(obj)) {
             XLOGD_ERROR("invalid 'disabled' field");
             return;
+        } else {
+            m_disabled = json_is_true(obj);
         }
-    } else {
-        m_disabled = json_is_true(obj);
     }
 
     // pairingFormat field
@@ -186,6 +193,54 @@ ConfigModelSettingsData::ConfigModelSettingsData(json_t *json)
         return;
     }
     m_connectNameMatcher = std::regex(json_string_value(obj), std::regex_constants::ECMAScript);
+
+    // otaProductName field
+    obj = json_object_get(json, "otaProductName");
+    if (!obj || !json_is_string(obj)) {
+        XLOGD_ERROR("invalid 'otaProductName' field");
+        return;
+    }
+    m_otaProductName = json_string_value(obj);
+
+    // (optional) typeZ field
+    obj = json_object_get(json, "typeZ");
+    if (obj) {
+        if (!json_is_boolean(obj)) {
+            XLOGD_WARN("invalid 'typeZ' field, not fatal, continuing to parse info");
+        } else {
+            m_typeZ = json_is_true(obj);
+        }
+    }
+
+    // (optional) connParamUpdateBeforeOtaVersion field
+    obj = json_object_get(json, "connParamUpdateBeforeOtaVersion");
+    if (obj) {
+        if (!json_is_string(obj)) {
+            XLOGD_WARN("invalid 'connParamUpdateBeforeOtaVersion' field, not fatal, continuing to parse info");
+        } else {
+            m_connParamUpdateBeforeOtaVersion = json_string_value(obj);
+        }
+    }
+
+    // (optional) upgradePauseVersion field
+    obj = json_object_get(json, "upgradePauseVersion");
+    if (obj) {
+        if (!json_is_string(obj)) {
+            XLOGD_WARN("invalid 'upgradePauseVersion' field, not fatal, continuing to parse info");
+        } else {
+            m_upgradePauseVersion = json_string_value(obj);
+        }
+    }
+
+    // (optional) upgradeStuckVersion field
+    obj = json_object_get(json, "upgradeStuckVersion");
+    if (obj) {
+        if (!json_is_string(obj)) {
+            XLOGD_WARN("invalid 'upgradeStuckVersion' field, not fatal, continuing to parse info");
+        } else {
+            m_upgradeStuckVersion = json_string_value(obj);
+        }
+    }
 
     // filterByte field
     // {
@@ -419,6 +474,36 @@ std::regex ConfigModelSettings::scanNameMatcher() const
 std::regex ConfigModelSettings::connectNameMatcher() const
 {
     return d->m_connectNameMatcher;
+}
+
+// -----------------------------------------------------------------------------
+/*!
+    Returns the OTA product name of the RCU.
+
+ */
+std::string ConfigModelSettings::otaProductName() const
+{
+    return d->m_otaProductName;
+}
+
+bool ConfigModelSettings::typeZ() const
+{
+    return d->m_typeZ;
+}
+
+std::string ConfigModelSettings::connParamUpdateBeforeOtaVersion() const
+{
+    return d->m_connParamUpdateBeforeOtaVersion;
+}
+
+std::string ConfigModelSettings::upgradePauseVersion() const
+{
+    return d->m_upgradePauseVersion;
+}
+
+std::string ConfigModelSettings::upgradeStuckVersion() const
+{
+    return d->m_upgradeStuckVersion;
 }
 
 // -----------------------------------------------------------------------------

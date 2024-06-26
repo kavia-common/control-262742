@@ -40,29 +40,6 @@ using namespace std;
 
 // End Includes
 
-// Defines
-
-#define BROADCAST_PRODUCT_NAME_PR1                       ("Platco PR1")
-#define XCONF_PRODUCT_NAME_PR1                           ("PR1-10")
-
-#define BROADCAST_PRODUCT_NAME_LC103                     ("SkyQ LC103")
-#define BROADCAST_PRODUCT_NAME_LC203                     ("SkyQ LC203")
-#define BROADCAST_PRODUCT_NAME_LC102                     ("SkyQ LC102")
-#define BROADCAST_PRODUCT_NAME_LC202                     ("SkyQ LC202")
-#define XCONF_PRODUCT_NAME_LC103                         ("LC103-10")
-
-#define BROADCAST_PRODUCT_NAME_EC302                     ("SkyQ EC302")
-#define XCONF_PRODUCT_NAME_EC302                         ("EC302-10")
-
-#define BROADCAST_PRODUCT_NAME_XR100                     ("Xumo XR100")
-#define XCONF_PRODUCT_NAME_XR100                         ("XR100-10")
-
-#define BROADCAST_PRODUCT_NAME_PR3                       ("PR3 EntOS RCU")
-#define BROADCAST_PRODUCT_NAME_PR4                       ("PR4 EntOS RCU")
-#define XCONF_PRODUCT_NAME_PR3                           ("PR3-10")
-// End Defines
-
-
 // Function Implementations
 
 ctrlm_obj_controller_ble_t::ctrlm_obj_controller_ble_t(ctrlm_controller_id_t controller_id, ctrlm_obj_network_ble_t &network, unsigned long long ieee_address, ctrlm_ble_result_validation_t validation_result) : 
@@ -147,67 +124,57 @@ ctrlm_ble_result_validation_t ctrlm_obj_controller_ble_t::validation_result_get(
    return validation_result_;
 }
 
-ctrlm_ble_controller_type_t ctrlm_obj_controller_ble_t::getControllerType(void) {
-   return controller_type_;
-}
-
 std::string ctrlm_obj_controller_ble_t::controller_type_str_get(void) {
-   switch(controller_type_) {
-      case BLE_CONTROLLER_TYPE_PR1:     return(string("BLE_CONTROLLER_PR1"));
-      case BLE_CONTROLLER_TYPE_LC103:   return(string("BLE_CONTROLLER_LC103"));
-      case BLE_CONTROLLER_TYPE_EC302:   return(string("BLE_CONTROLLER_EC302"));
-      case BLE_CONTROLLER_TYPE_XR100:   return(string("BLE_CONTROLLER_XR100"));
-      case BLE_CONTROLLER_TYPE_PR3:     return(string("BLE_CONTROLLER_PR3"));
-      case BLE_CONTROLLER_TYPE_UNKNOWN: return(string("BLE_CONTROLLER_UNKNOWN"));
-      case BLE_CONTROLLER_TYPE_INVALID: return(string("BLE_CONTROLLER_INVALID"));
-      default:                          return(string("INVALID__TYPE"));
-   }
+   return(controller_type_str_);
 }
-
 void ctrlm_obj_controller_ble_t::setTypeFromProductName() {
    string name = product_name_->to_string();
-   if (name.find(BROADCAST_PRODUCT_NAME_PR1) != std::string::npos) {
-      controller_type_ = BLE_CONTROLLER_TYPE_PR1;
-   } else if (name.find(BROADCAST_PRODUCT_NAME_EC302) != std::string::npos) {
-      controller_type_ = BLE_CONTROLLER_TYPE_EC302;
-   } else if (name.find(BROADCAST_PRODUCT_NAME_LC103) != std::string::npos ||
-              name.find(BROADCAST_PRODUCT_NAME_LC203) != std::string::npos || 
-              name.find(BROADCAST_PRODUCT_NAME_LC102) != std::string::npos ||
-              name.find(BROADCAST_PRODUCT_NAME_LC202) != std::string::npos) {
-      // All LC remote variants are treated the same in controlMgr.  They even load the same f/w
-      controller_type_ = BLE_CONTROLLER_TYPE_LC103;
-   } else if (name.find(BROADCAST_PRODUCT_NAME_XR100) != std::string::npos) {
-      controller_type_ = BLE_CONTROLLER_TYPE_XR100;
-   } else if (name.find(BROADCAST_PRODUCT_NAME_PR3) != std::string::npos ||
-              name.find(BROADCAST_PRODUCT_NAME_PR4) != std::string::npos) {
-      controller_type_ = BLE_CONTROLLER_TYPE_PR3;
-   } else {
-      controller_type_ = BLE_CONTROLLER_TYPE_UNKNOWN;
+
+   // Locate the config entry that matches the product name
+   std::shared_ptr<ConfigSettings> config = obj_network_ble_->getConfigSettings();
+   ConfigModelSettings settings = config->modelSettings(name);
+
+   if(!settings.isValid()) {
+      XLOGD_WARN("unhandled product name <%s>", product_name_->to_string().c_str());
+      return;
    }
-   XLOGD_DEBUG("controller_type_ set to <%s>", controller_type_str_get().c_str());
+
+   controller_type_str_ = "BLE_CONTROLLER_";
+   controller_type_str_.append(settings.name());
+   
+   ota_product_name_    = settings.otaProductName();
+
+   XLOGD_DEBUG("type <%s> ota product name <%s>", controller_type_str_.c_str(), ota_product_name_.c_str());
+
+   if(settings.typeZ()) {
+      type_z_supported_                       = true;
+   }
+
+   std::string version = settings.connParamUpdateBeforeOtaVersion();
+   if(!version.empty()) {
+      conn_param_update_before_ota_supported_ = true;
+      conn_param_update_before_ota_version_   = version;
+   }
+
+   version = settings.upgradePauseVersion();
+   if(!version.empty()) {
+      upgrade_pause_supported_                = true;
+      upgrade_pause_version_                  = version;
+   }
+
+   version = settings.upgradeStuckVersion();
+   if(!version.empty()) {
+      upgrade_stuck_supported_                = true;
+      upgrade_stuck_version_                  = version;
+   }
 }
 
 bool ctrlm_obj_controller_ble_t::getOTAProductName(string &name) {
-   switch(controller_type_) {
-      case BLE_CONTROLLER_TYPE_PR1:
-         name = XCONF_PRODUCT_NAME_PR1;
-         break;
-      case BLE_CONTROLLER_TYPE_LC103:
-         name = XCONF_PRODUCT_NAME_LC103;
-         break;
-      case BLE_CONTROLLER_TYPE_EC302:
-         name = XCONF_PRODUCT_NAME_EC302;
-         break;
-      case BLE_CONTROLLER_TYPE_XR100:
-         name = XCONF_PRODUCT_NAME_XR100;
-         break;
-      case BLE_CONTROLLER_TYPE_PR3:
-         name = XCONF_PRODUCT_NAME_PR3;
-         break;
-      default:
-         XLOGD_ERROR("controller of type %s not mapped to OTA product name", controller_type_str_get().c_str());
-         return false;
+   if(ota_product_name_.empty()) {
+      XLOGD_ERROR("controller of type %s not mapped to OTA product name", product_name_->to_string().c_str());
+      return false;
    }
+   name = ota_product_name_;
    if (is_controller_type_z()) {
       name.append("Z");
    }
@@ -318,7 +285,7 @@ uint8_t ctrlm_obj_controller_ble_t::get_battery_percent() const {
 }
 
 bool ctrlm_obj_controller_ble_t::swUpgradeRequired(ctrlm_sw_version_t newVersion, bool force) {
-   if ((unsigned)controller_type_ >= BLE_CONTROLLER_TYPE_UNKNOWN) {
+   if (ota_product_name_.empty()) {
       return false;
    } else {
       bool required = false;
@@ -326,8 +293,7 @@ bool ctrlm_obj_controller_ble_t::swUpgradeRequired(ctrlm_sw_version_t newVersion
          XLOGD_WARN("Controller <%s> already has requested software installed", ieee_address_->to_string().c_str());
          ota_clear_all_failure_counters();
       } else if (upgrade_attempted_) {
-         if (controller_type_ == BLE_CONTROLLER_TYPE_LC103) {
-            // This is a special case for LC103
+         if (type_z_supported_) {
             // A type Z OTA failure is recognized by the OTA downloading 100% and completing successfully,
             // but the remote never reboots and updates its software revision field to the new firmware rev.
             // So if we've already attempted an upgrade during this upgrade procedure window but the revision is
@@ -365,8 +331,7 @@ bool ctrlm_obj_controller_ble_t::getUpgradeInProgress(void) {
 }
 
 bool ctrlm_obj_controller_ble_t::needsBLEConnParamUpdateBeforeOTA(ctrlm_hal_ble_connection_params_t &connParams) {
-   ctrlm_sw_version_t version_supported(string("5103.3.2"));
-   if ( (controller_type_ == BLE_CONTROLLER_TYPE_LC103) && (*sw_revision_ < version_supported) ) {
+   if ( conn_param_update_before_ota_supported_ && (*sw_revision_ < conn_param_update_before_ota_version_) ) {
       connParams.minInterval = 7.5;
       connParams.maxInterval = 7.5;
       connParams.latency = 0;
@@ -378,8 +343,7 @@ bool ctrlm_obj_controller_ble_t::needsBLEConnParamUpdateBeforeOTA(ctrlm_hal_ble_
 }
 
 bool ctrlm_obj_controller_ble_t::getUpgradePauseSupported(void) {
-   ctrlm_sw_version_t version_supported(string("5103.2.4"));
-   if ( (controller_type_ == BLE_CONTROLLER_TYPE_LC103) && (*sw_revision_ < version_supported) ) {
+   if ( upgrade_pause_supported_ && (*sw_revision_ < upgrade_pause_version_) ) {
       return false;
    }
    return true;
@@ -394,8 +358,7 @@ bool ctrlm_obj_controller_ble_t::getUpgradePaused() {
 }
 
 void ctrlm_obj_controller_ble_t::setUpgradeError(std::string error_str) {
-   ctrlm_sw_version_t version_supported(string("5103.2.4"));
-   if ( (controller_type_ == BLE_CONTROLLER_TYPE_LC103) && (*sw_revision_ < version_supported) ) {
+   if ( upgrade_stuck_supported_ && (*sw_revision_ < upgrade_stuck_version_) ) {
       if (error_str.find("Timeout was reached") != std::string::npos) {
          XLOGD_WARN("Controller %u received timeout error from OTA attempt, it may be in stuck state.", controller_id_get());
          upgrade_stuck_ = true;

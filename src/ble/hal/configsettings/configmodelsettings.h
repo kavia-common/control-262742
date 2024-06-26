@@ -63,6 +63,13 @@ public:
     std::string pairingNameFormat() const;
     std::regex scanNameMatcher() const;
     std::regex connectNameMatcher() const;
+    std::string otaProductName() const;
+
+    bool typeZ() const;
+
+    std::string connParamUpdateBeforeOtaVersion() const;
+    std::string upgradePauseVersion() const;
+    std::string upgradeStuckVersion() const;
 
     // QSet<quint8> irFilterBytes() const;
 

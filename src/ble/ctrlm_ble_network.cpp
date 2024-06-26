@@ -235,6 +235,7 @@ ctrlm_hal_result_t ctrlm_obj_network_ble_t::hal_init_request(GThread *ctrlm_main
 
          ble_rcu_interface_->startKeyMonitorThread();
          
+         m_config = ble_rcu_interface_->getConfigSettings();
          
          init_result_ = CTRLM_HAL_RESULT_SUCCESS;
          ready_ = true;
@@ -2088,4 +2089,8 @@ std::vector<ctrlm_obj_controller_t *> ctrlm_obj_network_ble_t::get_controller_ob
         controller_obj_list.push_back(it.second);
     }
     return controller_obj_list;
+}
+
+std::shared_ptr<ConfigSettings> ctrlm_obj_network_ble_t::getConfigSettings() {
+   return(m_config);
 }

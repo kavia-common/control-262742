@@ -55,8 +55,14 @@ public:
     std::string m_pairingNameFormat;
     std::regex m_scanNameMatcher;
     std::regex m_connectNameMatcher;
+    std::string m_otaProductName;
     // QSet<uint8_t> m_filterBytes;
     std::string m_standbyMode;
+
+    bool m_typeZ;
+    std::string m_connParamUpdateBeforeOtaVersion;
+    std::string m_upgradePauseVersion;
+    std::string m_upgradeStuckVersion;
 
     bool m_hasConnParams;
     // BleConnectionParameters m_connParams;

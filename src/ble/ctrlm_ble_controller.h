@@ -40,19 +40,6 @@
 // Enumerations
 //////////////////////////////////////////
 
-// This controller type enumeration lists the family of remotes
-// that all take the same firmware image.
-// For example, the LC103 family includes LC103, LC203, LC102, etc.
-typedef enum {
-   BLE_CONTROLLER_TYPE_PR1,
-   BLE_CONTROLLER_TYPE_LC103,
-   BLE_CONTROLLER_TYPE_EC302,
-   BLE_CONTROLLER_TYPE_XR100,
-   BLE_CONTROLLER_TYPE_PR3,
-   BLE_CONTROLLER_TYPE_UNKNOWN,
-   BLE_CONTROLLER_TYPE_INVALID
-} ctrlm_ble_controller_type_t;
-
 typedef enum {
     CTRLM_BLE_RESULT_VALIDATION_SUCCESS          = 0x00,
     CTRLM_BLE_RESULT_VALIDATION_PENDING          = 0x01,
@@ -82,7 +69,6 @@ public:
    void                             validation_result_set(ctrlm_ble_result_validation_t validation_result);
    ctrlm_ble_result_validation_t    validation_result_get() const;
 
-   ctrlm_ble_controller_type_t      getControllerType(void);
    std::string                      controller_type_str_get(void);
 
    void                             setTypeFromProductName();
@@ -155,7 +141,6 @@ public:
 
 private:
    ctrlm_obj_network_ble_t                *obj_network_ble_ = NULL;
-   ctrlm_ble_controller_type_t             controller_type_ = BLE_CONTROLLER_TYPE_UNKNOWN;
 
    bool                                    connected_       = false;
    
@@ -192,8 +177,22 @@ private:
    std::vector<uint16_t>                   wakeup_custom_list_;
 
    std::vector<ctrlm_irdb_vendor_t>        irdbs_supported_;
-};
 
+   std::string                             ota_product_name_;
+   std::string                             controller_type_str_;
+   
+   bool                                    type_z_supported_     = false;
+
+   bool                                    conn_param_update_before_ota_supported_ = false;
+   ctrlm_sw_version_t                      conn_param_update_before_ota_version_;
+   
+   bool                                    upgrade_pause_supported_ = false;
+   ctrlm_sw_version_t                      upgrade_pause_version_;
+
+   bool                                    upgrade_stuck_supported_ = false;
+   ctrlm_sw_version_t                      upgrade_stuck_version_;
+
+};
 // End Class ctrlm_obj_controller_ble_t
 
 #endif

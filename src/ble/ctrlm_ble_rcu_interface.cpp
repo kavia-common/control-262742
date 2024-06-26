@@ -1324,6 +1324,10 @@ bool ctrlm_ble_rcu_interface_t::setBleConnectionParams(unsigned long long ieee_a
     return false;
 }
 
+std::shared_ptr<ConfigSettings> ctrlm_ble_rcu_interface_t::getConfigSettings() {
+    return(m_config);
+}
+
 void ctrlm_ble_rcu_interface_t::addNewDeviceKeyMonitorThread(BleAddress address){
     ctrlm_ble_key_queue_device_changed_msg_t msg;
     msg.header.type = CTRLM_BLE_KEY_QUEUE_MSG_TYPE_DEVICE_ADDED;
