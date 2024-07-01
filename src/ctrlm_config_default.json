@@ -278,7 +278,8 @@
          "backoff_delay"                 :        50
       },
       "par_voice_eos_method"             :         1,
-      "par_voice_eos_timeout"            :      2500
+      "par_voice_eos_timeout"            :      2500,
+      "server_hosts"                     :        []
    },
    "device_update" : {
       "dir_root"                         : "/srv/device_update/",

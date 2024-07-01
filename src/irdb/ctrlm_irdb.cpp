@@ -22,18 +22,18 @@
 #include <algorithm>
 #include "ctrlm_log.h"
 #include "ctrlm_utils.h"
-#if defined(PLATFORM_STB) && defined(CTRLM_THUNDER)
+#if defined(CTRLM_PLATFORM_STB) && defined(CTRLM_THUNDER)
 #include "ctrlm_thunder_controller.h"
 #include "ctrlm_thunder_plugin_display_settings.h"
 #include "ctrlm_thunder_plugin_cec.h"
 #include "ctrlm_thunder_plugin_cec_source.h"
-#elif defined (PLATFORM_TV) && defined(CTRLM_THUNDER)
+#elif defined (CTRLM_PLATFORM_TV) && defined(CTRLM_THUNDER)
 #include "ctrlm_thunder_plugin_hdmi_input.h"
 #include "ctrlm_thunder_plugin_cec_sink.h"
 #endif
 
 typedef struct {
-#if   defined(PLATFORM_STB) && defined(CTRLM_THUNDER)
+#if   defined(CTRLM_PLATFORM_STB) && defined(CTRLM_THUNDER)
 #if   defined(IRDB_HDMI_DISCOVERY)
    Thunder::DisplaySettings::ctrlm_thunder_plugin_display_settings_t *display_settings;
 #endif
@@ -44,7 +44,7 @@ typedef struct {
    Thunder::CEC::ctrlm_thunder_plugin_cec_t                          *cec;
 #endif
 #endif
-#elif defined(PLATFORM_TV) && defined(CTRLM_THUNDER)
+#elif defined(CTRLM_PLATFORM_TV) && defined(CTRLM_THUNDER)
 #if   defined(IRDB_HDMI_DISCOVERY)
    Thunder::HDMIInput::ctrlm_thunder_plugin_hdmi_input_t             *hdmi_input;
 #endif
@@ -78,7 +78,7 @@ ctrlm_irdb_ir_entry_id_t ctrlm_irdb_ir_code_set_t::get_id() {
    return id_;
 }
 
-#if defined(PLATFORM_STB) && defined(CTRLM_THUNDER)
+#if defined(CTRLM_PLATFORM_STB) && defined(CTRLM_THUNDER)
 static int _on_thunder_ready_thread(void *data) {
     ctrlm_irdb_t *irdb = (ctrlm_irdb_t *)data;
     if(irdb) {
@@ -99,7 +99,7 @@ ctrlm_irdb_t::ctrlm_irdb_t(ctrlm_irdb_mode_t mode, bool platform_tv) {
     this->platform_tv = platform_tv;
     this->ipc         = NULL;
     this->initialized = 0;
-#if defined(PLATFORM_STB) && defined(CTRLM_THUNDER)
+#if defined(CTRLM_PLATFORM_STB) && defined(CTRLM_THUNDER)
     Thunder::Controller::ctrlm_thunder_controller_t *controller = Thunder::Controller::ctrlm_thunder_controller_t::getInstance();
     if(controller) {
         if(controller->is_ready()) {
@@ -134,9 +134,8 @@ bool comp_autolookup_ranked_list (ctrlm_irdb_autolookup_entry_ranked_t i,ctrlm_i
 
 bool ctrlm_irdb_t::get_ir_codes_by_autolookup(ctrlm_irdb_autolookup_ranked_list_by_type_t &codes) {
     bool ret = false;
-    XLOGD_INFO("");
 
-#if defined(PLATFORM_STB) && defined(CTRLM_THUNDER)
+#if defined(CTRLM_PLATFORM_STB) && defined(CTRLM_THUNDER)
 #if defined(IRDB_HDMI_DISCOVERY)
     // Check EDID data
     std::vector<uint8_t> edid;
@@ -197,7 +196,7 @@ bool ctrlm_irdb_t::get_ir_codes_by_autolookup(ctrlm_irdb_autolookup_ranked_list_
         XLOGD_ERROR("cec is NULL");
     }
 #endif
-#elif defined(PLATFORM_TV) && defined(CTRLM_THUNDER)
+#elif defined(CTRLM_PLATFORM_TV) && defined(CTRLM_THUNDER)
 #if defined(IRDB_HDMI_DISCOVERY)
     if(g_irdb.hdmi_input) {
         // Check Infoframe data
@@ -291,7 +290,7 @@ bool ctrlm_irdb_t::get_initialized() {
 }
 
 void ctrlm_irdb_t::on_thunder_ready() {
-#if defined(PLATFORM_STB) && defined(CTRLM_THUNDER)
+#if defined(CTRLM_PLATFORM_STB) && defined(CTRLM_THUNDER)
 #if defined(IRDB_HDMI_DISCOVERY)
     g_irdb.display_settings = Thunder::DisplaySettings::ctrlm_thunder_plugin_display_settings_t::getInstance();
 #endif
@@ -314,7 +313,7 @@ void ctrlm_irdb_t::on_thunder_ready() {
         }
     }
 #endif
-#elif defined(PLATFORM_TV) && defined(CTRLM_THUNDER)
+#elif defined(CTRLM_PLATFORM_TV) && defined(CTRLM_THUNDER)
 #if defined(IRDB_HDMI_DISCOVERY)
     g_irdb.hdmi_input = Thunder::HDMIInput::ctrlm_thunder_plugin_hdmi_input_t::getInstance();
 #endif

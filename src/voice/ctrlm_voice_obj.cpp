@@ -192,10 +192,14 @@ ctrlm_voice_t::ctrlm_voice_t() {
     this->vsdk_config                        = NULL;
     this->nsm_voice_session                  = false;
 
+    #ifndef TELEMETRY_SUPPORT
+    XLOGD_WARN("telemetry is not enabled");
+    #else
     ctrlm_telemetry_t *telemetry = ctrlm_get_telemetry_obj();
     if(telemetry) {
         telemetry->add_listener(ctrlm_telemetry_report_t::VOICE, std::bind(&ctrlm_voice_t::telemetry_report_handler, this));
     }
+    #endif
 
     #ifdef ENABLE_DEEP_SLEEP
     this->prefs.dst_params_standby.connect_check_interval = JSON_INT_VALUE_VOICE_DST_PARAMS_STANDBY_CONNECT_CHECK_INTERVAL;
@@ -2695,6 +2699,9 @@ void ctrlm_voice_t::voice_session_end_callback(ctrlm_voice_session_end_cb_t *ses
         session->status.status = (session_end->success ? VOICE_COMMAND_STATUS_SUCCESS : VOICE_COMMAND_STATUS_FAILURE);
     }
 
+    #ifndef TELEMETRY_SUPPORT
+    XLOGD_WARN("telemetry is not enabled");
+    #else
     // Report voice session telemetry
     ctrlm_telemetry_t *telemetry = ctrlm_get_telemetry_obj();
     if(telemetry) {
@@ -2725,6 +2732,7 @@ void ctrlm_voice_t::voice_session_end_callback(ctrlm_voice_session_end_cb_t *ses
         telemetry->event(ctrlm_telemetry_report_t::VOICE, vs_end_reason_marker);
         telemetry->event(ctrlm_telemetry_report_t::VOICE, vs_xrsr_end_reason_marker);
     }
+    #endif
     session->current_vsr_err_rsp_time   = 0;
     session->current_vsr_err_rsp_window = 0;
     session->current_vsr_err_string     = "";
@@ -4091,10 +4099,14 @@ void ctrlm_voice_t::vsdk_rfc_retrieved_handler(const ctrlm_rfc_attr_t& attr) {
 
 void ctrlm_voice_t::telemetry_report_handler() {
     XLOGD_INFO("clearing vsr_errs");
+    #ifndef TELEMETRY_SUPPORT
+    XLOGD_WARN("telemetry is not enabled");
+    #else
     ctrlm_voice_session_t *session = &this->voice_session[VOICE_SESSION_GROUP_DEFAULT];
     sem_wait(&session->current_vsr_err_semaphore);
     this->vsr_errors.clear();
     sem_post(&session->current_vsr_err_semaphore);
+    #endif
 }
 
 void ctrlm_voice_t::url_hostname_pattern_add(const char *pattern) {

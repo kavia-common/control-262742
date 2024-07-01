@@ -26,7 +26,6 @@
 #include <telemetry_busmessage_sender.h>
 #endif
 
-
 template <typename T>
 class ctrlm_telemetry_event_t {
     static_assert(std::is_same<T, int>::value || std::is_same<T, double>::value || std::is_same<T, std::string>::value, "Invalid telemetry event type");

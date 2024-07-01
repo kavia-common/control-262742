@@ -675,7 +675,7 @@ int main(int argc, char *argv[]) {
 
    #ifdef IRDB_ENABLED
    XLOGD_INFO("create IRDB object");
-   #ifdef PLATFORM_TV
+   #ifdef CTRLM_PLATFORM_TV
    bool platform_tv = true;
    #else
    bool platform_tv = false;
@@ -889,7 +889,9 @@ int main(int argc, char *argv[]) {
 
    ctrlm_config_t::destroy_instance();
    ctrlm_rfc_t::destroy_instance();
+   #ifdef TELEMETRY_SUPPORT
    ctrlm_telemetry_t::destroy_instance();
+   #endif
    ctrlm_ir_controller_t::destroy_instance();
 
    XLOGD_INFO("exit program");
@@ -1028,7 +1030,7 @@ gboolean ctrlm_thread_monitor(gpointer user_data) {
                } else if(0 == strncmp(it->name, CTRLM_THREAD_NAME_VOICE_SDK,     sizeof(CTRLM_THREAD_NAME_VOICE_SDK))) {
                   ctrlm_crash_vsdk();
                } else if(0 == strncmp(it->name, CTRLM_THREAD_NAME_RF4CE,         sizeof(CTRLM_THREAD_NAME_RF4CE))) {
-                  #ifdef RF4CE_HAL_QORVO
+                  #ifdef CTRLM_RF4CE_HAL_QORVO
                   ctrlm_crash_rf4ce_qorvo();
                   #else
                   ctrlm_crash_rf4ce_ti();
@@ -2063,10 +2065,12 @@ void ctrlm_global_rfc_values_retrieved(const ctrlm_rfc_attr_t &attr) {
    // attr.get_rfc_value(JSON_STR_NAME_CTRLM_GLOBAL_DB_PATH, g_ctrlm.db_path);
    // attr.get_rfc_value(JSON_STR_NAME_CTRLM_GLOBAL_URL_AUTH_SERVICE, g_ctrlm.server_url_authservice);
    // attr.get_rfc_value(JSON_STR_NAME_CTRLM_GLOBAL_DEVICE_ID, g_ctrlm.device_id);
+   #ifdef BREAKPAD_SUPPORT
    if(attr.get_rfc_value(JSON_STR_NAME_CTRLM_GLOBAL_MINIDUMP_PATH, g_ctrlm.minidump_path)) {
       google_breakpad::MinidumpDescriptor descriptor(g_ctrlm.minidump_path.c_str());
       google_breakpad::ExceptionHandler eh(descriptor, NULL, ctrlm_minidump_callback, NULL, true, -1);
    }
+   #endif
    if(attr.get_rfc_value(JSON_INT_NAME_CTRLM_GLOBAL_THREAD_MONITOR_PERIOD, g_ctrlm.thread_monitor_timeout_val, 1)) {
       g_ctrlm.thread_monitor_timeout_val *= 1000;
    }

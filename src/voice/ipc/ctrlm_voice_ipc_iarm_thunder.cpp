@@ -24,6 +24,7 @@
 #include "ctrlm_log.h"
 #include "ctrlm_voice_obj.h"
 #include "ctrlm_voice_ipc_request_type.h"
+#include <fcntl.h>
 #include <string>
 #include <algorithm>
 #include <sys/types.h>

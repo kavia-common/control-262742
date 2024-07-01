@@ -1863,6 +1863,10 @@ ctrlm_recovery_type_t ctrlm_obj_network_rf4ce_t::recovery_get() {
 
 bool ctrlm_obj_network_rf4ce_t::backup_hal_nvm() {
    THREAD_ID_VALIDATE();
+   #ifndef CTRLM_NETWORK_HAS_HAL_NVM
+   XLOGD_WARN("This platform deos not support HAL NVM backup");
+   return(TRUE);
+   #else
    XLOGD_INFO("Backing up HAL NVM data to \"%s\"", HAL_NVM_BACKUP);
    
    GFile    *g_file   = g_file_new_for_path(HAL_NVM_BACKUP);
@@ -1900,26 +1904,31 @@ bool ctrlm_obj_network_rf4ce_t::backup_hal_nvm() {
          if(error) {
             g_error_free(error);
          }
-      g_file_delete(g_file, NULL, NULL); // Just in case partially written or something.. Sanitity
-      g_object_unref(g_file);
-      return(FALSE);
-   } else {
-      XLOGD_INFO("Backup of HAL NVM successful");
-      // Free backup data
-      if(nvm_backup_data_) {
-         free(nvm_backup_data_);
+         g_file_delete(g_file, NULL, NULL); // Just in case partially written or something.. Sanitity
+         g_object_unref(g_file);
+         return(FALSE);
+      } else {
+         XLOGD_INFO("Backup of HAL NVM successful");
+         // Free backup data
+         if(nvm_backup_data_) {
+            free(nvm_backup_data_);
+         }
+         nvm_backup_len_ = 0;
       }
-      nvm_backup_len_ = 0;
    }
-}
 
-g_object_unref(g_file);
+   g_object_unref(g_file);
 
 
-return(TRUE);
+   return(TRUE);
+   #endif
 }
 
 unsigned int ctrlm_obj_network_rf4ce_t::restore_hal_nvm(unsigned char **nvm_backup_data) {
+   #ifndef CTRLM_NETWORK_HAS_HAL_NVM
+   XLOGD_WARN("This platform does not support HAL NVM backup");
+   return 0;
+   #else
    XLOGD_INFO("Restoring HAL NVM from \"%s\"", HAL_NVM_BACKUP);
 
    // Initialize return
@@ -1947,6 +1956,7 @@ unsigned int ctrlm_obj_network_rf4ce_t::restore_hal_nvm(unsigned char **nvm_back
    g_object_unref(g_file);
 
    return (unsigned int)length;
+   #endif
 }
 
 void ctrlm_obj_network_rf4ce_t::disable_hal_calls() {

@@ -59,7 +59,7 @@ void ctrlm_crash_ctrlm_device_update(void) {
    ctrlm_crash();
 }
 
-#ifdef RF4CE_HAL_QORVO
+#ifdef CTRLM_RF4CE_HAL_QORVO
 void ctrlm_crash_rf4ce_qorvo(void) {
 #else
 void ctrlm_crash_rf4ce_ti(void) {

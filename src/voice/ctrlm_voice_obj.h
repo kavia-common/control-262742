@@ -714,7 +714,9 @@ public:
 
     int packet_loss_threshold;
 
+    #ifdef TELEMETRY_SUPPORT
     ctrlm_voice_telemetry_vsr_error_map_t vsr_errors;
+    #endif
 
     bool                 is_voice_assistant(ctrlm_voice_device_t device);
     bool                 controller_supports_qos(ctrlm_voice_device_t device);

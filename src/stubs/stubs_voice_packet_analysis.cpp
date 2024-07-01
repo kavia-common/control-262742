@@ -28,7 +28,7 @@ class stubs_ctrlm_voice_packet_analysis : public ctrlm_voice_packet_analysis {
       virtual ctrlm_voice_packet_analysis_result_t packet_check(const void* header, unsigned long header_len, const void* data, unsigned long data_len);
       virtual void stats_get(ctrlm_voice_packet_analysis_stats_t& stats) const;
    private:
-      guint32                          total_packets;
+      uint32_t total_packets;
 };
 
 stubs_ctrlm_voice_packet_analysis::stubs_ctrlm_voice_packet_analysis() : total_packets(0) {
