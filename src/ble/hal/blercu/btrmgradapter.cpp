@@ -31,6 +31,7 @@
 
 #include <thread>
 #include <chrono>
+#include "libIBus.h"
 
 #define LOG_IF_FAILED(func, ... )   \
             do {    \
@@ -47,13 +48,25 @@ namespace
     unsigned char getNumberOfAdapters() noexcept
     {
         unsigned char result{};
-        auto ret = BTRMGR_GetNumberOfAdapters(&result);
-        if(ret != BTRMGR_RESULT_SUCCESS) {
-            XLOGD_ERROR("call to BTRMGR_GetNumberOfAdapters failed with result %d, returning 0 adapters...", ret);
+        int isRegistered = 0;
+        IARM_Result_t retCode = IARM_RESULT_SUCCESS;
+        retCode = IARM_Bus_IsConnected("BTRMgrBus", &isRegistered);
+        if (retCode != IARM_RESULT_SUCCESS || isRegistered == 0 ) {
+            XLOGD_ERROR("BTRMgrBus not connected with IARM err code - %d, isRegistered - %d ...", retCode, isRegistered);
             return 0;
-        } else {
-            return result;
         }
+
+        XLOGD_INFO("Method to get Number Of Adapters from btmgr : retCode - %d isRegistered - %d", retCode, isRegistered);
+        if (isRegistered) {
+           auto ret = BTRMGR_GetNumberOfAdapters(&result);
+           if (ret != BTRMGR_RESULT_SUCCESS) {
+               XLOGD_ERROR("call to BTRMGR_GetNumberOfAdapters failed with result %d, returning 0 adapters...", ret);
+               return 0;
+           } else {
+               return result;
+           }
+       }
+       return 0;
     }
 
     struct DiscoveryState
