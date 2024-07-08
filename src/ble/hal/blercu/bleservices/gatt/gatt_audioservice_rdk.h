@@ -35,6 +35,7 @@
 #include "utils/bleuuid.h"
 
 #include "utils/statemachine.h"
+#include <mutex>
 
 
 class BleGattService;
@@ -148,6 +149,7 @@ private:
     uint8_t m_gainLevel;
     uint32_t m_audioCodecs;
 
+    std::mutex mAudioPipeMutex;
     std::shared_ptr<GattAudioPipe> m_audioPipe;
     bool m_emitOneTimeStreamingSignal;
 

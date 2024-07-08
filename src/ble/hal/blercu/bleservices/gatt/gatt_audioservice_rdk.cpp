@@ -457,6 +457,8 @@ void GattAudioServiceRdk::onEnteredStartStreamingState()
  */
 void GattAudioServiceRdk::onEnteredStreamingState()
 {
+    std::unique_lock<std::mutex> guard(mAudioPipeMutex);
+
     // sanity check we have an audio output pipe
     if (!m_audioPipe) {
         XLOGD_ERROR("odd, no audio pipe already created");
@@ -511,6 +513,8 @@ void GattAudioServiceRdk::onEnteredStreamingState()
  */
 void GattAudioServiceRdk::onExitedStreamingState()
 {
+    std::unique_lock<std::mutex> guard(mAudioPipeMutex);
+
     // destroy the audio pipe
     if (!m_audioPipe) {
         XLOGD_ERROR("odd, audio pipe not created ?");
@@ -528,6 +532,7 @@ void GattAudioServiceRdk::onExitedStreamingState()
         // destroy the audio pipe (closes all file handles)
         m_audioPipe.reset();
     }
+    guard.unlock();
 
     // cancel the timeout event
     if (m_timeoutEventId >= 0) {
@@ -587,6 +592,8 @@ void GattAudioServiceRdk::onEnteredStopStreamingState()
  */
 void GattAudioServiceRdk::onExitedStreamingSuperState()
 {
+    std::unique_lock<std::mutex> guard(mAudioPipeMutex);
+
     // close the streaming pipe (if we haven't already)
     if (m_audioPipe) {
         m_lastStats.actualPackets = m_audioPipe->framesReceived() * m_packetsPerFrame;
@@ -598,6 +605,7 @@ void GattAudioServiceRdk::onExitedStreamingSuperState()
         XLOGD_INFO("audio frame stats: actual=%u, expected=%u",
               m_lastStats.actualPackets, m_lastStats.expectedPackets);
     }
+    guard.unlock();
 
     // complete any promises that may still be outstanding
     if (m_stopStreamingPromise) {
@@ -635,6 +643,7 @@ void GattAudioServiceRdk::onAudioDataNotification(const vector<uint8_t> &value)
         return;
     }
 
+    std::unique_lock<std::mutex> guard(mAudioPipeMutex);
     // add the notification to the audio pipe
     if (m_audioPipe) {
         m_audioPipe->addNotification(reinterpret_cast<const uint8_t*>(value.data()), value.size());
@@ -817,10 +826,13 @@ void GattAudioServiceRdk::startStreaming(Encoding encoding, PendingReply<int> &&
 
     GattAudioPipe::cbFrameValidator frameValidator = std::bind(&GattAudioServiceRdk::validateFrame, this, std::placeholders::_1, std::placeholders::_2);
 
+    std::unique_lock<std::mutex> guard(mAudioPipeMutex);
+
     // create a new audio pipe for the client
     m_audioPipe = make_shared<GattAudioPipe>(100, frameValidator);
     if (!m_audioPipe || !m_audioPipe->isValid()) {
         m_audioPipe.reset();
+        guard.unlock();
         m_lastStats.lastError = StreamingError::InternalError;
         reply.setError("Failed to create streaming pipe");
         reply.finish();
@@ -906,6 +918,8 @@ void GattAudioServiceRdk::validateFrame(const uint8_t *frame, uint32_t frameCoun
  */
 void GattAudioServiceRdk::status(uint32_t &lastError, uint32_t &expectedPackets, uint32_t &actualPackets)
 {
+    std::unique_lock<std::mutex> guard(mAudioPipeMutex);
+
     // if the audio pipe is still alive then use the latest stats from that
     if (m_audioPipe) {
         lastError = NoError;
