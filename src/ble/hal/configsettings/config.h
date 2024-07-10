@@ -43,11 +43,11 @@ public:
         "models": [
             {
                 "name": "EC302",
-                "manufacturer": "UEI",
                 "pairingNameFormat": "U%03hhu SkyQ EC302",
                 "scanNameFormat": "[U][0-9][0-9][0-9] SkyQ EC302",
                 "connectNameFormat": "[UP][0-9][0-9][0-9] SkyQ EC302",
                 "filterBytes": [ 19, 21 ],
+                "standbyMode": "B",
                 "services": {
                     "type": "gatt",
                     "required": [
@@ -65,7 +65,6 @@ public:
             },
             {
                 "name": "PR1",
-                "manufacturer": "UEI",
                 "pairingNameFormat": "%03hhu Platco PR1",
                 "scanNameFormat": "Platco PR1",
                 "connectNameFormat": "Platco PR1",
@@ -88,7 +87,6 @@ public:
             },
             {
                 "name": "Tatlow RDK",
-                "manufacturer": "UEI",
                 "pairingNameFormat": "%03hhu Tatlow RDK",
                 "scanNameFormat": "Tatlow RDK",
                 "connectNameFormat": "Tatlow RDK",
@@ -110,7 +108,6 @@ public:
             },
             {
                 "name": "Lima M1 RDK",
-                "manufacturer": "Tech4Home",
                 "pairingNameFormat": "%03hhu Lima M1 RDK",
                 "scanNameFormat": "Lima M1 RDK",
                 "connectNameFormat": "Lima M1 RDK",
@@ -132,7 +129,6 @@ public:
             },
             {
                 "name": "LC103",
-                "manufacturer": "RemoteSolutions",
                 "pairingNameFormat": "U%03hhu SkyQ LC103",
                 "scanNameFormat": "[U][0-9][0-9][0-9] SkyQ LC103",
                 "connectNameFormat": "[UP][0-9][0-9][0-9] SkyQ LC[12]0[23](?:-0P)?",

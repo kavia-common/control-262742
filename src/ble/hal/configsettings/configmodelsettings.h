@@ -55,7 +55,6 @@ private:
 public:
     bool isValid() const;
 
-    std::string manufacturer() const;
     std::string name() const;
     uint32_t oui() const;
 

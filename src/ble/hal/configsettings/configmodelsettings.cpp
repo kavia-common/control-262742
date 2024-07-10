@@ -47,7 +47,6 @@ ConfigModelSettingsData::ConfigModelSettingsData()
 ConfigModelSettingsData::ConfigModelSettingsData(const ConfigModelSettingsData &other)
     : m_valid(other.m_valid)
     , m_name(other.m_name)
-    , m_manufacturer(other.m_manufacturer)
     , m_disabled(other.m_disabled)
     , m_pairingNameFormat(other.m_pairingNameFormat)
     // , m_filterBytes(other.m_filterBytes)
@@ -153,18 +152,13 @@ ConfigModelSettingsData::ConfigModelSettingsData(json_t *json)
     }
     m_name = json_string_value(obj);
 
-    // manufacturer field
-    obj = json_object_get(json, "manufacturer");
-    if (!obj || !json_is_string(obj)) {
-        XLOGD_WARN("invalid or missing 'manufacturer' field, not fatal, continuing to parse info");
-    } else {
-        m_manufacturer = json_string_value(obj);
-    }
-
     // (optional) disabled field
     obj = json_object_get(json, "disabled");
     if (!obj || !json_is_boolean(obj)) {
-        XLOGD_WARN("invalid or missing 'disabled' field, not fatal, continuing to parse info");
+        if(obj) {
+            XLOGD_ERROR("invalid 'disabled' field");
+            return;
+        }
     } else {
         m_disabled = json_is_true(obj);
     }
@@ -373,16 +367,6 @@ bool ConfigModelSettings::isValid() const
 std::string ConfigModelSettings::name() const
 {
     return d->m_name;
-}
-
-// -----------------------------------------------------------------------------
-/*!
-    Returns the manufacturer name of the RCU model.
-
- */
-std::string ConfigModelSettings::manufacturer() const
-{
-    return d->m_manufacturer;
 }
 
 // -----------------------------------------------------------------------------

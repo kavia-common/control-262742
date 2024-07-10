@@ -51,7 +51,6 @@ public:
     bool m_valid;
 
     std::string m_name;
-    std::string m_manufacturer;
     bool m_disabled;
     std::string m_pairingNameFormat;
     std::regex m_scanNameMatcher;

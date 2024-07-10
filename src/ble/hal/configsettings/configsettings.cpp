@@ -79,7 +79,9 @@ ConfigSettings::TimeOuts ConfigSettings::parseTimeouts(json_t *json)
     for (unsigned int i = 0; i < (sizeof(fields) / sizeof(fields[0])); i++) {
        json_t *timeout = json_object_get(json, fields[i].name);
         if (!timeout || !json_is_integer(timeout)) {
-            XLOGD_WARN("invalid '%s' field, reverting to default", fields[i].name);
+            if(timeout) {
+                XLOGD_WARN("invalid '%s' field, reverting to default", fields[i].name);
+            }
         } else {
                *(fields[i].storage) = (int)json_integer_value(timeout);
             XLOGD_DEBUG("'%s' field = %d", fields[i].name, *(fields[i].storage));
