@@ -42,6 +42,7 @@ public:
     ~ConfigSettings();
 
     static std::shared_ptr<ConfigSettings> defaults();
+    static std::shared_ptr<ConfigSettings> fromJsonObj(json_t *jsonConfig);
 
 private:
     static std::shared_ptr<ConfigSettings> fromJsonFile(const std::string &filePath);

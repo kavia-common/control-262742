@@ -31,6 +31,7 @@
 #include "ctrlm_database.h"
 #include "ctrlm_rcu.h"
 #include "ctrlm_utils.h"
+#include <ctrlm_config_default.h>
 #include "ctrlm_vendor_network_factory.h"
 #include "json_config.h"
 #include "ctrlm_tr181.h"
@@ -121,12 +122,20 @@ static int ctrlm_ble_network_factory(vendor_network_opts_t *opts, json_t *json_c
    int num_networks_added = 0;
 
    #ifdef CTRLM_NETWORK_BLE
+   json_t *json_obj_net_ble = NULL;
+   if(json_config_root != NULL) { // Extract the BLE network configuration object
+      json_obj_net_ble = json_object_get(json_config_root, JSON_OBJ_NAME_NETWORK_BLE);
+      if(json_obj_net_ble == NULL || !json_is_object(json_obj_net_ble)) {
+         XLOGD_WARN("BLE network object not found");
+         json_obj_net_ble = NULL;
+      }
+   }
 
    // add network if enabled
    if ( !(opts->ignore_mask & (1 << CTRLM_NETWORK_TYPE_BLUETOOTH_LE)) ) {
       ctrlm_network_id_t network_id = network_id_get_next(CTRLM_NETWORK_TYPE_BLUETOOTH_LE);
       XLOGD_INFO("adding new BLE network object, network_id = %d", network_id);
-      networks[network_id] = new ctrlm_obj_network_ble_t(CTRLM_NETWORK_TYPE_BLUETOOTH_LE, network_id, "BLE", opts->mask_key_codes, NULL, g_thread_self());
+      networks[network_id] = new ctrlm_obj_network_ble_t(CTRLM_NETWORK_TYPE_BLUETOOTH_LE, network_id, "BLE", opts->mask_key_codes, json_obj_net_ble, g_thread_self());
       ++num_networks_added;
    }
    #endif
@@ -146,8 +155,9 @@ static class ctrlm_ble_network_factory_obj_t {
 
 // Function Implementations
 
-ctrlm_obj_network_ble_t::ctrlm_obj_network_ble_t(ctrlm_network_type_t type, ctrlm_network_id_t id, const char *name, gboolean mask_key_codes, json_t *json_obj_net, GThread *original_thread) :
+ctrlm_obj_network_ble_t::ctrlm_obj_network_ble_t(ctrlm_network_type_t type, ctrlm_network_id_t id, const char *name, gboolean mask_key_codes, json_t *json_obj_net_ble, GThread *original_thread) :
    ctrlm_obj_network_t(type, id, name, mask_key_codes, original_thread),
+   json_config_(json_incref(json_obj_net_ble)),
    last_rcu_unpair_metrics_(*this),
    ir_rf_database_(true), // remotes with both TV & AVR codes, TV code is favored in the power toggle spot
    is_alive_(make_shared<bool>(true)),
@@ -192,15 +202,6 @@ ctrlm_obj_network_ble_t::~ctrlm_obj_network_ble_t() {
    clearUpgradeImages();
 }
 
-gboolean ctrlm_obj_network_ble_t::load_config(json_t *json_obj_net) {
-   if(json_obj_net == NULL || !json_is_object(json_obj_net)) {
-      XLOGD_INFO("Invalid params, use default configuration");
-   } else {
-      XLOGD_INFO("Not implemented, use default configuration");
-   }
-   return true;
-}
-
 // ==================================================================================================================================================================
 // BEGIN - Main init functions of the BLE Network and HAL
 // ------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -212,8 +213,10 @@ ctrlm_hal_result_t ctrlm_obj_network_ble_t::hal_init_request(GThread *ctrlm_main
 
 
    if (ctrlm_ble_iarm_init()) {
+      ble_rcu_interface_ = make_shared<ctrlm_ble_rcu_interface_t>(json_config_);
 
-      ble_rcu_interface_ = make_shared<ctrlm_ble_rcu_interface_t>();
+      json_decref(json_config_);
+      json_config_ = NULL;
 
       if (ble_rcu_interface_ == nullptr) {
          XLOGD_FATAL("Failed to create BLE RCU interface object.  Will be unable to communicate with BLE remotes.");

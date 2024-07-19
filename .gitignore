@@ -33,3 +33,4 @@ m4/
 missing
 src/Makefile.in
 src/voice/ipc/ctrlm_voice_ipc_request_type.c
+src/ctrlm_config_default.c

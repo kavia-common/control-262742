@@ -120,7 +120,7 @@ public:
 
 class ctrlm_obj_network_ble_t : public ctrlm_obj_network_t {
 public:
-                                 ctrlm_obj_network_ble_t(ctrlm_network_type_t type, ctrlm_network_id_t id, const char *name, gboolean mask_key_codes, json_t *json_obj_net_ip, GThread *original_thread);
+                                 ctrlm_obj_network_ble_t(ctrlm_network_type_t type, ctrlm_network_id_t id, const char *name, gboolean mask_key_codes, json_t *json_obj_net_ble, GThread *original_thread);
    virtual                      ~ctrlm_obj_network_ble_t();
    virtual ctrlm_hal_result_t    hal_init_request(GThread *ctrlm_main_thread);
    virtual void                  start(GMainLoop* main_loop);
@@ -195,8 +195,7 @@ private:
    ctrlm_controller_id_t                     controller_id_assign(void);
    ctrlm_controller_id_t                     get_last_used_controller(void);
 
-   gboolean                                  load_config(json_t *json_obj_net);
-
+   json_t *                                  json_config_               = NULL;
    bool                                      upgrade_in_progress_       = false;
    bool                                      unpair_on_remote_request_  = true;
    ctrlm_ble_unpair_metrics_t                last_rcu_unpair_metrics_;

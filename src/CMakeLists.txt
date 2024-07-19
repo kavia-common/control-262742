@@ -124,6 +124,7 @@ if(BLE_ENABLED)
       ble/hal/utils/fwimagefile.cpp 
       ble/hal/utils/hcisocket.cpp 
       ble/hal/utils/statemachine.cpp
+      ctrlm_config_default.c
    )
 endif()
 

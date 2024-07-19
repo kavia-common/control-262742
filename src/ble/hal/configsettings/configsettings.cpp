@@ -104,6 +104,16 @@ std::shared_ptr<ConfigSettings> ConfigSettings::defaults()
 
 // -----------------------------------------------------------------------------
 /*!
+    Returns the config settings using provided json object.
+
+    \see parseJson()
+ */
+std::shared_ptr<ConfigSettings> ConfigSettings::fromJsonObj(json_t *jsonConfig) {
+    return parseJson(jsonConfig);
+}
+
+// -----------------------------------------------------------------------------
+/*!
     Parses a json config file and returns a \l{std::shared_ptr} to a
     \l{ConfigSettings} object.  If the json is not valid or one or more of
     mandatory fields is missing or malformed then a null shared pointer is

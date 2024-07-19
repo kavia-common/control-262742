@@ -77,7 +77,7 @@ class ctrlm_ble_rcu_interface_t
 {
 public:
 
-    ctrlm_ble_rcu_interface_t();
+    ctrlm_ble_rcu_interface_t(json_t *jsonConfig = NULL);
     ~ctrlm_ble_rcu_interface_t();
 
     void shutdown();

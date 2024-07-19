@@ -45,7 +45,7 @@ static void FindRcuInputDevices(ctrlm_ble_rcu_interface_t *metadata,
 
 
 
-ctrlm_ble_rcu_interface_t::ctrlm_ble_rcu_interface_t()
+ctrlm_ble_rcu_interface_t::ctrlm_ble_rcu_interface_t(json_t *jsonConfig)
     : m_isAlive(make_shared<bool>(true))
     , m_GMainLoop(NULL)
     , m_dbusConnection(NULL)
@@ -65,7 +65,13 @@ ctrlm_ble_rcu_interface_t::ctrlm_ble_rcu_interface_t()
         return;
     }
 
-    m_config = ConfigSettings::defaults();
+    if(jsonConfig != NULL) {
+        XLOGD_INFO("using config from json");
+        m_config = ConfigSettings::fromJsonObj(jsonConfig);
+    } else {
+        XLOGD_INFO("using default config");
+        m_config = ConfigSettings::defaults();
+    }
 
     // the factory for creating the BleRcu services for each device
     m_servicesFactory = std::make_shared<BleRcuServicesFactory>(m_config);
