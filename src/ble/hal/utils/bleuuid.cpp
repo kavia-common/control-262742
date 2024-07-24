@@ -32,8 +32,116 @@
 
 #include <ctype.h>
 #include <cstring>
+#include <mutex>
+#include <map>
 
 using namespace std;
+
+static bool ble_uuid_names_init(void);
+
+// Variable initialization to add the default uuid names to the map
+static bool g_ble_uuid_names_initialized = ble_uuid_names_init();
+
+// This function adds the names for the default uuid's to the map
+bool ble_uuid_names_init(void)
+{
+    XLOGD_INFO("adding default uuid names");
+    BleUuid(BleUuid::RdkVoice,                                "RdkVoice");
+    BleUuid(BleUuid::SkyQInfrared,                            "Infrared");
+    BleUuid(BleUuid::SkyQFirmwareUpgrade,                     "Firmware Upgrade");
+    BleUuid(BleUuid::ComcastRemoteControl,                    "Comcast Remote Control");
+    BleUuid(BleUuid::AudioCodecs,                             "Audio Codecs");
+    BleUuid(BleUuid::AudioGain,                               "Audio Gain");
+    BleUuid(BleUuid::AudioControl,                            "Audio Control");
+    BleUuid(BleUuid::AudioData,                               "Audio Data");
+    BleUuid(BleUuid::InfraredStandby,                         "Infrared Standby");
+    BleUuid(BleUuid::InfraredCodeId,                          "Infrared CodeId");
+    BleUuid(BleUuid::InfraredSignal,                          "Infrared Signal");
+    BleUuid(BleUuid::EmitInfraredSignal,                      "Emit Infrared Signal");
+    BleUuid(BleUuid::InfraredSupport,                         "Infrared Support");
+    BleUuid(BleUuid::InfraredControl,                         "Infrared Control");
+    BleUuid(BleUuid::FirmwareControlPoint,                    "Firmware ControlPoint");
+    BleUuid(BleUuid::FirmwarePacket,                          "Firmware Packet");
+    BleUuid(BleUuid::RebootReason,                            "Reboot Reason");
+    BleUuid(BleUuid::UnpairReason,                            "Unpair Reason");
+    BleUuid(BleUuid::RcuAction,                               "RCU Action");
+    BleUuid(BleUuid::LastKeypress,                            "Last Key Press");
+    BleUuid(BleUuid::AdvertisingConfig,                       "Advertising Config");
+    BleUuid(BleUuid::AdvertisingConfigCustomList,             "Advertising Config Custom List");
+    BleUuid(BleUuid::AssertReport,                            "Assert Report");
+    BleUuid(BleUuid::InfraredSignalReference,                 "Infrared Signal Reference");
+    BleUuid(BleUuid::InfraredSignalConfiguration,             "Infrared Signal Configuration");
+    BleUuid(BleUuid::FirmwarePacketWindowSize,                "Firmware Packet Window Size");
+    BleUuid(BleUuid::GenericAccess,                           "Generic Access");
+    BleUuid(BleUuid::GenericAttribute,                        "Generic Attribute");
+    BleUuid(BleUuid::ImmediateAlert,                          "Immediate Alert");
+    BleUuid(BleUuid::DeviceInformation,                       "Device Information");
+    BleUuid(BleUuid::BatteryService,                          "Battery Service");
+    BleUuid(BleUuid::HumanInterfaceDevice,                    "Human Interface Device");
+    BleUuid(BleUuid::LinkLoss,                                "Link Loss");
+    BleUuid(BleUuid::TxPower,                                 "TX Power");
+    BleUuid(BleUuid::ScanParameters,                          "Scan Parameters");
+    BleUuid(BleUuid::ScanRefresh,                             "Scan Refresh");
+    BleUuid(BleUuid::ScanIntervalWindow,                      "Scan Interval Window");
+    BleUuid(BleUuid::DeviceName,                              "Device Name");
+    BleUuid(BleUuid::Appearance,                              "Appearance");
+    BleUuid(BleUuid::ServiceChanged,                          "Service Changed");
+    BleUuid(BleUuid::AlertLevel,                              "Alert Level");
+    BleUuid(BleUuid::BatteryLevel,                            "Battery Level");
+    BleUuid(BleUuid::SystemID,                                "System ID");
+    BleUuid(BleUuid::ModelNumberString,                       "Model Number");
+    BleUuid(BleUuid::SerialNumberString,                      "Serial Number");
+    BleUuid(BleUuid::FirmwareRevisionString,                  "Firmware Revision");
+    BleUuid(BleUuid::HardwareRevisionString,                  "Hardware Revision");
+    BleUuid(BleUuid::SoftwareRevisionString,                  "Software Revision");
+    BleUuid(BleUuid::ManufacturerNameString,                  "Manufacturer Name");
+    BleUuid(BleUuid::PnPID,                                   "PnP ID");
+    BleUuid(BleUuid::BootKeyboardOutputReport,                "Boot Keyboard Output Report");
+    BleUuid(BleUuid::BootMouseInputReport,                    "Boot MouseInput Report");
+    BleUuid(BleUuid::HIDInformation,                          "HID Information");
+    BleUuid(BleUuid::ReportMap,                               "Report Map");
+    BleUuid(BleUuid::HIDControlPoint,                         "HID Control Point");
+    BleUuid(BleUuid::Report,                                  "Report");
+    BleUuid(BleUuid::ProtocolMode,                            "Protocol Mode");
+    BleUuid(BleUuid::IEEERegulatatoryCertificationDataList,   "IEEE Regulatory Certification Data List");
+    BleUuid(BleUuid::PeripheralPreferredConnectionParameters, "Peripheral Preferred Connection Parameters");
+    BleUuid(BleUuid::ClientCharacteristicConfiguration,       "Client Characteristic Configuration");
+    BleUuid(BleUuid::ReportReference,                         "Report Reference");
+    return(true);
+}
+
+// Generate a 64-bit key from a 128-bit UUID for use in a map by XORing the upper and lower 64-bits
+static uint64_t ble_uuid_to_key(uuid_t uuid)
+{
+    uint64_t *upper = (uint64_t *)&uuid[0];
+    uint64_t *lower = (uint64_t *)&uuid[8];
+    return(*upper ^ *lower);
+}
+
+// If name is not empty, set the name for this uuid. Return the name for this uuid.
+static std::string ble_uuid_to_name(uuid_t uuid, const std::string &name = std::string())
+{
+    // Please note that the following variables are declared static to use a single instance for the process
+    static std::map<uint64_t, std::string> g_ble_uuid_names; // Map of hash of uuid to name
+    static std::mutex g_ble_uuid_names_mutex;                // Mutex to serialize access to the map
+
+    std::unique_lock<std::mutex> guard(g_ble_uuid_names_mutex);
+    if(!name.empty()) {
+        #if 0
+        char uuidChar[UUID_STR_LEN];
+        uuid_unparse_lower(uuid, uuidChar);
+
+        XLOGD_INFO("adding mapping from uuid <%s> to name <%s>", uuidChar, name.c_str());
+        #endif
+
+        uint64_t key = ble_uuid_to_key(uuid);
+        
+        g_ble_uuid_names[key] = name;
+
+        return(name);
+    }
+    return(g_ble_uuid_names[ble_uuid_to_key(uuid)]);
+}
 
 // -----------------------------------------------------------------------------
 /*!
@@ -50,7 +158,7 @@ using namespace std;
 #define CUSTOM_RDK_BASE_UUID    "bdf0-407c-aaff-d09967f31acd"
 
 
-static bool ConstructUuid(const uint32_t head, const char *base, uuid_t uuid)
+bool BleUuid::ConstructUuid(const uint32_t head, const char *base, uuid_t uuid, const std::string &name)
 {
     char buf[UUID_STR_LEN];
     snprintf(buf, sizeof(buf), "%08x-%s", head, base);
@@ -59,6 +167,8 @@ static bool ConstructUuid(const uint32_t head, const char *base, uuid_t uuid)
         XLOGD_ERROR("failed to create uuid from <%s>", buf);
         return false;
     }
+
+    m_name = ble_uuid_to_name(uuid, name);
     return true;
 }
 
@@ -74,74 +184,77 @@ BleUuid::BleUuid()
     uuid_clear(m_uuid);
 }
 
-BleUuid::BleUuid(ServiceType uuid)
+BleUuid::BleUuid(ServiceType uuid, const std::string &name)
 {
-    if (!ConstructUuid(uuid, STANDARD_BASE_UUID, m_uuid)) {
+    if (!ConstructUuid(uuid, STANDARD_BASE_UUID, m_uuid, name)) {
         uuid_clear(m_uuid);
     }
 }
 
-BleUuid::BleUuid(CharacteristicType uuid)
+BleUuid::BleUuid(CharacteristicType uuid, const std::string &name)
 {
-    if (!ConstructUuid(uuid, STANDARD_BASE_UUID, m_uuid)) {
+    if (!ConstructUuid(uuid, STANDARD_BASE_UUID, m_uuid, name)) {
         uuid_clear(m_uuid);
     }
 }
 
-BleUuid::BleUuid(DescriptorType uuid)
+BleUuid::BleUuid(DescriptorType uuid, const std::string &name)
 {
-    if (!ConstructUuid(uuid, STANDARD_BASE_UUID, m_uuid)) {
+    if (!ConstructUuid(uuid, STANDARD_BASE_UUID, m_uuid, name)) {
         uuid_clear(m_uuid);
     }
 }
 
-BleUuid::BleUuid(CustomRdkServiceType uuid)
+BleUuid::BleUuid(CustomRdkServiceType uuid, const std::string &name)
 {
-    if (!ConstructUuid(uuid, CUSTOM_RDK_BASE_UUID, m_uuid)) {
+    if (!ConstructUuid(uuid, CUSTOM_RDK_BASE_UUID, m_uuid, name)) {
         uuid_clear(m_uuid);
     }
 }
 
-BleUuid::BleUuid(CustomRdkCharacteristicType uuid)
+BleUuid::BleUuid(CustomRdkCharacteristicType uuid, const std::string &name)
 {
-    if (!ConstructUuid(uuid, CUSTOM_RDK_BASE_UUID, m_uuid)) {
+    if (!ConstructUuid(uuid, CUSTOM_RDK_BASE_UUID, m_uuid, name)) {
         uuid_clear(m_uuid);
     }
 }
 
-BleUuid::BleUuid(CustomRdkDescriptorType uuid)
+BleUuid::BleUuid(CustomRdkDescriptorType uuid, const std::string &name)
 {
-    if (!ConstructUuid(uuid, CUSTOM_RDK_BASE_UUID, m_uuid)) {
+    if (!ConstructUuid(uuid, CUSTOM_RDK_BASE_UUID, m_uuid, name)) {
         uuid_clear(m_uuid);
     }
 }
 
-BleUuid::BleUuid(uint16_t uuid)
+BleUuid::BleUuid(uint16_t uuid, const std::string &name)
 {
-    if (!ConstructUuid(uuid, STANDARD_BASE_UUID, m_uuid)) {
+    if (!ConstructUuid(uuid, STANDARD_BASE_UUID, m_uuid, name)) {
         uuid_clear(m_uuid);
     }
 }
 
-BleUuid::BleUuid(uint32_t uuid)
+BleUuid::BleUuid(uint32_t uuid, const std::string &name)
 {
-    if (!ConstructUuid(uuid, STANDARD_BASE_UUID, m_uuid)) {
+    if (!ConstructUuid(uuid, STANDARD_BASE_UUID, m_uuid, name)) {
         uuid_clear(m_uuid);
     }
 }
 
 
-BleUuid::BleUuid(const string &uuid)
+BleUuid::BleUuid(const string &uuid, const std::string &name)
 {
     if (uuid_parse(uuid.c_str(), m_uuid) < 0) {
         XLOGD_ERROR("failed to parse UUID string: <%s>", uuid.c_str());
         uuid_clear(m_uuid);
+    } else {
+        m_name = ble_uuid_to_name(m_uuid, name);
     }
 }
 
 BleUuid::BleUuid(const BleUuid &other)
 {
     uuid_copy(m_uuid, other.m_uuid);
+    m_name = ble_uuid_to_name(m_uuid);
 }
 
 
@@ -162,68 +275,7 @@ BleUuid::~BleUuid()
  */
 string BleUuid::name() const
 {
-    if      (*this == BleUuid(RdkVoice))                                  {return string("RdkVoice");}
-    else if (*this == BleUuid(SkyQInfrared))                              {return string("Infrared");}
-    else if (*this == BleUuid(SkyQFirmwareUpgrade))                       {return string("Firmware Upgrade");}
-    else if (*this == BleUuid(ComcastRemoteControl))                      {return string("Comcast Remote Control");}
-    else if (*this == BleUuid(AudioCodecs))                               {return string("Audio Codecs");}
-    else if (*this == BleUuid(AudioGain))                                 {return string("Audio Gain");}
-    else if (*this == BleUuid(AudioControl))                              {return string("Audio Control");}
-    else if (*this == BleUuid(AudioData))                                 {return string("Audio Data");}
-    else if (*this == BleUuid(InfraredStandby))                           {return string("Infrared Standby");}
-    else if (*this == BleUuid(InfraredCodeId))                            {return string("Infrared CodeId");}
-    else if (*this == BleUuid(InfraredSignal))                            {return string("Infrared Signal");}
-    else if (*this == BleUuid(EmitInfraredSignal))                        {return string("Emit Infrared Signal");}
-    else if (*this == BleUuid(InfraredSupport))                           {return string("Infrared Support");}
-    else if (*this == BleUuid(InfraredControl))                           {return string("Infrared Control");}
-    else if (*this == BleUuid(FirmwareControlPoint))                      {return string("Firmware ControlPoint");}
-    else if (*this == BleUuid(FirmwarePacket))                            {return string("Firmware Packet");}
-    else if (*this == BleUuid(RebootReason))                              {return string("Reboot Reason");}
-    else if (*this == BleUuid(UnpairReason))                              {return string("Unpair Reason");}
-    else if (*this == BleUuid(RcuAction))                                 {return string("RCU Action");}
-    else if (*this == BleUuid(LastKeypress))                              {return string("Last Key Press");}
-    else if (*this == BleUuid(AdvertisingConfig))                         {return string("Advertising Config");}
-    else if (*this == BleUuid(AdvertisingConfigCustomList))               {return string("Advertising Config Custom List");}
-    else if (*this == BleUuid(AssertReport))                              {return string("Assert Report");}
-    else if (*this == BleUuid(InfraredSignalReference))                   {return string("Infrared Signal Reference");}
-    else if (*this == BleUuid(InfraredSignalConfiguration))               {return string("Infrared Signal Configuration");}
-    else if (*this == BleUuid(FirmwarePacketWindowSize))                  {return string("Firmware Packet Window Size");}
-    else if (*this == BleUuid(GenericAccess))                             {return string("Generic Access");}
-    else if (*this == BleUuid(GenericAttribute))                          {return string("Generic Attribute");}
-    else if (*this == BleUuid(ImmediateAlert))                            {return string("Immediate Alert");}
-    else if (*this == BleUuid(DeviceInformation))                         {return string("Device Information");}
-    else if (*this == BleUuid(BatteryService))                            {return string("Battery Service");}
-    else if (*this == BleUuid(HumanInterfaceDevice))                      {return string("Human Interface Device");}
-    else if (*this == BleUuid(LinkLoss))                                  {return string("Link Loss");}
-    else if (*this == BleUuid(TxPower))                                   {return string("TX Power");}
-    else if (*this == BleUuid(ScanParameters))                            {return string("Scan Parameters");}
-    else if (*this == BleUuid(ScanRefresh))                               {return string("Scan Refresh");}
-    else if (*this == BleUuid(ScanIntervalWindow))                        {return string("Scan Interval Window");}
-    else if (*this == BleUuid(DeviceName))                                {return string("Device Name");}
-    else if (*this == BleUuid(Appearance))                                {return string("Appearance");}
-    else if (*this == BleUuid(ServiceChanged))                            {return string("Service Changed");}
-    else if (*this == BleUuid(AlertLevel))                                {return string("Alert Level");}
-    else if (*this == BleUuid(BatteryLevel))                              {return string("Battery Level");}
-    else if (*this == BleUuid(SystemID))                                  {return string("System ID");}
-    else if (*this == BleUuid(ModelNumberString))                         {return string("Model Number");}
-    else if (*this == BleUuid(SerialNumberString))                        {return string("Serial Number");}
-    else if (*this == BleUuid(FirmwareRevisionString))                    {return string("Firmware Revision");}
-    else if (*this == BleUuid(HardwareRevisionString))                    {return string("Hardware Revision");}
-    else if (*this == BleUuid(SoftwareRevisionString))                    {return string("Software Revision");}
-    else if (*this == BleUuid(ManufacturerNameString))                    {return string("Manufacturer Name");}
-    else if (*this == BleUuid(PnPID))                                     {return string("PnP ID");}
-    else if (*this == BleUuid(BootKeyboardOutputReport))                  {return string("Boot Keyboard Output Report");}
-    else if (*this == BleUuid(BootMouseInputReport))                      {return string("Boot MouseInput Report");}
-    else if (*this == BleUuid(HIDInformation))                            {return string("HID Information");}
-    else if (*this == BleUuid(ReportMap))                                 {return string("Report Map");}
-    else if (*this == BleUuid(HIDControlPoint))                           {return string("HID Control Point");}
-    else if (*this == BleUuid(Report))                                    {return string("Report");}
-    else if (*this == BleUuid(ProtocolMode))                              {return string("Protocol Mode");}
-    else if (*this == BleUuid(IEEERegulatatoryCertificationDataList))     {return string("IEEE Regulatory Certification Data List");}
-    else if (*this == BleUuid(PeripheralPreferredConnectionParameters))   {return string("Peripheral Preferred Connection Parameters");}
-    else if (*this == BleUuid(ClientCharacteristicConfiguration))         {return string("Client Characteristic Configuration");}
-    else if (*this == BleUuid(ReportReference))                           {return string("Report Reference");}
-    else                                                                  {return string();}
+    return(m_name);
 }
 
 // -----------------------------------------------------------------------------

@@ -118,18 +118,19 @@ public:
 
 private:
     uuid_t m_uuid;
+    std::string m_name;
 
 public:
     BleUuid();
-    BleUuid(ServiceType uuid);
-    BleUuid(CharacteristicType uuid);
-    BleUuid(DescriptorType uuid);
-    BleUuid(CustomRdkServiceType uuid);
-    BleUuid(CustomRdkCharacteristicType uuid);
-    BleUuid(CustomRdkDescriptorType uuid);
-    explicit BleUuid(uint16_t uuid);
-    explicit BleUuid(uint32_t uuid);
-    explicit BleUuid(const std::string &uuid);
+    BleUuid(ServiceType uuid, const std::string &name = std::string());
+    BleUuid(CharacteristicType uuid, const std::string &name = std::string());
+    BleUuid(DescriptorType uuid, const std::string &name = std::string());
+    BleUuid(CustomRdkServiceType uuid, const std::string &name = std::string());
+    BleUuid(CustomRdkCharacteristicType uuid, const std::string &name = std::string());
+    BleUuid(CustomRdkDescriptorType uuid, const std::string &name = std::string());
+    explicit BleUuid(uint16_t uuid, const std::string &name = std::string());
+    explicit BleUuid(uint32_t uuid, const std::string &name = std::string());
+    explicit BleUuid(const std::string &uuid, const std::string &name = std::string());
     BleUuid(const BleUuid &uuid);
     ~BleUuid();
 
@@ -141,6 +142,9 @@ public:
     friend bool operator<(const BleUuid &lhs, const BleUuid &rhs);
     friend bool operator==(const BleUuid &lhs, const BleUuid &rhs);
     friend bool operator!=(const BleUuid &lhs, const BleUuid &rhs);
+
+private:
+    bool ConstructUuid(const uint32_t head, const char *base, uuid_t uuid, const std::string &name);
 };
 
 inline bool operator<(const BleUuid &lhs, const BleUuid &rhs)
