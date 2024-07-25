@@ -35,6 +35,7 @@
 #include <memory>
 #include <string>
 #include <regex>
+#include <set>
 #include <jansson.h>
 
 
@@ -83,20 +84,9 @@ public:
     ServicesType servicesType() const;
 
 public:
-    enum Service {
-        NoServices = 0x00,
-        AudioServiceRdk = 0x01,
-        BatteryService = 0x02,
-        DeviceInfoService = 0x04,
-        FindMeService = 0x08,
-        InfraredService = 0x10,
-        TouchService = 0x20,
-        UpgradeService = 0x40,
-        RemoteControlService = 0x80,
-    };
 
-    uint32_t servicesRequired() const;
-    uint32_t servicesOptional() const;
+    std::set<std::string> servicesRequired() const;
+    std::set<std::string> servicesOptional() const;
 
 public:
     bool hasBleConnParams() const;

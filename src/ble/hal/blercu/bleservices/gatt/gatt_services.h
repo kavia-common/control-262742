@@ -110,8 +110,8 @@ private:
     const BleAddress m_address;
     const std::shared_ptr<BleGattProfile> m_gattProfile;
     
-    uint32_t m_servicesRequired;
-    uint32_t m_servicesOptional;
+    std::set<std::string> m_servicesRequired;
+    std::set<std::string> m_servicesOptional;
     
     StateMachine m_stateMachine;
 

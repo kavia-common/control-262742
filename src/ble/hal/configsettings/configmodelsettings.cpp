@@ -29,7 +29,7 @@
 
 #include "configmodelsettings.h"
 #include "configmodelsettings_p.h"
-
+#include "bleuuid.h"
 #include "ctrlm_log_ble.h"
 
 using namespace std;
@@ -40,8 +40,6 @@ ConfigModelSettingsData::ConfigModelSettingsData()
     , m_typeZ(false)
     , m_hasConnParams(false)
     , m_servicesType(ConfigModelSettings::GattServiceType)
-    , m_servicesRequired(0)
-    , m_servicesOptional(0)
 {
 }
 
@@ -63,42 +61,6 @@ ConfigModelSettingsData::ConfigModelSettingsData(const ConfigModelSettingsData &
     , m_servicesRequired(other.m_servicesRequired)
     , m_servicesOptional(other.m_servicesOptional)
 {
-}
-
-// -----------------------------------------------------------------------------
-/*!
-    \internal
-
-    Converts the \a name string to service flag, the flag is returned in the
-    \a service argument.
- 
-    If \a name doesn't match any service then \c false is returned, otherwise
-    \c true is returned.
- */
-bool ConfigModelSettingsData::stringToServiceFlag(const std::string &name,
-                                                  ConfigModelSettings::Service *service) const
-{
-    if (name.compare("audioRdk") == 0) {
-        *service = ConfigModelSettings::AudioServiceRdk;
-    } else if (name.compare("battery") == 0) {
-        *service = ConfigModelSettings::BatteryService;
-    } else if (name.compare("deviceInfo") == 0) {
-        *service = ConfigModelSettings::DeviceInfoService;
-    } else if (name.compare("findMe") == 0) {
-        *service = ConfigModelSettings::FindMeService;
-    } else if (name.compare("infrared") == 0) {
-        *service = ConfigModelSettings::InfraredService;
-    } else if (name.compare("touch") == 0) {
-        *service = ConfigModelSettings::TouchService;
-    } else if (name.compare("upgrade") == 0) {
-        *service = ConfigModelSettings::UpgradeService;
-    } else if (name.compare("remoteControl") == 0) {
-        *service = ConfigModelSettings::RemoteControlService;
-    } else {
-        return false;
-    }
-
-    return true;
 }
 
 // -----------------------------------------------------------------------------
@@ -148,8 +110,6 @@ ConfigModelSettingsData::ConfigModelSettingsData(json_t *json)
     , m_typeZ(false)
     , m_hasConnParams(false)
     , m_servicesType(ConfigModelSettings::GattServiceType)
-    , m_servicesRequired(0)
-    , m_servicesOptional(0)
 {
     // name field
     json_t *obj = json_object_get(json, "name");
@@ -158,6 +118,8 @@ ConfigModelSettingsData::ConfigModelSettingsData(json_t *json)
         return;
     }
     m_name = json_string_value(obj);
+
+    XLOGD_DEBUG("m_name = <%s>", m_name.c_str());
 
     // (optional) disabled field
     obj = json_object_get(json, "disabled");
@@ -304,14 +266,20 @@ ConfigModelSettingsData::ConfigModelSettingsData(json_t *json)
         }
         string serviceStr = json_string_value(obj);
 
-        ConfigModelSettings::Service serviceFlag;
-        if (!stringToServiceFlag(serviceStr, &serviceFlag)) {
+        if (!BleUuid().doesServiceExist(serviceStr)) {
             XLOGD_ERROR("invalid service name <%s>", serviceStr.c_str());
             return;
         }
-        m_servicesRequired |= serviceFlag;
+        m_servicesRequired.insert(serviceStr);
     }
-    XLOGD_INFO("m_servicesRequired = 0x%X", m_servicesRequired);
+
+    std::string servicesRequiredStr;
+    for (const auto& service : m_servicesRequired) {
+        servicesRequiredStr += service + ", ";
+    }
+    servicesRequiredStr = servicesRequiredStr.substr(0, servicesRequiredStr.length() - 2); // Remove the trailing comma and space
+
+    XLOGD_DEBUG("m_servicesRequired = <%s>", servicesRequiredStr.c_str());
 
     // services.optional array
     json_t *optionalArray = json_object_get(servicesObj, "optional");
@@ -329,14 +297,20 @@ ConfigModelSettingsData::ConfigModelSettingsData(json_t *json)
         }
         string serviceStr = json_string_value(obj);
 
-        ConfigModelSettings::Service serviceFlag;
-        if (!stringToServiceFlag(serviceStr, &serviceFlag)) {
+        if (!BleUuid().doesServiceExist(serviceStr)) {
             XLOGD_ERROR("invalid service name <%s>", serviceStr.c_str());
             return;
         }
-        m_servicesOptional |= serviceFlag;
+        m_servicesOptional.insert(serviceStr);
     }
-    XLOGD_INFO("m_servicesOptional = 0x%X", m_servicesOptional);
+
+    std::string servicesOptionalStr;
+    for (const auto& service : m_servicesOptional) {
+        servicesOptionalStr += service + ", ";
+    }
+    servicesOptionalStr = servicesOptionalStr.substr(0, servicesOptionalStr.length() - 2); // Remove the trailing comma and space
+
+    XLOGD_DEBUG("m_servicesOptional = <%s>\n", servicesOptionalStr.c_str());
 
     // (optional) connectionParams
     // if (json.contains("connectionParams")) {
@@ -566,7 +540,7 @@ ConfigModelSettings::ServicesType ConfigModelSettings::servicesType() const
     Returns a mask of the required services supported by the vendor daemon.
 
  */
-uint32_t ConfigModelSettings::servicesRequired() const
+std::set<std::string> ConfigModelSettings::servicesRequired() const
 {
     return d->m_servicesRequired;
 }
@@ -576,7 +550,7 @@ uint32_t ConfigModelSettings::servicesRequired() const
     Returns a mask of the optional services supported by the vendor daemon.
 
  */
-uint32_t ConfigModelSettings::servicesOptional() const
+std::set<std::string> ConfigModelSettings::servicesOptional() const
 {
     return d->m_servicesOptional;
 }

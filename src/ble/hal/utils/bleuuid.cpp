@@ -34,6 +34,7 @@
 #include <cstring>
 #include <mutex>
 #include <map>
+#include <set>
 
 using namespace std;
 
@@ -46,67 +47,67 @@ static bool g_ble_uuid_names_initialized = ble_uuid_names_init();
 bool ble_uuid_names_init(void)
 {
     XLOGD_INFO("adding default uuid names");
-    BleUuid(BleUuid::RdkVoice,                                "RdkVoice");
-    BleUuid(BleUuid::SkyQInfrared,                            "Infrared");
-    BleUuid(BleUuid::SkyQFirmwareUpgrade,                     "Firmware Upgrade");
-    BleUuid(BleUuid::ComcastRemoteControl,                    "Comcast Remote Control");
-    BleUuid(BleUuid::AudioCodecs,                             "Audio Codecs");
-    BleUuid(BleUuid::AudioGain,                               "Audio Gain");
-    BleUuid(BleUuid::AudioControl,                            "Audio Control");
-    BleUuid(BleUuid::AudioData,                               "Audio Data");
-    BleUuid(BleUuid::InfraredStandby,                         "Infrared Standby");
-    BleUuid(BleUuid::InfraredCodeId,                          "Infrared CodeId");
-    BleUuid(BleUuid::InfraredSignal,                          "Infrared Signal");
-    BleUuid(BleUuid::EmitInfraredSignal,                      "Emit Infrared Signal");
-    BleUuid(BleUuid::InfraredSupport,                         "Infrared Support");
-    BleUuid(BleUuid::InfraredControl,                         "Infrared Control");
-    BleUuid(BleUuid::FirmwareControlPoint,                    "Firmware ControlPoint");
-    BleUuid(BleUuid::FirmwarePacket,                          "Firmware Packet");
-    BleUuid(BleUuid::RebootReason,                            "Reboot Reason");
-    BleUuid(BleUuid::UnpairReason,                            "Unpair Reason");
-    BleUuid(BleUuid::RcuAction,                               "RCU Action");
-    BleUuid(BleUuid::LastKeypress,                            "Last Key Press");
-    BleUuid(BleUuid::AdvertisingConfig,                       "Advertising Config");
-    BleUuid(BleUuid::AdvertisingConfigCustomList,             "Advertising Config Custom List");
-    BleUuid(BleUuid::AssertReport,                            "Assert Report");
-    BleUuid(BleUuid::InfraredSignalReference,                 "Infrared Signal Reference");
-    BleUuid(BleUuid::InfraredSignalConfiguration,             "Infrared Signal Configuration");
-    BleUuid(BleUuid::FirmwarePacketWindowSize,                "Firmware Packet Window Size");
-    BleUuid(BleUuid::GenericAccess,                           "Generic Access");
-    BleUuid(BleUuid::GenericAttribute,                        "Generic Attribute");
-    BleUuid(BleUuid::ImmediateAlert,                          "Immediate Alert");
-    BleUuid(BleUuid::DeviceInformation,                       "Device Information");
-    BleUuid(BleUuid::BatteryService,                          "Battery Service");
-    BleUuid(BleUuid::HumanInterfaceDevice,                    "Human Interface Device");
-    BleUuid(BleUuid::LinkLoss,                                "Link Loss");
-    BleUuid(BleUuid::TxPower,                                 "TX Power");
-    BleUuid(BleUuid::ScanParameters,                          "Scan Parameters");
-    BleUuid(BleUuid::ScanRefresh,                             "Scan Refresh");
-    BleUuid(BleUuid::ScanIntervalWindow,                      "Scan Interval Window");
-    BleUuid(BleUuid::DeviceName,                              "Device Name");
-    BleUuid(BleUuid::Appearance,                              "Appearance");
-    BleUuid(BleUuid::ServiceChanged,                          "Service Changed");
-    BleUuid(BleUuid::AlertLevel,                              "Alert Level");
-    BleUuid(BleUuid::BatteryLevel,                            "Battery Level");
-    BleUuid(BleUuid::SystemID,                                "System ID");
-    BleUuid(BleUuid::ModelNumberString,                       "Model Number");
-    BleUuid(BleUuid::SerialNumberString,                      "Serial Number");
-    BleUuid(BleUuid::FirmwareRevisionString,                  "Firmware Revision");
-    BleUuid(BleUuid::HardwareRevisionString,                  "Hardware Revision");
-    BleUuid(BleUuid::SoftwareRevisionString,                  "Software Revision");
-    BleUuid(BleUuid::ManufacturerNameString,                  "Manufacturer Name");
-    BleUuid(BleUuid::PnPID,                                   "PnP ID");
-    BleUuid(BleUuid::BootKeyboardOutputReport,                "Boot Keyboard Output Report");
-    BleUuid(BleUuid::BootMouseInputReport,                    "Boot MouseInput Report");
-    BleUuid(BleUuid::HIDInformation,                          "HID Information");
-    BleUuid(BleUuid::ReportMap,                               "Report Map");
-    BleUuid(BleUuid::HIDControlPoint,                         "HID Control Point");
-    BleUuid(BleUuid::Report,                                  "Report");
-    BleUuid(BleUuid::ProtocolMode,                            "Protocol Mode");
-    BleUuid(BleUuid::IEEERegulatatoryCertificationDataList,   "IEEE Regulatory Certification Data List");
-    BleUuid(BleUuid::PeripheralPreferredConnectionParameters, "Peripheral Preferred Connection Parameters");
-    BleUuid(BleUuid::ClientCharacteristicConfiguration,       "Client Characteristic Configuration");
-    BleUuid(BleUuid::ReportReference,                         "Report Reference");
+    BleUuid(BleUuid::RdkVoice,                                std::string("Rdk Voice"));
+    BleUuid(BleUuid::SkyQInfrared,                            std::string("Rdk Infrared"));
+    BleUuid(BleUuid::SkyQFirmwareUpgrade,                     std::string("Rdk Firmware Upgrade"));
+    BleUuid(BleUuid::ComcastRemoteControl,                    std::string("Comcast Remote Control"));
+    BleUuid(BleUuid::AudioCodecs,                             std::string("Audio Codecs"));
+    BleUuid(BleUuid::AudioGain,                               std::string("Audio Gain"));
+    BleUuid(BleUuid::AudioControl,                            std::string("Audio Control"));
+    BleUuid(BleUuid::AudioData,                               std::string("Audio Data"));
+    BleUuid(BleUuid::InfraredStandby,                         std::string("Infrared Standby"));
+    BleUuid(BleUuid::InfraredCodeId,                          std::string("Infrared CodeId"));
+    BleUuid(BleUuid::InfraredSignal,                          std::string("Infrared Signal"));
+    BleUuid(BleUuid::EmitInfraredSignal,                      std::string("Emit Infrared Signal"));
+    BleUuid(BleUuid::InfraredSupport,                         std::string("Infrared Support"));
+    BleUuid(BleUuid::InfraredControl,                         std::string("Infrared Control"));
+    BleUuid(BleUuid::FirmwareControlPoint,                    std::string("Firmware ControlPoint"));
+    BleUuid(BleUuid::FirmwarePacket,                          std::string("Firmware Packet"));
+    BleUuid(BleUuid::RebootReason,                            std::string("Reboot Reason"));
+    BleUuid(BleUuid::UnpairReason,                            std::string("Unpair Reason"));
+    BleUuid(BleUuid::RcuAction,                               std::string("RCU Action"));
+    BleUuid(BleUuid::LastKeypress,                            std::string("Last Key Press"));
+    BleUuid(BleUuid::AdvertisingConfig,                       std::string("Advertising Config"));
+    BleUuid(BleUuid::AdvertisingConfigCustomList,             std::string("Advertising Config Custom List"));
+    BleUuid(BleUuid::AssertReport,                            std::string("Assert Report"));
+    BleUuid(BleUuid::InfraredSignalReference,                 std::string("Infrared Signal Reference"));
+    BleUuid(BleUuid::InfraredSignalConfiguration,             std::string("Infrared Signal Configuration"));
+    BleUuid(BleUuid::FirmwarePacketWindowSize,                std::string("Firmware Packet Window Size"));
+    BleUuid(BleUuid::GenericAccess,                           std::string("Generic Access"));
+    BleUuid(BleUuid::GenericAttribute,                        std::string("Generic Attribute"));
+    BleUuid(BleUuid::ImmediateAlert,                          std::string("Immediate Alert"));
+    BleUuid(BleUuid::DeviceInformation,                       std::string("Device Info"));
+    BleUuid(BleUuid::BatteryService,                          std::string("Battery"));
+    BleUuid(BleUuid::HumanInterfaceDevice,                    std::string("Human Interface Device"));
+    BleUuid(BleUuid::LinkLoss,                                std::string("Link Loss"));
+    BleUuid(BleUuid::TxPower,                                 std::string("TX Power"));
+    BleUuid(BleUuid::ScanParameters,                          std::string("Scan Parameters"));
+    BleUuid(BleUuid::ScanRefresh,                             std::string("Scan Refresh"));
+    BleUuid(BleUuid::ScanIntervalWindow,                      std::string("Scan Interval Window"));
+    BleUuid(BleUuid::DeviceName,                              std::string("Device Name"));
+    BleUuid(BleUuid::Appearance,                              std::string("Appearance"));
+    BleUuid(BleUuid::ServiceChanged,                          std::string("Service Changed"));
+    BleUuid(BleUuid::AlertLevel,                              std::string("Alert Level"));
+    BleUuid(BleUuid::BatteryLevel,                            std::string("Battery Level"));
+    BleUuid(BleUuid::SystemID,                                std::string("System ID"));
+    BleUuid(BleUuid::ModelNumberString,                       std::string("Model Number"));
+    BleUuid(BleUuid::SerialNumberString,                      std::string("Serial Number"));
+    BleUuid(BleUuid::FirmwareRevisionString,                  std::string("Firmware Revision"));
+    BleUuid(BleUuid::HardwareRevisionString,                  std::string("Hardware Revision"));
+    BleUuid(BleUuid::SoftwareRevisionString,                  std::string("Software Revision"));
+    BleUuid(BleUuid::ManufacturerNameString,                  std::string("Manufacturer Name"));
+    BleUuid(BleUuid::PnPID,                                   std::string("PnP ID"));
+    BleUuid(BleUuid::BootKeyboardOutputReport,                std::string("Boot Keyboard Output Report"));
+    BleUuid(BleUuid::BootMouseInputReport,                    std::string("Boot MouseInput Report"));
+    BleUuid(BleUuid::HIDInformation,                          std::string("HID Information"));
+    BleUuid(BleUuid::ReportMap,                               std::string("Report Map"));
+    BleUuid(BleUuid::HIDControlPoint,                         std::string("HID Control Point"));
+    BleUuid(BleUuid::Report,                                  std::string("Report"));
+    BleUuid(BleUuid::ProtocolMode,                            std::string("Protocol Mode"));
+    BleUuid(BleUuid::IEEERegulatatoryCertificationDataList,   std::string("IEEE Regulatory Certification Data List"));
+    BleUuid(BleUuid::PeripheralPreferredConnectionParameters, std::string("Peripheral Preferred Connection Parameters"));
+    BleUuid(BleUuid::ClientCharacteristicConfiguration,       std::string("Client Characteristic Configuration"));
+    BleUuid(BleUuid::ReportReference,                         std::string("Report Reference"));
     return(true);
 }
 
@@ -143,6 +144,28 @@ static std::string ble_uuid_to_name(uuid_t uuid, const std::string &name = std::
     return(g_ble_uuid_names[ble_uuid_to_key(uuid)]);
 }
 
+// If addServiceName is true, add the name to the service list and return true. 
+// If addServiceName is false, search the service list for the specified name and return true if found or false if not found.
+static bool ble_service_name_list(const std::string &name, bool addServiceName)
+{
+    // Please note that the following variables are declared static to use a single instance for the process
+    static std::set<std::string> g_ble_service_names; // Set of service names
+    static std::mutex g_ble_service_names_mutex;      // Mutex to serialize access to the set
+
+    std::unique_lock<std::mutex> guard(g_ble_service_names_mutex);
+
+    if(addServiceName) {
+        g_ble_service_names.insert(name);
+        return true;
+    }
+    auto result = g_ble_service_names.find(name);
+    if (result != g_ble_service_names.end()) {
+        return true;
+    }
+    
+    return false;
+}
+
 // -----------------------------------------------------------------------------
 /*!
     \internal
@@ -158,7 +181,7 @@ static std::string ble_uuid_to_name(uuid_t uuid, const std::string &name = std::
 #define CUSTOM_RDK_BASE_UUID    "bdf0-407c-aaff-d09967f31acd"
 
 
-bool BleUuid::ConstructUuid(const uint32_t head, const char *base, uuid_t uuid, const std::string &name)
+bool BleUuid::ConstructUuid(const uint32_t head, const char *base, uuid_t uuid, const std::string &name, bool isService)
 {
     char buf[UUID_STR_LEN];
     snprintf(buf, sizeof(buf), "%08x-%s", head, base);
@@ -169,6 +192,9 @@ bool BleUuid::ConstructUuid(const uint32_t head, const char *base, uuid_t uuid, 
     }
 
     m_name = ble_uuid_to_name(uuid, name);
+    if(isService) { // Add the service name to the service list
+        ble_service_name_list(m_name, true);
+    }
     return true;
 }
 
@@ -186,7 +212,7 @@ BleUuid::BleUuid()
 
 BleUuid::BleUuid(ServiceType uuid, const std::string &name)
 {
-    if (!ConstructUuid(uuid, STANDARD_BASE_UUID, m_uuid, name)) {
+    if (!ConstructUuid(uuid, STANDARD_BASE_UUID, m_uuid, name, true)) {
         uuid_clear(m_uuid);
     }
 }
@@ -207,7 +233,7 @@ BleUuid::BleUuid(DescriptorType uuid, const std::string &name)
 
 BleUuid::BleUuid(CustomRdkServiceType uuid, const std::string &name)
 {
-    if (!ConstructUuid(uuid, CUSTOM_RDK_BASE_UUID, m_uuid, name)) {
+    if (!ConstructUuid(uuid, CUSTOM_RDK_BASE_UUID, m_uuid, name, true)) {
         uuid_clear(m_uuid);
     }
 }
@@ -226,35 +252,41 @@ BleUuid::BleUuid(CustomRdkDescriptorType uuid, const std::string &name)
     }
 }
 
-BleUuid::BleUuid(uint16_t uuid, const std::string &name)
+BleUuid::BleUuid(uint16_t uuid, const std::string &name, bool isService)
 {
-    if (!ConstructUuid(uuid, STANDARD_BASE_UUID, m_uuid, name)) {
+    if (!ConstructUuid(uuid, STANDARD_BASE_UUID, m_uuid, name, isService)) {
         uuid_clear(m_uuid);
     }
 }
 
-BleUuid::BleUuid(uint32_t uuid, const std::string &name)
+BleUuid::BleUuid(uint32_t uuid, const std::string &name, bool isService)
 {
-    if (!ConstructUuid(uuid, STANDARD_BASE_UUID, m_uuid, name)) {
+    if (!ConstructUuid(uuid, STANDARD_BASE_UUID, m_uuid, name, isService)) {
         uuid_clear(m_uuid);
     }
 }
 
 
-BleUuid::BleUuid(const string &uuid, const std::string &name)
+BleUuid::BleUuid(const string &uuid, const std::string &name, bool isService)
 {
     if (uuid_parse(uuid.c_str(), m_uuid) < 0) {
         XLOGD_ERROR("failed to parse UUID string: <%s>", uuid.c_str());
         uuid_clear(m_uuid);
     } else {
         m_name = ble_uuid_to_name(m_uuid, name);
+        if(isService) { // Add the service name to the service list
+            ble_service_name_list(m_name, true);
+        }
     }
 }
 
-BleUuid::BleUuid(const BleUuid &other)
+BleUuid::BleUuid(const BleUuid &other, bool isService)
 {
     uuid_copy(m_uuid, other.m_uuid);
     m_name = ble_uuid_to_name(m_uuid);
+    if(isService) { // Add the service name to the service list
+        ble_service_name_list(m_name, true);
+    }
 }
 
 
@@ -276,6 +308,16 @@ BleUuid::~BleUuid()
 string BleUuid::name() const
 {
     return(m_name);
+}
+
+// -----------------------------------------------------------------------------
+/*!
+    Returns true if the service is known, otherwise false.
+
+ */
+bool BleUuid::doesServiceExist(const std::string &name) const
+{
+    return(ble_service_name_list(name, false));
 }
 
 // -----------------------------------------------------------------------------

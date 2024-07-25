@@ -128,13 +128,14 @@ public:
     BleUuid(CustomRdkServiceType uuid, const std::string &name = std::string());
     BleUuid(CustomRdkCharacteristicType uuid, const std::string &name = std::string());
     BleUuid(CustomRdkDescriptorType uuid, const std::string &name = std::string());
-    explicit BleUuid(uint16_t uuid, const std::string &name = std::string());
-    explicit BleUuid(uint32_t uuid, const std::string &name = std::string());
-    explicit BleUuid(const std::string &uuid, const std::string &name = std::string());
-    BleUuid(const BleUuid &uuid);
+    explicit BleUuid(uint16_t uuid, const std::string &name = std::string(), bool isService = false);
+    explicit BleUuid(uint32_t uuid, const std::string &name = std::string(), bool isService = false);
+    explicit BleUuid(const std::string &uuid, const std::string &name = std::string(), bool isService = false);
+    BleUuid(const BleUuid &uuid, bool isService = false);
     ~BleUuid();
 
     std::string name() const;
+    bool doesServiceExist(const std::string &name) const;
 
     enum UuidFormat { WithCurlyBraces, WithoutCurlyBraces };
     std::string toString(UuidFormat format = WithCurlyBraces) const;
@@ -144,7 +145,7 @@ public:
     friend bool operator!=(const BleUuid &lhs, const BleUuid &rhs);
 
 private:
-    bool ConstructUuid(const uint32_t head, const char *base, uuid_t uuid, const std::string &name);
+    bool ConstructUuid(const uint32_t head, const char *base, uuid_t uuid, const std::string &name, bool isService = false);
 };
 
 inline bool operator<(const BleUuid &lhs, const BleUuid &rhs)

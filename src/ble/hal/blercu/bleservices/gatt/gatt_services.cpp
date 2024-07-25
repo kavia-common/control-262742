@@ -290,30 +290,19 @@ void GattServices::onGattProfileUpdated()
  */
 void GattServices::isServiceSupported(const BleUuid &uuid, bool &required, bool &optional) {
     // Look up the list of supported services by remote control model
-    if (uuid == BleUuid(BleUuid::ComcastRemoteControl)) {
-        required = (m_servicesRequired & ConfigModelSettings::Service::RemoteControlService);
-        optional = (m_servicesOptional & ConfigModelSettings::Service::RemoteControlService);
-    } else if(uuid == BleUuid(BleUuid::ImmediateAlert)) {
-        required = (m_servicesRequired & ConfigModelSettings::Service::FindMeService);
-        optional = (m_servicesOptional & ConfigModelSettings::Service::FindMeService);
-    } else if(uuid == BleUuid(BleUuid::SkyQInfrared)) {
-        required = (m_servicesRequired & ConfigModelSettings::Service::InfraredService);
-        optional = (m_servicesOptional & ConfigModelSettings::Service::InfraredService);
-    } else if(uuid == BleUuid(BleUuid::SkyQFirmwareUpgrade)) {
-        required = (m_servicesRequired & ConfigModelSettings::Service::UpgradeService);
-        optional = (m_servicesOptional & ConfigModelSettings::Service::UpgradeService);
-    } else if(uuid == BleUuid(BleUuid::RdkVoice))  {
-        required = (m_servicesRequired & ConfigModelSettings::Service::AudioServiceRdk);
-        optional = (m_servicesOptional & ConfigModelSettings::Service::AudioServiceRdk);
-    } else if(uuid == BleUuid(BleUuid::BatteryService))  {
-        required = (m_servicesRequired & ConfigModelSettings::Service::BatteryService);
-        optional = (m_servicesOptional & ConfigModelSettings::Service::BatteryService);
-    } else if(uuid == BleUuid(BleUuid::DeviceInformation))  {
-        required = (m_servicesRequired & ConfigModelSettings::Service::DeviceInfoService);
-        optional = (m_servicesOptional & ConfigModelSettings::Service::DeviceInfoService);
-    } else {
+    std::string serviceName = uuid.name();
+    if (serviceName.empty()) { // Service is not found in the uuid to service map
         required = false;
         optional = false;
+    } else {
+        auto resultRequired = m_servicesRequired.find(serviceName);
+        if (resultRequired != m_servicesRequired.end()) {
+            required = true;
+        }
+        auto resultOptional = m_servicesOptional.find(serviceName);
+        if (resultOptional != m_servicesOptional.end()) {
+            optional = true;
+        }
     }
 }
 
@@ -332,7 +321,7 @@ bool GattServices::startService(const shared_ptr<T> &service, Event::Type readyE
         bool optional = false;
         isServiceSupported(T::uuid(), required, optional);
 
-        if(!required && !optional) {
+        if (!required && !optional) {
             XLOGD_INFO("unused gatt service <%s>", T::uuid().toString().c_str());
             m_stateMachine.postEvent(readyEvent);
             return(true);

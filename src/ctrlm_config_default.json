@@ -235,15 +235,15 @@
             "services": {
                "type": "gatt",
                "required": [
-                  "audioRdk",
-                  "battery",
-                  "deviceInfo",
-                  "findMe",
-                  "infrared",
-                  "upgrade"
+                  "Battery",
+                  "Device Info",
+                  "Immediate Alert",
+                  "Rdk Voice",
+                  "Rdk Infrared",
+                  "Rdk Firmware Upgrade"
                ],
                "optional": [
-                  "remoteControl"
+                  "Comcast Remote Control"
                ]
             }
          },
@@ -258,15 +258,15 @@
             "services": {
                "type": "gatt",
                "required": [
-                  "audioRdk",
-                  "battery",
-                  "deviceInfo",
-                  "findMe",
-                  "infrared",
-                  "upgrade"
+                  "Battery",
+                  "Device Info",
+                  "Immediate Alert",
+                  "Rdk Voice",
+                  "Rdk Infrared",
+                  "Rdk Firmware Upgrade"
                ],
                "optional": [
-                  "remoteControl"
+                  "Comcast Remote Control"
                ]
             }
          },
@@ -281,12 +281,12 @@
             "services": {
                "type": "gatt",
                "required": [
-                  "audioRdk",
-                  "battery",
-                  "deviceInfo",
-                  "findMe",
-                  "infrared",
-                  "upgrade"
+                  "Battery",
+                  "Device Info",
+                  "Immediate Alert",
+                  "Rdk Voice",
+                  "Rdk Infrared",
+                  "Rdk Firmware Upgrade"
                ],
                "optional": [
                ]
@@ -303,12 +303,12 @@
             "services": {
                "type": "gatt",
                "required": [
-                  "audioRdk",
-                  "battery",
-                  "deviceInfo",
-                  "findMe",
-                  "infrared",
-                  "upgrade"
+                  "Battery",
+                  "Device Info",
+                  "Immediate Alert",
+                  "Rdk Voice",
+                  "Rdk Infrared",
+                  "Rdk Firmware Upgrade"
                ],
                "optional": [
                ]
@@ -329,15 +329,15 @@
             "services": {
                "type": "gatt",
                "required": [
-                  "audioRdk",
-                  "battery",
-                  "deviceInfo",
-                  "findMe",
-                  "infrared",
-                  "upgrade"
+                  "Battery",
+                  "Device Info",
+                  "Immediate Alert",
+                  "Rdk Voice",
+                  "Rdk Infrared",
+                  "Rdk Firmware Upgrade"
                ],
                "optional": [
-                  "remoteControl"
+                  "Comcast Remote Control"
                ]
             }
          },
@@ -352,15 +352,15 @@
             "services": {
                "type": "gatt",
                "required": [
-                  "audioRdk",
-                  "battery",
-                  "deviceInfo",
-                  "findMe",
-                  "infrared",
-                  "upgrade"
+                  "Battery",
+                  "Device Info",
+                  "Immediate Alert",
+                  "Rdk Voice",
+                  "Rdk Infrared",
+                  "Rdk Firmware Upgrade"
                ],
                "optional": [
-                  "remoteControl"
+                  "Comcast Remote Control"
                ]
             }
          },
@@ -376,15 +376,15 @@
             "services": {
                "type": "gatt",
                "required": [
-                  "audioRdk",
-                  "battery",
-                  "deviceInfo",
-                  "findMe",
-                  "infrared",
-                  "upgrade"
+                  "Battery",
+                  "Device Info",
+                  "Immediate Alert",
+                  "Rdk Voice",
+                  "Rdk Infrared",
+                  "Rdk Firmware Upgrade"
                ],
                "optional": [
-                  "remoteControl"
+                  "Comcast Remote Control"
                ]
             }
          },
@@ -400,15 +400,15 @@
             "services": {
                "type": "gatt",
                "required": [
-                  "audioRdk",
-                  "battery",
-                  "deviceInfo",
-                  "findMe",
-                  "infrared",
-                  "upgrade"
+                  "Battery",
+                  "Device Info",
+                  "Immediate Alert",
+                  "Rdk Voice",
+                  "Rdk Infrared",
+                  "Rdk Firmware Upgrade"
                ],
                "optional": [
-                  "remoteControl"
+                  "Comcast Remote Control"
                ]
             }
          },

@@ -43,10 +43,6 @@ public:
     ConfigModelSettingsData(const ConfigModelSettingsData &other);
     ~ConfigModelSettingsData();
 
-private:
-    bool stringToServiceFlag(const std::string &name,
-                             ConfigModelSettings::Service *service) const;
-
 public:
     bool m_valid;
 
@@ -68,8 +64,8 @@ public:
     // BleConnectionParameters m_connParams;
 
     ConfigModelSettings::ServicesType m_servicesType;
-    uint32_t m_servicesRequired;
-    uint32_t m_servicesOptional;
+    std::set<std::string> m_servicesRequired;
+    std::set<std::string> m_servicesOptional;
 };
 
 
