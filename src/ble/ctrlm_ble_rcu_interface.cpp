@@ -159,6 +159,7 @@ void ctrlm_ble_rcu_interface_t::initialize()
 
                     // Indicate up to the ControlMgr BLE network
                     m_rcuPairedSlots.invoke(&params);
+                    addNewDeviceKeyMonitorThread(address);
                 }
             };
         m_controller->addManagedDeviceAddedSlot(Slot<const BleAddress &>(m_isAlive, deviceAddedSlot));
@@ -196,7 +197,9 @@ std::vector<uint64_t> ctrlm_ble_rcu_interface_t::registerDevices()
 
     for (auto const &device : devices) {
         XLOGD_INFO("Setting up BLE interface for %s", device.toString().c_str());
-        handleAddedDevice(device);
+        if (true == handleAddedDevice(device)) {
+            addNewDeviceKeyMonitorThread(device);
+        }
         ret.push_back(device.toUInt64());
     }
     return ret;
@@ -253,11 +256,6 @@ bool ctrlm_ble_rcu_interface_t::handleAddedDevice(const BleAddress &address)
         return false;
     }
 
-    ctrlm_ble_key_queue_device_changed_msg_t msg;
-    msg.header.type = CTRLM_BLE_KEY_QUEUE_MSG_TYPE_DEVICE_ADDED;
-    msg.address = address;
-    ctrlm_utils_queue_msg_push(m_keyThreadMsgQ, (const char *)&msg, sizeof(msg));
-
     //add slots to BleRcuDevice
     auto connectedChangedSlot = [this, address](bool connected)
         {
@@ -265,10 +263,7 @@ bool ctrlm_ble_rcu_interface_t::handleAddedDevice(const BleAddress &address)
 
             if (connected) {
                 if (m_keyMonitorThread.running) {
-                    ctrlm_ble_key_queue_device_changed_msg_t msg;
-                    msg.header.type = CTRLM_BLE_KEY_QUEUE_MSG_TYPE_DEVICE_ADDED;
-                    msg.address = address;
-                    ctrlm_utils_queue_msg_push(m_keyThreadMsgQ, (const char *)&msg, sizeof(msg));
+                    addNewDeviceKeyMonitorThread(address);
                 }
             }
 
@@ -1329,6 +1324,12 @@ bool ctrlm_ble_rcu_interface_t::setBleConnectionParams(unsigned long long ieee_a
     return false;
 }
 
+void ctrlm_ble_rcu_interface_t::addNewDeviceKeyMonitorThread(BleAddress address){
+    ctrlm_ble_key_queue_device_changed_msg_t msg;
+    msg.header.type = CTRLM_BLE_KEY_QUEUE_MSG_TYPE_DEVICE_ADDED;
+    msg.address = address;
+    ctrlm_utils_queue_msg_push(m_keyThreadMsgQ, (const char *)&msg, sizeof(msg));
+}
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // BEGIN - Key Monitor Thread
 // -------------------------------------------------------------------------------------------------------------

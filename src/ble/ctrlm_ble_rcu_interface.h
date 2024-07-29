@@ -166,6 +166,8 @@ private:
     std::shared_ptr<ConfigSettings> m_config;
     std::shared_ptr<BleRcuServicesFactory> m_servicesFactory;
     std::shared_ptr<BleRcuController> m_controller;
+
+    void addNewDeviceKeyMonitorThread(BleAddress address);
 };
 
 #endif //__CTRLM_BLE_RCU_INTERFACE_H__
