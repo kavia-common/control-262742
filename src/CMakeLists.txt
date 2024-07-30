@@ -90,6 +90,7 @@ if(BLE_ENABLED)
       ble/hal/blercu/btrmgradapter.cpp 
       ble/hal/blercu/bleservices/blercuservicesfactory.cpp 
       ble/hal/blercu/bleservices/gatt/gatt_audiopipe.cpp 
+      ble/hal/blercu/bleservices/gatt/gatt_audioservice.cpp
       ble/hal/blercu/bleservices/gatt/gatt_audioservice_rdk.cpp 
       ble/hal/blercu/bleservices/gatt/gatt_batteryservice.cpp 
       ble/hal/blercu/bleservices/gatt/gatt_deviceinfoservice.cpp 
