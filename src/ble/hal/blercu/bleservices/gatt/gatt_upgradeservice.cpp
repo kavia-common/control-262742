@@ -894,7 +894,7 @@ bool GattUpgradeService::onTimeout()
         XLOGD_WARN("timeout counter exceeded in state %d", m_stateMachine.state());
 
         // simply inject the timeout event into the state machine if running
-        m_lastError = "Timed-out";
+        m_lastError = BLE_RCU_UPGRADE_SERVICE_ERR_TIMEOUT_STR;
         m_stateMachine.postEvent(TimeoutErrorEvent);
         return false;
     }

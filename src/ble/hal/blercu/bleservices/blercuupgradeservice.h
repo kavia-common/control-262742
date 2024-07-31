@@ -33,6 +33,7 @@
 #include "utils/pendingreply.h"
 #include "utils/slot.h"
 
+#define BLE_RCU_UPGRADE_SERVICE_ERR_TIMEOUT_STR "Timeout was reached"
 
 class BleRcuUpgradeService
 {

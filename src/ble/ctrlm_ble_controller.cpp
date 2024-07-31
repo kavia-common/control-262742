@@ -30,6 +30,7 @@
 #include "ctrlm_ble_utils.h"
 #include "ctrlm_controller.h"
 #include "ctrlm_hal_ip.h"
+#include "blercu/bleservices/blercuupgradeservice.h"
 
 #include <sstream>
 #include <iterator>
@@ -359,7 +360,7 @@ bool ctrlm_obj_controller_ble_t::getUpgradePaused() {
 
 void ctrlm_obj_controller_ble_t::setUpgradeError(std::string error_str) {
    if ( upgrade_stuck_supported_ && (*sw_revision_ < upgrade_stuck_version_) ) {
-      if (error_str.find("Timeout was reached") != std::string::npos) {
+      if (error_str.find(BLE_RCU_UPGRADE_SERVICE_ERR_TIMEOUT_STR) != std::string::npos) {
          XLOGD_WARN("Controller %u received timeout error from OTA attempt, it may be in stuck state.", controller_id_get());
          upgrade_stuck_ = true;
       }
