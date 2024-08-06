@@ -54,6 +54,7 @@ public:
     bool isReady() const;
 
 public:
+    virtual BleUuid uuid() = 0;
     virtual bool start(const std::shared_ptr<const BleGattService> &gattService);
     virtual void stop();
     virtual void onEnteredIdle();

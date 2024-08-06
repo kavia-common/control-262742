@@ -42,6 +42,10 @@
 
 #include "ctrlm_log_ble.h"
 
+#ifdef CTRLM_BLE_SERVICES
+#include "gatt_external_services.h"
+#endif
+
 using namespace std;
 
 // -----------------------------------------------------------------------------
@@ -61,20 +65,29 @@ GattServices::GattServices(const BleAddress &address,
     , m_gattProfile(gattProfile)
     , m_servicesRequired(settings.servicesRequired())
     , m_servicesOptional(settings.servicesOptional())
-    , m_audioServiceRdk(make_shared<GattAudioServiceRdk>(mainLoop))
     , m_deviceInfoService(make_shared<GattDeviceInfoService>(mainLoop))
     , m_batteryService(make_shared<GattBatteryService>(mainLoop))
     , m_findMeService(make_shared<GattFindMeService>(mainLoop))
-    , m_infraredService(make_shared<GattInfraredService>(settings, m_deviceInfoService, mainLoop))
-    , m_upgradeService(make_shared<GattUpgradeService>(mainLoop))
     , m_remoteControlService(make_shared<GattRemoteControlService>(mainLoop))
 {
+    
+    // Add the built-in services to the list of services available
+    m_audioServices.push_back(make_shared<GattAudioServiceRdk>(mainLoop));
+    m_infraredServices.push_back(make_shared<GattInfraredService>(settings, m_deviceInfoService, mainLoop));
+    m_upgradeServices.push_back(make_shared<GattUpgradeService>(mainLoop));
+
+    #ifdef CTRLM_BLE_SERVICES
+    ctrlm_ble_gatt_services_install(mainLoop, settings, m_deviceInfoService, m_audioServices, m_infraredServices, m_upgradeServices);
+    #endif
+
     // connect to the gatt profile update completed event
     gattProfile->addUpdateCompletedHandler(Slot<>(m_isAlive, std::bind(&GattServices::onGattProfileUpdated, this)));
 
-    // connect to the upgradeFinished signal of the upgrade service to the device info 
-    // service so that the device info service re-queries it's cached values after an upgrade
-    m_upgradeService->addUpgradeCompleteSlot(m_deviceInfoService->getForceRefreshSlot());
+    for (const auto &upgradeService : m_upgradeServices) {
+        // connect to the upgradeFinished signal of the upgrade service to the device info 
+        // service so that the device info service re-queries it's cached values after an upgrade
+        upgradeService->addUpgradeCompleteSlot(m_deviceInfoService->getForceRefreshSlot());
+    }
 
     // setup and start the state machine
     m_stateMachine.setGMainLoop(mainLoop);
@@ -211,15 +224,33 @@ void GattServices::onEnteredState(int state)
             break;
 
         case StartingAudioServiceState:
-            serviceOk = startService(m_audioServiceRdk, AudioServiceReadyEvent);
+            for (const auto &audioService : m_audioServices) {
+                serviceOk = startService(audioService, AudioServiceReadyEvent);
+                if (serviceOk) {
+                    break;
+                }
+                m_audioServiceIndex++;
+            }
             break;
 
         case StartingInfraredServiceState:
-            serviceOk = startService(m_infraredService, InfraredServiceReadyEvent);
+            for (const auto &infraredService : m_infraredServices) {
+                serviceOk = startService(infraredService, InfraredServiceReadyEvent);
+                if (serviceOk) {
+                    break;
+                }
+                m_infraredServiceIndex++;
+            }
             break;
 
         case StartingUpgradeServiceState:
-            serviceOk = startService(m_upgradeService, UpgradeServiceReadyEvent);
+            for (const auto &upgradeService : m_upgradeServices) {
+                serviceOk = startService(upgradeService, UpgradeServiceReadyEvent);
+                if (serviceOk) {
+                    break;
+                }
+                m_upgradeServiceIndex++;
+            }
             break;
 
         case StartingRemoteControlServiceState:
@@ -235,9 +266,15 @@ void GattServices::onEnteredState(int state)
             m_deviceInfoService->stop();
             m_batteryService->stop();
             m_findMeService->stop();
-            m_audioServiceRdk->stop();
-            m_infraredService->stop();
-            m_upgradeService->stop();
+            for (const auto &audioService : m_audioServices) {
+                audioService->stop();
+            }
+            for (const auto &infraredService : m_infraredServices) {
+                infraredService->stop();
+            }
+            for (const auto &upgradeService : m_upgradeServices) {
+                upgradeService->stop();
+            }
 
             m_stateMachine.postEvent(ServicesStoppedEvent);
             break;
@@ -319,28 +356,28 @@ bool GattServices::startService(const shared_ptr<T> &service, Event::Type readyE
     if (!service->isReady()) {
         bool required = false;
         bool optional = false;
-        isServiceSupported(T::uuid(), required, optional);
+        isServiceSupported(service->uuid(), required, optional);
 
         if (!required && !optional) {
-            XLOGD_INFO("unused gatt service <%s>", T::uuid().toString().c_str());
+            XLOGD_INFO("unused gatt service <%s>", service->uuid().toString().c_str());
             m_stateMachine.postEvent(readyEvent);
             return(true);
         }
 
-        shared_ptr<BleGattService> gattService = m_gattProfile->service(T::uuid());
+        shared_ptr<BleGattService> gattService = m_gattProfile->service(service->uuid());
         if (!gattService || !gattService->isValid()) {
             if (optional) {
-                XLOGD_WARN("failed to find optional gatt service <%s>", T::uuid().toString().c_str());
+                XLOGD_WARN("failed to find optional gatt service <%s>", service->uuid().toString().c_str());
                 m_stateMachine.postEvent(readyEvent);
                 return(true);
             }
-            XLOGD_ERROR("failed to find required gatt service <%s>", T::uuid().toString().c_str());
+            XLOGD_ERROR("failed to find required gatt service <%s>", service->uuid().toString().c_str());
             return(false);
         }
 
         // try and start the service
         if (!service->start(gattService)) {
-            XLOGD_ERROR("failed to start gatt service <%s>", T::uuid().toString().c_str());
+            XLOGD_ERROR("failed to start gatt service <%s>", service->uuid().toString().c_str());
             return(false);
         }
     }
@@ -387,7 +424,11 @@ bool GattServices::isReady() const
  */
 shared_ptr<BleRcuAudioService> GattServices::audioService() const
 {
-    return m_audioServiceRdk;
+    if(m_audioServiceIndex >= m_audioServices.size()) {
+        XLOGD_ERROR("gatt audio service index out of range <%u> max <%u>", m_audioServiceIndex, m_audioServices.size());
+        return nullptr;
+    }
+    return m_audioServices[m_audioServiceIndex];
 }
 
 // -----------------------------------------------------------------------------
@@ -425,7 +466,11 @@ shared_ptr<BleRcuFindMeService> GattServices::findMeService() const
  */
 shared_ptr<BleRcuInfraredService> GattServices::infraredService() const
 {
-    return m_infraredService;
+    if(m_infraredServiceIndex >= m_infraredServices.size()) {
+        XLOGD_ERROR("gatt infrared service index out of range <%u> max <%u>", m_infraredServiceIndex, m_infraredServices.size());
+        return nullptr;
+    }
+    return m_infraredServices[m_infraredServiceIndex];
 }
 
 // -----------------------------------------------------------------------------
@@ -437,7 +482,11 @@ shared_ptr<BleRcuInfraredService> GattServices::infraredService() const
  */
 shared_ptr<BleRcuUpgradeService> GattServices::upgradeService() const
 {
-    return m_upgradeService;
+    if(m_upgradeServiceIndex >= m_upgradeServices.size()) {
+        XLOGD_ERROR("gatt upgrade service index out of range <%u> max <%u>", m_upgradeServiceIndex, m_upgradeServices.size());
+        return nullptr;
+    }
+    return m_upgradeServices[m_upgradeServiceIndex];
 }
 
 // -----------------------------------------------------------------------------

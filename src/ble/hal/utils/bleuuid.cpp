@@ -36,6 +36,10 @@
 #include <map>
 #include <set>
 
+#ifdef CTRLM_BLE_SERVICES
+#include "blercu/bleservices/gatt/gatt_external_services.h"
+#endif
+
 using namespace std;
 
 static bool ble_uuid_names_init(void);
@@ -108,6 +112,10 @@ bool ble_uuid_names_init(void)
     BleUuid(BleUuid::PeripheralPreferredConnectionParameters, std::string("Peripheral Preferred Connection Parameters"));
     BleUuid(BleUuid::ClientCharacteristicConfiguration,       std::string("Client Characteristic Configuration"));
     BleUuid(BleUuid::ReportReference,                         std::string("Report Reference"));
+    #ifdef CTRLM_BLE_SERVICES
+    ctrlm_ble_uuid_names_install();
+    #endif
+
     return(true);
 }
 

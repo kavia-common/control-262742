@@ -39,7 +39,7 @@
 
 class BleGattProfile;
 
-class GattAudioServiceRdk;
+class GattAudioService;
 class GattDeviceInfoService;
 class GattBatteryService;
 class GattFindMeService;
@@ -115,12 +115,21 @@ private:
     
     StateMachine m_stateMachine;
 
-    std::shared_ptr<GattAudioServiceRdk> m_audioServiceRdk;
+    // Standard BLE services
     std::shared_ptr<GattDeviceInfoService> m_deviceInfoService;
     std::shared_ptr<GattBatteryService> m_batteryService;
     std::shared_ptr<GattFindMeService> m_findMeService;
-    std::shared_ptr<GattInfraredService> m_infraredService;
-    std::shared_ptr<GattUpgradeService> m_upgradeService;
+
+    // Custom BLE services
+    std::vector<std::shared_ptr<GattAudioService>> m_audioServices;
+    std::size_t m_audioServiceIndex = 0;
+
+    std::vector<std::shared_ptr<GattInfraredService>> m_infraredServices;
+    std::size_t m_infraredServiceIndex = 0;
+
+    std::vector<std::shared_ptr<GattUpgradeService>> m_upgradeServices;
+    std::size_t m_upgradeServiceIndex = 0;
+
     std::shared_ptr<GattRemoteControlService> m_remoteControlService;
 
 private:

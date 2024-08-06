@@ -48,7 +48,7 @@ public:
     GattAudioServiceRdk(GMainLoop* mainLoop = NULL);
     ~GattAudioServiceRdk() final;
 
-    static BleUuid uuid();
+    BleUuid uuid() override;
 
     bool start(const std::shared_ptr<const BleGattService> &gattService) override;
     void stop() override;
