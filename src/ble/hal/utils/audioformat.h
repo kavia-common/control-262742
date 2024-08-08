@@ -46,6 +46,8 @@ public:
     void setHeaderInfoAdpcm(uint8_t offsetStepSizeIndex, uint8_t offsetPredictedSampleLsb, uint8_t offsetPredictedSampleMsb, uint8_t offsetSequenceValue, uint8_t sequenceValueMin, uint8_t sequenceValueMax);
     bool getHeaderInfoAdpcm(uint8_t &offsetStepSizeIndex, uint8_t &offsetPredictedSampleLsb, uint8_t &offsetPredictedSampleMsb, uint8_t &offsetSequenceValue, uint8_t &sequenceValueMin, uint8_t &sequenceValueMax) const;
 
+    void setPressAndHoldSupport(bool supported);
+    bool getPressAndHoldSupport() const;
 private:
     uint8_t m_sizeFrame                = 0;
     uint8_t m_sizeHeader               = 0;
@@ -58,6 +60,8 @@ private:
 
     bool    m_frameInfoSet             = false;
     bool    m_headerInfoSet            = false;
+
+    bool    m_supportsPressAndHold     = false;
 };
 
 #endif // !defined(AUDIOFORMAT_H)

@@ -390,7 +390,8 @@ void ctrlm_obj_network_ble_t::req_process_voice_session_begin(void *data, int si
          ctrlm_voice_session_response_status_t voice_status;
 
          // only support ADPCM from ble-rcu component
-         ctrlm_hal_ble_VoiceEncoding_t encoding = CTRLM_HAL_BLE_ENCODING_ADPCM;
+         ctrlm_hal_ble_VoiceEncoding_t  encoding  = CTRLM_HAL_BLE_ENCODING_ADPCM;
+         ctrlm_hal_ble_VoiceStreamEnd_t streamEnd = CTRLM_HAL_BLE_VOICE_STREAM_END_ON_KEY_UP;
 
          ctrlm_voice_format_t voice_format = { .type = CTRLM_VOICE_FORMAT_INVALID };
 
@@ -405,6 +406,12 @@ void ctrlm_obj_network_ble_t::req_process_voice_session_begin(void *data, int si
 
                audio_format.getFrameInfo(adpcm_frame->size_packet, adpcm_frame->size_header);
                audio_format.getHeaderInfoAdpcm(adpcm_frame->offset_step_size_index, adpcm_frame->offset_predicted_sample_lsb, adpcm_frame->offset_predicted_sample_msb, adpcm_frame->offset_sequence_value, adpcm_frame->sequence_value_min, adpcm_frame->sequence_value_max);
+
+               bool pressAndHoldSupport = audio_format.getPressAndHoldSupport();
+               if(!pressAndHoldSupport) {
+                  streamEnd = CTRLM_HAL_BLE_VOICE_STREAM_END_ON_AUDIO_DURATION;
+               }
+               controllers_[controller_id]->setPressAndHoldSupport(pressAndHoldSupport);
             }
          }
 
@@ -425,7 +432,7 @@ void ctrlm_obj_network_ble_t::req_process_voice_session_begin(void *data, int si
             if (ble_rcu_interface_) {
                int fd = -1;
 
-               if (!ble_rcu_interface_->startAudioStreaming(ieee_address, encoding, fd)) {
+               if (!ble_rcu_interface_->startAudioStreaming(ieee_address, encoding, streamEnd, fd)) {
                      XLOGD_ERROR("failed to start audio streaming on remote");
                } else {
 
@@ -1808,20 +1815,25 @@ void ctrlm_obj_network_ble_t::ind_process_keypress(void *data, int size) {
       } else if (key_status == CTRLM_KEY_STATUS_UP) {
 
          if (controller->isVoiceKey(dqm->event.code)) {
+            if(!controller->getPressAndHoldSupport()) { // if the voice session is "Press and Release" then don't end session on voice key up event
+               XLOGD_INFO("------------------------------------------------------------------------");
+               XLOGD_INFO("CODE_VOICE_KEY button RELEASED event for device: %s (ignored for PAR session)", controller->ieee_address_get().to_string().c_str());
+               XLOGD_INFO("------------------------------------------------------------------------");
+            } else {
+               XLOGD_INFO("------------------------------------------------------------------------");
+               XLOGD_INFO("CODE_VOICE_KEY button RELEASED event for device: %s", controller->ieee_address_get().to_string().c_str());
+               XLOGD_INFO("------------------------------------------------------------------------");
 
-            XLOGD_INFO("------------------------------------------------------------------------");
-            XLOGD_INFO("CODE_VOICE_KEY button RELEASED event for device: %s", controller->ieee_address_get().to_string().c_str());
-            XLOGD_INFO("------------------------------------------------------------------------");
+               ctrlm_voice_iarm_call_voice_session_t v_params;
+               v_params.ieee_address = dqm->ieee_address;
 
-            ctrlm_voice_iarm_call_voice_session_t v_params;
-            v_params.ieee_address = dqm->ieee_address;
+               ctrlm_main_queue_msg_voice_session_t msg;
+               errno_t safec_rc = memset_s(&msg, sizeof(msg), 0, sizeof(msg));
+               ERR_CHK(safec_rc);
+               msg.params = &v_params;
 
-            ctrlm_main_queue_msg_voice_session_t msg;
-            errno_t safec_rc = memset_s(&msg, sizeof(msg), 0, sizeof(msg));
-            ERR_CHK(safec_rc);
-            msg.params = &v_params;
-
-            req_process_voice_session_end(&msg, sizeof(msg));
+               req_process_voice_session_end(&msg, sizeof(msg));
+            }
          }
       }
 

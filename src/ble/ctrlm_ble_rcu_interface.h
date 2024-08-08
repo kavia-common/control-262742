@@ -108,7 +108,7 @@ public:
                                                        
     
     bool getAudioFormat(uint64_t ieee_address, ctrlm_hal_ble_VoiceEncoding_t encoding, AudioFormat &format);
-    bool startAudioStreaming(uint64_t ieee_address, ctrlm_hal_ble_VoiceEncoding_t encoding, int &fd);
+    bool startAudioStreaming(uint64_t ieee_address, ctrlm_hal_ble_VoiceEncoding_t encoding, ctrlm_hal_ble_VoiceStreamEnd_t streamEnd, int &fd);
     bool stopAudioStreaming(uint64_t ieee_address);
     bool getAudioStatus(uint64_t ieee_address, uint32_t &lastError, uint32_t &expectedPackets, uint32_t &actualPackets);
 
@@ -153,6 +153,7 @@ public:
 private:
     std::shared_ptr<bool> m_isAlive;
     GMainLoop* m_GMainLoop;
+    uint32_t m_parVoiceEosTimeout;
 
 public:
     xr_mq_t m_keyThreadMsgQ;

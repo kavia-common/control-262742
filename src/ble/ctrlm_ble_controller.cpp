@@ -168,6 +168,11 @@ void ctrlm_obj_controller_ble_t::setTypeFromProductName() {
       upgrade_stuck_supported_                = true;
       upgrade_stuck_version_                  = version;
    }
+
+   uint16_t keyCode = voice_key_code_;
+   if(settings.voiceKeyCode(keyCode)) {
+      voice_key_code_ = keyCode;
+   }
 }
 
 bool ctrlm_obj_controller_ble_t::getOTAProductName(string &name) {
@@ -500,6 +505,15 @@ bool ctrlm_obj_controller_ble_t::isVoiceKey(uint16_t key_code) const {
    }
    return false;
 }
+
+void ctrlm_obj_controller_ble_t::setPressAndHoldSupport(bool supported) {
+   press_and_hold_supported_ = supported;
+}
+
+bool ctrlm_obj_controller_ble_t::getPressAndHoldSupport() const {
+   return(press_and_hold_supported_);
+}
+
 
 void ctrlm_obj_controller_ble_t::setSupportedIrdbs(ctrlm_irdb_vendor_t* vendors, int num_supported) {
    if (vendors == NULL) {

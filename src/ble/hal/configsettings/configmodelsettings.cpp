@@ -229,6 +229,22 @@ ConfigModelSettingsData::ConfigModelSettingsData(json_t *json)
         m_standbyMode = json_string_value(obj);
     }
 
+    // voiceKeyCode field
+    obj = json_object_get(json, "voiceKeyCode");
+    if (obj) {
+        if(!json_is_integer(obj)) {
+            XLOGD_WARN("invalid 'voiceKeyCode' field, not fatal, continuing to parse info");
+        } else {
+            json_int_t keyCode = json_integer_value(obj);
+            if(keyCode < 0 || keyCode > 0xFFFF) {
+                XLOGD_WARN("out of range 'voiceKeyCode' field, not fatal, continuing to parse info");
+            } else {
+                m_voiceKeyCode        = keyCode;
+                m_voiceKeyCodePresent = true;
+            }
+        }
+    }
+
     // services field
     json_t *servicesObj = json_object_get(json, "services");
     if (!servicesObj || !json_is_object(servicesObj)) {
@@ -497,6 +513,19 @@ std::string ConfigModelSettings::upgradeStuckVersion() const
 std::string ConfigModelSettings::standbyMode() const
 {
     return d->m_standbyMode;
+}
+
+// -----------------------------------------------------------------------------
+/*!
+    The key code used for voice sessions.
+ */
+bool ConfigModelSettings::voiceKeyCode(uint16_t &keyCode) const
+{
+    if(d->m_voiceKeyCodePresent) {
+        keyCode = d->m_voiceKeyCode;
+        return true;
+    }
+    return false;
 }
 
 // -----------------------------------------------------------------------------

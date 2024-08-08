@@ -67,7 +67,7 @@ using namespace std;
     into the pipe.
 
  */
-GattAudioPipe::GattAudioPipe(uint8_t frameSize, cbFrameValidator frameValidator, int outputPipeFd)
+GattAudioPipe::GattAudioPipe(uint8_t frameSize, uint32_t frameCountMax, cbFrameValidator frameValidator, int outputPipeFd)
     : m_isAlive(make_shared<bool>(true))
     , m_outputPipeRdFd(-1)
     , m_outputPipeWrFd(-1)
@@ -76,6 +76,7 @@ GattAudioPipe::GattAudioPipe(uint8_t frameSize, cbFrameValidator frameValidator,
     , m_frameValidator(frameValidator)
     , m_running(false)
     , m_frameCount(0)
+    , m_frameCountMax(frameCountMax)
     , m_recordingTimer(0)
     , m_recordingDuration(0)
 {
@@ -301,12 +302,13 @@ int GattAudioPipe::takeOutputReadFd()
      if the object wasn't created with a notification pipe.
 
  */
-void GattAudioPipe::addNotification(const uint8_t value[20], const uint8_t length)
+bool GattAudioPipe::addNotification(const uint8_t value[20], const uint8_t length)
 {
+    bool endOfStream = false;
     if(m_frameBufferOffset + length > m_frameSize) {
         XLOGD_ERROR("received invalid frame size <%zu>", m_frameBufferOffset + length);
         m_frameBufferOffset = 0;
-        return;
+        return endOfStream;
     }
 
     // add the notification to the buffer, if we have a complete frame
@@ -321,10 +323,11 @@ void GattAudioPipe::addNotification(const uint8_t value[20], const uint8_t lengt
         if (!m_running) {
             XLOGD_WARN("received GATT notification before pipe was running");
         } else {
-            processAudioFrame();
+            endOfStream = processAudioFrame();
         }
         m_frameBufferOffset = 0;
     }
+    return(endOfStream);
 }
 
 // -----------------------------------------------------------------------------
@@ -335,11 +338,11 @@ void GattAudioPipe::addNotification(const uint8_t value[20], const uint8_t lengt
     output pipe.
 
  */
-void GattAudioPipe::processAudioFrame()
+bool GattAudioPipe::processAudioFrame()
 {
     // if not running then just discard the frame
     if (!m_running) {
-        return;
+        return false;
     }
     const uint8_t *frame = m_frameBuffer;
 
@@ -375,6 +378,12 @@ void GattAudioPipe::processAudioFrame()
             XLOGD_WARN("only %zd of the possible %zu bytes of audio data could be sent", wr, bufferSize);
         }
     }
+
+    if(m_frameCountMax > 0 && m_frameCount >= m_frameCountMax) { // if frame count max is non-zero then the stream ends when the max is reached 
+        XLOGD_INFO("frame count limited reached <%u>", m_frameCount);
+        return true;
+    }
+    return false;
 }
 
 // -----------------------------------------------------------------------------

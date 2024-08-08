@@ -94,3 +94,13 @@ bool AudioFormat::getHeaderInfoAdpcm(uint8_t &offsetStepSizeIndex, uint8_t &offs
     sequenceValueMax         = m_sequenceValueMax;
     return(true);
 }
+
+void AudioFormat::setPressAndHoldSupport(bool supported)
+{
+    m_supportsPressAndHold = supported;
+}
+
+bool AudioFormat::getPressAndHoldSupport() const
+{
+    return m_supportsPressAndHold;
+}

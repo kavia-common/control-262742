@@ -65,6 +65,14 @@ typedef enum {
    CTRLM_HAL_BLE_ENCODING_UNKNOWN
 } ctrlm_hal_ble_VoiceEncoding_t;
 
+/// @brief Supported voice stream end types.
+typedef enum {
+   CTRLM_HAL_BLE_VOICE_STREAM_END_ON_KEY_UP = 0,
+   CTRLM_HAL_BLE_VOICE_STREAM_END_ON_AUDIO_DURATION,
+   CTRLM_HAL_BLE_VOICE_STREAM_END_ON_EOS,
+   CTRLM_HAL_BLE_VOICE_STREAM_END_UNKNOWN
+} ctrlm_hal_ble_VoiceStreamEnd_t;
+
 /// @brief Supported voice data encoding types.
 typedef enum {
    CTRLM_HAL_BLE_PROPERTY_IEEE_ADDDRESS = 0,

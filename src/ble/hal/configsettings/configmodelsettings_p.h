@@ -54,6 +54,8 @@ public:
     std::string m_otaProductName;
     // QSet<uint8_t> m_filterBytes;
     std::string m_standbyMode;
+    uint16_t m_voiceKeyCode;
+    bool m_voiceKeyCodePresent;
 
     bool m_typeZ;
     std::string m_connParamUpdateBeforeOtaVersion;

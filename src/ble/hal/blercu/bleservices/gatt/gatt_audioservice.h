@@ -47,7 +47,7 @@ class GattAudioPipe;
 class GattAudioService : public BleRcuAudioService
 {
 public:
-    GattAudioService(uint8_t packetsPerFrame, uint32_t audioFrameDuration, GMainLoop* mainLoop = NULL);
+    GattAudioService(uint8_t frameSize, uint8_t packetsPerFrame, uint32_t audioFrameDuration, GMainLoop* mainLoop = NULL);
     ~GattAudioService();
 
 public:
@@ -84,7 +84,7 @@ private:
 public:
     bool isStreaming() const override;
     
-    void startStreaming(Encoding encoding, PendingReply<int> &&reply) override;
+    void startStreaming(Encoding encoding, PendingReply<int> &&reply, uint32_t durationMax = 0) override;
     void stopStreaming(PendingReply<> &&reply) override;
 
     void status(uint32_t &lastError, uint32_t &expectedPackets, uint32_t &actualPackets) override;
@@ -117,6 +117,7 @@ private:
 private:
     std::shared_ptr<bool> m_isAlive;
 
+    const uint8_t  m_frameSize;
     const uint8_t  m_packetsPerFrame;
     const uint32_t m_audioFrameDuration;
     

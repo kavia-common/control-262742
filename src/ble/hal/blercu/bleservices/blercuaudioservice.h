@@ -59,7 +59,7 @@ public:
     virtual uint32_t audioCodecs() const = 0;
 
     virtual bool audioFormat(Encoding encoding, AudioFormat &format) const = 0;
-    virtual void startStreaming(Encoding encoding, PendingReply<int> &&reply) = 0;
+    virtual void startStreaming(Encoding encoding, PendingReply<int> &&reply, uint32_t durationMax = 0) = 0;
     virtual void stopStreaming(PendingReply<> &&reply) = 0;
 
 public:

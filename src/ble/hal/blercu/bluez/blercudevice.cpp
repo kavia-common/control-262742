@@ -1122,9 +1122,9 @@ bool BleRcuDeviceBluez::getAudioFormat(Encoding encoding, AudioFormat &format) c
     }
     return(false);
 }
-void BleRcuDeviceBluez::startAudioStreaming(uint32_t encoding, PendingReply<int> &&reply)
+void BleRcuDeviceBluez::startAudioStreaming(uint32_t encoding, PendingReply<int> &&reply, uint32_t durationMax)
 {
-    audioService()->startStreaming(BleRcuAudioService::Encoding(encoding), std::move(reply));
+    audioService()->startStreaming(BleRcuAudioService::Encoding(encoding), std::move(reply), durationMax);
 }
 void BleRcuDeviceBluez::stopAudioStreaming(PendingReply<> &&reply)
 {

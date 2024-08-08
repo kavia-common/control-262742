@@ -139,6 +139,9 @@ public:
    virtual bool                     is_stale(time_t stale_time_threshold) const;
    bool                             isVoiceKey(uint16_t key_code) const;
 
+   void                             setPressAndHoldSupport(bool supported);
+   bool                             getPressAndHoldSupport() const;
+
 private:
    ctrlm_obj_network_ble_t                *obj_network_ble_ = NULL;
 
@@ -172,6 +175,8 @@ private:
 
    uint16_t                                last_wakeup_key_code_ = CTRLM_KEY_CODE_INVALID;
    uint16_t                                voice_key_code_       = KEY_F8;
+
+   bool                                    press_and_hold_supported_ = false;
 
    ctrlm_rcu_wakeup_config_t               wakeup_config_        = CTRLM_RCU_WAKEUP_CONFIG_INVALID;
    std::vector<uint16_t>                   wakeup_custom_list_;

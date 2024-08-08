@@ -44,7 +44,7 @@ class GattAudioPipe
 public:
     using cbFrameValidator = std::function<void(const uint8_t *frame, uint32_t frameCount)>;
 
-    explicit GattAudioPipe(uint8_t frameSize, cbFrameValidator frameValidator = NULL, int outputPipeFd = -1);
+    explicit GattAudioPipe(uint8_t frameSize, uint32_t frameCountMax, cbFrameValidator frameValidator = NULL, int outputPipeFd = -1);
     ~GattAudioPipe();
 
 public:
@@ -60,7 +60,7 @@ public:
 
     int takeOutputReadFd();
 
-    void addNotification(const uint8_t value[20], const uint8_t length);
+    bool addNotification(const uint8_t value[20], const uint8_t length);
 
 // signals:
     inline void addOutputPipeClosedSlot(const Slot<> &func)
@@ -73,7 +73,7 @@ private:
 private:
     void onOutputPipeException(int pipeFd);
 
-    void processAudioFrame();
+    bool processAudioFrame();
 
 private:
     std::shared_ptr<bool> m_isAlive;
@@ -89,6 +89,7 @@ private:
     bool m_running;
 
     uint32_t m_frameCount;
+    uint32_t m_frameCountMax;
     GTimer* m_recordingTimer;
     double m_recordingDuration;
 };

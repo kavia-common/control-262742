@@ -203,6 +203,7 @@ void GattServices::stop()
 void GattServices::onEnteredState(int state)
 {
     bool serviceOk = true;
+    bool serviceNotUsed = false;
     switch (state) {
         case IdleState:
             break;
@@ -212,49 +213,61 @@ void GattServices::onEnteredState(int state)
             break;
 
         case StartingDeviceInfoServiceState:
-            serviceOk = startService(m_deviceInfoService, DeviceInfoServiceReadyEvent);
+            serviceOk = startService(m_deviceInfoService, DeviceInfoServiceReadyEvent, serviceNotUsed);
             break;
 
         case StartingBatteryServiceState:
-            serviceOk = startService(m_batteryService, BatteryServiceReadyEvent);
+            serviceOk = startService(m_batteryService, BatteryServiceReadyEvent, serviceNotUsed);
             break;
 
         case StartingFindMeServiceState:
-            serviceOk = startService(m_findMeService, FindMeServiceReadyEvent);
+            serviceOk = startService(m_findMeService, FindMeServiceReadyEvent, serviceNotUsed);
             break;
 
         case StartingAudioServiceState:
             for (const auto &audioService : m_audioServices) {
-                serviceOk = startService(audioService, AudioServiceReadyEvent);
-                if (serviceOk) {
+                serviceNotUsed = false;
+                serviceOk = startService(audioService, AudioServiceReadyEvent, serviceNotUsed);
+                if (serviceOk && !serviceNotUsed) {
                     break;
                 }
                 m_audioServiceIndex++;
+            }
+            if(m_audioServiceIndex >= m_audioServices.size()) {
+                m_audioServiceIndex = 0;
             }
             break;
 
         case StartingInfraredServiceState:
             for (const auto &infraredService : m_infraredServices) {
-                serviceOk = startService(infraredService, InfraredServiceReadyEvent);
-                if (serviceOk) {
+                serviceNotUsed = false;
+                serviceOk = startService(infraredService, InfraredServiceReadyEvent, serviceNotUsed);
+                if (serviceOk && !serviceNotUsed) {
                     break;
                 }
                 m_infraredServiceIndex++;
+            }
+            if(m_infraredServiceIndex >= m_infraredServices.size()) {
+                m_infraredServiceIndex = 0;
             }
             break;
 
         case StartingUpgradeServiceState:
             for (const auto &upgradeService : m_upgradeServices) {
-                serviceOk = startService(upgradeService, UpgradeServiceReadyEvent);
-                if (serviceOk) {
+                serviceNotUsed = false;
+                serviceOk = startService(upgradeService, UpgradeServiceReadyEvent, serviceNotUsed);
+                if (serviceOk && !serviceNotUsed) {
                     break;
                 }
                 m_upgradeServiceIndex++;
             }
+            if(m_upgradeServiceIndex >= m_upgradeServices.size()) {
+                m_upgradeServiceIndex = 0;
+            }
             break;
 
         case StartingRemoteControlServiceState:
-            serviceOk = startService(m_remoteControlService, RemoteControlServiceReadyEvent);
+            serviceOk = startService(m_remoteControlService, RemoteControlServiceReadyEvent, serviceNotUsed);
             break;
 
         case ReadyState:
@@ -349,7 +362,7 @@ void GattServices::isServiceSupported(const BleUuid &uuid, bool &required, bool 
 
  */
 template <typename T>
-bool GattServices::startService(const shared_ptr<T> &service, Event::Type readyEvent)
+bool GattServices::startService(const shared_ptr<T> &service, Event::Type readyEvent, bool &serviceNotUsed)
 {
     // get the service uuid and use it to try and find a matching bluez service
     // in the profile
@@ -361,6 +374,7 @@ bool GattServices::startService(const shared_ptr<T> &service, Event::Type readyE
         if (!required && !optional) {
             XLOGD_INFO("unused gatt service <%s>", service->uuid().toString().c_str());
             m_stateMachine.postEvent(readyEvent);
+            serviceNotUsed = true;
             return(true);
         }
 

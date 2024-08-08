@@ -75,7 +75,7 @@ public:
 
 private:
     template <typename T>
-    bool startService(const std::shared_ptr<T> &service, Event::Type readyEvent);
+    bool startService(const std::shared_ptr<T> &service, Event::Type readyEvent, bool &serviceNotUsed);
 
     void onEnteredState(int state);
 

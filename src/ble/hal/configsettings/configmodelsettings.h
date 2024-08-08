@@ -75,6 +75,7 @@ public:
     // QSet<quint8> irFilterBytes() const;
 
     std::string standbyMode() const;
+    bool voiceKeyCode(uint16_t &keyCode) const;
 
 public:
     enum ServicesType {
