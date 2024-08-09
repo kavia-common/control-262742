@@ -244,7 +244,7 @@
       "save_last_utterance"              : [false, true],
       "utterance_use_curtail"            :     false,
       "utterance_file_qty_max"           :         2,
-      "utterance_file_size_max"          :    160044,
+      "utterance_file_size_max"          :    640044,
       "utterance_path"                   : "/opt/logs/rf4ce_adpcm_header_vrex.raw",
       "force_voice_settings"             :     false,
       "vrex_response_timeout"            :     10000,
