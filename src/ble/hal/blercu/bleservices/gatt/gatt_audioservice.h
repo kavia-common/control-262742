@@ -36,7 +36,7 @@
 
 #include "utils/statemachine.h"
 #include <mutex>
-
+#include "ctrlm_hal.h"
 
 class BleGattService;
 class BleGattCharacteristic;
@@ -85,10 +85,11 @@ public:
     bool isStreaming() const override;
     
     void startStreaming(Encoding encoding, PendingReply<int> &&reply, uint32_t durationMax = 0) override;
-    void stopStreaming(PendingReply<> &&reply) override;
+    void stopStreaming(uint32_t audioDuration, PendingReply<> &&reply) override;
 
     void status(uint32_t &lastError, uint32_t &expectedPackets, uint32_t &actualPackets) override;
 
+    bool getFirstAudioDataTime(ctrlm_timestamp_t &time) override;
 
 private:
     enum State {

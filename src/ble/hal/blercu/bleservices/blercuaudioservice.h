@@ -34,6 +34,7 @@
 #include "utils/slot.h"
 #include "utils/filedescriptor.h"
 #include "utils/audioformat.h"
+#include "ctrlm_hal.h"
 
 class BleRcuAudioService
 {
@@ -60,7 +61,9 @@ public:
 
     virtual bool audioFormat(Encoding encoding, AudioFormat &format) const = 0;
     virtual void startStreaming(Encoding encoding, PendingReply<int> &&reply, uint32_t durationMax = 0) = 0;
-    virtual void stopStreaming(PendingReply<> &&reply) = 0;
+    virtual void stopStreaming(uint32_t audioDuration, PendingReply<> &&reply) = 0;
+    
+    virtual bool getFirstAudioDataTime(ctrlm_timestamp_t &time) = 0;
 
 public:
     enum StreamingError {

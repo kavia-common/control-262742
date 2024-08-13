@@ -332,9 +332,14 @@ void  ctrlm_hal_free(void *ptr);
 
 /// @brief Timestamp Get Function Prototype
 /// @details This function returns the current timestamp.
-/// @param[out] timestamp - Pointer to a ctrlm_timestamp_t structure in which to return the current timestamp.
+/// @param[out] timestamp - Pointer to a ctrlm_timestamp_t structure in which to return the current realtime clock timestamp.
 /// @return None
 void               ctrlm_timestamp_get(ctrlm_timestamp_t *timestamp);
+/// @brief Timestamp Get Function Prototype
+/// @details This function returns the current timestamp.
+/// @param[out] timestamp - Pointer to a ctrlm_timestamp_t structure in which to return the current monotonic clock timestamp.
+/// @return None
+void               ctrlm_timestamp_get_monotonic(ctrlm_timestamp_t *timestamp);
 /// @brief Timestamp Compare Function Prototype
 /// @details This function compares two timestamps.
 /// @param[in] one - First timestamp

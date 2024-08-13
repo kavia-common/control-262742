@@ -32,6 +32,7 @@
 
 #include "utils/filedescriptor.h"
 #include "utils/slot.h"
+#include "ctrlm_hal.h"
 
 #include <memory>
 #include <gio/gio.h>
@@ -61,6 +62,9 @@ public:
     int takeOutputReadFd();
 
     bool addNotification(const uint8_t value[20], const uint8_t length);
+
+    bool setFrameCountMax(uint32_t frameCountMax);
+    bool getFirstAudioDataTime(struct timespec &time);
 
 // signals:
     inline void addOutputPipeClosedSlot(const Slot<> &func)
@@ -92,6 +96,7 @@ private:
     uint32_t m_frameCountMax;
     GTimer* m_recordingTimer;
     double m_recordingDuration;
+    ctrlm_timestamp_t m_firstAudioDataTime;
 };
 
 

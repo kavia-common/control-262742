@@ -511,7 +511,7 @@ void GattAudioService::startStreaming(Encoding encoding, PendingReply<int> &&rep
     \overload
 
  */
-void GattAudioService::stopStreaming(PendingReply<> &&reply)
+void GattAudioService::stopStreaming(uint32_t audioDuration, PendingReply<> &&reply)
 {
     // check the service is ready
     if (m_stateMachine.state() != StreamingState) {
@@ -527,9 +527,30 @@ void GattAudioService::stopStreaming(PendingReply<> &&reply)
         return;
     }
 
-
     // create a promise to store the result of the streaming
     m_stopStreamingPromise = make_shared<PendingReply<>>(std::move(reply));
+
+    std::unique_lock<std::mutex> guard(mAudioPipeMutex);
+
+    if(m_audioPipe && audioDuration > 0) { // if the audio pipe is still alive then wait for the rest of the audio to stream
+        uint32_t frameCountMax = ((audioDuration * 1000) + m_audioFrameDuration - 1) / m_audioFrameDuration;
+
+        if(m_missedSequences >= frameCountMax) {
+            XLOGD_ERROR("missed frames greater than frame count max");
+        } else {
+            frameCountMax -= m_missedSequences; // compensate for missed frames
+
+            if(m_audioPipe->setFrameCountMax(frameCountMax)) {
+                #if 0
+                // if the controller supports it, we can wait for the remaining frames to arrive and the stream will end when the frame count is reached
+                XLOGD_INFO("wait for remaining frames to arrive");
+                return;
+                #endif
+            }
+        }
+    }
+    
+    guard.unlock();
 
     // post a message to the state machine
     m_stateMachine.postEvent(StopStreamingRequestEvent);
@@ -587,6 +608,17 @@ void GattAudioService::status(uint32_t &lastError, uint32_t &expectedPackets, ui
         actualPackets = m_lastStats.actualPackets;
         expectedPackets = m_lastStats.expectedPackets;
     }
+}
+
+bool GattAudioService::getFirstAudioDataTime(ctrlm_timestamp_t &time)
+{
+    std::unique_lock<std::mutex> guard(mAudioPipeMutex);
+
+    if (m_audioPipe) {
+        return m_audioPipe->getFirstAudioDataTime(time);
+    }
+
+    return false;
 }
 
 void GattAudioService::stateMachinePostEvent(const Event::Type event)

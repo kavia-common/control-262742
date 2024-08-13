@@ -121,6 +121,12 @@ void ctrlm_timestamp_get(ctrlm_timestamp_t *timestamp) {
    }
 }
 
+void ctrlm_timestamp_get_monotonic(ctrlm_timestamp_t *timestamp) {
+   if(timestamp == NULL || clock_gettime(CLOCK_MONOTONIC_RAW, timestamp)) {
+      XLOGD_ERROR("Unable to get time.");
+   }
+}
+
 //  1 : one is greater than two
 //  0 : one and two are equal
 // -1 : one is less than two

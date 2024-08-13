@@ -142,7 +142,7 @@ public:
    virtual void                  req_process_controller_status(void *data, int size);
    
    virtual void                  req_process_voice_session_begin(void *data, int size);
-   virtual void                  req_process_voice_session_end(void *data, int size);
+   virtual void                  req_process_voice_session_end(void *data, int size, uint32_t audioDuration = 0);
 
    virtual void                  req_process_start_pairing(void *data, int size);
    virtual void                  req_process_pair_with_code(void *data, int size);

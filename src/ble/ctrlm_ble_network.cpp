@@ -466,7 +466,7 @@ void ctrlm_obj_network_ble_t::req_process_voice_session_begin(void *data, int si
    }
 }
 
-void ctrlm_obj_network_ble_t::req_process_voice_session_end(void *data, int size) {
+void ctrlm_obj_network_ble_t::req_process_voice_session_end(void *data, int size, uint32_t audioDuration) {
    XLOGD_DEBUG("Enter...");
    THREAD_ID_VALIDATE();
    ctrlm_main_queue_msg_voice_session_t *dqm = (ctrlm_main_queue_msg_voice_session_t *)data;
@@ -491,7 +491,7 @@ void ctrlm_obj_network_ble_t::req_process_voice_session_end(void *data, int size
          ctrlm_get_voice_obj()->voice_session_end(network_id_get(), controller_id, CTRLM_VOICE_SESSION_END_REASON_DONE);
 
          if (ble_rcu_interface_) {
-            if (!ble_rcu_interface_->stopAudioStreaming(ieee_address)) {
+            if (!ble_rcu_interface_->stopAudioStreaming(ieee_address, audioDuration)) {
                XLOGD_ERROR("failed to stop audio streaming");
             } else {
                dqm->params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
@@ -1766,6 +1766,11 @@ void ctrlm_obj_network_ble_t::ind_process_keypress(void *data, int size) {
       if (key_status == CTRLM_KEY_STATUS_DOWN) {
 
          if (controller->isVoiceKey(dqm->event.code)) {
+            rdkx_timestamp_t keyDownTime;
+            keyDownTime.tv_sec  = dqm->event.time.tv_sec;
+            keyDownTime.tv_nsec = dqm->event.time.tv_usec * 1000;
+
+            controller->setVoiceStartTime(keyDownTime);
 
             XLOGD_INFO("------------------------------------------------------------------------");
             XLOGD_INFO("CODE_VOICE_KEY button PRESSED event for device: %s", controller->ieee_address_get().to_string().c_str());
@@ -1820,10 +1825,43 @@ void ctrlm_obj_network_ble_t::ind_process_keypress(void *data, int size) {
                XLOGD_INFO("CODE_VOICE_KEY button RELEASED event for device: %s (ignored for PAR session)", controller->ieee_address_get().to_string().c_str());
                XLOGD_INFO("------------------------------------------------------------------------");
             } else {
-               XLOGD_INFO("------------------------------------------------------------------------");
-               XLOGD_INFO("CODE_VOICE_KEY button RELEASED event for device: %s", controller->ieee_address_get().to_string().c_str());
-               XLOGD_INFO("------------------------------------------------------------------------");
+               rdkx_timestamp_t keyUpTime, voiceStartTimeLocal, firstAudioDataTime;
+               keyUpTime.tv_sec  = dqm->event.time.tv_sec;
+               keyUpTime.tv_nsec = dqm->event.time.tv_usec * 1000;
+               
+               signed long long audioDurationKeys = ctrlm_timestamp_subtract_ms(controller->getVoiceStartTimeKey(), keyUpTime);
+               
+               bool hasStartLagTime = false;
+               
+               if(ble_rcu_interface_) {
+                  if (!ble_rcu_interface_->getFirstAudioDataTime(dqm->ieee_address, firstAudioDataTime)) {
+                     XLOGD_ERROR("failed to get first audio data time");
+                  } else {
+                     voiceStartTimeLocal = controller->getVoiceStartTimeLocal();
+                     hasStartLagTime = true;
+                  }
+               }
 
+               if(hasStartLagTime) { // Lag from voice key down to first audio data is available
+                  signed long long startAudioLag = ctrlm_timestamp_subtract_ms(voiceStartTimeLocal, firstAudioDataTime);
+
+                  if(startAudioLag < 0 || startAudioLag > UINT32_MAX || startAudioLag > audioDurationKeys) {
+                     XLOGD_ERROR("invalid startAudioLag <%lld> audioDurationKeys <%lld>", startAudioLag, audioDurationKeys);
+                     startAudioLag = 0;
+                  }
+
+                  // Compensate for the full round trip time to start the audio on the controller
+                  audioDurationKeys -= startAudioLag;
+
+                  XLOGD_INFO("------------------------------------------------------------------------");
+                  XLOGD_INFO("CODE_VOICE_KEY button RELEASED event for device: %s duration <%lld ms> start lag <%lld ms>", controller->ieee_address_get().to_string().c_str(), audioDurationKeys, startAudioLag);
+                  XLOGD_INFO("------------------------------------------------------------------------");
+               } else {
+                  XLOGD_INFO("------------------------------------------------------------------------");
+                  XLOGD_INFO("CODE_VOICE_KEY button RELEASED event for device: %s duration <%lld ms>", controller->ieee_address_get().to_string().c_str(), audioDurationKeys);
+                  XLOGD_INFO("------------------------------------------------------------------------");
+               }
+               
                ctrlm_voice_iarm_call_voice_session_t v_params;
                v_params.ieee_address = dqm->ieee_address;
 
@@ -1832,7 +1870,12 @@ void ctrlm_obj_network_ble_t::ind_process_keypress(void *data, int size) {
                ERR_CHK(safec_rc);
                msg.params = &v_params;
 
-               req_process_voice_session_end(&msg, sizeof(msg));
+               uint32_t audioDuration = 0;
+               if(audioDurationKeys >= 0 && audioDurationKeys <= UINT32_MAX) {
+                  audioDuration = audioDurationKeys;
+               }
+
+               req_process_voice_session_end(&msg, sizeof(msg), audioDuration);
             }
          }
       }

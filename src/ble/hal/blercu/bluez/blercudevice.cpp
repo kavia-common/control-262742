@@ -1126,13 +1126,17 @@ void BleRcuDeviceBluez::startAudioStreaming(uint32_t encoding, PendingReply<int>
 {
     audioService()->startStreaming(BleRcuAudioService::Encoding(encoding), std::move(reply), durationMax);
 }
-void BleRcuDeviceBluez::stopAudioStreaming(PendingReply<> &&reply)
+void BleRcuDeviceBluez::stopAudioStreaming(uint32_t audioDuration, PendingReply<> &&reply)
 {
-    audioService()->stopStreaming(std::move(reply));
+    audioService()->stopStreaming(audioDuration, std::move(reply));
 }
 void BleRcuDeviceBluez::getAudioStatus(uint32_t &lastError, uint32_t &expectedPackets, uint32_t &actualPackets)
 {
     audioService()->status(lastError, expectedPackets, actualPackets);
+}
+bool BleRcuDeviceBluez::getFirstAudioDataTime(ctrlm_timestamp_t &time)
+{
+    return(audioService()->getFirstAudioDataTime(time));
 }
 void BleRcuDeviceBluez::addStreamingChangedSlot(const Slot<bool> &func)
 {

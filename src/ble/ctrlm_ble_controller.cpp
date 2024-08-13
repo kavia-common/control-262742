@@ -514,6 +514,18 @@ bool ctrlm_obj_controller_ble_t::getPressAndHoldSupport() const {
    return(press_and_hold_supported_);
 }
 
+void ctrlm_obj_controller_ble_t::setVoiceStartTime(ctrlm_timestamp_t startTimeKey) {
+   voice_start_time_key_ = startTimeKey;
+   ctrlm_timestamp_get_monotonic(&voice_start_time_local_);
+}
+
+ctrlm_timestamp_t ctrlm_obj_controller_ble_t::getVoiceStartTimeKey() const {
+   return(voice_start_time_key_);
+}
+
+ctrlm_timestamp_t ctrlm_obj_controller_ble_t::getVoiceStartTimeLocal() const {
+   return(voice_start_time_local_);
+}
 
 void ctrlm_obj_controller_ble_t::setSupportedIrdbs(ctrlm_irdb_vendor_t* vendors, int num_supported) {
    if (vendors == NULL) {

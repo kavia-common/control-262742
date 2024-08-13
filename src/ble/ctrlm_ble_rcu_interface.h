@@ -109,8 +109,9 @@ public:
     
     bool getAudioFormat(uint64_t ieee_address, ctrlm_hal_ble_VoiceEncoding_t encoding, AudioFormat &format);
     bool startAudioStreaming(uint64_t ieee_address, ctrlm_hal_ble_VoiceEncoding_t encoding, ctrlm_hal_ble_VoiceStreamEnd_t streamEnd, int &fd);
-    bool stopAudioStreaming(uint64_t ieee_address);
+    bool stopAudioStreaming(uint64_t ieee_address, uint32_t audioDuration = 0);
     bool getAudioStatus(uint64_t ieee_address, uint32_t &lastError, uint32_t &expectedPackets, uint32_t &actualPackets);
+    bool getFirstAudioDataTime(uint64_t ieee_address, ctrlm_timestamp_t &time);
 
     bool programIrSignalWaveforms(uint64_t ieee_address, ctrlm_irdb_ir_codes_t &&irWaveforms, ctrlm_irdb_vendor_t vendor);
     bool eraseIrSignals(uint64_t ieee_address);

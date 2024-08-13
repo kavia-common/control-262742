@@ -1006,7 +1006,7 @@ bool ctrlm_ble_rcu_interface_t::startAudioStreaming(uint64_t ieee_address, ctrlm
 
     return success;
 }
-bool ctrlm_ble_rcu_interface_t::stopAudioStreaming(uint64_t ieee_address)
+bool ctrlm_ble_rcu_interface_t::stopAudioStreaming(uint64_t ieee_address, uint32_t audioDuration)
 {
     // This method will wait for the operation to complete, so init a semaphore
     sem_t semaphore;
@@ -1037,7 +1037,7 @@ bool ctrlm_ble_rcu_interface_t::stopAudioStreaming(uint64_t ieee_address)
 
             sem_init(&semaphore, 0, 0);
 
-            device->stopAudioStreaming( PendingReply<>(m_isAlive, replyHandler) );
+            device->stopAudioStreaming( audioDuration, PendingReply<>(m_isAlive, replyHandler) );
             
         } else {
             return false;
@@ -1063,19 +1063,28 @@ bool ctrlm_ble_rcu_interface_t::getAudioStatus(uint64_t ieee_address,
     if (m_controller) {
         const auto device = m_controller->managedDevice(address);
         if (device) {
-
             device->getAudioStatus( lastError, expectedPackets, actualPackets );
-            
-        } else {
-            return false;
+            return true;
         }
-    } else {
-        return false;
     }
 
-    return true;
+    return false;
 }
 
+bool ctrlm_ble_rcu_interface_t::getFirstAudioDataTime(uint64_t ieee_address, ctrlm_timestamp_t &time)
+{
+    BleAddress address(ieee_address);
+
+    if (m_controller) {
+        const auto device = m_controller->managedDevice(address);
+        if (device) {
+            device->getFirstAudioDataTime( time );
+            return true;
+        }
+    }
+
+    return false;
+}
 
 bool ctrlm_ble_rcu_interface_t::programIrSignalWaveforms(uint64_t ieee_address, 
                                                          ctrlm_irdb_ir_codes_t &&irWaveforms, 

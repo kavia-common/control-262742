@@ -311,6 +311,10 @@ bool GattAudioPipe::addNotification(const uint8_t value[20], const uint8_t lengt
         return endOfStream;
     }
 
+    if(m_frameBufferOffset == 0 && m_frameCount == 0) { // First chunk of first frame
+        ctrlm_timestamp_get_monotonic(&m_firstAudioDataTime);
+    }
+
     // add the notification to the buffer, if we have a complete frame
     // then pass on to the decoder
     errno_t safec_rc = memcpy_s(m_frameBuffer + m_frameBufferOffset, m_frameSize - m_frameBufferOffset, value, length);
@@ -328,6 +332,26 @@ bool GattAudioPipe::addNotification(const uint8_t value[20], const uint8_t lengt
         m_frameBufferOffset = 0;
     }
     return(endOfStream);
+}
+
+// -----------------------------------------------------------------------------
+/*!
+    Call to set the frame count maximum during the stream.
+
+    Returns true if more frames are needed to reach the maximum, otherwise false 
+ */
+bool GattAudioPipe::setFrameCountMax(uint32_t frameCountMax) {
+    XLOGD_INFO("frame count max <%u> still need <%d> frames", frameCountMax, frameCountMax - m_frameCount);
+    m_frameCountMax = frameCountMax;
+    return(m_frameCount < m_frameCountMax);
+}
+
+bool GattAudioPipe::getFirstAudioDataTime(ctrlm_timestamp_t &time) {
+    if(m_frameBufferOffset == 0 && m_frameCount == 0) { // No audio data received yet
+        return false;
+    }
+    time = m_firstAudioDataTime;
+    return true;
 }
 
 // -----------------------------------------------------------------------------

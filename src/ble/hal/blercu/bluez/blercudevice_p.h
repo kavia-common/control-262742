@@ -160,8 +160,9 @@ public:
 
     bool getAudioFormat(Encoding encoding, AudioFormat &format) const override;
     void startAudioStreaming(uint32_t encoding, PendingReply<int> &&reply, uint32_t durationMax = 0) override;
-    void stopAudioStreaming(PendingReply<> &&reply) override;
+    void stopAudioStreaming(uint32_t audioDuration, PendingReply<> &&reply) override;
     void getAudioStatus(uint32_t &lastError, uint32_t &expectedPackets, uint32_t &actualPackets) override;
+    bool getFirstAudioDataTime(ctrlm_timestamp_t &time) override;
 
     void addStreamingChangedSlot(const Slot<bool> &func) override;
     void addGainLevelChangedSlot(const Slot<uint8_t> &func) override;
