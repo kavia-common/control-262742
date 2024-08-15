@@ -267,7 +267,7 @@ void ctrlm_voice_endpoint_ws_nsp_t::ctrlm_voice_handler_ws_nsp_stream_end(void *
     endpoint->voice_stream_end_callback_ws_nsp(&msg, sizeof(msg));
 }
 
-bool ctrlm_voice_endpoint_ws_nsp_t::ctrlm_voice_handler_ws_nsp_connected(void *data, const uuid_t uuid, xrsr_handler_send_t send, void *param, rdkx_timestamp_t *timestamp) {
+bool ctrlm_voice_endpoint_ws_nsp_t::ctrlm_voice_handler_ws_nsp_connected(void *data, const uuid_t uuid, xrsr_handler_send_t send, void *param, rdkx_timestamp_t *timestamp, xrsr_session_config_update_t *session_config_update) {
     ctrlm_voice_endpoint_ws_nsp_t *endpoint = (ctrlm_voice_endpoint_ws_nsp_t *)data;
     ctrlm_voice_cb_header_t msg;
     uuid_copy(msg.uuid, uuid);

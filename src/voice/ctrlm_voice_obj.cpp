@@ -1433,7 +1433,6 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
           xrsr_format.type = XRSR_AUDIO_FORMAT_PCM_32_BIT_MULTI;
        }
        request_params.type = XRSR_SESSION_REQUEST_TYPE_AUDIO_MIC;
-
        request_params.value.audio_mic.stream_params_required = this->nsm_voice_session;
 
        if(false == xrsr_session_request(voice_device_to_xrsr(device_type), xrsr_format, request_params, uuid, low_latency, low_cpu_util)) {

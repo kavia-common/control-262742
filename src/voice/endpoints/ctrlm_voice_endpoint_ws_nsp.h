@@ -40,11 +40,11 @@ protected:
     static void ctrlm_voice_handler_ws_nsp_session_end(void *data, const uuid_t uuid, xrsr_session_stats_t *stats, rdkx_timestamp_t *timestamp);
     static void ctrlm_voice_handler_ws_nsp_stream_begin(void *data, const uuid_t uuid, xrsr_src_t src, rdkx_timestamp_t *timestamp);
     static void ctrlm_voice_handler_ws_nsp_stream_end(void *data, const uuid_t uuid, xrsr_stream_stats_t *stats, rdkx_timestamp_t *timestamp);
-    static bool ctrlm_voice_handler_ws_nsp_connected(void *data, const uuid_t uuid, xrsr_handler_send_t send, void *param, rdkx_timestamp_t *timestamp);
+    static bool ctrlm_voice_handler_ws_nsp_connected(void *data, const uuid_t uuid, xrsr_handler_send_t send, void *param, rdkx_timestamp_t *timestamp, xrsr_session_config_update_t *session_config_update);
     static void ctrlm_voice_handler_ws_nsp_disconnected(void *data, const uuid_t uuid, xrsr_session_end_reason_t reason, bool retry, bool *detect_resume, rdkx_timestamp_t *timestamp);
     static void ctrlm_voice_handler_ws_nsp_source_error(void *data, xrsr_src_t src);
     static void ctrlm_voice_handler_ws_nsp_conn_close(const char *reason, long ret_code, void *user_data);
-    
+
 private:
     uuid_t uuid;
     long   server_ret_code;
