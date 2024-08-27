@@ -1125,8 +1125,6 @@ static gboolean ctrlm_authservice_expired(gpointer user_data) {
 
 gboolean ctrlm_authservice_poll(gpointer user_data) {
    ctrlm_main_queue_msg_authservice_poll_t *msg = (ctrlm_main_queue_msg_authservice_poll_t *)g_malloc(sizeof(ctrlm_main_queue_msg_authservice_poll_t));
-   gboolean ret = FALSE;
-   gboolean switch_poll_interval = FALSE;
 
    if(NULL == msg) {
       XLOGD_FATAL("Out of memory");
@@ -1136,29 +1134,10 @@ gboolean ctrlm_authservice_poll(gpointer user_data) {
       return(false);
    }
 
-   sem_t semaphore;
-   sem_init(&semaphore, 0, 0);
-
-   msg->type                 = CTRLM_MAIN_QUEUE_MSG_TYPE_AUTHSERVICE_POLL;
-   msg->ret                  = &ret;
-   msg->switch_poll_interval = &switch_poll_interval;
-   msg->semaphore            = &semaphore;
+   msg->type = CTRLM_MAIN_QUEUE_MSG_TYPE_AUTHSERVICE_POLL;
    ctrlm_main_queue_msg_push(msg);
 
-   // Wait for the result semaphore to be signaled
-   sem_wait(&semaphore);
-   sem_destroy(&semaphore);
-
-   if(ret == FALSE) {
-      ctrlm_timeout_destroy(&g_ctrlm.authservice_poll_tag);
-   }
-
-   if(switch_poll_interval) {
-      ctrlm_timeout_destroy(&g_ctrlm.authservice_poll_tag);
-      g_ctrlm.authservice_poll_tag = ctrlm_timeout_create(g_ctrlm.authservice_poll_val, ctrlm_authservice_poll, NULL);
-   }
-
-   return ret;
+   return(FALSE);
 }
 #endif
 
@@ -2814,33 +2793,27 @@ gpointer ctrlm_main_thread(gpointer param) {
             }
             break;
          }
+#ifdef AUTH_ENABLED
          case CTRLM_MAIN_QUEUE_MSG_TYPE_AUTHSERVICE_POLL: {
             XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_AUTHSERVICE_POLL");
-            ctrlm_main_queue_msg_authservice_poll_t *dqm = (ctrlm_main_queue_msg_authservice_poll_t *) msg;
 
             if(!ctrlm_load_authservice_data()) {
-               if(dqm->ret) {
-                  *dqm->ret = TRUE;
-
-                  if (g_ctrlm.authservice_fast_retries < g_ctrlm.authservice_fast_retries_max) {
-                     g_ctrlm.authservice_fast_retries++;
-                  }
+               bool fast_poll = true;
+               if (g_ctrlm.authservice_fast_retries < g_ctrlm.authservice_fast_retries_max) {
+                  g_ctrlm.authservice_fast_retries++;
                }
-
                if(g_ctrlm.authservice_fast_retries == g_ctrlm.authservice_fast_retries_max) {
-                  *dqm->ret = FALSE;
-                  *dqm->switch_poll_interval = TRUE;
-                  g_ctrlm.authservice_fast_retries = 0;
                   XLOGD_INFO("Switching to normal authservice poll interval");
+                  fast_poll = false;
                }
-            }
-
-            if(dqm->semaphore != NULL) {
-               // Signal the semaphore to indicate that the result is present
-               sem_post(dqm->semaphore);
+               g_ctrlm.authservice_poll_tag = ctrlm_timeout_create(fast_poll ? g_ctrlm.authservice_fast_poll_val : g_ctrlm.authservice_poll_val, ctrlm_authservice_poll, NULL);
+            } else {
+               g_ctrlm.authservice_fast_retries = 0;
+               g_ctrlm.authservice_poll_tag = 0;
             }
             break;
          }
+#endif
 #ifdef CTRLM_NETWORK_RF4CE
          case CTRLM_MAIN_QUEUE_MSG_TYPE_NOTIFY_FIRMWARE: {
             XLOGD_DEBUG("message type CTRLM_MAIN_QUEUE_MSG_TYPE_NOTIFY_FIRMWARE");
