@@ -411,6 +411,29 @@
                   "remoteControl"
                ]
             }
+         },
+         {
+                "name": "XRAB",
+                "pairingNameFormat": "U%03hhu-XRAB EOS RCU",
+                "scanNameFormat": "U-XRAB EOS RCU",
+                "connectNameFormat": "[UP]-XRAB EOS RCU",
+                "otaProductName": "XRAB-10",
+                "filterBytes": [],
+                "standbyMode": "C",
+                "services": {
+                    "type": "gatt",
+                    "required": [
+                        "Battery",
+                        "Device Info",
+                        "Immediate Alert",
+                        "Rdk Voice",
+                        "Rdk Infrared",
+                        "Rdk Firmware Upgrade"
+                    ],
+                    "optional": [
+                        "Comcast Remote Control"
+                    ]
+                }
          }
       ]
    },
