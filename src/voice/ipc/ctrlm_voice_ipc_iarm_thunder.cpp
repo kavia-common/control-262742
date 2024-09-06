@@ -847,10 +847,21 @@ IARM_Result_t ctrlm_voice_ipc_iarm_thunder_t::voice_session_terminate(void *data
                 result = false;
             } else {
                 json_t *obj_session_id = json_object_get(obj, "sessionId");
-                std::string str_session_id = std::string(json_string_value(obj_session_id));
-
-                result = voice_obj->voice_session_term(str_session_id);
-                json_decref(obj);
+                if (obj_session_id == NULL) {
+                    XLOGD_ERROR("obj_session_id is NULL");
+                    result = false;
+                } else {
+                    uuid_t uuid;
+                    const char *uuid_str = json_string_value(obj_session_id);
+                    if(uuid_str == NULL || uuid_parse(uuid_str, uuid) != 0) {
+                        XLOGD_ERROR("invalid session id");
+                        result = false;
+                    } else {
+                        std::string str_session_id = std::string(uuid_str);
+                        result = voice_obj->voice_session_term(str_session_id);
+                        json_decref(obj);
+                    }
+                }
             }
         } else {
             XLOGD_ERROR("Voice Object is NULL!");
