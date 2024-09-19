@@ -383,18 +383,7 @@ void BleRcuAdapterBluez::onEnteredAdapterUnavailableState()
  */
 void BleRcuAdapterBluez::onExitedAdapterAvailableSuperState()
 {
-    // remove all the devices and emit events from them
-    map<BleAddress, shared_ptr<BleRcuDeviceBluez>>::iterator it = m_devices.begin();
-    while (it != m_devices.end()) {
-
-        // get the BDADDR of the device we're removing
-        const BleAddress bdaddr = it->first;
-
-        // remove the device from the map and send a signal saying the device has disappeared
-        it = m_devices.erase(it);
-
-        m_devicePairingChangedSlots.invoke(bdaddr, false);
-    }
+    XLOGD_INFO("Bluetooth adapter not available, keeping ble device objects but resetting proxy to adapter...");
 
     m_adapterObjectPath = "";
     m_adapterProxy.reset();
@@ -1562,10 +1551,19 @@ void BleRcuAdapterBluez::onBluezInterfacesRemoved(const std::string &objectPath,
     // check if it's the adapter that was removed (this should never really happen) 
     // otherwise check if one of the interfaces being removed is 'org.bluez.Device1'
     if (objectPath == m_adapterObjectPath) {
-        XLOGD_DEBUG("trigger AdapterUnavailableEvent because Adapter1 interface was removed!!!!");
+        XLOGD_WARN("adapter interface <%s> removed!!!!", m_adapterObjectPath.c_str());
+
+        m_adapterObjectPath = "";
+        m_adapterProxy.reset();
+
         m_stateMachine.postDelayedEvent(AdapterUnavailableEvent, 10);
+
     } else if (std::find(interfaces.begin(), interfaces.end(), BluezDeviceInterface::staticInterfaceName()) != interfaces.end()) {
-        onDeviceRemoved(objectPath);
+        if (m_adapterObjectPath.empty()) {
+            XLOGD_WARN("Don't have a valid adapter, so ignoring <%s> interface removed notification...", objectPath.c_str());
+        } else {
+            onDeviceRemoved(objectPath);
+        }
     }
 }
 
