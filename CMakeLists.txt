@@ -60,6 +60,8 @@ option( VOICE_KEYWORD_BEEP "Enable VOICE_KEYWORD_BEEP" OFF )
 option( VOICE_NEXTGEN_MAC "Enable VOICE_NEXTGEN_MAC" OFF )
 option( XRSR_HTTP "Enable XRSR_HTTP" OFF )
 option( XRSR_SDT "Enable XRSR_SDT" OFF )
+option( ENABLE_ASYNC_SRVR_MSG "Enable Asynchronous Server Messaging Feature" OFF)
+option( ENABLE_AVS_WITH_SDT "Enable SDT Based AVS Support" OFF)
 
 
 ## Build System
@@ -158,6 +160,14 @@ endif()
 if(BREAKPAD)
    target_link_libraries(controlMgr breakpadwrapper)
    add_compile_definitions(BREAKPAD_SUPPORT)
+endif()
+
+if(ENABLE_ASYNC_SRVR_MSG)
+   add_compile_definitions(SUPPORT_ASYNC_SRVR_MSG)
+endif()
+
+if(ENABLE_AVS_WITH_SDT)
+    add_compile_definitions(SUPPORT_VOICE_DEST_ALSA SUPPORT_ASYNC_SRVR_MSG)
 endif()
 
 # GENERATED FILES

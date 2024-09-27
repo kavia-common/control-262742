@@ -358,8 +358,33 @@ void ctrlm_voice_generic_t::voice_sdk_update_routes() {
                 #endif
                 i++;
             }
+        } else if(url->rfind("avs", 0) == 0) {
+                xrsr_handlers_t    handlers_xrsr;
+                memset(&handlers_xrsr, 0, sizeof(handlers_xrsr));
+                int    translated_index = urls_translated.size();
+                urls_translated.push_back("sdt" + url->substr(3));
+                if(!this->obj_sdt->get_handlers(&handlers_xrsr)) {
+                        XLOGD_ERROR("failed to get handlers ws");
+                } else {
+
+                        routes[i].src                     = src;
+                        routes[i].dst_qty                 = 1;
+                        routes[i].dsts[0].url             = urls_translated[translated_index].c_str();
+                        routes[i].dsts[0].handlers        = handlers_xrsr;
+                        routes[i].dsts[0].formats         = XRSR_AUDIO_FORMAT_PCM;
+                        routes[i].dsts[0].stream_time_min = this->prefs.utterance_duration_min;
+                        routes[i].dsts[0].stream_from     = stream_from;
+                        routes[i].dsts[0].stream_offset   = stream_offset;
+                        routes[i].dsts[0].stream_until    = stream_until;
+                        #ifdef ENABLE_DEEP_SLEEP
+                        if(src == XRSR_SRC_MICROPHONE) {
+                                routes[i].dsts[0].params[XRSR_POWER_MODE_LOW] = &this->prefs.dst_params_standby;
+                        }
+                        #endif
+                        i++;
+               }
         }
-        #endif  
+        #endif
         else {
             XLOGD_ERROR("unsupported url <%s>", url->c_str());
         }

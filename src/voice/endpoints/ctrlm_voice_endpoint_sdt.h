@@ -50,6 +50,7 @@ protected:
     static void ctrlm_voice_handler_sdt_stream_end(const uuid_t uuid, xrsr_stream_stats_t *stats, rdkx_timestamp_t *timestamp, void *user_data);
     static void ctrlm_voice_handler_sdt_connected(const uuid_t uuid, rdkx_timestamp_t *timestamp, void *user_data);
     static void ctrlm_voice_handler_sdt_disconnected(const uuid_t uuid, bool retry, rdkx_timestamp_t *timestamp, void *user_data);
+    static void ctrlm_voice_handler_sdt_server_message(const char *msg, unsigned long length, void *user_data);
 protected:
     void       *vmic_obj_sdt;
 private:

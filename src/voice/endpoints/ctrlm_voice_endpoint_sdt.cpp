@@ -59,7 +59,11 @@ typedef struct {
 // Function Implementations
 ctrlm_voice_endpoint_sdt_t::ctrlm_voice_endpoint_sdt_t(ctrlm_voice_t *voice_obj) : ctrlm_voice_endpoint_t(voice_obj) {
     this->vmic_obj_sdt     = NULL;
+    #ifdef SUPPORT_ASYNC_SRVR_MSG
+    this->voice_message_available = true;
+    #else
     this->voice_message_available = false;
+    #endif
 }
 
 ctrlm_voice_endpoint_sdt_t::~ctrlm_voice_endpoint_sdt_t() {
@@ -113,6 +117,7 @@ bool ctrlm_voice_endpoint_sdt_t::get_handlers(xrsr_handlers_t *handlers) {
     handlers_vmic.stream_end        = &ctrlm_voice_endpoint_sdt_t::ctrlm_voice_handler_sdt_stream_end;
     handlers_vmic.connected         = &ctrlm_voice_endpoint_sdt_t::ctrlm_voice_handler_sdt_connected;
     handlers_vmic.disconnected      = &ctrlm_voice_endpoint_sdt_t::ctrlm_voice_handler_sdt_disconnected;
+    handlers_vmic.msg               = &ctrlm_voice_endpoint_sdt_t::ctrlm_voice_handler_sdt_server_message;
 
     if(!vmic_sdt_handlers(this->vmic_obj_sdt, &handlers_vmic, handlers)) {
         XLOGD_ERROR("failed to get handlers sdt");
@@ -170,7 +175,7 @@ void ctrlm_voice_endpoint_sdt_t::voice_message_send(void *data, int size) {
             this->voice_message_queue.push_back(dqm->msg);
             *dqm->result = true;
         } else {
-            *dqm->result = true;
+            *dqm->result = vmic_sdt_send_msg(dqm->msg);
         }
     }
     if(dqm->semaphore) {
@@ -411,3 +416,7 @@ void ctrlm_voice_endpoint_sdt_t::ctrlm_voice_handler_sdt_disconnected(const uuid
     endpoint->voice_obj->voice_server_disconnected_callback(&data);
 }
 
+void ctrlm_voice_endpoint_sdt_t::ctrlm_voice_handler_sdt_server_message(const char *msg, unsigned long length, void *user_data) {
+    ctrlm_voice_endpoint_sdt_t *endpoint = (ctrlm_voice_endpoint_sdt_t *)user_data;
+    endpoint->voice_obj->server_message(msg, length);
+}

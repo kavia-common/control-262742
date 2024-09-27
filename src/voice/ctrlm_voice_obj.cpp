@@ -887,6 +887,18 @@ bool ctrlm_voice_t::voice_message(std::string &uuid, const char *message) {
     if(session->endpoint_current) {
         return(session->endpoint_current->voice_message(message));
     }
+    else {
+#ifdef SUPPORT_ASYNC_SRVR_MSG
+        bool ret = true;
+        for(const auto &itr : this->endpoints) {
+            if(!itr->voice_message(message)){
+            ret = false;
+        }
+      }
+      return(ret);
+#endif
+    }
+
     return(false);
 }
 
