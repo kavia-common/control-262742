@@ -31,14 +31,55 @@
 #define BLUEZ_BLEGATTCHARACTERISTIC_P_H
 
 #include "../blegattcharacteristic.h"
+#include "interfaces/bluezgattcharacteristicinterface.h"
 
 
 class BleGattNotifyPipe;
 class BleGattDescriptorBluez;
 class BluezGattCharacteristicInterface;
 
+class BleGattCharacteristicBluezProxy
+{
+public:
+    BleGattCharacteristicBluezProxy(const GDBusConnection *conn,
+                                    const std::string &path)
+        : m_path(path)
+        , m_connection(conn)
+    { }
+    virtual ~BleGattCharacteristicBluezProxy() = default;
 
-class BleGattCharacteristicBluez : public BleGattCharacteristic
+
+    // -----------------------------------------------------------------------------
+    /*!
+        \fn std::shared_ptr<BluezGattCharacteristicInterface> getProxy()
+
+        Initializes the proxy interface to bluez GATT if it hasn't been already and returns
+        it.  
+        
+        This can take some time so it shouldn't be done in the constructor.  
+        Instead, this function should be called before each time the 
+        proxy is used to ensure that its initialized only when its actually needed.
+
+        Returns \c true if the proxy is already valid or if it was successifully created
+    */
+    inline std::shared_ptr<BluezGattCharacteristicInterface> getProxy()
+    {
+        if (!m_proxy || !m_proxy->isValid()) {
+            // create a dbus proxy for the characteristic object
+            m_proxy = std::make_shared<BluezGattCharacteristicInterface>("org.bluez", m_path, m_connection);
+        }
+        return m_proxy;
+    }
+
+    const std::string m_path;
+
+private:
+    const GDBusConnection *m_connection;
+    std::shared_ptr<BluezGattCharacteristicInterface> m_proxy;
+};
+
+
+class BleGattCharacteristicBluez : public BleGattCharacteristic, public BleGattCharacteristicBluezProxy
 {
 
 public:
@@ -73,7 +114,7 @@ public:
 
     std::vector<uint8_t> readValueSync(std::string &errorMessage) override;
 
-    int timeout() const override;
+    int timeout() override;
     void setTimeout(int timeout) override;
 
 
@@ -88,12 +129,8 @@ private:
 private:
     std::shared_ptr<bool> m_isAlive;
 
-    const std::string m_path;
-
     std::weak_ptr<BleGattService> m_service;
     std::string m_servicePath;
-
-    std::shared_ptr<BluezGattCharacteristicInterface> m_proxy;
 
     bool m_valid;
     uint16_t m_flags;

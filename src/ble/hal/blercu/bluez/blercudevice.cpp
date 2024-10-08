@@ -456,23 +456,25 @@ void BleRcuDeviceBluez::onDeviceConnectedChanged(bool connected)
  */
 void BleRcuDeviceBluez::onDevicePairedChanged(bool paired)
 {
-    // log a milestone on any change
+    // either way the pairing procedure has finished
+    m_isPairing = false;
+
+    // post an event to update the state machine
+    // This needs to be done before calling the pairedChangedSlots so that
+    // this state machine is in the proper state prior to any callbacks
+    if (paired) {
+        m_stateMachine.postEvent(DevicePairedEvent);
+    } else {
+        m_stateMachine.postEvent(DeviceUnpairedEvent);
+    }
+
+    // log a milestone on any change and trigger callbacks
     if (paired != m_lastPairedState) {
         XLOGD_INFO("%s %s", m_address.toString().c_str(), (paired ? "paired" : "unpaired"));
         
         m_pairedChangedSlots.invoke(paired);
 
         m_lastPairedState = paired;
-    }
-
-    // either way the pairing procedure has finished
-    m_isPairing = false;
-
-    // post an event to update the state machine
-    if (paired) {
-        m_stateMachine.postEvent(DevicePairedEvent);
-    } else {
-        m_stateMachine.postEvent(DeviceUnpairedEvent);
     }
 }
 

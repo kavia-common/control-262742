@@ -30,7 +30,6 @@
 #include "blegattdescriptor_p.h"
 // #include "blegatthelpers.h"
 
-#include "interfaces/bluezgattdescriptorinterface.h"
 #include "ctrlm_log_ble.h"
 
 #include <algorithm>
@@ -73,8 +72,8 @@ using namespace std;
 BleGattDescriptorBluez::BleGattDescriptorBluez(const GDBusConnection *conn,
                                                 const std::string &path,
                                                 const DBusPropertiesMap &properties)
-    : m_isAlive(make_shared<bool>(true))
-    , m_path(path)
+    : BleGattDescriptorBluezProxy(conn, path)
+    , m_isAlive(make_shared<bool>(true))
     , m_valid(false)
     , m_flags(0)
     , m_cacheable(false)
@@ -124,12 +123,7 @@ BleGattDescriptorBluez::BleGattDescriptorBluez(const GDBusConnection *conn,
         }
     }
 
-
-    // create a dbus proxy for the descriptor object
-    m_proxy = std::make_shared<BluezGattDescriptorInterface>("org.bluez", path, conn);
-
-    // and we're done
-    m_valid = (m_proxy && m_proxy->isValid());
+    m_valid = true;
 }
 
 // -----------------------------------------------------------------------------
@@ -143,16 +137,18 @@ BleGattDescriptorBluez::~BleGattDescriptorBluez()
 
 // -----------------------------------------------------------------------------
 /*!
-    \fn bool BleGattDescriptor::timeout() const
+    \fn bool BleGattDescriptor::timeout()
 
     Returns the current value of the timeout in milliseconds. \c -1 means the
     default timeout (usually 25 seconds).
 
  */
-int BleGattDescriptorBluez::timeout() const
+int BleGattDescriptorBluez::timeout()
 {
-    if (m_proxy) {
-        return m_proxy->timeout();
+    auto proxy = getProxy();
+    
+    if (proxy && proxy->isValid()) {
+        return proxy->timeout();
     } else {
         return -1;
     }
@@ -168,11 +164,13 @@ int BleGattDescriptorBluez::timeout() const
  */
 void BleGattDescriptorBluez::setTimeout(int timeout)
 {
-    if (m_proxy) {
+    auto proxy = getProxy();
+    
+    if (proxy && proxy->isValid()) {
         if (timeout < 0) {
-            m_proxy->setTimeout(-1);
+            proxy->setTimeout(-1);
         } else {
-            m_proxy->setTimeout(std::max(1000, std::min(timeout, 60000)));
+            proxy->setTimeout(std::max(1000, std::min(timeout, 60000)));
         }
     }
 }
@@ -252,15 +250,14 @@ bool BleGattDescriptorBluez::cacheable() const
 std::vector<uint8_t> BleGattDescriptorBluez::readValueSync(std::string &errorMessage) 
 {
     std::vector<uint8_t> ret;
-    // sanity check
-    if (!m_proxy || !m_proxy->isValid()) {
+    auto proxy = getProxy();
+
+    if (!proxy || !proxy->isValid()) {
         errorMessage = "no proxy connection";
         XLOGD_ERROR("failed: <%s>", errorMessage.c_str());
         return ret;
     }
-
-    // send the read request
-    return m_proxy->ReadValueSync();
+    return proxy->ReadValueSync();
 }
 
 // -----------------------------------------------------------------------------
@@ -274,13 +271,14 @@ std::vector<uint8_t> BleGattDescriptorBluez::readValueSync(std::string &errorMes
 void BleGattDescriptorBluez::readValue(PendingReply<std::vector<uint8_t>> &&reply)
 {
     std::vector<uint8_t> ret;
-    // sanity check
-    if (!m_proxy || !m_proxy->isValid()) {
+    auto proxy = getProxy();
+    
+    if (!proxy || !proxy->isValid()) {
         reply.setError("no proxy connection");
         reply.finish();
         return;
     }
-    m_proxy->ReadValue(std::move(reply));
+    proxy->ReadValue(std::move(reply));
 }
 
 
@@ -295,14 +293,13 @@ void BleGattDescriptorBluez::readValue(PendingReply<std::vector<uint8_t>> &&repl
  */
 void BleGattDescriptorBluez::writeValue(const std::vector<uint8_t> &value, PendingReply<> &&reply)
 {
-    // sanity check
-    if (!m_proxy || !m_proxy->isValid()) {
+    auto proxy = getProxy();
+    
+    if (!proxy || !proxy->isValid()) {
         reply.setError("no proxy connection");
         reply.finish();
         return;
     }
-
-    // send the read request and put the reply on in future
-    m_proxy->WriteValue(value, std::move(reply));
+    proxy->WriteValue(value, std::move(reply));
 }
 

@@ -32,12 +32,53 @@
 
 #include "../blegattdescriptor.h"
 #include "dbus/dbusvariant.h"
+#include "interfaces/bluezgattdescriptorinterface.h"
 
 
 class BluezGattDescriptorInterface;
 
+class BleGattDescriptorBluezProxy
+{
+public:
+    BleGattDescriptorBluezProxy(const GDBusConnection *conn,
+                                const std::string &path)
+        : m_path(path)
+        , m_connection(conn)
+    { }
+    virtual ~BleGattDescriptorBluezProxy() = default;
 
-class BleGattDescriptorBluez : public BleGattDescriptor {
+
+    // -----------------------------------------------------------------------------
+    /*!
+        \fn std::shared_ptr<BluezGattDescriptorInterface> getProxy()
+
+        Initializes the proxy interface to bluez GATT if it hasn't been already and returns
+        it.  
+        
+        This can take some time so it shouldn't be done in the constructor.  
+        Instead, this function should be called before each time the 
+        proxy is used to ensure that its initialized only when its actually needed.
+
+        Returns \c true if the proxy is already valid or if it was successifully created
+    */
+    inline std::shared_ptr<BluezGattDescriptorInterface> getProxy()
+    {
+        if (!m_proxy || !m_proxy->isValid()) {
+            // create a dbus proxy for the descriptor object
+            m_proxy = std::make_shared<BluezGattDescriptorInterface>("org.bluez", m_path, m_connection);
+        }
+        return m_proxy;
+    }
+
+    const std::string m_path;
+
+private:
+    const GDBusConnection *m_connection;
+    std::shared_ptr<BluezGattDescriptorInterface> m_proxy;
+};
+
+
+class BleGattDescriptorBluez : public BleGattDescriptor, public BleGattDescriptorBluezProxy {
 
 public:
     BleGattDescriptorBluez(const GDBusConnection *conn,
@@ -58,21 +99,17 @@ public:
     void readValue(PendingReply<std::vector<uint8_t>> &&reply) override;
     void writeValue(const std::vector<uint8_t> &value, PendingReply<> &&reply) override;
 
-    int timeout() const override;
+    int timeout() override;
     void setTimeout(int timeout) override;
 
 
 private:
     friend class BleGattProfileBluez;
-    
-    std::shared_ptr<bool> m_isAlive;
 
-    const std::string m_path;
+    std::shared_ptr<bool> m_isAlive;
 
     std::weak_ptr<BleGattCharacteristic> m_characteristic;
     std::string m_characteristicPath;
-
-    std::shared_ptr<BluezGattDescriptorInterface> m_proxy;
 
     bool m_valid;
     uint16_t m_flags;
@@ -80,7 +117,6 @@ private:
 
     bool m_cacheable;
     std::vector<uint8_t> m_lastValue;
-
 };
 
 

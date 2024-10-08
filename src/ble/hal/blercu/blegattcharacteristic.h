@@ -90,7 +90,7 @@ public:
 
     virtual std::vector<uint8_t> readValueSync(std::string &errorMessage) = 0;
 
-    virtual int timeout() const = 0;
+    virtual int timeout() = 0;
     virtual void setTimeout(int timeout) = 0;
 };
 

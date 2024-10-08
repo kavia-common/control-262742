@@ -272,7 +272,6 @@ void BleGattProfileBluez::onGetObjectsReply(PendingReply<DBusManagedObjectList> 
         }
     }
 
-    // debugging
     dumpGattTree();
 
     // finally finished so notify the original caller that all objects are fetched, 
@@ -347,25 +346,28 @@ void BleGattProfileBluez::updateBluezVersion(const DBusPropertiesMap &properties
  */
 void BleGattProfileBluez::dumpGattTree()
 {
-    for (auto const &service : m_services) {
-      
-        XLOGD_DEBUG("+-- Service: %s",service.second->uuid().toString().c_str());
-        XLOGD_DEBUG(".   +-- Path: %s", service.second->m_path.c_str());
-        XLOGD_DEBUG(".   +-- Primary: %s", service.second->primary() ? "true" : "false");
-        XLOGD_DEBUG(".   +-- InstanceId: 0x%x", service.second->instanceId());
+    if (xlog_level_get(XLOG_MODULE_ID) <= XLOG_LEVEL_DEBUG) {
 
-        for (auto const &characteristic : service.second->m_characteristics) {
+        for (auto const &service : m_services) {
+        
+            XLOGD_DEBUG("+-- Service: %s",service.second->uuid().toString().c_str());
+            XLOGD_DEBUG(".   +-- Path: %s", service.second->m_path.c_str());
+            XLOGD_DEBUG(".   +-- Primary: %s", service.second->primary() ? "true" : "false");
+            XLOGD_DEBUG(".   +-- InstanceId: 0x%x", service.second->instanceId());
 
-            XLOGD_DEBUG(".   +-- Characteristic: %s", characteristic.second->uuid().toString().c_str());
-            XLOGD_DEBUG(".   .   +-- Path: %s", characteristic.second->m_path.c_str());
-            XLOGD_DEBUG(".   .   +-- Flags: 0x%X", characteristic.second->flags());
-            XLOGD_DEBUG(".   .   +-- InstanceId: 0x%x", characteristic.second->instanceId());
+            for (auto const &characteristic : service.second->m_characteristics) {
 
-            for (auto const &descriptor : characteristic.second->m_descriptors) {
+                XLOGD_DEBUG(".   +-- Characteristic: %s", characteristic.second->uuid().toString().c_str());
+                XLOGD_DEBUG(".   .   +-- Path: %s", characteristic.second->m_path.c_str());
+                XLOGD_DEBUG(".   .   +-- Flags: 0x%X", characteristic.second->flags());
+                XLOGD_DEBUG(".   .   +-- InstanceId: 0x%x", characteristic.second->instanceId());
 
-                XLOGD_DEBUG(".   .   +-- Descriptor: %s", descriptor.second->uuid().toString().c_str());
-                XLOGD_DEBUG(".   .   .   +-- Path: %s", descriptor.second->m_path.c_str());
-                XLOGD_DEBUG(".   .   .   +-- Flags: 0x%X", descriptor.second->flags());
+                for (auto const &descriptor : characteristic.second->m_descriptors) {
+
+                    XLOGD_DEBUG(".   .   +-- Descriptor: %s", descriptor.second->uuid().toString().c_str());
+                    XLOGD_DEBUG(".   .   .   +-- Path: %s", descriptor.second->m_path.c_str());
+                    XLOGD_DEBUG(".   .   .   +-- Flags: 0x%X", descriptor.second->flags());
+                }
             }
         }
     }

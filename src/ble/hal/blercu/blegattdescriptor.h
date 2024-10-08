@@ -70,7 +70,7 @@ public:
     virtual void readValue(PendingReply<std::vector<uint8_t>> &&reply) = 0;
     virtual void writeValue(const std::vector<uint8_t> &value, PendingReply<> &&reply) = 0;
 
-    virtual int timeout() const = 0;
+    virtual int timeout() = 0;
     virtual void setTimeout(int timeout) = 0;
 
 };

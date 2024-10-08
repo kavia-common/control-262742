@@ -33,7 +33,6 @@
 // #include "blegatthelpers.h"
 #include "blercu/blercuerror.h"
 
-#include "interfaces/bluezgattcharacteristicinterface.h"
 
 #include <algorithm>
 
@@ -82,8 +81,8 @@ using namespace std;
 BleGattCharacteristicBluez::BleGattCharacteristicBluez(const GDBusConnection *conn,
                                                        const std::string &path,
                                                        const DBusPropertiesMap &properties)
-    : m_isAlive(make_shared<bool>(true))
-    , m_path(path)
+    : BleGattCharacteristicBluezProxy(conn, path)
+    , m_isAlive(make_shared<bool>(true))
     , m_valid(false)
     , m_flags(0)
     , m_instanceId(0)
@@ -151,12 +150,7 @@ BleGattCharacteristicBluez::BleGattCharacteristicBluez(const GDBusConnection *co
         m_instanceId = -1;
     }
 
-
-    // create a dbus proxy for the characteristic object
-    m_proxy = std::make_shared<BluezGattCharacteristicInterface>("org.bluez", path, conn);
-
-    // and we're done
-    m_valid = (m_proxy && m_proxy->isValid());
+    m_valid = true;
 }
 
 // -----------------------------------------------------------------------------
@@ -184,16 +178,18 @@ bool BleGattCharacteristicBluez::isValid() const
 
 // -----------------------------------------------------------------------------
 /*!
-    \fn bool BleGattCharacteristic::timeout() const
+    \fn bool BleGattCharacteristic::timeout()
 
     Returns the current value of the timeout in milliseconds. \c -1 means the
     default timeout (usually 25 seconds).
 
  */
-int BleGattCharacteristicBluez::timeout() const
+int BleGattCharacteristicBluez::timeout()
 {
-    if (m_proxy) {
-        return m_proxy->timeout();
+    auto proxy = getProxy();
+    
+    if (proxy && proxy->isValid()) {
+        return proxy->timeout();
     } else {
         return -1;
     }
@@ -201,7 +197,7 @@ int BleGattCharacteristicBluez::timeout() const
 
 // -----------------------------------------------------------------------------
 /*!
-    \fn bool BleGattCharacteristic::setTimeout(int timeout) const
+    \fn bool BleGattCharacteristic::setTimeout(int timeout)
 
     Sets the timeout in milliseconds for all future DBus calls to timeout. \c -1
     means the default timeout (usually 25 seconds).
@@ -209,11 +205,13 @@ int BleGattCharacteristicBluez::timeout() const
  */
 void BleGattCharacteristicBluez::setTimeout(int timeout)
 {
-    if (m_proxy) {
+    auto proxy = getProxy();
+    
+    if (proxy && proxy->isValid()) {
         if (timeout < 0) {
-            m_proxy->setTimeout(-1);
+            proxy->setTimeout(-1);
         } else {
-            m_proxy->setTimeout(std::max(1000, std::min(timeout, 60000)));
+            proxy->setTimeout(std::max(1000, std::min(timeout, 60000)));
         }
     }
 }
@@ -345,15 +343,14 @@ bool BleGattCharacteristicBluez::cacheable() const
 std::vector<uint8_t> BleGattCharacteristicBluez::readValueSync(std::string &errorMessage) 
 {
     std::vector<uint8_t> ret;
-    // sanity check
-    if (!m_proxy || !m_proxy->isValid()) {
+    auto proxy = getProxy();
+    
+    if (!proxy || !proxy->isValid()) {
         errorMessage = "no proxy connection";
         XLOGD_ERROR("failed: <%s>", errorMessage.c_str());
         return ret;
     }
-
-    // send the read request
-    return m_proxy->ReadValueSync();
+    return proxy->ReadValueSync();
 }
 
 
@@ -368,13 +365,14 @@ std::vector<uint8_t> BleGattCharacteristicBluez::readValueSync(std::string &erro
 void BleGattCharacteristicBluez::readValue(PendingReply<std::vector<uint8_t>> &&reply)
 {
     std::vector<uint8_t> ret;
-    // sanity check
-    if (!m_proxy || !m_proxy->isValid()) {
+    auto proxy = getProxy();
+    
+    if (!proxy || !proxy->isValid()) {
         reply.setError("no proxy connection");
         reply.finish();
         return;
     }
-    m_proxy->ReadValue(std::move(reply));
+    proxy->ReadValue(std::move(reply));
 }
 
 
@@ -388,15 +386,14 @@ void BleGattCharacteristicBluez::readValue(PendingReply<std::vector<uint8_t>> &&
  */
 void BleGattCharacteristicBluez::writeValue(const std::vector<uint8_t> &value, PendingReply<> &&reply)
 {
-    // sanity check
-    if (!m_proxy || !m_proxy->isValid()) {
+    auto proxy = getProxy();
+    
+    if (!proxy || !proxy->isValid()) {
         reply.setError("no proxy connection");
         reply.finish();
         return;
     }
-
-    // send the read request and put the reply on in future
-    m_proxy->WriteValue(value, std::move(reply));
+    proxy->WriteValue(value, std::move(reply));
 }
 
 // -----------------------------------------------------------------------------
@@ -410,15 +407,16 @@ void BleGattCharacteristicBluez::writeValue(const std::vector<uint8_t> &value, P
 void BleGattCharacteristicBluez::writeValueWithoutResponse(const std::vector<uint8_t> &value, 
                                                            PendingReply<> &&reply)
 {
-    // sanity check
-    if (!m_proxy || !m_proxy->isValid()) {
+    auto proxy = getProxy();
+    
+    if (!proxy || !proxy->isValid()) {
         reply.setError("no proxy connection");
         reply.finish();
         return;
     }
 
     // send the read request and put the reply on in future
-    m_proxy->WriteValueWithouResponse(value, std::move(reply));
+    proxy->WriteValueWithouResponse(value, std::move(reply));
 }
 
 
@@ -436,8 +434,9 @@ void BleGattCharacteristicBluez::disableNotifications()
         return;
     }
 
-    // sanity check
-    if (!m_proxy || !m_proxy->isValid()) {
+    auto proxy = getProxy();
+    
+    if (!proxy || !proxy->isValid()) {
         XLOGD_ERROR("no proxy connection for %s", m_uuid.toString().c_str());
         return;
     }
@@ -454,7 +453,7 @@ void BleGattCharacteristicBluez::disableNotifications()
         XLOGD_INFO("closed notification pipe for %s", m_uuid.toString().c_str());
     } else {
         // if using dbus notifications, send StopNotify message to bluez
-        m_proxy->StopNotifySync();
+        proxy->StopNotifySync();
     }
     
     m_notifyEnabled = false;
@@ -495,8 +494,9 @@ void BleGattCharacteristicBluez::enableDbusNotifications(const Slot<const std::v
         return;
     }
 
-    // sanity check
-    if (!m_proxy || !m_proxy->isValid()) {
+    auto proxy = getProxy();
+    
+    if (!proxy || !proxy->isValid()) {
         reply.setError("no proxy connection");
         reply.finish();
         return;
@@ -509,7 +509,7 @@ void BleGattCharacteristicBluez::enableDbusNotifications(const Slot<const std::v
         return;
     }
 
-    m_proxy->StartNotify(notifyCB, std::move(reply));
+    proxy->StartNotify(notifyCB, std::move(reply));
     m_notifyEnabled = true;
 }
 
@@ -534,8 +534,9 @@ void BleGattCharacteristicBluez::enablePipeNotifications(const Slot<const std::v
         return;
     }
 
-    // sanity check
-    if (!m_proxy || !m_proxy->isValid()) {
+    auto proxy = getProxy();
+    
+    if (!proxy || !proxy->isValid()) {
         reply.setError("no proxy connection");
         reply.finish();
         return;
@@ -610,7 +611,7 @@ void BleGattCharacteristicBluez::enablePipeNotifications(const Slot<const std::v
         };
 
     // request a notification pipe from bluez
-    m_proxy->AcquireNotify(PendingReply<DBusVariant>(m_isAlive, convertVariant));
+    proxy->AcquireNotify(PendingReply<DBusVariant>(m_isAlive, convertVariant));
 }
 
 
