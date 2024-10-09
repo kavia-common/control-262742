@@ -219,10 +219,6 @@ typedef struct {
    guint                              authservice_fast_poll_val;
    guint                              authservice_fast_retries;
    guint                              authservice_fast_retries_max;
-   guint                              keycode_logging_poll_val;
-   guint                              keycode_logging_poll_tag;
-   guint                              keycode_logging_retries;
-   guint                              keycode_logging_max_retries;
    guint                              bound_controller_qty;
    gboolean                           recently_booted;
    guint                              recently_booted_timeout_val;
@@ -243,8 +239,6 @@ typedef struct {
    guint                              one_touch_autobind_timeout_val;
    guint                              one_touch_autobind_timeout_tag;
    ctrlm_pairing_window               pairing_window;
-   bool                               mask_key_codes_json;
-   bool                               mask_key_codes_iarm;
    bool                               mask_pii;
    guint                              crash_recovery_threshold;
    gboolean                           successful_init;
@@ -347,7 +341,6 @@ static gboolean ctrlm_authservice_poll(gpointer user_data);
 static gboolean ctrlm_authservice_expired(gpointer user_data);
 #endif
 #endif
-static gboolean ctrlm_keycode_logging_poll(gpointer user_data);
 static gboolean ctrlm_ntp_check(gpointer user_data);
 static void     ctrlm_signals_register(void);
 static void     ctrlm_signal_handler(int signal);
@@ -556,12 +549,7 @@ int main(int argc, char *argv[]) {
    g_ctrlm.pairing_window.active          = FALSE;
    g_ctrlm.pairing_window.bind_status     = CTRLM_BIND_STATUS_NO_DISCOVERY_REQUEST;
    g_ctrlm.pairing_window.restrict_by_remote = CTRLM_PAIRING_RESTRICT_NONE;
-   g_ctrlm.mask_key_codes_json            = JSON_BOOL_VALUE_CTRLM_GLOBAL_MASK_KEY_CODES;
-   g_ctrlm.mask_key_codes_iarm            = false;
    g_ctrlm.mask_pii                       = true;
-   g_ctrlm.keycode_logging_poll_val       = JSON_INT_VALUE_CTRLM_GLOBAL_KEYCODE_LOGGING_POLL_PERIOD * 1000;
-   g_ctrlm.keycode_logging_retries        = 0;
-   g_ctrlm.keycode_logging_max_retries    = JSON_INT_VALUE_CTRLM_GLOBAL_KEYCODE_LOGGING_MAX_RETRIES;
    g_ctrlm.db_path                        = JSON_STR_VALUE_CTRLM_GLOBAL_DB_PATH;
    g_ctrlm.minidump_path                  = JSON_STR_VALUE_CTRLM_GLOBAL_MINIDUMP_PATH;
    g_ctrlm.crash_recovery_threshold       = JSON_INT_VALUE_CTRLM_GLOBAL_CRASH_RECOVERY_THRESHOLD;
@@ -822,17 +810,6 @@ int main(int argc, char *argv[]) {
    ctrlm_thread_monitor_init();
 
    g_ctrlm.successful_init = TRUE;
-
-   //Get the keycode logging preference
-   IARM_BUS_SYSMGR_KEYCodeLoggingInfo_Param_t param;
-   IARM_Result_t iarm_result = IARM_Bus_Call(IARM_BUS_SYSMGR_NAME, IARM_BUS_SYSMGR_API_GetKeyCodeLoggingPref, &param, sizeof(IARM_BUS_SYSMGR_KEYCodeLoggingInfo_Param_t));
-   if(IARM_RESULT_SUCCESS == iarm_result) {
-      g_ctrlm.mask_key_codes_iarm = (param.logStatus == 0);
-      XLOGD_INFO("Keycode mask logging iarm <%s>.", g_ctrlm.mask_key_codes_iarm ? "ON" : "OFF");
-   } else {
-      XLOGD_WARN("IARM Bus Call Failed <%s>. Starting polling SYSMgr for keycode logging status", ctrlm_iarm_result_str(iarm_result));
-      g_ctrlm.keycode_logging_poll_tag = ctrlm_timeout_create(g_ctrlm.keycode_logging_poll_val, ctrlm_keycode_logging_poll, NULL);
-   }
 
    ctrlm_trigger_startup_actions();
 
@@ -1142,27 +1119,6 @@ gboolean ctrlm_authservice_poll(gpointer user_data) {
    return(FALSE);
 }
 #endif
-
-gboolean ctrlm_keycode_logging_poll(gpointer user_data) {
-   IARM_BUS_SYSMGR_KEYCodeLoggingInfo_Param_t param;
-   IARM_Result_t iarm_result = IARM_Bus_Call(IARM_BUS_SYSMGR_NAME, IARM_BUS_SYSMGR_API_GetKeyCodeLoggingPref, &param, sizeof(IARM_BUS_SYSMGR_KEYCodeLoggingInfo_Param_t));
-   if(IARM_RESULT_SUCCESS == iarm_result) {
-      g_ctrlm.mask_key_codes_iarm = (param.logStatus == 0);
-      XLOGD_INFO("Keycode mask logging iarm <%s>.", g_ctrlm.mask_key_codes_iarm ? "ON" : "OFF");
-      g_ctrlm.keycode_logging_poll_tag = 0;
-      return false;
-   }
-
-   g_ctrlm.keycode_logging_retries += 1;
-   if(g_ctrlm.keycode_logging_max_retries > g_ctrlm.keycode_logging_retries) {
-      XLOGD_WARN("IARM Bus Call Failed <%s>. Keep the keycode logging timer going.  Retries <%d>.", ctrlm_iarm_result_str(iarm_result), g_ctrlm.keycode_logging_retries);
-      return true;
-   } else {
-      XLOGD_WARN("IARM Bus Call Failed <%s>. Stop the keycode logging timer.  Retries <%d>.", ctrlm_iarm_result_str(iarm_result), g_ctrlm.keycode_logging_retries);
-      g_ctrlm.keycode_logging_poll_tag = 0;
-      return false;
-   }
-}
 
 void ctrlm_signals_register(void) {
    // Handle these signals
@@ -1874,32 +1830,6 @@ gboolean ctrlm_load_config(json_t **json_obj_root, json_t **json_obj_net_rf4ce, 
             g_ctrlm.authservice_fast_retries_max = value;
          }
       }
-      json_obj = json_object_get(json_obj_ctrlm, JSON_INT_NAME_CTRLM_GLOBAL_KEYCODE_LOGGING_POLL_PERIOD);
-      text = "Keycode Logging Poll Period";
-      if(json_obj == NULL || !json_is_integer(json_obj)) {
-         XLOGD_INFO("%-24s - ABSENT", text);
-      } else {
-         json_int_t value = json_integer_value(json_obj);
-         XLOGD_INFO("%-24s - PRESENT <%lld>", text, value);
-         if(value < 1) {
-            XLOGD_INFO("%-24s - OUT OF RANGE %lld", text, value);
-         } else {
-            g_ctrlm.keycode_logging_poll_val = value * 1000;
-         }
-      }
-      json_obj = json_object_get(json_obj_ctrlm, JSON_INT_NAME_CTRLM_GLOBAL_KEYCODE_LOGGING_MAX_RETRIES);
-      text = "Keycode Logging Max Retries";
-      if(json_obj == NULL || !json_is_integer(json_obj)) {
-         XLOGD_INFO("%-24s - ABSENT", text);
-      } else {
-         json_int_t value = json_integer_value(json_obj);
-         XLOGD_INFO("%-24s - PRESENT <%lld>", text, value);
-         if(value < 1) {
-            XLOGD_INFO("%-24s - OUT OF RANGE %lld", text, value);
-         } else {
-            g_ctrlm.keycode_logging_max_retries = value;
-         }
-      }
       json_obj = json_object_get(json_obj_ctrlm, JSON_INT_NAME_CTRLM_GLOBAL_TIMEOUT_RECENTLY_BOOTED);
       text = "Timeout Recently Booted";
       if(json_obj == NULL || !json_is_integer(json_obj)) {
@@ -1978,18 +1908,6 @@ gboolean ctrlm_load_config(json_t **json_obj_root, json_t **json_obj_net_rf4ce, 
             g_ctrlm.one_touch_autobind_timeout_val = value;
          }
       }
-      json_obj = json_object_get(json_obj_ctrlm, JSON_BOOL_NAME_CTRLM_GLOBAL_MASK_KEY_CODES);
-      text     = "Mask Key Codes";
-      if(json_obj != NULL && json_is_boolean(json_obj)) {
-         XLOGD_INFO("%-28s - PRESENT <%s>", text, json_is_true(json_obj) ? "true" : "false");
-         if(json_is_true(json_obj)) {
-            g_ctrlm.mask_key_codes_json = true;
-         } else {
-            g_ctrlm.mask_key_codes_json = false;
-         }
-      } else {
-         XLOGD_INFO("%-28s - ABSENT", text);
-      }
 
       text     = "Mask PII";
       if(conf_global.config_value_get(JSON_ARRAY_NAME_CTRLM_GLOBAL_MASK_PII, g_ctrlm.mask_pii, ctrlm_is_production_build() ? CTRLM_JSON_ARRAY_INDEX_PRD : CTRLM_JSON_ARRAY_INDEX_DEV)) {
@@ -2042,14 +1960,11 @@ gboolean ctrlm_load_config(json_t **json_obj_root, json_t **json_obj_net_rf4ce, 
    XLOGD_INFO("Minidump Path                <%s>", g_ctrlm.minidump_path.c_str());
    XLOGD_INFO("Thread Monitor Period        %u ms", g_ctrlm.thread_monitor_timeout_val);
    XLOGD_INFO("Authservice Poll Period      %u ms", g_ctrlm.authservice_poll_val);
-   XLOGD_INFO("Keycode Logging Poll Period  %u ms", g_ctrlm.keycode_logging_poll_val);
-   XLOGD_INFO("Keycode Logging Max Retries  <%u>", g_ctrlm.keycode_logging_max_retries);
    XLOGD_INFO("Timeout Recently Booted      %u ms", g_ctrlm.recently_booted_timeout_val);
    XLOGD_INFO("Timeout Line of Sight        %u ms", g_ctrlm.line_of_sight_timeout_val);
    XLOGD_INFO("Timeout Autobind             %u ms", g_ctrlm.autobind_timeout_val);
    XLOGD_INFO("Timeout Screen Bind          %u ms", g_ctrlm.screen_bind_timeout_val);
    XLOGD_INFO("Timeout One Touch Autobind   %u ms", g_ctrlm.one_touch_autobind_timeout_val);
-   XLOGD_INFO("Mask Key Codes               <%s>", g_ctrlm.mask_key_codes_json ? "YES" : "NO");
    XLOGD_INFO("Mask PII                     <%s>", g_ctrlm.mask_pii ? "YES" : "NO");
    XLOGD_INFO("Crash Recovery Threshold     <%u>", g_ctrlm.crash_recovery_threshold);
    XLOGD_INFO("Auth Service URL             <%s>", g_ctrlm.server_url_authservice.c_str());
@@ -2082,10 +1997,6 @@ void ctrlm_global_rfc_values_retrieved(const ctrlm_rfc_attr_t &attr) {
    if(attr.get_rfc_value(JSON_INT_NAME_CTRLM_GLOBAL_AUTHSERVICE_POLL_PERIOD, g_ctrlm.authservice_poll_val, 1)) {
       g_ctrlm.authservice_poll_val *= 1000;
    }
-   if(attr.get_rfc_value(JSON_INT_NAME_CTRLM_GLOBAL_KEYCODE_LOGGING_POLL_PERIOD, g_ctrlm.keycode_logging_poll_val, 1)) {
-      g_ctrlm.keycode_logging_poll_val *= 1000;
-   }
-   attr.get_rfc_value(JSON_INT_NAME_CTRLM_GLOBAL_KEYCODE_LOGGING_MAX_RETRIES, g_ctrlm.keycode_logging_max_retries, 1);
    attr.get_rfc_value(JSON_INT_NAME_CTRLM_GLOBAL_TIMEOUT_RECENTLY_BOOTED, g_ctrlm.recently_booted_timeout_val, 1);
    attr.get_rfc_value(JSON_INT_NAME_CTRLM_GLOBAL_TIMEOUT_LINE_OF_SIGHT, g_ctrlm.line_of_sight_timeout_val, 0);
    attr.get_rfc_value(JSON_INT_NAME_CTRLM_GLOBAL_TIMEOUT_AUTOBIND, g_ctrlm.autobind_timeout_val, 0);
@@ -2093,9 +2004,6 @@ void ctrlm_global_rfc_values_retrieved(const ctrlm_rfc_attr_t &attr) {
    attr.get_rfc_value(JSON_INT_NAME_CTRLM_GLOBAL_TIMEOUT_SCREEN_BIND, g_ctrlm.screen_bind_timeout_val, 0);
    attr.get_rfc_value(JSON_INT_NAME_CTRLM_GLOBAL_TIMEOUT_ONE_TOUCH_AUTOBIND, g_ctrlm.one_touch_autobind_timeout_val, 0);
    attr.get_rfc_value(JSON_INT_NAME_CTRLM_GLOBAL_CRASH_RECOVERY_THRESHOLD, g_ctrlm.crash_recovery_threshold, 0);
-   attr.get_rfc_value(JSON_INT_NAME_CTRLM_GLOBAL_KEYCODE_LOGGING_MAX_RETRIES, g_ctrlm.keycode_logging_max_retries, 1);
-   attr.get_rfc_value(JSON_INT_NAME_CTRLM_GLOBAL_KEYCODE_LOGGING_MAX_RETRIES, g_ctrlm.keycode_logging_max_retries, 1);
-   attr.get_rfc_value(JSON_BOOL_NAME_CTRLM_GLOBAL_MASK_KEY_CODES, g_ctrlm.mask_key_codes_json);
    if(attr.get_rfc_value(JSON_ARRAY_NAME_CTRLM_GLOBAL_MASK_PII, g_ctrlm.mask_pii, ctrlm_is_production_build() ? CTRLM_JSON_ARRAY_INDEX_PRD : CTRLM_JSON_ARRAY_INDEX_DEV)) {
       g_ctrlm.voice_session->voice_stb_data_pii_mask_set(g_ctrlm.mask_pii);
    }
@@ -2204,7 +2112,7 @@ gboolean ctrlm_networks_pre_init(json_t *json_obj_net_rf4ce, json_t *json_config
    ctrlm_network_id_t network_id;
    network_id = network_id_get_next(CTRLM_NETWORK_TYPE_RF4CE);
 
-   ctrlm_obj_network_rf4ce_t *obj_net_rf4ce = new ctrlm_obj_network_rf4ce_t(CTRLM_NETWORK_TYPE_RF4CE, network_id, "RF4CE", g_ctrlm.mask_key_codes_json, json_obj_net_rf4ce, g_thread_self());
+   ctrlm_obj_network_rf4ce_t *obj_net_rf4ce = new ctrlm_obj_network_rf4ce_t(CTRLM_NETWORK_TYPE_RF4CE, network_id, "RF4CE", g_ctrlm.mask_pii, json_obj_net_rf4ce, g_thread_self());
    // Set main function for the RF4CE Network object
    obj_net_rf4ce->hal_api_main_set(ctrlm_hal_rf4ce_main);
    g_ctrlm.networks[network_id]      = obj_net_rf4ce;
@@ -2217,7 +2125,7 @@ gboolean ctrlm_networks_pre_init(json_t *json_obj_net_rf4ce, json_t *json_config
    #endif
    vendor_network_opts_t vendor_network_opts;
    vendor_network_opts.ignore_mask    = 0;
-   vendor_network_opts.mask_key_codes = g_ctrlm.mask_key_codes_json;
+   vendor_network_opts.mask_key_codes = g_ctrlm.mask_pii;
 
    networks_map_t networks_map;
    ctrlm_vendor_network_factory(&vendor_network_opts, json_config_root, networks_map);
@@ -2231,7 +2139,7 @@ gboolean ctrlm_networks_pre_init(json_t *json_obj_net_rf4ce, json_t *json_config
 
    for(auto const &itr : g_ctrlm.networks) {
       itr.second->stb_name_set(g_ctrlm.stb_name);
-      itr.second->mask_key_codes_set(ctrlm_is_production_build() ? true : g_ctrlm.mask_key_codes_json);
+      itr.second->mask_key_codes_set(g_ctrlm.mask_pii);
    }
 
    return(true);
@@ -3240,10 +3148,6 @@ gboolean ctrlm_is_binding_table_full(void) {
    return(g_ctrlm.bound_controller_qty >= CTRLM_MAIN_MAX_BOUND_CONTROLLERS);
 }
 
-gboolean ctrlm_is_key_code_mask_enabled(void) {
-   return(g_ctrlm.mask_key_codes_json || g_ctrlm.mask_key_codes_iarm);
-}
-
 bool ctrlm_is_pii_mask_enabled(void) {
    return(g_ctrlm.mask_pii);
 }
@@ -3528,7 +3432,7 @@ void ctrlm_main_iarm_call_last_key_info_get_(ctrlm_main_iarm_call_last_key_info_
    errno_t safec_rc = strcpy_s(last_key_info->source_name, sizeof(last_key_info->source_name), g_ctrlm.last_key_info.source_name);
    ERR_CHK(safec_rc);
 
-   if(ctrlm_is_key_code_mask_enabled()) {
+   if(ctrlm_is_pii_mask_enabled()) {
       XLOGD_INFO("controller_id <%d>, key_code <*>, key_src <%d>, timestamp <%lldms>, is_screen_bind_mode <%d>, remote_keypad_config <%d>, sourceName <%s>", last_key_info->controller_id, last_key_info->source_type, last_key_info->timestamp, last_key_info->is_screen_bind_mode, last_key_info->remote_keypad_config, last_key_info->source_name);
    } else {
       XLOGD_INFO("controller_id <%d>, key_code <%ld>, key_src <%d>, timestamp <%lldms>, is_screen_bind_mode <%d>, remote_keypad_config <%d>, sourceName <%s>", last_key_info->controller_id, last_key_info->source_key_code, last_key_info->source_type, last_key_info->timestamp, last_key_info->is_screen_bind_mode, last_key_info->remote_keypad_config, last_key_info->source_name);
@@ -4623,29 +4527,6 @@ void ctrlm_check_for_key_tag(int key_tag) {
    }
 }
 
-void ctrlm_event_handler_system(const char *owner, IARM_EventId_t event_id, void *data, size_t len)
-{
-   // Handle SYSMGR Events
-   if(!strncmp(owner, IARM_BUS_SYSMGR_NAME, strlen(IARM_BUS_SYSMGR_NAME))) {
-      switch(event_id) {
-         case IARM_BUS_SYSMGR_EVENT_KEYCODE_LOGGING_CHANGED: {
-               IARM_Bus_SYSMgr_EventData_t *system_event = (IARM_Bus_SYSMgr_EventData_t *)data;
-
-               g_ctrlm.mask_key_codes_iarm = (system_event->data.keyCodeLogData.logStatus == 0);
-               XLOGD_INFO("Keycode mask logging change event <%s>.", g_ctrlm.mask_key_codes_iarm ? "ON" : "OFF");
-               break;
-         }
-         default: {
-            XLOGD_INFO("SYSMGR Event ID %u is not implemented", event_id);
-            break;
-         }
-      }
-   } 
-   else {
-      XLOGD_INFO("Event handler for component %s are not implemented", owner);
-   }
-}
-
 gboolean ctrlm_timeout_line_of_sight(gpointer user_data) {
    XLOGD_INFO("Timeout - Line of sight.");
    // Allocate a message and send it to Control Manager's queue
@@ -5118,7 +4999,7 @@ void ctrlm_property_write_last_key_info(void) {
    errno_t safec_rc = memcpy_s(data, sizeof(data), &g_ctrlm.last_key_info, CTRLM_RF4CE_LEN_LAST_KEY_INFO);
    ERR_CHK(safec_rc);
 
-   if(ctrlm_is_key_code_mask_enabled()) {
+   if(ctrlm_is_pii_mask_enabled()) {
       if(g_ctrlm.last_key_info.controller_id == 0){
          XLOGD_TELEMETRY("controller_id <%d>", g_ctrlm.last_key_info.controller_id);
       } 
@@ -5170,7 +5051,7 @@ void ctrlm_property_read_last_key_info(void) {
    //Reset is_screen_bind_mode
    g_ctrlm.last_key_info.is_screen_bind_mode = false;
 
-   if(ctrlm_is_key_code_mask_enabled()) {
+   if(ctrlm_is_pii_mask_enabled()) {
       XLOGD_TELEMETRY("controller_id <%d>, key_code <*>, key_src <%d>, timestamp <%lldms>, is_screen_bind_mode <%d>, remote_keypad_config <%d>, sourceName <%s>",
        g_ctrlm.last_key_info.controller_id, g_ctrlm.last_key_info.source_type, g_ctrlm.last_key_info.timestamp, g_ctrlm.last_key_info.is_screen_bind_mode, g_ctrlm.last_key_info.remote_keypad_config, g_ctrlm.last_key_info.source_name);
    } else {
@@ -6125,8 +6006,6 @@ gboolean ctrlm_start_iarm(gpointer user_data) {
    // IARM Events that we are listening to from other processes
    IARM_Bus_RegisterEventHandler(IARM_BUS_IRMGR_NAME, IARM_BUS_IRMGR_EVENT_IRKEY, ctrlm_event_handler_ir);
    IARM_Bus_RegisterEventHandler(IARM_BUS_IRMGR_NAME, IARM_BUS_IRMGR_EVENT_CONTROL, ctrlm_event_handler_ir);
-   IARM_Bus_RegisterEventHandler(IARM_BUS_SYSMGR_NAME, IARM_BUS_SYSMGR_EVENT_KEYCODE_LOGGING_CHANGED, ctrlm_event_handler_system);
-   IARM_Bus_RegisterEventHandler(IARM_BUS_DSMGR_NAME, IARM_BUS_DSMGR_EVENT_HDMI_HOTPLUG, ctrlm_event_handler_system);
    ctrlm_main_iarm_init();
 #ifdef SYSTEMD_NOTIFY
    XLOGD_INFO("Notifying systemd of successful initialization");

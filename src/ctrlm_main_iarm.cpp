@@ -133,7 +133,6 @@ void ctrlm_main_iarm_terminate(void) {
    // IARM Events that we are listening to from other processes
    IARM_Bus_RemoveEventHandler(IARM_BUS_IRMGR_NAME, IARM_BUS_IRMGR_EVENT_IRKEY, ctrlm_event_handler_ir);
    IARM_Bus_RemoveEventHandler(IARM_BUS_IRMGR_NAME, IARM_BUS_IRMGR_EVENT_CONTROL, ctrlm_event_handler_ir);
-   IARM_Bus_RemoveEventHandler(IARM_BUS_SYSMGR_NAME, IARM_BUS_SYSMGR_EVENT_KEYCODE_LOGGING_CHANGED, ctrlm_event_handler_system);
 
    // Unregister calls that can be invoked by IARM bus clients
    //for(index = 0; index < sizeof(ctrlm_iarm_calls)/sizeof(ctrlm_iarm_call_t); index++) {

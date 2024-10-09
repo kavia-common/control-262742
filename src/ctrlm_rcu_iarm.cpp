@@ -99,7 +99,7 @@ void ctrlm_rcu_iarm_event_key_press(ctrlm_network_id_t network_id, ctrlm_control
    init_iarm_event_struct(msg, network_id, controller_id);
    msg.key_status    = key_status;
    msg.key_code      = key_code;
-   if(ctrlm_is_key_code_mask_enabled()) {
+   if(ctrlm_is_pii_mask_enabled()) {
       XLOGD_INFO("(%u, %u) key %6s <*>", network_id, controller_id, ctrlm_key_status_str(key_status));
    } else {
       XLOGD_INFO("(%u, %u) key %6s (0x%02X) %s", network_id, controller_id, ctrlm_key_status_str(key_status), (guchar)key_code, ctrlm_key_code_str(key_code));
@@ -119,7 +119,7 @@ void ctrlm_rcu_iarm_event_key_press_validation(ctrlm_network_id_t network_id, ct
    errno_t safec_rc = strncpy_s(msg.controller_type, sizeof(msg.controller_type), ctrlm_rcu_controller_type_str(controller_type), CTRLM_RCU_MAX_USER_STRING_LENGTH - 1);
    ERR_CHK(safec_rc);
    msg.controller_type[CTRLM_RCU_MAX_USER_STRING_LENGTH - 1] = '\0';
-   if(ctrlm_is_key_code_mask_enabled()) {
+   if(ctrlm_is_pii_mask_enabled()) {
       XLOGD_INFO("(%u, %u) Controller Type <%s> key %s *", network_id, controller_id, msg.controller_type, ctrlm_key_status_str(key_status));
    } else {
       XLOGD_INFO("(%u, %u) Controller Type <%s> key %s (0x%02X) %s", network_id, controller_id, msg.controller_type, ctrlm_key_status_str(key_status), (guchar)key_code, ctrlm_key_code_str(key_code));

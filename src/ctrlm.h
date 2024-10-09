@@ -446,7 +446,6 @@ gboolean                           ctrlm_is_binding_screen_active(void);
 gboolean                           ctrlm_is_one_touch_autobind_active(void);
 gboolean                           ctrlm_is_binding_table_empty(void);
 gboolean                           ctrlm_is_binding_table_full(void);
-gboolean                           ctrlm_is_key_code_mask_enabled(void);
 bool                               ctrlm_is_pii_mask_enabled(void);
 gboolean                           ctrlm_main_has_receiver_id_get(void);
 gboolean                           ctrlm_main_has_device_id_get(void);
@@ -464,7 +463,6 @@ void                               ctrlm_pairing_window_bind_status_set(ctrlm_bi
 void                               ctrlm_discovery_remote_type_set(const char *remote_type_str);
 ctrlm_pairing_restrict_by_remote_t restrict_pairing_by_remote_get();
 void                               ctrlm_event_handler_ir(const char *owner, IARM_EventId_t event_id, void *data, size_t len);
-void                               ctrlm_event_handler_system(const char *owner, IARM_EventId_t event_id, void *data, size_t len);
 void                               ctrlm_quit_main_loop();
 gboolean                           ctrlm_power_state_change(ctrlm_power_state_t power_state);
 
