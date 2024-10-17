@@ -661,16 +661,6 @@ int main(int argc, char *argv[]) {
       XLOGD_ERROR("failed to load device type");
    }
 
-   #ifdef IRDB_ENABLED
-   XLOGD_INFO("create IRDB object");
-   #ifdef CTRLM_PLATFORM_TV
-   bool platform_tv = true;
-   #else
-   bool platform_tv = false;
-   #endif
-   g_ctrlm.irdb = ctrlm_irdb_create(platform_tv);
-   #endif
-
 #ifdef AUTH_ENABLED
    XLOGD_INFO("ctrlm_auth init");
    g_ctrlm.authservice = ctrlm_auth_service_create(g_ctrlm.server_url_authservice);
@@ -1332,6 +1322,11 @@ void ctrlm_device_type_loaded(ctrlm_device_type_t device_type) {
       XLOGD_INFO("device type <%s>", ctrlm_device_type_str(g_ctrlm.device_type));
 
       g_ctrlm.voice_session->voice_stb_data_device_type_set(g_ctrlm.device_type);
+
+      #ifdef IRDB_ENABLED
+      XLOGD_INFO("create IRDB object");
+      g_ctrlm.irdb = ctrlm_irdb_create((g_ctrlm.device_type == CTRLM_DEVICE_TYPE_TV) ? true : false);
+      #endif
 
       ctrlm_main_has_device_type_set(true);
    }

@@ -33,8 +33,6 @@ project(ctrlm-main)
 
 # OPTIONS
 option( GIT_BRANCH,      "Repository Branch" OFF)
-option( PLATFORM_TV, "Enable PLATFORM_TV"   OFF)
-option( PLATFORM_STB "Enable PLATFORM_STB" OFF )
 option( ASB "Enable ASB" OFF )
 option( AUTH_ENABLED "Enable AUTH" OFF )
 option( AUTH_ACCOUNT_ID "Enable AUTH_ACCOUNT_ID" OFF )
@@ -138,14 +136,6 @@ endif()
 
 if(MIC_TAP)
    add_compile_definitions(CTRLM_LOCAL_MIC_TAP)
-endif()
-
-if(PLATFORM_STB)
-   add_compile_definitions(CTRLM_PLATFORM_STB)
-endif()
-
-if(PLATFORM_TV)
-   add_compile_definitions(CTRLM_PLATFORM_TV)
 endif()
 
 if(THUNDER)
