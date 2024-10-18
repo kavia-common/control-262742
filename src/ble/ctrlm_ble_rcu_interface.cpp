@@ -795,7 +795,7 @@ bool ctrlm_ble_rcu_interface_t::sendRcuAction(uint64_t ieee_address, ctrlm_ble_R
 {
     // This method will wait for the operation to complete, so init a semaphore
     sem_t semaphore;
-    
+
     bool success = false;
 
     BleAddress address(ieee_address);
@@ -1084,6 +1084,49 @@ bool ctrlm_ble_rcu_interface_t::getFirstAudioDataTime(uint64_t ieee_address, ctr
     }
 
     return false;
+}
+
+bool ctrlm_ble_rcu_interface_t::setIrControl(uint64_t ieee_address, ctrlm_irdb_vendor_t vendor)
+{
+    // This method will wait for the operation to complete, so init a semaphore
+    sem_t semaphore;
+
+    bool success = false;
+    // lambda invoked when the request returns
+    auto replyHandler = [this, &semaphore, &success](PendingReply<> *reply) mutable
+        {
+            // check for errors (only for logging)
+            if (reply->isError()) {
+                XLOGD_ERROR("setIrControl failed due to <%s>", reply->errorMessage().c_str());
+                success = false;
+            } else {
+                XLOGD_DEBUG("setIrControl succeeded");
+                success = true;
+            }
+            sem_post(&semaphore);
+        };
+
+    BleAddress address(ieee_address);
+    XLOGD_INFO("writing IR Control characteristic on remote %s", address.toString().c_str());
+
+    if (m_controller) {
+        const auto device = m_controller->managedDevice(address);
+        uint8_t irControl = ctrlm_ble_utils_VendorToIrControlBitmask(vendor);
+        if (device) {
+            sem_init(&semaphore, 0, 0);
+            device->setIrControl(irControl, PendingReply<>(m_isAlive, replyHandler));
+        } else {
+            return false;
+        }
+    } else {
+        return false;
+    }
+
+    // Wait for the result semaphore to be signaled
+    sem_wait(&semaphore);
+    sem_destroy(&semaphore);
+
+    return success;
 }
 
 bool ctrlm_ble_rcu_interface_t::programIrSignalWaveforms(uint64_t ieee_address, 

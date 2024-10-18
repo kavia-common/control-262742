@@ -82,9 +82,9 @@ public:
     int32_t codeId() const override;
     uint8_t irSupport() const override;
 
-    void setIrControlValue(const uint8_t irControl, PendingReply<> &&reply) override;
+    void setIrControl(const uint8_t irControl, PendingReply<> &&reply) override;
     void eraseIrSignals(PendingReply<> &&reply) override;
-    void programIrSignalWaveforms(const std::map<uint32_t, std::vector<uint8_t>> &irWaveforms, 
+    void programIrSignalWaveforms(const std::map<uint32_t, std::vector<uint8_t>> &irWaveforms,
                                   const uint8_t irControl,
                                   PendingReply<> &&reply) override;
 

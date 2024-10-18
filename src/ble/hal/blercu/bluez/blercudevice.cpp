@@ -1166,7 +1166,11 @@ uint8_t BleRcuDeviceBluez::irSupport() const
 {
     return infraredService()->irSupport();
 }
-void BleRcuDeviceBluez::programIrSignalWaveforms(const map<uint32_t, vector<uint8_t>> &irWaveforms, 
+void BleRcuDeviceBluez::setIrControl(const uint8_t irControl, PendingReply<> &&reply)
+{
+    infraredService()->setIrControl(irControl, std::move(reply));
+}
+void BleRcuDeviceBluez::programIrSignalWaveforms(const map<uint32_t, vector<uint8_t>> &irWaveforms,
                                 const uint8_t irControl, PendingReply<> &&reply)
 {
     infraredService()->programIrSignalWaveforms(irWaveforms, irControl, std::move(reply));

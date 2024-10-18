@@ -735,15 +735,17 @@ void ctrlm_obj_network_ble_t::req_process_set_ir_protocol_control(void *data, in
          XLOGD_ERROR("IR protocol control value is NULL!");
          dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
       } else {
-         ctrlm_hal_ble_IrProtocol_params_t params;
-         params.ieee_address = controllers_[controller_id]->ieee_address_get().get_value();
-         params.num_irdbs_supported = dqm->params->num_irdbs_supported;
-         for (int i = 0; i < params.num_irdbs_supported; i++) {
-            params.irdbs_supported[i] = (ctrlm_irdb_vendor_t) dqm->params->irdbs_supported[i];
+         if (ble_rcu_interface_) {
+            for (int i = 0; i < dqm->params->num_irdbs_supported; i++) {
+               if (!ble_rcu_interface_->setIrControl(controllers_[controller_id]->ieee_address_get().get_value(),
+                                                     (ctrlm_irdb_vendor_t) dqm->params->irdbs_supported[i]))
+               {
+                  XLOGD_ERROR("failed to write IR control characteristic to the remote");
+               } else {
+                  dqm->params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
+               }
+            }
          }
-
-         XLOGD_ERROR("Not implemented in ble_rcu_interface_");
-         dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR_NOT_SUPPORTED;
       }
    }
    if(dqm->semaphore) {

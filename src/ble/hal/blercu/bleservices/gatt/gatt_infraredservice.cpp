@@ -201,7 +201,7 @@ bool GattInfraredService::start(const shared_ptr<BleGattService> &gattService)
         }
     }
 
-    // create the bluez dbus proxy to the standby mode characteristic
+    // create the bluez dbus proxy to the ir support characteristic
     if (!m_irSupportCharacteristic || !m_irSupportCharacteristic->isValid()) {
 
         m_irSupportCharacteristic = gattService->characteristic(BleUuid::InfraredSupport);
@@ -211,7 +211,7 @@ bool GattInfraredService::start(const shared_ptr<BleGattService> &gattService)
         }
     }
 
-    // create the bluez dbus proxy to the standby mode characteristic
+    // create the bluez dbus proxy to the ir control characteristic
     if (!m_irControlCharacteristic || !m_irControlCharacteristic->isValid()) {
 
         m_irControlCharacteristic = gattService->characteristic(BleUuid::InfraredControl);
@@ -231,7 +231,7 @@ bool GattInfraredService::start(const shared_ptr<BleGattService> &gattService)
         }
     }
 
-    // create the bluez dbus proxy to the code id characteristic
+    // create the bluez dbus proxy to the emit ir signal characteristic
     if (!m_emitIrCharacteristic || !m_emitIrCharacteristic->isValid()) {
 
         m_emitIrCharacteristic = gattService->characteristic(BleUuid::EmitInfraredSignal);
@@ -344,9 +344,9 @@ void GattInfraredService::onEnteredIdleState()
  */
 void GattInfraredService::onEnteredSetStandbyModeState()
 {
-    // sanity check we actually have a standby mode characterisitc
+    // sanity check we actually have a standby mode characteristic
     if (!m_standbyModeCharacteristic || !m_standbyModeCharacteristic->isValid()) {
-        XLOGD_WARN("missing standby mode characterisitc");
+        XLOGD_WARN("missing standby mode characteristic");
         m_stateMachine.postEvent(SetIrStandbyModeEvent);
         return;
     }
@@ -356,10 +356,10 @@ void GattInfraredService::onEnteredSetStandbyModeState()
         {
             // check for errors
             if (reply->isError()) {
-                XLOGD_ERROR("failed to write IR standby mode due to <%s>", 
+                XLOGD_ERROR("failed to write IR standby mode due to <%s>",
                         reply->errorMessage().c_str());
             } else {
-                XLOGD_INFO("Successfully set IR standby mode %c", 
+                XLOGD_INFO("Successfully set IR standby mode %c",
                         (m_irStandbyMode == StandbyModeC) ? 'C' : 'B');
             }
 
@@ -419,20 +419,19 @@ void GattInfraredService::onEnteredSetStandbyModeState()
  */
 void GattInfraredService::requestIrSupport()
 {
-    // sanity check we actually have a ir control characterisitc
+    // sanity check we actually have a ir support characteristic
     if (!m_irSupportCharacteristic || !m_irSupportCharacteristic->isValid()) {
-        XLOGD_WARN("missing ir support characterisitc");
+        XLOGD_WARN("missing ir support characteristic");
         return;
     }
-
 
     // lambda invoked when the request returns
     auto replyHandler = [this](PendingReply<std::vector<uint8_t>> *reply)
         {
             // check for errors
             if (reply->isError()) {
-                
-                XLOGD_ERROR("failed to get initial ir support code due to <%s>", 
+
+                XLOGD_ERROR("failed to get initial ir support code due to <%s>",
                         reply->errorMessage().c_str());
 
                 m_irSupport = 0;
@@ -441,7 +440,7 @@ void GattInfraredService::requestIrSupport()
 
                 std::vector<uint8_t> value;
                 value = reply->result();
-                
+
                 if (value.size() == 1) {
                     uint8_t irSupport_ = value[0];
                     XLOGD_INFO("IR support value = 0x%x", irSupport_);
@@ -456,7 +455,7 @@ void GattInfraredService::requestIrSupport()
         };
 
 
-    // send a request to write the standby mode
+    // send a request to write the ir support value
     m_irSupportCharacteristic->readValue(PendingReply<std::vector<uint8_t>>(m_isAlive, replyHandler));
 }
 
@@ -469,9 +468,9 @@ void GattInfraredService::requestIrSupport()
  */
 void GattInfraredService::requestCodeId()
 {
-    // sanity check we actually have a codeID characterisitc
+    // sanity check we actually have a codeID characteristic
     if (!m_codeIdCharacteristic || !m_codeIdCharacteristic->isValid()) {
-        XLOGD_WARN("missing code id characterisitc");
+        XLOGD_WARN("missing code id characteristic");
         return;
     }
 
@@ -480,15 +479,15 @@ void GattInfraredService::requestCodeId()
         {
             // check for errors
             if (reply->isError()) {
-                
-                XLOGD_ERROR("failed to get initial ir codeId due to <%s>", 
+
+                XLOGD_ERROR("failed to get initial ir codeId due to <%s>",
                         reply->errorMessage().c_str());
 
             } else {
 
                 std::vector<uint8_t> value;
                 value = reply->result();
-                
+
                 if (value.size() >= 4) {
                     int32_t codeId_ = (int32_t(value[0]) << 0)  |
                                       (int32_t(value[1]) << 8)  |
@@ -695,7 +694,7 @@ void GattInfraredService::eraseIrSignals(PendingReply<> &&reply)
     \overload
 
  */
-void GattInfraredService::setIrControlValue(const uint8_t irControl, PendingReply<> &&reply)
+void GattInfraredService::setIrControl(const uint8_t irControl, PendingReply<> &&reply)
 {
     if (!m_irControlCharacteristic || !m_irControlCharacteristic->isValid()) {
         XLOGD_WARN("irControl characteristic is missing/invalid but continuing anyway without an error...");
@@ -785,8 +784,8 @@ void GattInfraredService::programIrSignalWaveforms(const map<uint32_t, vector<ui
     m_outstandingOperation = make_shared<FutureAggregator>(std::move(reply));
 
 
-    // Check and write the ir control charac first
-    setIrControlValue(irControl, PendingReply<>(m_isAlive, replyHandler));
+    // Check and write the ir control characteristic
+    setIrControl(irControl, PendingReply<>(m_isAlive, replyHandler));
 }
 
 

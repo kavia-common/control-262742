@@ -152,7 +152,8 @@ public:
     // IR Service
     virtual int32_t irCode() const = 0;
     virtual uint8_t irSupport() const = 0;
-    virtual void programIrSignalWaveforms(const std::map<uint32_t, std::vector<uint8_t>> &irWaveforms, 
+    virtual void setIrControl(const uint8_t irControl, PendingReply<> &&reply) = 0;
+    virtual void programIrSignalWaveforms(const std::map<uint32_t, std::vector<uint8_t>> &irWaveforms,
                                   const uint8_t irControl, PendingReply<> &&reply) = 0;
     virtual void eraseIrSignals(PendingReply<> &&reply) = 0;
     virtual void emitIrSignal(uint32_t keyCode, PendingReply<> &&reply) = 0;
