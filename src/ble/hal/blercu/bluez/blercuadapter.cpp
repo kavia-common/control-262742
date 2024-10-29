@@ -405,6 +405,11 @@ void BleRcuAdapterBluez::onExitedAdapterAvailableSuperState()
  */
 void BleRcuAdapterBluez::onEnteredAdapterPoweredOffState()
 {
+    if (!m_adapterProxy || !m_adapterProxy->isValid()) {
+        XLOGD_WARN("no valid proxy to adapter");
+        return;
+    }
+
     // cancel any pending delayed retry event
     if (m_retryEventId >= 0) {
         m_stateMachine.cancelDelayedEvent(m_retryEventId);
@@ -1553,8 +1558,13 @@ void BleRcuAdapterBluez::onBluezInterfacesRemoved(const std::string &objectPath,
     if (objectPath == m_adapterObjectPath) {
         XLOGD_WARN("adapter interface <%s> removed!!!!", m_adapterObjectPath.c_str());
 
+        // Adapter powered off event can come before this, so make sure those delayed events are cancelled.
+        // It will be powered on later through the AdapterUnavailableEvent path
+        m_stateMachine.cancelDelayedEvents(AdapterPoweredOffEvent);
+
+        // Clear the adapter path now so that we know to ignore other interface removed notifications later.
+        // The adapter proxy will be cleared during next state transition.
         m_adapterObjectPath = "";
-        m_adapterProxy.reset();
 
         m_stateMachine.postDelayedEvent(AdapterUnavailableEvent, 10);
 
