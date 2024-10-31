@@ -304,6 +304,60 @@ bool BleRcuControllerImpl::startPairingMacHash(uint8_t filterByte, uint8_t macHa
 
 // -----------------------------------------------------------------------------
 /*!
+    \fn bool BleRcuController::startPairingWithList(std::vector<BleAddress> macAddrList)
+
+    Attempts to start the pairing procedure looking for devices that identify
+    with the given \a mac address list.
+
+    If the controller is currently in pairing mode this method will fail and
+    return \c false.  If the bluetooth adaptor is not available or not powered
+    then this function will also fail and return \c false.
+
+    If \c false is returned use BleRcuController::lastError() to get the failure
+    reason.
+
+    \note This object doesn't actually run the pairing procedure, instead it
+    just starts and stops the \l{BleRcuPairingStateMachine} object.
+
+    \see cancelPairing(), isPairing() & pairingCode()
+ */
+bool BleRcuControllerImpl::startPairingWithList(const std::vector<BleAddress> &macAddrList)
+{
+    m_ignoreScannerSignal = false;
+
+    // if currently scanning then we have to cancel that first before processing
+    if (m_scannerStateMachine.isRunning()) {
+        XLOGD_WARN("received IR pairing request in scanning mode, disabling scanner and when stopped will start IR pairing");
+        // When the scanner state machine is stopped without any remotes being paired,
+        // it surfaces a failed status.  In this case, we simply want to stop the scanning
+        // state machine without broadcasting a FAILED status and continue immediately with
+        // IR pairing.
+        m_ignoreScannerSignal = true;
+        m_scannerStateMachine.stop();
+        return false;
+    }
+
+    if (m_pairingStateMachine.isRunning()) {
+        XLOGD_DEBUG("requested pairing in already pairing state, ignoring request");
+        m_lastError = BleRcuError(BleRcuError::Busy, "Already in pairing state");
+        return false;
+    }
+
+    // check that the manager has powered on the adapter, without this we
+    // obviously can't scan / pair / etc. The only time the adaptor should
+    // (legitimately) be unavailable is right at start-up
+    if (!m_adapter->isAvailable() || !m_adapter->isPowered()) {
+        m_lastError = BleRcuError(BleRcuError::General, "Adaptor not available or not powered");
+        return false;
+    }
+
+    // start the pairing process
+    m_pairingStateMachine.startMacList(macAddrList);
+    return true;
+}
+
+// -----------------------------------------------------------------------------
+/*!
     \fn void BleRcuController::cancelPairing()
 
     Cancels the pairing procedure if running.

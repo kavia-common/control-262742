@@ -199,6 +199,9 @@ void BleRcuPairingStateMachine::start(uint8_t filterByte, uint8_t pairingCode)
     // clear the target device
     m_targetAddress.clear();
 
+    // clear the list of addresses to filter for
+    m_pairingMacList.clear();
+
     // store the pairing code
     m_pairingCode = pairingCode;
     m_pairingMacHash = -1;
@@ -250,6 +253,9 @@ void BleRcuPairingStateMachine::startMacHash(uint8_t filterByte, uint8_t macHash
     // clear the pairing code
     m_pairingCode = -1;
 
+    // clear the list of addresses to filter for
+    m_pairingMacList.clear();
+
     // store the MAC hash
     m_pairingMacHash = macHash;
 
@@ -286,6 +292,9 @@ void BleRcuPairingStateMachine::start(const BleAddress &target, const string &na
     m_pairingCode = -1;
     m_pairingMacHash = -1;
 
+    // clear the list of addresses to filter for
+    m_pairingMacList.clear();
+
     // set the pairing prefix map to contain just the one name match
     m_supportedPairingNames.clear();
     m_supportedPairingNames.push_back(std::regex(name, std::regex_constants::ECMAScript));
@@ -297,6 +306,46 @@ void BleRcuPairingStateMachine::start(const BleAddress &target, const string &na
     m_pairingSucceeded = false;
     XLOGD_INFO("started pairing targeting %s", target.toString().c_str());
 }
+
+// -----------------------------------------------------------------------------
+/*!
+    Starts the state machine for pairing using the supplied \a list of addresses
+
+ */
+void BleRcuPairingStateMachine::startMacList(const std::vector<BleAddress> &macList)
+{
+    // sanity check
+    if (m_stateMachine.isRunning()) {
+        XLOGD_ERROR("scanner already running");
+        return;
+    }
+
+    // clear the target device
+    m_targetAddress.clear();
+
+    // store the pairing code
+    m_pairingCode = -1;
+    m_pairingMacHash = -1;
+
+    // create list of supported remotes regex to match to the name of the device
+    m_supportedPairingNames.clear();
+
+    // set the list of addresses to filter for
+    m_pairingMacList = macList;
+
+    // start the state machine
+    m_stateMachine.start();
+
+    m_pairingAttempts++;
+    m_pairingSucceeded = false;
+
+    XLOGD_INFO("starting pairing with a list of target addresses:");
+    for (const auto &address : macList) {
+        XLOGD_INFO("<%s>", address.toString().c_str());
+    }
+
+}
+
 
 // -----------------------------------------------------------------------------
 /*!
@@ -749,6 +798,24 @@ void BleRcuPairingStateMachine::processDevice(const BleAddress &address,
             XLOGD_INFO("MAC hash of this device = 0x%02X, name: %s, address: %s", macHash, name.c_str(), address.toString().c_str());
             if (m_pairingMacHash != macHash) {
                 return;
+            }
+        // Device not found through conventional means or MAC hash so let's check a mac address list
+        // Pairing via a mac address list clears supported names and the pairing mac hash
+        } else if (m_pairingMacList.size() != 0) {
+            if (m_pairingMacList.size() != 0) {
+                // check if the mac address matches any of the ones in the filter list (if it exists)
+                bool found = false;
+                for (const auto &filterAddress : m_pairingMacList) {
+                    if (address == filterAddress) {
+                        found = true;
+                        break;
+                    }
+                }
+
+                if (!found) {
+                    XLOGD_DEBUG("device with address %s is not in the mac address filter list - ignoring", address.toString().c_str());
+                    return;
+                }
             }
         } else {
             // log an error if we don't already have a target device

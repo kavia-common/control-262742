@@ -62,6 +62,7 @@ public:
 
     bool startPairing(uint8_t filterByte, uint8_t pairingCode) override;
     bool startPairingMacHash(uint8_t filterByte, uint8_t macHash) override;
+    bool startPairingWithList(const std::vector<BleAddress> &macAddrList) override;
 
     bool cancelPairing() override;
 

@@ -743,6 +743,24 @@ bool ctrlm_ble_rcu_interface_t::pairWithMacHash(unsigned int code)
     return true;
 }
 
+bool ctrlm_ble_rcu_interface_t::pairWithMacAddrs(const std::vector<uint64_t> &macAddrList)
+{
+    if (m_controller) {
+        std::vector<BleAddress> addresses;
+
+        for (const auto &mac : macAddrList) {
+            addresses.push_back(BleAddress(mac));
+        }
+        if (!m_controller->startPairingWithList(addresses)) {
+            BleRcuError error = m_controller->lastError();
+            XLOGD_ERROR("controller failed to start pairing, %s: %s", error.name().c_str(), error.message().c_str());
+            return false;
+        }
+        return true;
+    }
+    return false;
+}
+
 bool ctrlm_ble_rcu_interface_t::startScanning(int timeoutMs)
 {
     if (!m_controller) {

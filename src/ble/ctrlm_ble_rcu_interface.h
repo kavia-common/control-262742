@@ -88,11 +88,12 @@ public:
     void startKeyMonitorThread();
 
     bool handleAddedDevice(const BleAddress &address);
-    
+
     void handleDeepsleep(bool wakingUp);
 
     bool pairWithCode(unsigned int code);
     bool pairWithMacHash(unsigned int code);
+    bool pairWithMacAddrs(const std::vector<uint64_t> &macAddrList);
     bool startScanning(int timeoutMs);
     bool unpairDevice(uint64_t ieee_address);
 

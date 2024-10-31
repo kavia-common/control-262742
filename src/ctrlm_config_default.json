@@ -314,6 +314,10 @@
          "XR16v1",
          "XR19v1",
          "XRAv1"
+      ],
+      "methods" : [
+         "XCONF",
+         "THUNDER"
       ]
    },
    "vsdk" : {

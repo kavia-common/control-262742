@@ -73,6 +73,7 @@ public:
 
     virtual bool startPairing(uint8_t filterByte, uint8_t pairingCode) = 0;
     virtual bool startPairingMacHash(uint8_t filterByte, uint8_t macHash) = 0;
+    virtual bool startPairingWithList(const std::vector<BleAddress> &macAddrList) = 0;
     virtual bool cancelPairing() = 0;
 
     virtual bool isScanning() const = 0;

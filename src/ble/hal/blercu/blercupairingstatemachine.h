@@ -76,6 +76,7 @@ public:
     void start(uint8_t filterByte, uint8_t pairingCode);
     void start(const BleAddress &target, const std::string &name);
     void startMacHash(uint8_t filterByte, uint8_t macHash);
+    void startMacList(const std::vector<BleAddress> &macList);
     void stop();
 
 
@@ -139,7 +140,7 @@ private:
 
 private:
     std::shared_ptr<bool> m_isAlive;
-    
+
     const std::shared_ptr<BleRcuAdapter> m_adapter;
 
     std::vector<std::string> m_pairingPrefixFormats;
@@ -147,6 +148,7 @@ private:
     int m_pairingCode;
     int m_pairingMacHash;
     std::vector<std::regex> m_supportedPairingNames;
+    std::vector<BleAddress> m_pairingMacList;
 
     BleAddress m_targetAddress;
 
