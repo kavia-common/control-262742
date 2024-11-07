@@ -402,6 +402,10 @@ void ctrlm_obj_network_t::ind_process_voice_session_request(void *data, int size
   XLOGD_WARN("request is not valid for %s network", name_get());
 }
 
+void ctrlm_obj_network_t::ind_process_voice_session_first_audio_packet(void *data, int size){
+  XLOGD_WARN("request is not valid for %s network", name_get());
+}
+
 void ctrlm_obj_network_t::ind_process_voice_session_stop(void *data, int size){
   XLOGD_WARN("request is not valid for %s network", name_get());
 }
