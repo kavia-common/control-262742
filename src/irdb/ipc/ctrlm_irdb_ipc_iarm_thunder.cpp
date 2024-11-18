@@ -85,6 +85,18 @@ const char *ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_str(ctrlm_irdb_de
     return("INVALID");
 }
 
+bool ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_is_valid(const std::string av_dev_str, ctrlm_ir_device_type_t &ir_dev_type) {
+    bool ret = true;
+    if(av_dev_str == AMP) {
+        ir_dev_type = CTRLM_IR_DEVICE_AMP;
+    } else if (av_dev_str == TV) {
+        ir_dev_type = CTRLM_IR_DEVICE_TV;
+    } else {
+        ret = false;
+    }
+    return(ret);
+}
+
 IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_manufacturers(void *arg) {
     XLOGD_INFO("");
     ctrlm_main_iarm_call_json_t *call_data = static_cast<ctrlm_main_iarm_call_json_t *>(arg);
@@ -119,7 +131,10 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_manufacturers(void *arg) {
         return(IARM_RESULT_INVALID_PARAM);
     }
 
-    ir_dev_type = (av_dev_str == AMP) ? CTRLM_IR_DEVICE_AMP : CTRLM_IR_DEVICE_TV;
+    if(!ctrlm_irdb_dev_type_is_valid(av_dev_str, ir_dev_type)) {
+        XLOGD_ERROR("Invalid %s type <%s>", AV_DEV_TYPE, av_dev_str.c_str());
+        return(IARM_RESULT_INVALID_PARAM);
+    }
 
     dev_type = ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_from_iarm(ir_dev_type);
     if(dev_type != CTRLM_IRDB_DEV_TYPE_INVALID) {
@@ -195,7 +210,10 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_models(void *arg) {
         return(IARM_RESULT_INVALID_PARAM);
     }
 
-    ir_dev_type = (av_dev_str == AMP) ? CTRLM_IR_DEVICE_AMP : CTRLM_IR_DEVICE_TV;
+    if(!ctrlm_irdb_dev_type_is_valid(av_dev_str, ir_dev_type)) {
+        XLOGD_ERROR("Invalid %s type <%s>", AV_DEV_TYPE, av_dev_str.c_str());
+        return(IARM_RESULT_INVALID_PARAM);
+    }
 
     dev_type = ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_from_iarm(ir_dev_type);
     if(dev_type != CTRLM_IRDB_DEV_TYPE_INVALID) {
@@ -346,7 +364,10 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::get_ir_codes_by_names(void *arg) {
         model = "";
     }
 
-    ir_dev_type = (av_dev_str == "AMP") ? CTRLM_IR_DEVICE_AMP : CTRLM_IR_DEVICE_TV;
+    if(!ctrlm_irdb_dev_type_is_valid(av_dev_str, ir_dev_type)) {
+        XLOGD_ERROR("Invalid %s type <%s>", AV_DEV_TYPE, av_dev_str.c_str());
+        return(IARM_RESULT_INVALID_PARAM);
+    }
 
     dev_type = ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_from_iarm(ir_dev_type);
     if(dev_type != CTRLM_IRDB_DEV_TYPE_INVALID) {
@@ -434,7 +455,11 @@ IARM_Result_t ctrlm_irdb_ipc_iarm_thunder_t::set_ir_codes_by_name(void *arg) {
                                           CTRLM_MAIN_NETWORK_ID_ALL :
                                           ctrlm_network_id_get(static_cast<ctrlm_network_type_t>(network_type_val));
     ctrlm_controller_id_t controller_id = static_cast<ctrlm_controller_id_t>(remote_id);
-    ir_dev_type                         = (av_dev_str == "AMP") ? CTRLM_IR_DEVICE_AMP : CTRLM_IR_DEVICE_TV;
+
+    if(!ctrlm_irdb_dev_type_is_valid(av_dev_str, ir_dev_type)) {
+        XLOGD_ERROR("Invalid %s type <%s>", AV_DEV_TYPE, av_dev_str.c_str());
+        return(IARM_RESULT_INVALID_PARAM);
+    }
 
     dev_type = ctrlm_irdb_ipc_iarm_thunder_t::ctrlm_irdb_dev_type_from_iarm(ir_dev_type);
     if(dev_type != CTRLM_IRDB_DEV_TYPE_INVALID) {

@@ -34,6 +34,7 @@ public:
 
 protected:
     static ctrlm_irdb_dev_type_t ctrlm_irdb_dev_type_from_iarm(ctrlm_ir_device_type_t dev_type);
+    static bool ctrlm_irdb_dev_type_is_valid(const std::string av_dev_str, ctrlm_ir_device_type_t &ir_dev_type);
     static const char *ctrlm_irdb_dev_type_str(ctrlm_irdb_dev_type_t dev_type);
 
     static IARM_Result_t get_manufacturers(void *arg);
