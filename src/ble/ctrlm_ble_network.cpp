@@ -449,11 +449,7 @@ void ctrlm_obj_network_ble_t::req_process_voice_session_begin(void *data, int si
 
             if (false == success) {
                XLOGD_TELEMETRY("Failed to start voice streaming, ending voice session...");
-               ctrlm_get_voice_obj()->voice_session_end(network_id_get(), controller_id, CTRLM_VOICE_SESSION_END_REASON_OTHER_ERROR);
-
-               if (ble_rcu_interface_) {
-                  ble_rcu_interface_->stopAudioStreaming(ieee_address);
-               }
+               end_voice_session_for_controller(ieee_address, CTRLM_VOICE_SESSION_END_REASON_OTHER_ERROR);
             } else {
                dqm->params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
             }
@@ -466,7 +462,26 @@ void ctrlm_obj_network_ble_t::req_process_voice_session_begin(void *data, int si
    }
 }
 
-void ctrlm_obj_network_ble_t::req_process_voice_session_end(void *data, int size, uint32_t audioDuration) {
+bool ctrlm_obj_network_ble_t::end_voice_session_for_controller(uint64_t ieee_address, ctrlm_voice_session_end_reason_t reason, uint32_t audioDuration) {
+   ctrlm_controller_id_t controller_id;
+
+   if (!getControllerId(ieee_address, &controller_id)) {
+      XLOGD_ERROR("Controller doesn't exist!");
+      return false;
+   }
+
+   ctrlm_get_voice_obj()->voice_session_end(network_id_get(), controller_id, reason);
+
+   if (ble_rcu_interface_) {
+      if (!ble_rcu_interface_->stopAudioStreaming(ieee_address, audioDuration)) {
+         XLOGD_ERROR("failed to stop audio streaming");
+         return false;
+      }
+   }
+   return true;
+}
+
+void ctrlm_obj_network_ble_t::req_process_voice_session_end(void *data, int size) {
    XLOGD_DEBUG("Enter...");
    THREAD_ID_VALIDATE();
    ctrlm_main_queue_msg_voice_session_t *dqm = (ctrlm_main_queue_msg_voice_session_t *)data;
@@ -488,14 +503,8 @@ void ctrlm_obj_network_ble_t::req_process_voice_session_end(void *data, int size
          XLOGD_ERROR("Controller doesn't exist!");
          dqm->params->result = CTRLM_IARM_CALL_RESULT_ERROR_INVALID_PARAMETER;
       } else {
-         ctrlm_get_voice_obj()->voice_session_end(network_id_get(), controller_id, CTRLM_VOICE_SESSION_END_REASON_DONE);
-
-         if (ble_rcu_interface_) {
-            if (!ble_rcu_interface_->stopAudioStreaming(ieee_address, audioDuration)) {
-               XLOGD_ERROR("failed to stop audio streaming");
-            } else {
-               dqm->params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
-            }
+         if (end_voice_session_for_controller(dqm->params->ieee_address, CTRLM_VOICE_SESSION_END_REASON_DONE)) {
+            dqm->params->result = CTRLM_IARM_CALL_RESULT_SUCCESS;
          }
       }
    }
@@ -1863,21 +1872,13 @@ void ctrlm_obj_network_ble_t::ind_process_keypress(void *data, int size) {
                   XLOGD_INFO("CODE_VOICE_KEY button RELEASED event for device: %s duration <%lld ms>", controller->ieee_address_get().to_string().c_str(), audioDurationKeys);
                   XLOGD_INFO("------------------------------------------------------------------------");
                }
-               
-               ctrlm_voice_iarm_call_voice_session_t v_params;
-               v_params.ieee_address = dqm->ieee_address;
-
-               ctrlm_main_queue_msg_voice_session_t msg;
-               errno_t safec_rc = memset_s(&msg, sizeof(msg), 0, sizeof(msg));
-               ERR_CHK(safec_rc);
-               msg.params = &v_params;
 
                uint32_t audioDuration = 0;
                if(audioDurationKeys >= 0 && audioDurationKeys <= UINT32_MAX) {
                   audioDuration = audioDurationKeys;
                }
 
-               req_process_voice_session_end(&msg, sizeof(msg), audioDuration);
+               end_voice_session_for_controller(dqm->ieee_address, CTRLM_VOICE_SESSION_END_REASON_DONE, audioDuration);
             }
          }
       }

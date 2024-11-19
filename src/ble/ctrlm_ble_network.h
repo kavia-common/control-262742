@@ -142,7 +142,7 @@ public:
    virtual void                  req_process_controller_status(void *data, int size);
    
    virtual void                  req_process_voice_session_begin(void *data, int size);
-   virtual void                  req_process_voice_session_end(void *data, int size, uint32_t audioDuration = 0);
+   virtual void                  req_process_voice_session_end(void *data, int size);
 
    virtual void                  req_process_start_pairing(void *data, int size);
    virtual void                  req_process_pair_with_code(void *data, int size);
@@ -194,6 +194,7 @@ private:
    ctrlm_controller_id_t                     controller_add(ctrlm_hal_ble_rcu_data_t &rcu_data);
    ctrlm_controller_id_t                     controller_id_assign(void);
    ctrlm_controller_id_t                     get_last_used_controller(void);
+   bool                                      end_voice_session_for_controller(uint64_t ieee_address, ctrlm_voice_session_end_reason_t reason, uint32_t audioDuration = 0);
 
    json_t *                                  json_config_               = NULL;
    bool                                      upgrade_in_progress_       = false;
