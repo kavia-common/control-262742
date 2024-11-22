@@ -38,7 +38,7 @@
 
 using namespace std;
 
-const BleUuid GattInfraredService::m_serviceUuid(BleUuid::SkyQInfrared);
+const BleUuid GattInfraredService::m_serviceUuid(BleUuid::RdkInfrared);
 
 
 // -----------------------------------------------------------------------------
@@ -538,7 +538,7 @@ void GattInfraredService::onEnteredGetIrSignalsState()
     // Don't wait for actual ready event from each signal, because there are no
     // retries if it fails to read the descriptor of the signal, which means it will
     // hold up initialization of the remote indefinitely.
-    // Further, in the original Sky implementation of this, "ready" didn't mean that it
+    // Further, in the original implementation of this, "ready" didn't mean that it
     // successfully read the descriptor.  It simply meant that the request was sent to
     // read the descriptor.
     // So either way, doing this here is in line with the previous implementation

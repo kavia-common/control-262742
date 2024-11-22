@@ -172,17 +172,9 @@ void ctrlm_ir_controller_t::process_event_key(uint16_t key_code) {
    last_key_code_->set_value((uint64_t)key_code);
    last_key_time_update();
 
-
-   const uint8_t scc = ((scan_code_ >> 20) & 0x0f);
-   const uint8_t filterByte = ((scan_code_ >> 8) & 0xff);
-   const uint8_t commandCode = ((scan_code_ >> 0) & 0xff);
-
-   // Send pairing message to ctrlm main queue if pairing key code is received
-   if (scc == 5 && (key_code == KEY_CONNECT || key_code == KEY_BLUETOOTH)) {
-
-      XLOGD_DEBUG("received IR key for BLE pairing (scan code 0x%06x : scc=%02hhu, fb=%hhu code=%hhu)", 
-            scan_code_, scc, filterByte, commandCode);
-
+   if (key_code == KEY_BLUETOOTH || key_code == KEY_CONNECT) {
+      const uint8_t commandCode = (scan_code_ >> 0) & 0xff;
+      XLOGD_INFO("received IR key for BLE pairing (scan code 0x%06x : pairCode=%hhu)", scan_code_, commandCode);
 
       ctrlm_iarm_call_StartPairWithCode_params_t params;
       params.key_code = key_code;
@@ -277,7 +269,7 @@ static int ctrlm_ir_open_key_input_device(string name) {
                   XLOGD_DEBUG("Input device <%s> name: <%s> ID: bus %#x vendor %#x product %#x, phys = <%s>, unique = <%s>",keyInputFilename.c_str(),
                      libevdev_get_name(evdev),libevdev_get_id_bustype(evdev),libevdev_get_id_vendor(evdev),libevdev_get_id_product(evdev),libevdev_get_phys(evdev),libevdev_get_uniq(evdev));
                
-                  if (strstr(libevdev_get_name(evdev), name.c_str()) != NULL) {
+                  if (name.compare(libevdev_get_name(evdev)) == 0) {
                      libevdev_free(evdev);
                      evdev = NULL;
                      closedir(dir_p);
@@ -331,7 +323,7 @@ void* ctrlm_ir_key_monitor_thread(void *data) {
          if (0 > (input_device_fd = ctrlm_ir_open_key_input_device(input_device_name))) {
             // failed to open the key input device, maybe ctrlm started before the device was created.  Wait a bit and try again.
             ctrlm_timeout_destroy(&g_retry_input_open_timer_tag);
-            g_retry_input_open_timer_tag = ctrlm_timeout_create(30 * 1000, ctrlm_ir_retry_input_open, &msgq);
+            g_retry_input_open_timer_tag = ctrlm_timeout_create(5 * 1000, ctrlm_ir_retry_input_open, &msgq);
          }
       }
 
@@ -385,8 +377,17 @@ void* ctrlm_ir_key_monitor_thread(void *data) {
          ERR_CHK(safec_rc);
          ret = read(input_device_fd, (void*)&event, sizeof(event));
          if (ret < 0) {
-            // int errsv = errno;
-            // XLOGD_ERROR("Error reading event: error = <%d>, <%s>", errsv, strerror(errsv));
+            int errsv = errno;
+
+            if (errsv == ENODEV) {
+                // Receiving error ENODEV 19 "No such device" means the input device is no longer valid,
+                // so close fd and re-open
+                XLOGD_ERROR("error = <%d>, <%s>, closing and reopening device...", errsv, strerror(errsv));
+                if (input_device_fd >= 0) {
+                    close(input_device_fd);
+                    input_device_fd = -1;
+                }
+            }
          } else {
 
             switch (event.type) {

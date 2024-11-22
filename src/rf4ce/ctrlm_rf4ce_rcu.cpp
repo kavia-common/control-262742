@@ -39,8 +39,8 @@ using namespace std;
 #define KEY_COMBO_BACKLIGHT                   ((CTRLM_KEY_CODE_DIGIT_9 << 16) | (CTRLM_KEY_CODE_DIGIT_2 << 8) | (0))
 #define KEY_COMBO_AUDIO_THEME                 ((CTRLM_KEY_CODE_DIGIT_9 << 16) | (CTRLM_KEY_CODE_DIGIT_3 << 8) | (0))
 #define KEY_COMBO_MODE_IR_CLIP_ALT            ((CTRLM_KEY_CODE_DIGIT_9 << 16) | (CTRLM_KEY_CODE_DIGIT_6 << 8) | (CTRLM_KEY_CODE_DIGIT_0))
-#define KEY_COMBO_MODE_IR_MOTOROLA_ALT        ((CTRLM_KEY_CODE_DIGIT_9 << 16) | (CTRLM_KEY_CODE_DIGIT_6 << 8) | (CTRLM_KEY_CODE_DIGIT_1))
-#define KEY_COMBO_MODE_IR_CISCO_ALT           ((CTRLM_KEY_CODE_DIGIT_9 << 16) | (CTRLM_KEY_CODE_DIGIT_6 << 8) | (CTRLM_KEY_CODE_DIGIT_2))
+#define KEY_COMBO_MODE_IR_MOT_ALT             ((CTRLM_KEY_CODE_DIGIT_9 << 16) | (CTRLM_KEY_CODE_DIGIT_6 << 8) | (CTRLM_KEY_CODE_DIGIT_1))
+#define KEY_COMBO_MODE_IR_CIS_ALT             ((CTRLM_KEY_CODE_DIGIT_9 << 16) | (CTRLM_KEY_CODE_DIGIT_6 << 8) | (CTRLM_KEY_CODE_DIGIT_2))
 #define KEY_COMBO_POLL_FIRMWARE               ((CTRLM_KEY_CODE_DIGIT_9 << 16) | (CTRLM_KEY_CODE_DIGIT_6 << 8) | (CTRLM_KEY_CODE_DIGIT_4))
 #define KEY_COMBO_POLL_AUDIO_DATA             ((CTRLM_KEY_CODE_DIGIT_9 << 16) | (CTRLM_KEY_CODE_DIGIT_6 << 8) | (CTRLM_KEY_CODE_DIGIT_5))
 #define KEY_COMBO_RESET_SOFT                  ((CTRLM_KEY_CODE_DIGIT_9 << 16) | (CTRLM_KEY_CODE_DIGIT_8 << 8) | (CTRLM_KEY_CODE_DIGIT_0))
@@ -65,8 +65,8 @@ using namespace std;
 #define KEY_COMBO_XR16_BLINK_SOFTWARE_VERSION (CTRLM_KEY_CODE_MUTE)
 #define KEY_COMBO_DISCOVERY                   (CTRLM_KEY_CODE_MENU)
 #define KEY_COMBO_MODE_IR_CLIP                (CTRLM_KEY_CODE_OCAP_A)
-#define KEY_COMBO_MODE_IR_MOTOROLA            (CTRLM_KEY_CODE_OCAP_B)
-#define KEY_COMBO_MODE_IR_CISCO               (CTRLM_KEY_CODE_OCAP_C)
+#define KEY_COMBO_MODE_IR_MOT                 (CTRLM_KEY_CODE_OCAP_B)
+#define KEY_COMBO_MODE_IR_CIS                 (CTRLM_KEY_CODE_OCAP_C)
 #define KEY_COMBO_MODE_CLIP_DISCOVERY         (CTRLM_KEY_CODE_OCAP_D)
 
 typedef struct {
@@ -349,10 +349,10 @@ void ctrlm_obj_network_rf4ce_t::ind_process_data_rcu(ctrlm_main_queue_msg_rf4ce_
                      case KEY_COMBO_BLINK_BATTERY_LEVEL:    function = CTRLM_RCU_FUNCTION_BLINK_BATTERY_LEVEL;    break;
                      case KEY_COMBO_MODE_IR_CLIP_ALT:
                      case KEY_COMBO_MODE_IR_CLIP:           function = CTRLM_RCU_FUNCTION_MODE_IR_CLIP;           break;
-                     case KEY_COMBO_MODE_IR_MOTOROLA_ALT:
-                     case KEY_COMBO_MODE_IR_MOTOROLA:       function = CTRLM_RCU_FUNCTION_MODE_IR_MOTOROLA;       break;
-                     case KEY_COMBO_MODE_IR_CISCO_ALT:
-                     case KEY_COMBO_MODE_IR_CISCO:          function = CTRLM_RCU_FUNCTION_MODE_IR_CISCO;          break;
+                     case KEY_COMBO_MODE_IR_MOT_ALT:
+                     case KEY_COMBO_MODE_IR_MOT:            function = CTRLM_RCU_FUNCTION_MODE_IR_MOT;            break;
+                     case KEY_COMBO_MODE_IR_CIS_ALT:
+                     case KEY_COMBO_MODE_IR_CIS:            function = CTRLM_RCU_FUNCTION_MODE_IR_CIS;            break;
                      case KEY_COMBO_MODE_CLIP_DISCOVERY:    function = CTRLM_RCU_FUNCTION_MODE_CLIP_DISCOVERY;    break;
                      case KEY_COMBO_DISCOVERY: {
                         function = CTRLM_RCU_FUNCTION_DISCOVERY;
@@ -431,8 +431,8 @@ void ctrlm_obj_network_rf4ce_t::ind_process_data_rcu(ctrlm_main_queue_msg_rf4ce_
             }
 
             if(strncmp(controllers_[dqm->controller_id]->product_name_get().c_str(), "XR15", 4) == 0) {
-               if(function == CTRLM_RCU_FUNCTION_MODE_IR_MOTOROLA ||
-                  function == CTRLM_RCU_FUNCTION_MODE_IR_CISCO ||
+               if(function == CTRLM_RCU_FUNCTION_MODE_IR_MOT ||
+                  function == CTRLM_RCU_FUNCTION_MODE_IR_CIS ||
                   function == CTRLM_RCU_FUNCTION_BLINK_IR_DB_VERSION) {
                   XLOGD_WARN("Key Combo - Unsupported Function for XR15 <%s>", ctrlm_rcu_function_str(function));
                   function = CTRLM_RCU_FUNCTION_INVALID;
@@ -474,8 +474,8 @@ void ctrlm_obj_network_rf4ce_t::ind_process_data_rcu(ctrlm_main_queue_msg_rf4ce_
             if(function == CTRLM_RCU_FUNCTION_RESET_FACTORY    ||
                function == CTRLM_RCU_FUNCTION_RESET_RF         ||
                function == CTRLM_RCU_FUNCTION_MODE_IR_CLIP     ||
-               function == CTRLM_RCU_FUNCTION_MODE_IR_MOTOROLA ||
-               function == CTRLM_RCU_FUNCTION_MODE_IR_CISCO    ||
+               function == CTRLM_RCU_FUNCTION_MODE_IR_MOT      ||
+               function == CTRLM_RCU_FUNCTION_MODE_IR_CIS      ||
                function == CTRLM_RCU_FUNCTION_MODE_CLIP_DISCOVERY) {
                // Unbind the controller since it has effectively unpaired
                controller_unbind(dqm->controller_id, CTRLM_UNBIND_REASON_CONTROLLER_RESET);

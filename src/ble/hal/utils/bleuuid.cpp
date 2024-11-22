@@ -51,10 +51,10 @@ static bool g_ble_uuid_names_initialized = ble_uuid_names_init();
 bool ble_uuid_names_init(void)
 {
     XLOGD_INFO("adding default uuid names");
-    BleUuid(BleUuid::RdkVoice,                                std::string("Rdk Voice"));
-    BleUuid(BleUuid::SkyQInfrared,                            std::string("Rdk Infrared"));
-    BleUuid(BleUuid::SkyQFirmwareUpgrade,                     std::string("Rdk Firmware Upgrade"));
-    BleUuid(BleUuid::ComcastRemoteControl,                    std::string("Comcast Remote Control"));
+    BleUuid(BleUuid::RdkVoice,                                std::string("RDK Voice"));
+    BleUuid(BleUuid::RdkInfrared,                             std::string("RDK Infrared"));
+    BleUuid(BleUuid::RdkFirmwareUpgrade,                      std::string("RDK Firmware Upgrade"));
+    BleUuid(BleUuid::RdkRemoteControl,                        std::string("RDK Remote Control"));
     BleUuid(BleUuid::AudioCodecs,                             std::string("Audio Codecs"));
     BleUuid(BleUuid::AudioGain,                               std::string("Audio Gain"));
     BleUuid(BleUuid::AudioControl,                            std::string("Audio Control"));

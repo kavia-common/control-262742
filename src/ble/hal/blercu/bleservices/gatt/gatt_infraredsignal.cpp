@@ -395,7 +395,7 @@ void GattInfraredSignal::onEnteredInitialisingState()
 
                         These signals are expect to only be used within a certain time period after the 
                         Input Selection button is pressed, the intention is for them to be used to navigate 
-                        a TV's input selection user interface. Sky currently doesn't mandate any special 
+                        a TV's input selection user interface. There currently isn't any special 
                         handling for these buttons, this may change in future to maintain consistent 
                         behaviour across vendors.
                         */

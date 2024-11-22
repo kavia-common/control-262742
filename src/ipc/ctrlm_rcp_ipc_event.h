@@ -21,6 +21,7 @@
 
 #include <string>
 #include <map>
+#include <vector>
 #include "ctrlm_ipc.h"
 #include "ctrlm_attr_general.h"
 #include "jansson.h"

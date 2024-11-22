@@ -632,17 +632,10 @@ void ctrlm_voice_endpoint_ws_nextgen_t::ctrlm_voice_handler_ws_nextgen_server_me
 
 // Static Helper Functions
 const char *controller_name_to_audio_model(const char *controller) {
-    if(!strncmp(controller, "XR19-", 5)) {
-        return(NEXTGEN_AUDIO_MODEL_HF);
-    } else if(!strncmp(controller, "AX062", 5)) { //xi6v
-        return(NEXTGEN_AUDIO_MODEL_HF);
-    }
     return(NEXTGEN_AUDIO_MODEL_PTT);
 }
 const char *controller_name_to_audio_profile(const char *controller) {
-    if(!strncmp(controller, "XR19-", 5)) {
-        return("XR19");
-    } else if(!strncmp(controller, "XR11-", 5)) {
+    if(!strncmp(controller, "XR11-", 5)) {
         return("XR11");
     } else if(!strncmp(controller, "XR15-1", 6)) {
         return("XR15");
@@ -650,8 +643,6 @@ const char *controller_name_to_audio_profile(const char *controller) {
         return("XR15V2");
     } else if(!strncmp(controller, "XR16-", 5)) {
         return("XR16");
-    } else if(!strncmp(controller, "AX062", 5)) { //xi6v
-        return("XI6V");
     } else if(!strncmp(controller, "XRA-", 4)) {
         return("XRA");
     } else if(strlen(controller) == 0) {

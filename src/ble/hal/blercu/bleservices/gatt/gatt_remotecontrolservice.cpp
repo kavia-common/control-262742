@@ -39,7 +39,7 @@
 #include "ble/ctrlm_ble_utils.h"
 
 
-const BleUuid GattRemoteControlService::m_serviceUuid(BleUuid::ComcastRemoteControl);
+const BleUuid GattRemoteControlService::m_serviceUuid(BleUuid::RdkRemoteControl);
 const BleUuid GattRemoteControlService::m_unpairReasonCharUuid(BleUuid::UnpairReason);
 const BleUuid GattRemoteControlService::m_rebootReasonCharUuid(BleUuid::RebootReason);
 const BleUuid GattRemoteControlService::m_rcuActionCharUuid(BleUuid::RcuAction);

@@ -250,8 +250,8 @@ typedef enum {
    CTRLM_RCU_FUNCTION_BLINK_BATTERY_LEVEL    = 15, ///< <setup><999> Blink the battery level
    CTRLM_RCU_FUNCTION_DISCOVERY              = 16, ///< <setup><XFINITY> Discovery Request
    CTRLM_RCU_FUNCTION_MODE_IR_CLIP           = 17, ///< <setup><A> Clip mode
-   CTRLM_RCU_FUNCTION_MODE_IR_MOTOROLA       = 18, ///< <setup><B> Motorola
-   CTRLM_RCU_FUNCTION_MODE_IR_CISCO          = 19, ///< <setup><C> Cisco Mode
+   CTRLM_RCU_FUNCTION_MODE_IR_MOT            = 18, ///< <setup><B> Mot
+   CTRLM_RCU_FUNCTION_MODE_IR_CIS            = 19, ///< <setup><C> Cis Mode
    CTRLM_RCU_FUNCTION_MODE_CLIP_DISCOVERY    = 20, ///< <setup><D> Clip Discovery mode
    CTRLM_RCU_FUNCTION_IR_DB_TV_SELECT        = 21, ///< <setup><1####> TV code select
    CTRLM_RCU_FUNCTION_IR_DB_AVR_SELECT       = 22, ///< <setup><3####> AVR code select

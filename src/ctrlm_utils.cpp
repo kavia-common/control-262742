@@ -28,6 +28,9 @@
 #include "ctrlm.h"
 #include "ctrlm_utils.h"
 #include <xr_mq.h>
+#include <map>
+#include <linux/input.h>
+
 // dsMgr includes
 #include "host.hpp"
 #include "exception.hpp"
@@ -597,8 +600,8 @@ const char *ctrlm_rcu_function_str(ctrlm_rcu_function_t function) {
       case CTRLM_RCU_FUNCTION_BLINK_BATTERY_LEVEL:    return("BLINK_BATTERY_LEVEL");
       case CTRLM_RCU_FUNCTION_DISCOVERY:              return("DISCOVERY");
       case CTRLM_RCU_FUNCTION_MODE_IR_CLIP:           return("MODE_IR_CLIP");
-      case CTRLM_RCU_FUNCTION_MODE_IR_MOTOROLA:       return("MODE_IR_MOTOROLA");
-      case CTRLM_RCU_FUNCTION_MODE_IR_CISCO:          return("MODE_IR_CISCO");
+      case CTRLM_RCU_FUNCTION_MODE_IR_MOT:            return("MODE_IR_MOT");
+      case CTRLM_RCU_FUNCTION_MODE_IR_CIS:            return("MODE_IR_CIS");
       case CTRLM_RCU_FUNCTION_MODE_CLIP_DISCOVERY:    return("MODE_CLIP_DISCOVERY");
       case CTRLM_RCU_FUNCTION_IR_DB_TV_SELECT:        return("IR_DB_TV_SELECT");
       case CTRLM_RCU_FUNCTION_IR_DB_AVR_SELECT:       return("IR_DB_AVR_SELECT");
@@ -1313,13 +1316,13 @@ static const map<uint16_t, tuple<const char*, const char*>> ctrlm_linux_key_name
    {KEY_F12,           {"FFwd",                 "FFwd"}},
    {KEY_F7,            {"Record",               "Record"}},
    {KEY_F3,            {"Search",               "Search"}},
-   {KEY_F6,            {"Sky",                  "Sky"}},
+   {KEY_F6,            {"Provider",             "Provider"}},
    {KEY_F14,           {"Quick Access",         "Quick Access"}},
    {KEY_KPRIGHTPAREN,  {"App 1",                "App 1"}}, // APP key for LLAMA
    {KEY_KPLEFTPAREN,   {"App 2",                "App 2"}}, // APP key for LLAMA
    {KEY_KPCOMMA,       {"App 3",                "App 3"}}, // APP key for LLAMA
-   {KEY_CONNECT,       {"Comcast BLE Pairing",  "Comcast BLE Pairing"}},
-   {KEY_BLUETOOTH,     {"Sky BLE Pairing",      "Sky BLE Pairing"}},
+   {KEY_CONNECT,       {"US BLE Pairing",       "US BLE Pairing"}},
+   {KEY_BLUETOOTH,     {"EU BLE Pairing",       "EU BLE Pairing"}},
    {KEY_VOLUMEDOWN,    {"Vol Down",             "Vol Down"}},
    {KEY_VOLUMEUP,      {"Vol Up",               "Vol Up"}},
    {KEY_RECORD,        {"Record",               "Record"}},

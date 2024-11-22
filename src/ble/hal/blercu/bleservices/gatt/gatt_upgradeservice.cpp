@@ -143,7 +143,7 @@ void GattUpgradeService::init()
  */
 BleUuid GattUpgradeService::uuid()
 {
-    return BleUuid(BleUuid::SkyQFirmwareUpgrade);
+    return BleUuid(BleUuid::RdkFirmwareUpgrade);
 }
 
 // -----------------------------------------------------------------------------

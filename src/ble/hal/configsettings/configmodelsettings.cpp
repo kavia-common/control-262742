@@ -443,7 +443,7 @@ std::string ConfigModelSettings::pairingNameFormat() const
 
 // -----------------------------------------------------------------------------
 /*!
-    Returns a regex that can be used to match a SkyQ RCU device in pairing
+    Returns a regex that can be used to match a RCU device in pairing
     mode during a scan.
 
     This is different from the \a pairingNameFormat() in that is a printf

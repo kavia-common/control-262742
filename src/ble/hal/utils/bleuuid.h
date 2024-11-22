@@ -50,9 +50,9 @@ public:
 
     enum CustomRdkServiceType {
         RdkVoice = 0xf800,
-        SkyQInfrared = 0xf801,
-        SkyQFirmwareUpgrade = 0xf802,
-        ComcastRemoteControl = 0xf803,
+        RdkInfrared = 0xf801,
+        RdkFirmwareUpgrade = 0xf802,
+        RdkRemoteControl = 0xf803,
     };
 
 

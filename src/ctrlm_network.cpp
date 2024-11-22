@@ -20,6 +20,7 @@
 #include <stdio.h>
 #include <glib.h>
 #include <string.h>
+#include <vector>
 #include "ctrlm.h"
 #include "ctrlm_log.h"
 #include "ctrlm_network.h"

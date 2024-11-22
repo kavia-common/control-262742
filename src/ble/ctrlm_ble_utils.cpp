@@ -104,7 +104,7 @@ string ctrlm_ble_utils_BuildDBusDeviceObjectPath(const char *path_base, unsigned
 
 unsigned long long ctrlm_ble_utils_GetIEEEAddressFromObjPath(std::string obj_path)
 {
-    // Dbus object path is of the form /com/sky/blercu/device_E8_0F_C8_10_33_D8
+    // Dbus object path is of the form .../blercu/device_E8_0F_C8_10_33_D8
     // Parse out the IEEE address
 
     string addr_start_delim("device_");

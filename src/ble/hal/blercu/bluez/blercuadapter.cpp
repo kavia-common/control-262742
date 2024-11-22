@@ -69,12 +69,10 @@ static gboolean onDiscoveryWatchdog(gpointer user_data);
 
     The adapter availability events should also also never really happen on a
     stable running system, an adapter refers to the bluetooth device on the
-    host.  On Sky STB's this is always present, there is no hotplugging of
-    bluetooth adapters.  However the state changes are handled in this object
+    host.  On current STB's this is always present, there is no hotplugging of
+    bluetooth adapters with the possible exception of brief periods when waking
+    from deepsleep.  However the state changes are handled in this object
     in case the adapter had to be reset for any reason.
-
-
-
  */
 
 
@@ -1701,14 +1699,14 @@ void BleRcuAdapterBluez::onDeviceReadyChanged(const BleAddress &address,
             m_hciSocket = HciSocket::create(0, -1);
         }
 
-        if (m_hciSocket && m_hciSocket->isValid() && it->second->name() == "Platco PR1") {
-            // We have a Platco RCU, find the HCI handle and send VSC to BT/Wifi chip
+        if (m_hciSocket && m_hciSocket->isValid()) {
+            // Find the HCI handle and send VSC to BT/Wifi chip
             const auto deviceInfos = m_hciSocket->getConnectedDevices();
             for (const auto &deviceInfo : deviceInfos) {
                 XLOGD_INFO("found connected device %s", deviceInfo.address.toString().c_str());
 
                 if (address == deviceInfo.address) {
-                    XLOGD_INFO("HCI connection handle: %u, device: %s is a Platco remote, sending " 
+                    XLOGD_INFO("HCI connection handle: %u, device: %s, sending " 
                         "VSC to increase BT data capability in the chip BT/WIFI coexistence engine. ",
                         deviceInfo.handle, deviceInfo.address.toString().c_str());
 
