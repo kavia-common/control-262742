@@ -259,9 +259,7 @@ typedef struct {
    vector<ctrlm_thread_monitor_t>     monitor_threads;
    int                                return_code;
    ctrlm_voice_t                     *voice_session;
-#ifdef IRDB_ENABLED
    ctrlm_irdb_t                      *irdb;
-#endif
    ctrlm_telemetry_t                 *telemetry;
    ctrlm_cs_values_t                  cs_values;
 #ifdef AUTH_ENABLED
@@ -830,12 +828,10 @@ int main(int argc, char *argv[]) {
 
    vsdk_term();
 
-   #ifdef IRDB_ENABLED
    if(g_ctrlm.irdb != NULL) {
       delete g_ctrlm.irdb;
       g_ctrlm.irdb = NULL;
    }
-   #endif
 
    sem_destroy(&g_ctrlm.service_access_token_semaphore);
 
@@ -1326,10 +1322,8 @@ void ctrlm_device_type_loaded(ctrlm_device_type_t device_type) {
 
       g_ctrlm.voice_session->voice_stb_data_device_type_set(g_ctrlm.device_type);
 
-      #ifdef IRDB_ENABLED
       XLOGD_INFO("create IRDB object");
       g_ctrlm.irdb = ctrlm_irdb_create((g_ctrlm.device_type == CTRLM_DEVICE_TYPE_TV) ? true : false);
-      #endif
 
       ctrlm_main_has_device_type_set(true);
    }
@@ -4760,11 +4754,7 @@ gboolean ctrlm_main_successful_init_get(void) {
 }
 
 ctrlm_irdb_t* ctrlm_main_irdb_get() {
-#ifdef IRDB_ENABLED
    return(g_ctrlm.irdb);
-#else
-   return(NULL);
-#endif
 }
 
 ctrlm_auth_t* ctrlm_main_auth_get() {
