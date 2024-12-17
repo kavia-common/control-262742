@@ -1299,7 +1299,7 @@ static const map<uint16_t, tuple<const char*, const char*>> ctrlm_linux_key_name
    {KEY_F22,           {"Accessibility",        "Accessibility"}},
    {KEY_F8,            {"Voice",                "Voice"}},
    {KEY_ESC,           {"Dismiss",              "Dismiss"}},
-   {KEY_F9,            {"Info",                 "Info"}},
+   {KEY_F9,            {"Quick Access Menu",    "Quick Access Menu"}},
    {KEY_BATTERY,       {"Battery Low",          "Battery Low"}},
    {KEY_F16,           {"Plus",                 "Plus"}},
    {KEY_F13,           {"Option",               "Option"}},
