@@ -202,8 +202,15 @@ void ctrlm_ble_rcu_interface_t::setGMainLoop(GMainLoop* main_loop)
 std::vector<uint64_t> ctrlm_ble_rcu_interface_t::registerDevices()
 {
     XLOGD_INFO("Get list of currently connected devices, and register RCU Device interface DBus signal handlers...");
-    auto devices = m_controller->managedDevices();
+
     vector<uint64_t> ret;
+
+    if (!m_controller) {
+        XLOGD_ERROR("m_controller is NULL!!!");
+        return ret;
+    }
+
+    auto devices = m_controller->managedDevices();
 
     for (auto const &device : devices) {
         XLOGD_INFO("Setting up BLE interface for %s", device.toString().c_str());
@@ -628,6 +635,11 @@ ctrlm_hal_ble_rcu_data_t ctrlm_ble_rcu_interface_t::getAllDeviceProperties(uint6
     errno_t safec_rc = memset_s(&ret, sizeof(ret), 0, sizeof(ret)); ERR_CHK(safec_rc);
 
     ret.ieee_address = ieee_address;
+
+    if (!m_controller) {
+        XLOGD_ERROR("m_controller is NULL!!!");
+        return ret;
+    }
     
     shared_ptr<BleRcuDevice> device = m_controller->managedDevice(ieee_address);
 
@@ -687,6 +699,11 @@ ctrlm_hal_ble_rcu_data_t ctrlm_ble_rcu_interface_t::getAllDeviceProperties(uint6
 
 bool ctrlm_ble_rcu_interface_t::pairWithCode(unsigned int code)
 {
+    if (!m_controller) {
+        XLOGD_ERROR("m_controller is NULL!!!");
+        return false;
+    }
+
     if (!m_controller->startPairing(0, (uint8_t) code)) {
         BleRcuError error = m_controller->lastError();
 
@@ -705,6 +722,11 @@ bool ctrlm_ble_rcu_interface_t::pairWithCode(unsigned int code)
 
 bool ctrlm_ble_rcu_interface_t::pairWithMacHash(unsigned int code)
 {
+    if (!m_controller) {
+        XLOGD_ERROR("m_controller is NULL!!!");
+        return false;
+    }
+
     if (!m_controller->startPairingMacHash(0, (uint8_t) code)) {
         BleRcuError error = m_controller->lastError();
 
@@ -723,16 +745,18 @@ bool ctrlm_ble_rcu_interface_t::pairWithMacHash(unsigned int code)
 
 bool ctrlm_ble_rcu_interface_t::startScanning(int timeoutMs)
 {
-    XLOGD_INFO("starting BLE scan with timeout %dms", timeoutMs);
-    if (m_controller) {
-        if (!m_controller->startScanning(timeoutMs)) {
-            BleRcuError error = m_controller->lastError();
-            XLOGD_ERROR("controller failed to start scan, %s: %s", error.name().c_str(), error.message().c_str());
-            return false;
-        }
-        return true;
+    if (!m_controller) {
+        XLOGD_ERROR("m_controller is NULL!!!");
+        return false;
     }
-    return false;
+
+    XLOGD_INFO("starting BLE scan with timeout %dms", timeoutMs);
+    if (!m_controller->startScanning(timeoutMs)) {
+        BleRcuError error = m_controller->lastError();
+        XLOGD_ERROR("controller failed to start scan, %s: %s", error.name().c_str(), error.message().c_str());
+        return false;
+    }
+    return true;
 }
 
 bool ctrlm_ble_rcu_interface_t::unpairDevice(uint64_t ieee_address)
@@ -1365,9 +1389,15 @@ bool ctrlm_ble_rcu_interface_t::cancelUpgrade(uint64_t ieee_address)
 
 std::vector<uint64_t> ctrlm_ble_rcu_interface_t::getManagedDevices()
 {
+    vector<uint64_t> ret;
+
+    if (!m_controller) {
+        XLOGD_ERROR("m_controller is NULL!!!");
+        return ret;
+    }
+
     XLOGD_INFO("Get list of currently managed devices");
     auto devices = m_controller->managedDevices();
-    vector<uint64_t> ret;
 
     for (auto const &device : devices) {
         ret.push_back(device.toUInt64());
