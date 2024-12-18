@@ -94,7 +94,6 @@ if(BLE_ENABLED)
       ble/hal/blercu/blercucontroller.cpp
       ble/hal/blercu/blercuerror.cpp
       ble/hal/blercu/blercupairingstatemachine.cpp
-      ble/hal/blercu/blercuscannerstatemachine.cpp
       ble/hal/blercu/bleservices/blercuservicesfactory.cpp
       ble/hal/blercu/btrmgradapter.cpp	  
       ble/hal/blercu/bleservices/gatt/gatt_audiopipe.cpp

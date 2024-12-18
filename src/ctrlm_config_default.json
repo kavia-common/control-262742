@@ -221,10 +221,12 @@
    "network_ble" : {
       "timeouts": {
          "discovery": 15000,
-         "pair": 15000,
+         "pair": 20000,
          "setup": 60000,
          "unpair": 20000
-      }
+      },
+      "models": [
+      ]
    },
    "network_ip" : {
    },

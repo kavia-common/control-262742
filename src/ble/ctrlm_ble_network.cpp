@@ -530,7 +530,7 @@ void ctrlm_obj_network_ble_t::req_process_start_pairing(void *data, int size) {
       if (ble_rcu_interface_) {
          bool ret = true;
          if (dqm->params->ieee_address_list.size() == 0) {
-            if(!ble_rcu_interface_->startScanning(dqm->params->timeout * 1000)) {
+            if(!ble_rcu_interface_->pairAutoWithTimeout(dqm->params->timeout * 1000)) {
                XLOGD_ERROR("failed to start BLE remote scan");
                ret = false;
             }

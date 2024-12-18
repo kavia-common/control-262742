@@ -102,9 +102,8 @@ ctrlm_ble_rcu_interface_t::~ctrlm_ble_rcu_interface_t()
 void ctrlm_ble_rcu_interface_t::shutdown()
 {
     if (m_controller && m_adapter) {
-        XLOGD_INFO("Cancelling pairing and scanning state machines...");
+        XLOGD_INFO("Cancelling pairing state machine...");
         m_controller->cancelPairing();
-        m_controller->cancelScanning();
 
         XLOGD_INFO("Checking if bluez adapter is trying to discover...");
         if (m_adapter->isDiscovering()) {
@@ -704,7 +703,7 @@ bool ctrlm_ble_rcu_interface_t::pairWithCode(unsigned int code)
         return false;
     }
 
-    if (!m_controller->startPairing(0, (uint8_t) code)) {
+    if (!m_controller->startPairingWithCode((uint8_t) code)) {
         BleRcuError error = m_controller->lastError();
 
         // Remote will continually send out IR pairing signals until the BLE pair request
@@ -727,7 +726,7 @@ bool ctrlm_ble_rcu_interface_t::pairWithMacHash(unsigned int code)
         return false;
     }
 
-    if (!m_controller->startPairingMacHash(0, (uint8_t) code)) {
+    if (!m_controller->startPairingWithMacHash((uint8_t) code)) {
         BleRcuError error = m_controller->lastError();
 
         // Remote will continually send out IR pairing signals until the BLE pair request
@@ -761,15 +760,15 @@ bool ctrlm_ble_rcu_interface_t::pairWithMacAddrs(const std::vector<uint64_t> &ma
     return false;
 }
 
-bool ctrlm_ble_rcu_interface_t::startScanning(int timeoutMs)
+bool ctrlm_ble_rcu_interface_t::pairAutoWithTimeout(int timeoutMs)
 {
     if (!m_controller) {
         XLOGD_ERROR("m_controller is NULL!!!");
         return false;
     }
 
-    XLOGD_INFO("starting BLE scan with timeout %dms", timeoutMs);
-    if (!m_controller->startScanning(timeoutMs)) {
+    XLOGD_INFO("Starting BLE auto pairing procedure with timeout %dms.  Will attempt to pair with the first discovered supported device.", timeoutMs);
+    if (!m_controller->startPairingAutoWithTimeout(timeoutMs)) {
         BleRcuError error = m_controller->lastError();
         XLOGD_ERROR("controller failed to start scan, %s: %s", error.name().c_str(), error.message().c_str());
         return false;
