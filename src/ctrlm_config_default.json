@@ -227,7 +227,6 @@
    },
    "voice" : {
       "enable"                           :      true,
-      "url_vrex"                         : "",
       "url_src_ptt"                      : "",
       "url_src_ff"                       : "",
       "url_src_mic_tap"                  : "",
