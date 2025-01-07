@@ -83,7 +83,6 @@ set(BUILD_SYSTEM "NONE" CACHE STRING "Specify the Build System being used")
 set_property(CACHE BUILD_SYSTEM PROPERTY STRINGS "NONE" "YOCTO")
 
 # BUILD VARIABLES
-set(IR_INPUT_DEVICE_NAME "NONE" CACHE STRING "IR input device name")
 set(BEEP_ON_KWD_FILE "NONE" CACHE STRING "Keyword Beep file name")
 set(CTRLM_HAL_RF4CE_API_VERSION "0" CACHE STRING "RF4CE HAL API version")
 
@@ -228,10 +227,6 @@ endif()
 
 if(FDC_ENABLED)
    add_compile_definitions(PUBLIC FDC_ENABLED)
-endif()
-
-if(IR_INPUT_DEVICE_NAME)
-   add_definitions(-DIR_INPUT_DEVICE_NAME=\"${IR_INPUT_DEVICE_NAME}\")
 endif()
 
 if(IP_ENABLED)
