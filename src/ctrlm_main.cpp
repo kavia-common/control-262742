@@ -2115,9 +2115,6 @@ gboolean ctrlm_networks_pre_init(json_t *json_obj_net_rf4ce, json_t *json_config
    g_ctrlm.network_type[network_id]       = g_ctrlm.networks[network_id]->type_get();
    #endif
 
-   #ifdef CTRLM_NETWORK_IP
-   ctrlm_ip_network_create();
-   #endif
    vendor_network_opts_t vendor_network_opts;
    vendor_network_opts.ignore_mask    = 0;
    vendor_network_opts.mask_key_codes = g_ctrlm.mask_pii;
