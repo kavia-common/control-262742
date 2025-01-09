@@ -1366,7 +1366,7 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
         return(VOICE_SESSION_RESPONSE_FAILURE);
     }
 
-    if(CTRLM_VOICE_STATE_SRC_WAITING == session->state_src) {
+    if(CTRLM_VOICE_STATE_SRC_WAITING == session->state_src && !(session->controller_id == controller_id && session->requested_more_audio)) {
         // Remove controller status read timeout
         if(session->timeout_ctrl_cmd_status_read > 0) {
             g_source_remove(session->timeout_ctrl_cmd_status_read);
@@ -1378,11 +1378,13 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
         XLOGD_INFO("Waiting on the results from previous session, aborting this and continuing..");
         xrsr_session_terminate(voice_device_to_xrsr(session->voice_device)); // Synchronous - this will take a bit of time.  Might need to revisit this down the road.
     }
+    bool request_new_session = true;
     if(session->state_src == CTRLM_VOICE_STATE_SRC_STREAMING || session->state_dst != CTRLM_VOICE_STATE_DST_READY) { // Voice session is in progress
         if(session->controller_id == controller_id) { // session in progress with same controller
             if(session->requested_more_audio) { // More audio in the same session
                 XLOGD_WARN("Session in progress with same controller - src <%s> dst <%s>, sending more audio.", ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
                 session->requested_more_audio = false;
+                request_new_session = false;
             } else { // Cancel current speech router session
                 XLOGD_WARN("Session in progress with same controller - src <%s> dst <%s>, aborting this and continuing..", ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
                 xrsr_session_terminate(voice_device_to_xrsr(session->voice_device)); // Synchronous - this will take a bit of time.  Might need to revisit this down the road.
@@ -1457,7 +1459,7 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
        }
     } else {
         XLOGD_INFO("Requesting the speech router start a session with audio fd <%d>", fds[PIPE_READ]);
-        if(session->state_src == CTRLM_VOICE_STATE_SRC_STREAMING || session->state_dst != CTRLM_VOICE_STATE_DST_READY) {
+        if(session->state_src == CTRLM_VOICE_STATE_SRC_STREAMING || ((session->state_dst != CTRLM_VOICE_STATE_DST_READY) && (session->state_dst != CTRLM_VOICE_STATE_DST_OPENED))) { // DST_OPENED occurs when the session is in progress and more audio is requested
             XLOGD_ERROR("unable to accept an audio fd session due to current session - state src <%s> dst <%s>.", ctrlm_voice_state_src_str(session->state_src), ctrlm_voice_state_dst_str(session->state_dst));
             return VOICE_SESSION_RESPONSE_BUSY;
         }
@@ -1473,20 +1475,26 @@ ctrlm_voice_session_response_status_t ctrlm_voice_t::voice_session_req(ctrlm_net
             } // set to non-blocking
         }
 
-        request_params.type = XRSR_SESSION_REQUEST_TYPE_AUDIO_FD;
-        request_params.value.audio_fd.audio_fd     = fds[PIPE_READ];
-        request_params.value.audio_fd.audio_format = voice_format_to_xrsr(format);
-        request_params.value.audio_fd.callback     = (create_pipe) ? NULL : ctrlm_voice_data_post_processing_cb; // RF4CE does not use pipe read callback
-        request_params.value.audio_fd.user_data    = (create_pipe) ? NULL : (void *)this;
+        if(request_new_session) {
+            request_params.type = XRSR_SESSION_REQUEST_TYPE_AUDIO_FD;
+            request_params.value.audio_fd.audio_fd     = fds[PIPE_READ];
+            request_params.value.audio_fd.audio_format = voice_format_to_xrsr(format);
+            request_params.value.audio_fd.callback     = (create_pipe) ? NULL : ctrlm_voice_data_post_processing_cb; // RF4CE does not use pipe read callback
+            request_params.value.audio_fd.user_data    = (create_pipe) ? NULL : (void *)this;
 
-        if(false == xrsr_session_request(voice_device_to_xrsr(device_type), voice_format_to_xrsr(format), request_params, uuid, false, false)) {
-            XLOGD_TELEMETRY("Failed to acquire voice session");
-            this->voice_session_notify_abort(network_id, controller_id, 0, CTRLM_VOICE_SESSION_ABORT_REASON_BUSY);
-            if(create_pipe) {
-                close(fds[PIPE_WRITE]);
-                close(fds[PIPE_READ]);
+            if(false == xrsr_session_request(voice_device_to_xrsr(device_type), voice_format_to_xrsr(format), request_params, uuid, false, false)) {
+                XLOGD_TELEMETRY("Failed to acquire voice session");
+                this->voice_session_notify_abort(network_id, controller_id, 0, CTRLM_VOICE_SESSION_ABORT_REASON_BUSY);
+                if(create_pipe) {
+                    close(fds[PIPE_WRITE]);
+                    close(fds[PIPE_READ]);
+                }
+                return(VOICE_SESSION_RESPONSE_BUSY);
             }
-            return(VOICE_SESSION_RESPONSE_BUSY);
+        } else if(create_pipe) { // RF4CE controllers already have the fd so make the call to update it here for secondary audio streams
+            if(false == xrsr_session_audio_fd_set(voice_device_to_xrsr(device_type), fds[PIPE_READ], voice_format_to_xrsr(format), NULL, NULL)) {
+                XLOGD_ERROR("Failed setting audio fd");
+            }
         }
     }
 
