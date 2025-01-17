@@ -871,18 +871,26 @@ bool ctrlm_ble_rcu_interface_t::writeAdvertisingConfig(uint64_t ieee_address,
                                                        int *customList,
                                                        int customListSize)
 {
+    // This method will wait for the operation to complete, so init a semaphore
+    sem_t semaphore;
+    
+    bool success = false;
+    
     BleAddress address(ieee_address);
 
     // lambda invoked when the request returns
-    auto replyHandler = [this, address](PendingReply<> *reply) mutable
+    auto replyHandler = [this, &semaphore, &success, address](PendingReply<> *reply) mutable
         {
             // check for errors (only for logging)
             if (reply->isError()) {
                 XLOGD_ERROR("%s: writeAdvertisingConfig failed due to <%s>", 
                         address.toString().c_str(), reply->errorMessage().c_str());
+                success = false;
             } else {
                 XLOGD_INFO("successfully wrote RCU advertising config on remote %s", address.toString().c_str());
+                success = true;
             }
+            sem_post(&semaphore);
         };
 
 
@@ -891,6 +899,8 @@ bool ctrlm_ble_rcu_interface_t::writeAdvertisingConfig(uint64_t ieee_address,
     if (m_controller) {
         const auto device = m_controller->managedDevice(address);
         if (device) {
+
+            sem_init(&semaphore, 0, 0);
 
             vector<uint8_t> listConverted;
             if (config == CTRLM_RCU_WAKEUP_CONFIG_CUSTOM && customList != NULL) {
@@ -901,13 +911,13 @@ bool ctrlm_ble_rcu_interface_t::writeAdvertisingConfig(uint64_t ieee_address,
             }
             device->writeAdvertisingConfig((uint8_t)config, listConverted, PendingReply<>(m_isAlive, replyHandler));
 
-            return true;
-        } else {
-            return false;
+
+            // Wait for the result semaphore to be signaled
+            sem_wait(&semaphore);
+            sem_destroy(&semaphore);
         }
-    } else {
-        return false;
     }
+    return success;
 }
 
 
