@@ -29,8 +29,9 @@ using namespace rcp_net_status_json_keys;
 
 std::mutex                                     ctrlm_rcp_ipc_iarm_thunder_t::instance_mutex_;
 std::atomic_bool                               ctrlm_rcp_ipc_iarm_thunder_t::atomic_running_{false};
-std::unique_ptr<ctrlm_rcp_ipc_iarm_thunder_t>  ctrlm_rcp_ipc_iarm_thunder_t::instance_ = nullptr;
 bool                                           ctrlm_rcp_ipc_iarm_thunder_t::thunder_device_update_enabled_ = true;
+
+static ctrlm_rcp_ipc_iarm_thunder_t *instance_ = nullptr;
 
 ctrlm_rcp_ipc_iarm_thunder_t::ctrlm_rcp_ipc_iarm_thunder_t() : ctrlm_ipc_iarm_t()
 {
@@ -61,9 +62,9 @@ ctrlm_rcp_ipc_iarm_thunder_t *ctrlm_rcp_ipc_iarm_thunder_t::get_instance()
 {
     std::lock_guard<std::mutex> lock(instance_mutex_);
     if (instance_ == nullptr) {
-        instance_.reset(new ctrlm_rcp_ipc_iarm_thunder_t());
+        instance_ = new ctrlm_rcp_ipc_iarm_thunder_t();
     }
-    return instance_.get();
+    return instance_;
 }
 
 bool ctrlm_rcp_ipc_iarm_thunder_t::register_ipc() const

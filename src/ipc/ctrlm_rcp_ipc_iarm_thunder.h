@@ -56,7 +56,6 @@ private:
 
     static std::mutex                                    instance_mutex_;
     static std::atomic_bool                              atomic_running_;
-    static std::unique_ptr<ctrlm_rcp_ipc_iarm_thunder_t> instance_;
     static bool                                          thunder_device_update_enabled_;
 
     void configure(void);
