@@ -1351,7 +1351,7 @@ const char *ctrlm_linux_key_code_str(uint16_t code, bool mask) {
    }
 }
 
-#ifdef ENABLE_DEEP_SLEEP
+#ifdef DEEP_SLEEP_ENABLED
 const char *ctrlm_wakeup_reason_str(DeepSleep_WakeupReason_t wakeup_reason) {
     switch(wakeup_reason) {
         case DEEPSLEEP_WAKEUPREASON_IR:               return("IR");
