@@ -1773,16 +1773,16 @@ void ctrlm_voice_t::voice_session_data_post_processing(int bytes_sent, const cha
        float rx_rate = (elapsed == 0) ? 0 : (session->audio_sent_samples * 2 * 8) / elapsed;
 
        session->timeout_packet_tag = g_timeout_add(timeout, ctrlm_voice_packet_timeout, NULL);
-       XLOGD_INFO("Audio %s bytes <%lu> samples <%lu> rate <%6.2f kbps> timeout <%lu ms>", action, session->audio_sent_bytes, session->audio_sent_samples, rx_rate, timeout);
+       XLOGD_DEBUG("Audio %s bytes <%lu> samples <%lu> rate <%6.2f kbps> timeout <%lu ms>", action, session->audio_sent_bytes, session->audio_sent_samples, rx_rate, timeout);
     } else {
        #ifdef VOICE_BUFFER_STATS
        if(voice_buffer_warning_triggered) {
-          XLOGD_WARN("Audio %s bytes <%lu> samples <%lu> pkt cnt <%3u> elapsed <%8llu ms> lag <%8lld ms> (%4.2f packets)", action, session->audio_sent_bytes, session->audio_sent_samples, packets_total, session_time / 1000, session_delta / 1000, (((float)session_delta) / this->voice_packet_interval));
+          XLOGD_DEBUG("Audio %s bytes <%lu> samples <%lu> pkt cnt <%3u> elapsed <%8llu ms> lag <%8lld ms> (%4.2f packets)", action, session->audio_sent_bytes, session->audio_sent_samples, packets_total, session_time / 1000, session_delta / 1000, (((float)session_delta) / this->voice_packet_interval));
        } else {
-          XLOGD_INFO("Audio %s bytes <%lu> samples <%lu>", action, session->audio_sent_bytes, session->audio_sent_samples);
+          XLOGD_DEBUG("Audio %s bytes <%lu> samples <%lu>", action, session->audio_sent_bytes, session->audio_sent_samples);
        }
        #else
-       XLOGD_INFO("Audio %s bytes <%lu> samples <%lu>", action, session->audio_sent_bytes, session->audio_sent_samples);
+       XLOGD_DEBUG("Audio %s bytes <%lu> samples <%lu>", action, session->audio_sent_bytes, session->audio_sent_samples);
        #endif
     }
 }
@@ -2124,8 +2124,8 @@ void ctrlm_voice_t::voice_session_stats_print(ctrlm_voice_session_t *session) {
    }
    ctrl_audio_rxd_stop = rdkx_timestamp_subtract_us(timing->ctrl_audio_rxd_final, timing->ctrl_stop);
 
-   XLOGD_INFO("ctrl rsp <%lld> first <%lld> %sfinal <%lld> stop <%lld> us", ctrl_response, ctrl_audio_rxd_first, str_keyword, ctrl_audio_rxd_final, ctrl_audio_rxd_stop);
-   XLOGD_INFO("ctrl cmd status wr <%lld> us", ctrl_cmd_status_wr);
+   XLOGD_DEBUG("ctrl rsp <%lld> first <%lld> %sfinal <%lld> stop <%lld> us", ctrl_response, ctrl_audio_rxd_first, str_keyword, ctrl_audio_rxd_final, ctrl_audio_rxd_stop);
+   XLOGD_DEBUG("ctrl cmd status wr <%lld> us", ctrl_cmd_status_wr);
 
    if(timing->connect_attempt) { // Attempted connection
       signed long long srvr_request, srvr_init_txd, srvr_disconnect;
@@ -2155,7 +2155,7 @@ void ctrlm_voice_t::voice_session_stats_print(ctrlm_voice_session_t *session) {
          }
          srvr_disconnect = rdkx_timestamp_subtract_us(timing->srvr_audio_txd_final, timing->srvr_disconnect);
 
-         XLOGD_INFO("srvr request <%lld> connect <%lld> init <%lld> first <%lld> %sfinal <%lld> disconnect <%lld> us", srvr_request, srvr_connect, srvr_init_txd, srvr_audio_txd_first, str_keyword, srvr_audio_txd_final, srvr_disconnect);
+         XLOGD_DEBUG("srvr request <%lld> connect <%lld> init <%lld> first <%lld> %sfinal <%lld> disconnect <%lld> us", srvr_request, srvr_connect, srvr_init_txd, srvr_audio_txd_first, str_keyword, srvr_audio_txd_final, srvr_disconnect);
 
          if(timing->has_keyword) {
             signed long long kwd_total, kwd_transmit, kwd_response;
