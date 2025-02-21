@@ -317,6 +317,15 @@ typedef enum {
    CTRLM_KEY_STATUS_INVALID = 3, ///< Invalid key status
 } ctrlm_key_status_t;
 
+/// @brief Remote Control Key Source
+/// @details The source of the key press, e.g. infrared, rf, etc.
+typedef enum {
+   CTRLM_KEY_SOURCE_FP = 0,   //< Key Source Front Panel
+   CTRLM_KEY_SOURCE_IR,       //< Key Source Infrared
+   CTRLM_KEY_SOURCE_RF,       //< Key Source RF
+   CTRLM_KEY_SOURCE_INVALID   //< Invalid
+} ctrlm_key_source_t;
+
 /// @brief Data Access Type
 /// @details The type of permission for access to data in Control Manager.
 typedef enum {
