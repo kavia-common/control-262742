@@ -279,7 +279,7 @@ void ctrlm_voice_telemetry_session_t::update_on_stream_end(uint32_t time_stream_
     }
 }
 
-bool ctrlm_voice_telemetry_session_t::update_on_session_end(bool result, int32_t end_reason_stream, int32_t end_reason_protocol, int32_t end_reason_server, const std::string &server_message) {
+bool ctrlm_voice_telemetry_session_t::update_on_session_end(bool result, int32_t end_reason_stream, int32_t end_reason_protocol, int32_t end_reason_server, const std::string &server_message, int32_t time_stream_len_exp) {
     m_result               = result;
     m_end_reason_stream    = end_reason_stream;
     m_end_reason_protocol  = end_reason_protocol;
@@ -289,6 +289,10 @@ bool ctrlm_voice_telemetry_session_t::update_on_session_end(bool result, int32_t
     if(!m_has_key_release) { // if there is no key release, the start time and end time are not known
         rdkx_timestamp_get(&m_time_prev_session_end);
         m_time_prev_session = -2; // the time between previous session is not known because there is no start time reported.
+    }
+    if(time_stream_len_exp >= 0) { // if the expected stream length was reported, overwrite the value calculated from key down and key up timestamps
+        m_time_stream_len_exp = time_stream_len_exp;
+        m_time_stream_delta   = m_time_stream_len_act - m_time_stream_len_exp;
     }
 
     return(event());

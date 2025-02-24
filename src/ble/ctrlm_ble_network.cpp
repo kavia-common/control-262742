@@ -1619,6 +1619,35 @@ void ctrlm_obj_network_ble_t::ind_process_rcu_status(void *data, int size) {
                   break;
                case CTRLM_HAL_BLE_PROPERTY_AUDIO_STREAMING:
                   controller->setAudioStreaming(dqm->rcu_data.audio_streaming);
+
+                  if(!dqm->rcu_data.audio_streaming) { // report end of stream stats
+                     if (ble_rcu_interface_) {
+                        uint32_t lastError;
+                        uint32_t expectedPackets;
+                        uint32_t actualPackets;
+                        int32_t  voiceKeyHeldMs;
+                        if (!ble_rcu_interface_->getAudioStatus(controller->ieee_address_get().get_value(), lastError, expectedPackets, actualPackets, voiceKeyHeldMs)) {
+                           XLOGD_ERROR("failed to get audio stats from BLE RCU interface");
+                        } else {
+                           // Send data to voice object
+                           ctrlm_voice_t *obj = ctrlm_get_voice_obj();
+                           if(NULL != obj) {
+                              ctrlm_voice_stats_session_t stats_session;
+               
+                              errno_t safec_rc = memset_s(&stats_session, sizeof(stats_session), 0, sizeof(stats_session));
+                              ERR_CHK(safec_rc);
+               
+                              stats_session.available         = 1;
+                              stats_session.packets_total     = expectedPackets;
+                              stats_session.dropped_buffer    = (expectedPackets - actualPackets);
+                              stats_session.voice_key_held_ms = voiceKeyHeldMs; 
+               
+                              obj->voice_session_stats(stats_session);
+                           }
+                        }
+                     }
+                  }
+               
                   report_status = false;
                   print_status = false;
                   break;
@@ -2145,15 +2174,16 @@ void ctrlm_obj_network_ble_t::process_voice_controller_metrics(void *data, int s
       uint32_t lastError;
       uint32_t expectedPackets;
       uint32_t actualPackets;
+      int32_t  voiceKeyHeldMs;
       if (!ble_rcu_interface_->getAudioStatus(controllers_[controller_id]->ieee_address_get().get_value(),
-                                         lastError, expectedPackets, actualPackets)) 
+                                         lastError, expectedPackets, actualPackets, voiceKeyHeldMs)) 
       {
          XLOGD_ERROR("failed to get audio stats from BLE RCU interface");
       } else {
-         dqm->packets_total = expectedPackets;
-         dqm->packets_lost = expectedPackets - actualPackets;
-         XLOGD_INFO("Audio Stats -> error_status = <%u>, packets_received = <%u>, packets_expected = <%u>",
-               lastError, actualPackets, expectedPackets);
+         dqm->packets_total     = expectedPackets;
+         dqm->packets_lost      = expectedPackets - actualPackets;
+         XLOGD_INFO("Audio Stats -> error_status = <%u>, packets_received = <%u>, packets_expected = <%u> voice key held <%d ms>",
+               lastError, actualPackets, expectedPackets, voiceKeyHeldMs);
       }
    }
    // ctrlm_obj_network_t::process_voice_controller_metrics(dqm, sizeof(*dqm));
