@@ -2400,6 +2400,7 @@ const char *ctrlm_rcu_upgrade_state_str(ctrlm_rcu_upgrade_state_t state)
         case CTRLM_RCU_UPGRADE_STATE_IDLE:     return("IDLE");
         case CTRLM_RCU_UPGRADE_STATE_PENDING:  return("PENDING");
         case CTRLM_RCU_UPGRADE_STATE_CANCELED: return("CANCELED");
+        case CTRLM_RCU_UPGRADE_STATE_RETRYING: return("RETRYING");
         case CTRLM_RCU_UPGRADE_STATE_ERROR:    return("ERROR");
         case CTRLM_RCU_UPGRADE_STATE_INVALID:  return("INVALID");
         default:                               return("INVALID_TYPE");
