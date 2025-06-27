@@ -1660,13 +1660,22 @@ void ctrlm_obj_network_ble_t::ind_process_rcu_status(void *data, int size) {
                   XLOGD_ERROR("Controller <%s> firmware upgrade FAILED with error <%s>.", controller->ieee_address_get().to_string().c_str(), dqm->rcu_data.upgrade_error);
                   report_status = false;
                   print_status = false;
+                  controller->set_upgrade_error(dqm->rcu_data.upgrade_error);
                   if (controller->retry_ota()) {
                      controller->setUpgradeAttempted(false);
                      XLOGD_WARN("Upgrade failed, setting timer for %d minutes to retry.", CTRLM_BLE_UPGRADE_CONTINUE_TIMEOUT / MINUTE_IN_MILLISECONDS);
                      ctrlm_timeout_destroy(&g_ctrlm_ble_network.upgrade_controllers_timer_tag);
                      g_ctrlm_ble_network.upgrade_controllers_timer_tag = ctrlm_timeout_create(CTRLM_BLE_UPGRADE_CONTINUE_TIMEOUT, ctrlm_ble_upgrade_controllers, &id_);
+                     controller->set_upgrade_state(CTRLM_RCU_UPGRADE_STATE_RETRYING);
                   } else {
+                     controller->check_upgrade_error();
+                     controller->set_upgrade_state(CTRLM_RCU_UPGRADE_STATE_ERROR);
                      XLOGD_ERROR("Controller <%s> OTA upgrade keeps failing and reached maximum retries.  Won't try again until a new request is sent.", controller->ieee_address_get().to_string().c_str());
+
+                     // Remove any remaining retries after getting to this point
+                     if (g_ctrlm_ble_network.upgrade_controllers_timer_tag > 0) {
+                        ctrlm_timeout_destroy(&g_ctrlm_ble_network.upgrade_controllers_timer_tag);
+                     }
 
                      // Make sure xconf config file is updated
                      ctrlm_main_queue_msg_header_t *msg = (ctrlm_main_queue_msg_header_t *)g_malloc(sizeof(ctrlm_main_queue_msg_header_t));
@@ -1677,9 +1686,8 @@ void ctrlm_obj_network_ble_t::ind_process_rcu_status(void *data, int size) {
                         ctrlm_main_queue_msg_push((gpointer)msg);
                      }
                   }
-                  controller->set_upgrade_error(dqm->rcu_data.upgrade_error);
-                  controller->ota_failure_cnt_incr();
                   iarm_event_rcu_firmware_status(*controller);
+                  controller->ota_failure_cnt_incr();
                   break;
                case CTRLM_HAL_BLE_PROPERTY_UNPAIR_REASON:
                   XLOGD_INFO("Controller <%s> notified reason for unpairing = <%s>", controller->ieee_address_get().to_string().c_str(), ctrlm_ble_unpair_reason_str(dqm->rcu_data.unpair_reason));
