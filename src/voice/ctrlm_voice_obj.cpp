@@ -1998,13 +1998,14 @@ void ctrlm_voice_t::voice_session_controller_stats_rxd_timeout() {
 
 void ctrlm_voice_t::voice_session_stats(ctrlm_voice_stats_session_t session) {
    ctrlm_voice_session_t *voice_session = &this->voice_session[VOICE_SESSION_GROUP_DEFAULT];  //
-   voice_session->stats_session.available      = session.available;
-   voice_session->stats_session.packets_total  = session.packets_total;
-   voice_session->stats_session.dropped_retry  = session.dropped_retry;
-   voice_session->stats_session.dropped_buffer = session.dropped_buffer;
-   voice_session->stats_session.retry_mac      = session.retry_mac;
-   voice_session->stats_session.retry_network  = session.retry_network;
-   voice_session->stats_session.cca_sense      = session.cca_sense;
+   voice_session->stats_session.available         = session.available;
+   voice_session->stats_session.packets_total     = session.packets_total;
+   voice_session->stats_session.dropped_retry     = session.dropped_retry;
+   voice_session->stats_session.dropped_buffer    = session.dropped_buffer;
+   voice_session->stats_session.retry_mac         = session.retry_mac;
+   voice_session->stats_session.retry_network     = session.retry_network;
+   voice_session->stats_session.cca_sense         = session.cca_sense;
+   voice_session->stats_session.voice_key_held_ms = session.voice_key_held_ms;
 
    voice_session_notify_stats();
 }
@@ -2731,6 +2732,7 @@ void ctrlm_voice_t::voice_session_end_callback(ctrlm_voice_session_end_cb_t *ses
     metrics.short_utterance     = (stats->reason == XRSR_SESSION_END_REASON_ERROR_AUDIO_DURATION ? 1 : 0);
     metrics.packets_total       = session->packets_processed + session->packets_lost;
     metrics.packets_lost        = session->packets_lost;
+
     ctrlm_main_queue_handler_push(CTRLM_HANDLER_NETWORK, (ctrlm_msg_handler_network_t)&ctrlm_obj_network_t::process_voice_controller_metrics, &metrics, sizeof(metrics), NULL, session->network_id);
 
     // Send results internally to controlMgr
@@ -2782,7 +2784,7 @@ void ctrlm_voice_t::voice_session_end_callback(ctrlm_voice_session_end_cb_t *ses
         telemetry->event(ctrlm_telemetry_report_t::VOICE, vs_xrsr_end_reason_marker);
 
         if(this->prefs.telemetry_session_stats) {
-            if(!session->telemetry_session_stats.update_on_session_end(session_end->success, session->end_reason, stats->reason, session->server_ret_code, session->server_message)) {
+            if(!session->telemetry_session_stats.update_on_session_end(session_end->success, session->end_reason, stats->reason, session->server_ret_code, session->server_message, session->stats_session.voice_key_held_ms)) {
                 XLOGD_ERROR("failed to generate session stats event");
             }
         }
