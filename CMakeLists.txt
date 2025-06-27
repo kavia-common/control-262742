@@ -383,4 +383,6 @@ add_custom_command(
    VERBATIM
    )
 
-
+add_custom_target( ctrlm_config
+   DEPENDS ${CMAKE_BINARY_DIR}/ctrlm_config.json.template
+   )
