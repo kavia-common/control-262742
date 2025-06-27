@@ -192,6 +192,14 @@ if(THUNDER)
       ipc/ctrlm_rcp_ipc_iarm_thunder.cpp
       voice/ipc/ctrlm_voice_ipc_iarm_thunder.cpp
    )
+
+   if(AUTH_ENABLED)
+      target_sources(controlMgr PRIVATE
+         auth/ctrlm_auth.cpp
+         auth/ctrlm_auth_thunder.cpp
+         auth/ctrlm_thunder_plugin_authservice.cpp
+      )
+  endif()
 endif()
 
 if(XRSR_HTTP)
